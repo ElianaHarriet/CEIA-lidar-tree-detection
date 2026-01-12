@@ -1,0 +1,5 @@
+outs:
+- md5: b58d7cea6fa393f8cb7cc9fb1e7f9753
+  size: 44
+  hash: md5
+  path: readme.md
