@@ -1,0 +1,5 @@
+[core]
+    remote = storage
+['remote "storage"']
+    url = s3://dagshub.com/ElianaHarriet/CEIA-lidar-tree-detection.s3
+    endpointurl = https://dagshub.com/ElianaHarriet/CEIA-lidar-tree-detection.s3
