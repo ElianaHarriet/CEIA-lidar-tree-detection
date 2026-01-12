@@ -1,0 +1,5 @@
+outs:
+    - md5: a9f6c9521241dc7266ad30ca690422cf.dir
+      size: 44
+      path: dagshub
+      nfiles: 1
