@@ -1,35 +1,27 @@
 stages:
-  ingest:
-    desc: "Point cloud clipping based on labels (Shapefiles)"
-    cmd: uv run python ingestion/extract_trees.py
+  tiling:
+    desc: "Step 1: Divide massive LAZ into manageable spatial chunks"
+    cmd: uv run python steps/01_ingestion/tiling.py
     deps:
       - data/01_raw/
-      - data/02_external/
-      - ingestion/extract_trees.py
+      - steps/01_ingestion/tiling.py
     outs:
-      - data/03_interim/
+      - data/01_raw_tiles/
 
-  preprocess:
-    desc: "Height normalization and tensor generation"
-    cmd: uv run python features/prepare_dataset.py
+  eda:
+    desc: "Step 2: Data understanding - Stats and density analysis"
+    cmd: uv run python steps/01_ingestion/eda_spatial.py
     deps:
-      - data/03_interim/
-      - features/prepare_dataset.py
-    params:
-      - preprocess.num_points
-      - preprocess.voxel_size
+      - data/01_raw_tiles/
+      - steps/01_ingestion/eda_spatial.py
     outs:
-      - data/04_features/
+      - data/06_reporting/eda_report.json
 
-  train:
-    desc: "Species classification model training"
-    cmd: uv run python models/train.py
+  denoise:
+    desc: "Step 3: Outlier removal and ground normalization check"
+    cmd: uv run python steps/01_ingestion/denoise_data.py
     deps:
-      - data/04_features/
-      - models/train.py
-    params:
-      - train.learning_rate
-      - train.batch_size
-      - train.model_type
+      - data/01_raw_tiles/
+      - steps/01_ingestion/denoise_data.py
     outs:
-      - data/05_models/model_final.pth
+      - data/03_interim/cleaned_tiles/

@@ -13,9 +13,9 @@ help:
 
 push:
 	@echo "📤 Pushing files to remote storage..."
-	cd src && uv run dvc push
+	uv run dvc push
 	@echo "📝 Committing .dvc files to git..."
-	git add src/**/*.dvc src/.dvc/config
+	git add data/**/*.dvc .dvc/config
 	@if ! git diff --cached --quiet; then \
 		git commit -m "Update DVC tracked files"; \
 		echo "📤 Pushing to git repository..."; \
@@ -28,12 +28,12 @@ pull:
 	@echo "📥 Pulling from git repository..."
 	git pull
 	@echo "📥 Pulling files from remote storage..."
-	cd src && uv run dvc pull
+	uv run dvc pull
 
 remote-size:
 	@echo "📊 Querying actual remote storage (this may take a moment)..."
 	@echo ""
-	@cd src && for dvcfile in $$(find . -name "*.dvc" -type f); do \
+	@for dvcfile in $$(find . -name "*.dvc" -type f); do \
 		filepath=$$(dirname $$dvcfile)/$$(basename $$dvcfile .dvc); \
 		md5=$$(grep "md5:" $$dvcfile | head -1 | awk '{print $$2}'); \
 		if [ -n "$$md5" ]; then \
@@ -50,7 +50,7 @@ remote-size:
 		fi; \
 	done
 	@echo ""
-	@cd src && total=0; \
+	@total=0; \
 	for dvcfile in $$(find . -name "*.dvc" -type f); do \
 		md5=$$(grep "md5:" $$dvcfile | head -1 | awk '{print $$2}'); \
 		if [ -n "$$md5" ]; then \
@@ -73,7 +73,7 @@ remote-size:
 local-size:
 	@echo "📊 Calculating total size of local files tracked by DVC..."
 	@echo ""
-	@cd src && for dvcfile in $$(find . -name "*.dvc" -type f); do \
+	@for dvcfile in $$(find . -name "*.dvc" -type f); do \
 		filepath=$$(dirname $$dvcfile)/$$(basename $$dvcfile .dvc); \
 		if [ -f "$$filepath" ]; then \
 			size=$$(stat -f %z "$$filepath" 2>/dev/null || stat -c %s "$$filepath" 2>/dev/null); \
@@ -86,7 +86,7 @@ local-size:
 		fi; \
 	done
 	@echo ""
-	@cd src && total=$$(find . -name "*.dvc" -type f -exec sh -c 'f=$$(dirname {})/$$(basename {} .dvc); if [ -f "$$f" ]; then stat -f %z "$$f" 2>/dev/null || stat -c %s "$$f" 2>/dev/null; elif [ -d "$$f" ]; then find "$$f" -type f -exec stat -f %z {} \; 2>/dev/null | awk "{sum+=\$$1} END {print sum}"; fi' \; | awk '{sum+=$$1} END {print sum}'); \
+	@total=$$(find . -name "*.dvc" -type f -exec sh -c 'f=$$(dirname {})/$$(basename {} .dvc); if [ -f "$$f" ]; then stat -f %z "$$f" 2>/dev/null || stat -c %s "$$f" 2>/dev/null; elif [ -d "$$f" ]; then find "$$f" -type f -exec stat -f %z {} \; 2>/dev/null | awk "{sum+=\$$1} END {print sum}"; fi' \; | awk '{sum+=$$1} END {print sum}'); \
 	if [ -n "$$total" ] && [ $$total -gt 0 ]; then \
 		e
 
@@ -94,7 +94,7 @@ setup:
 	uv sync
 
 ingest:
-	uv run dvc repro stages/ingest
+	uv run dvc repro tiling
 
 status:
 	uv run dvc status
