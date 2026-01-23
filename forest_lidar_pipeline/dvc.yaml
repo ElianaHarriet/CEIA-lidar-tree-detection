@@ -1,20 +1,20 @@
 stages:
   ingest:
     desc: "Point cloud clipping based on labels (Shapefiles)"
-    cmd: uv run python src/ingestion/extract_trees.py
+    cmd: uv run python ingestion/extract_trees.py
     deps:
       - data/01_raw/
       - data/02_external/
-      - src/ingestion/extract_trees.py
+      - ingestion/extract_trees.py
     outs:
       - data/03_interim/
 
   preprocess:
-    desc: "Height normalization and tensor generation (Voxels/Point Sampling)"
-    cmd: uv run python src/features/prepare_dataset.py
+    desc: "Height normalization and tensor generation"
+    cmd: uv run python features/prepare_dataset.py
     deps:
       - data/03_interim/
-      - src/features/prepare_dataset.py
+      - features/prepare_dataset.py
     params:
       - preprocess.num_points
       - preprocess.voxel_size
@@ -23,10 +23,10 @@ stages:
 
   train:
     desc: "Species classification model training"
-    cmd: uv run python src/models/train.py
+    cmd: uv run python models/train.py
     deps:
       - data/04_features/
-      - src/models/train.py
+      - models/train.py
     params:
       - train.learning_rate
       - train.batch_size
