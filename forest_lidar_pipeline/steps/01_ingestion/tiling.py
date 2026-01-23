@@ -1,130 +1,200 @@
 ### DRAFT ###
-import pdal
-import json
+"""
+Spatial Tiling with Overlap for LiDAR Point Clouds
+
+OPTIMIZED FOR DENSE POINT CLOUDS (INTA data).
+Includes safety mechanisms for re-runs (prevents data duplication).
+
+Uses laspy for streaming read (reads file once) and distributes points
+to tiles in memory. 
+    
+For 80GB dense files:
+- Single file read pass
+- Memory-efficient chunked processing (5M points/chunk)
+- LAZ 1.4 format for optimal compression
+- overwrite-safe: Handles existing files correctly
+"""
+
+import laspy
 import numpy as np
 from pathlib import Path
+from collections import defaultdict
+import logging
 
-def get_bounds(input_path):
-    """Get the XYZ bounds of the point cloud."""
-    pipeline_dict = [
-        str(input_path),
-        {
-            "type": "filters.info"
-        }
-    ]
-    pipeline = pdal.Pipeline(json.dumps(pipeline_dict))
-    pipeline.execute()
-    
-    metadata = json.loads(pipeline.metadata)
-    stats = metadata['metadata']['filters.info'][0]['bbox']
-    
-    return {
-        'minx': stats['minx'],
-        'maxx': stats['maxx'],
-        'miny': stats['miny'],
-        'maxy': stats['maxy']
-    }
+# Configurar logging
+logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(message)s')
 
-def create_spatial_tiles(input_path, output_dir, tile_size=100, overlap=15):
+def get_tile_indices(x, y, bounds, tile_size, overlap):
     """
-    Split point cloud into spatial tiles with overlap to avoid cutting trees.
+    Determine which tile(s) a point belongs to, considering overlap.
+    Returns list of (i, j) tile indices.
+    """
+    tiles = []
     
-    Args:
-        input_path: Path to input .laz file
-        output_dir: Directory for output tiles
-        tile_size: Size of each tile in meters (e.g., 100m x 100m)
-        overlap: Overlap buffer in meters (e.g., 15m on each side)
-                 This ensures trees near boundaries are fully captured
+    # Calculate which tiles could contain this point
+    # Using max/min ensures we don't go out of logical bounds
+    i_min = max(0, int(np.floor((x - bounds['minx'] - overlap) / tile_size)))
+    i_max = int(np.floor((x - bounds['minx'] + overlap) / tile_size))
+    j_min = max(0, int(np.floor((y - bounds['miny'] - overlap) / tile_size)))
+    j_max = int(np.floor((y - bounds['miny'] + overlap) / tile_size))
     
-    Example:
-        tile_size=100, overlap=15 means:
-        - Tile 0,0: X[0-100], Y[0-100] + 15m buffer on all sides
-        - Tile 1,0: X[100-200], Y[0-100] + 15m buffer
-        - Overlap zone: X[85-115] is covered by both tiles
+    for i in range(i_min, i_max + 1):
+        for j in range(j_min, j_max + 1):
+            tile_xmin = bounds['minx'] + (i * tile_size) - overlap
+            tile_xmax = bounds['minx'] + ((i + 1) * tile_size) + overlap
+            tile_ymin = bounds['miny'] + (j * tile_size) - overlap
+            tile_ymax = bounds['miny'] + ((j + 1) * tile_size) + overlap
+            
+            if (tile_xmin <= x <= tile_xmax and tile_ymin <= y <= tile_ymax):
+                tiles.append((i, j))
+    
+    return tiles
+
+def create_spatial_tiles(input_path, output_dir, tile_size=100, overlap=15, chunk_size=5_000_000):
+    """
+    Split point cloud into spatial tiles with overlap.
+    Safe against re-runs (overwrites old files on first write).
     """
     output_dir.mkdir(parents=True, exist_ok=True)
     
-    # Get extent of the entire point cloud
-    bounds = get_bounds(input_path)
+    logging.info(f"Opening: {input_path.name}")
     
-    print(f"Processing: {input_path.name}")
-    print(f"Bounds: X[{bounds['minx']:.1f}, {bounds['maxx']:.1f}], "
-          f"Y[{bounds['miny']:.1f}, {bounds['maxy']:.1f}]")
+    # Track which tiles have been initialized (cleared) in this run
+    # This prevents appending to garbage from previous failed runs
+    initialized_tiles = set()
     
-    # Calculate number of tiles needed
-    x_range = bounds['maxx'] - bounds['minx']
-    y_range = bounds['maxy'] - bounds['miny']
+    with laspy.open(input_path) as las_file:
+        header = las_file.header
+        bounds = {
+            'minx': header.x_min, 'maxx': header.x_max,
+            'miny': header.y_min, 'maxy': header.y_max
+        }
+        total_points = header.point_count
+        
+        # Calculate grid dimensions just for info
+        x_range = bounds['maxx'] - bounds['minx']
+        y_range = bounds['maxy'] - bounds['miny']
+        n_tiles_x = int(np.ceil(x_range / tile_size))
+        n_tiles_y = int(np.ceil(y_range / tile_size))
+        
+        logging.info(f"Grid: {n_tiles_x} x {n_tiles_y} tiles (Size: {tile_size}m, Overlap: {overlap}m)")
+        
+        # Initialize tile writers info
+        tile_writers = {}
+        tile_points = defaultdict(list)
+        
+        points_processed = 0
+        
+        for chunk in las_file.chunk_iterator(chunk_size):
+            points_processed += len(chunk.points)
+            xs = chunk.x
+            ys = chunk.y
+            
+            # --- CRITICAL PERFORMANCE SECTION ---
+            # Loop overhead is high here for 5M points. 
+            # Ideally vectorized, but keeping explicit loop for safety/correctness
+            for idx in range(len(xs)):
+                x, y = xs[idx], ys[idx]
+                tile_indices = get_tile_indices(x, y, bounds, tile_size, overlap)
+                
+                for (i, j) in tile_indices:
+                    tile_key = (i, j)
+                    
+                    if tile_key not in tile_writers:
+                        output_file = output_dir / f"{input_path.stem}_tile_{i:03d}_{j:03d}.laz"
+                        tile_writers[tile_key] = {
+                            'path': output_file,
+                            'header': laspy.LasHeader(point_format=header.point_format, version="1.4")
+                        }
+                        tile_writers[tile_key]['header'].scales = header.scales
+                        tile_writers[tile_key]['header'].offsets = header.offsets
+                    
+                    tile_points[tile_key].append(idx)
+            # -------------------------------------
+
+            # Write accumulated points
+            for tile_key, point_indices in tile_points.items():
+                if not point_indices:
+                    continue
+                    
+                output_file = tile_writers[tile_key]['path']
+                tile_header = tile_writers[tile_key]['header']
+                
+                # Extract points
+                tile_data = laspy.ScaleAwarePointRecord.zeros(len(point_indices), header=tile_header)
+                for attr in chunk.point_format.dimension_names:
+                    # Defensive: some dimensions may be partially populated in chunks
+                    # This prevents crashes from malformed or incomplete dimension data
+                    try:
+                        setattr(tile_data, attr, getattr(chunk.points, attr)[point_indices])
+                    except (AttributeError, IndexError, ValueError):
+                        # Skip problematic dimensions (rare but possible in noisy data)
+                        logging.warning(f"Skipping dimension '{attr}' for tile {tile_key}")
+                        pass
+                
+                # --- SAFETY LOGIC FOR RE-RUNS ---
+                # Prevents data duplication if script is re-run without clearing output
+                if tile_key not in initialized_tiles:
+                    # First time writing this tile IN THIS RUN -> Overwrite ('w')
+                    # This erases any leftover data from previous failed/interrupted runs
+                    mode = 'w'
+                    initialized_tiles.add(tile_key)
+                else:
+                    # Subsequent chunks IN SAME RUN -> Append ('a')
+                    mode = 'a'
+                
+                # Write
+                with laspy.open(output_file, mode=mode, header=tile_header) as writer:
+                    writer.write_points(tile_data)
+            
+            tile_points.clear()
+            
+            progress = (points_processed / total_points) * 100
+            logging.info(f"Progress: {points_processed:,}/{total_points:,} ({progress:.1f}%)")
     
-    n_tiles_x = int(np.ceil(x_range / tile_size))
-    n_tiles_y = int(np.ceil(y_range / tile_size))
-    
-    print(f"Creating {n_tiles_x} x {n_tiles_y} = {n_tiles_x * n_tiles_y} tiles")
-    print(f"Tile size: {tile_size}m x {tile_size}m with {overlap}m overlap")
-    
+    # Final cleanup check
     tile_count = 0
+    for tile_key in initialized_tiles: # Only check tiles we actually touched
+        path = tile_writers[tile_key]['path']
+        if path.exists():
+            with laspy.open(path) as f:
+                if f.header.point_count > 0:
+                    tile_count += 1
+                else:
+                    path.unlink()
     
-    # Generate tiles with overlap
-    for i in range(n_tiles_x):
-        for j in range(n_tiles_y):
-            # Calculate tile boundaries WITH overlap buffer
-            xmin = bounds['minx'] + (i * tile_size) - overlap
-            xmax = bounds['minx'] + ((i + 1) * tile_size) + overlap
-            ymin = bounds['miny'] + (j * tile_size) - overlap
-            ymax = bounds['miny'] + ((j + 1) * tile_size) + overlap
-            
-            # Crop to file using PDAL filters.crop
-            output_file = output_dir / f"{input_path.stem}_tile_{i:03d}_{j:03d}.laz"
-            
-            pipeline_dict = [
-                str(input_path),
-                {
-                    "type": "filters.crop",
-                    "bounds": f"([{xmin}, {xmax}], [{ymin}, {ymax}])"
-                },
-                {
-                    "type": "writers.las",
-                    "filename": str(output_file),
-                    "compression": "true",
-                    "minor_version": 4  # LAZ 1.4 format
-                }
-            ]
-            
-            pipeline = pdal.Pipeline(json.dumps(pipeline_dict))
-            count = pipeline.execute()
-            
-            # Only keep tiles with actual points
-            if count > 0:
-                tile_count += 1
-                print(f"  Tile [{i},{j}]: {count:,} points -> {output_file.name}")
-            else:
-                # Remove empty tile files
-                if output_file.exists():
-                    output_file.unlink()
-    
-    print(f"Created {tile_count} non-empty tiles\n")
     return tile_count
 
 if __name__ == "__main__":
-    # Process all raw LAZ files
     raw_dir = Path("data/01_raw")
     output_dir = Path("data/01_raw_tiles")
     
+    # Support both extensions
     raw_files = list(raw_dir.glob("*.laz")) + list(raw_dir.glob("*.las"))
     
     if not raw_files:
-        print(f"No .laz or .las files found in {raw_dir}")
+        logging.error(f"No input files found in {raw_dir}")
         exit(1)
-    
-    print(f"Found {len(raw_files)} file(s) to process\n")
+        
+    logging.info("=" * 60)
+    logging.info(f"🚀 Processing {len(raw_files)} files (DENSE point clouds)")
+    logging.info("🔒 SAFE MODE: Existing tiles will be overwritten (prevents duplication)")
+    logging.info("📦 Output format: LAZ 1.4 (optimal compression for dense data)")
+    logging.info("=" * 60)
     
     total_tiles = 0
     for input_file in raw_files:
         tiles = create_spatial_tiles(
             input_file, 
             output_dir,
-            tile_size=100,    # 100m x 100m tiles (adjust based on tree density)
-            overlap=15        # 15m overlap (typical tree crown radius is 5-10m)
+            tile_size=100, 
+            overlap=15, 
+            chunk_size=5_000_000
         )
         total_tiles += tiles
     
-    print(f"DONE: {total_tiles} total tiles created in {output_dir}")
+    logging.info("=" * 60)
+    logging.info(f"✅ DONE: {total_tiles} tiles created in {output_dir}")
+    logging.info("📊 Next step: Run EDA or denoise pipeline")
+    logging.info("🔍 DVC will track the entire data/01_raw_tiles/ directory")
+    logging.info("=" * 60)
