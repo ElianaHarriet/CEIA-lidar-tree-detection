@@ -22,6 +22,8 @@ push:
 	fi
 
 pull:
+	@echo "📥 Pulling from git repository..."
+	git pull
 	@echo "📥 Pulling files from remote storage..."
 	cd src && uv run dvc pull
 
