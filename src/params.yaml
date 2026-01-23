@@ -1,0 +1,26 @@
+# Project Configuration
+project:
+  name: "forest-lidar-classification"
+  seed: 42
+
+# Node 01: Ingestion / Clipping
+ingest:
+  crop_buffer: 2.0          # Extra meters around the crown polygon
+  output_format: "laz"      # Compressed format to save space
+  crs_target: "EPSG:9266"   # Posgar 2007 / Argentina 6 (Update based on INTA data)
+
+# Node 02: Preprocessing / Feature Engineering
+preprocess:
+  num_points: 2048          # Fixed number of points per tree for the DL model
+  voxel_size: 0.1           # Size of the voxel for downsampling (meters)
+  normalize_height: true    # Subtract ground Z to set base at 0
+  alignment_method: "center" # Center the tree in the (0,0) XY coordinate
+
+# Node 03: Training
+train:
+  model_type: "pointnet2"   # Architecture choice
+  batch_size: 32
+  learning_rate: 0.001
+  epochs: 100
+  validation_split: 0.2
+  device: "cuda"            # Use 'cuda' for GPU or 'cpu'

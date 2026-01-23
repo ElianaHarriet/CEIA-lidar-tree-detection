@@ -1,4 +1,4 @@
-.PHONY: push pull remote-size local-size help
+.PHONY: push pull remote-size local-size setup ingest status help
 
 help:
 	@echo "Available commands for DVC data management:"
@@ -6,6 +6,9 @@ help:
 	@echo "  make pull         - Pull files from remote storage"
 	@echo "  make remote-size  - Show total size of files in remote storage"
 	@echo "  make local-size   - Show total size of local files (tracked by DVC)"
+	@echo "  make setup        - Sync project dependencies with uv"
+	@echo "  make ingest       - Run DVC ingest stage"
+	@echo "  make status       - Show DVC status and data log"
 	@echo "  make help         - Show this help message"
 
 push:
@@ -85,7 +88,17 @@ local-size:
 	@echo ""
 	@cd src && total=$$(find . -name "*.dvc" -type f -exec sh -c 'f=$$(dirname {})/$$(basename {} .dvc); if [ -f "$$f" ]; then stat -f %z "$$f" 2>/dev/null || stat -c %s "$$f" 2>/dev/null; elif [ -d "$$f" ]; then find "$$f" -type f -exec stat -f %z {} \; 2>/dev/null | awk "{sum+=\$$1} END {print sum}"; fi' \; | awk '{sum+=$$1} END {print sum}'); \
 	if [ -n "$$total" ] && [ $$total -gt 0 ]; then \
-		echo "Total: $$(numfmt --to=iec-i --suffix=B $$total 2>/dev/null || echo $$total bytes)"; \
+		e
+
+setup:
+	uv sync
+
+ingest:
+	uv run dvc repro stages/ingest
+
+status:
+	uv run dvc status
+	uv run dvc data logcho "Total: $$(numfmt --to=iec-i --suffix=B $$total 2>/dev/null || echo $$total bytes)"; \
 	else \
 		echo "No files found"; \
 	fi
