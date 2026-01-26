@@ -86,7 +86,7 @@ def create_spatial_tiles(input_path, output_dir, tile_size=100, overlap=15, chun
         points_processed = 0
         
         for chunk in las_file.chunk_iterator(chunk_size):
-            points_processed += len(chunk.points)
+            points_processed += len(chunk)
             xs = chunk.x
             ys = chunk.y
             
@@ -126,7 +126,7 @@ def create_spatial_tiles(input_path, output_dir, tile_size=100, overlap=15, chun
                     # Defensive: some dimensions may be partially populated in chunks
                     # This prevents crashes from malformed or incomplete dimension data
                     try:
-                        setattr(tile_data, attr, getattr(chunk.points, attr)[point_indices])
+                        setattr(tile_data, attr, getattr(chunk, attr)[point_indices])
                     except (AttributeError, IndexError, ValueError):
                         # Skip problematic dimensions (rare but possible in noisy data)
                         logging.warning(f"Skipping dimension '{attr}' for tile {tile_key}")
@@ -143,9 +143,12 @@ def create_spatial_tiles(input_path, output_dir, tile_size=100, overlap=15, chun
                     # Subsequent chunks IN SAME RUN -> Append ('a')
                     mode = 'a'
                 
-                # Write
+                # Write (use appropriate method based on mode)
                 with laspy.open(output_file, mode=mode, header=tile_header) as writer:
-                    writer.write_points(tile_data)
+                    if mode == 'w':
+                        writer.write_points(tile_data)
+                    else:  # mode == 'a'
+                        writer.append_points(tile_data)
             
             tile_points.clear()
             
@@ -165,7 +168,12 @@ def create_spatial_tiles(input_path, output_dir, tile_size=100, overlap=15, chun
     
     return tile_count
 
-if __name__ == "__main__":
+
+def main():
+    """
+    Main entry point for tiling script.
+    Processes all LAS/LAZ files in data/01_raw/ directory.
+    """
     raw_dir = Path("data/01_raw")
     output_dir = Path("data/01_raw_tiles")
     
@@ -198,3 +206,9 @@ if __name__ == "__main__":
     logging.info("📊 Next step: Run EDA or denoise pipeline")
     logging.info("🔍 DVC will track the entire data/01_raw_tiles/ directory")
     logging.info("=" * 60)
+    
+    return total_tiles
+
+
+if __name__ == "__main__":
+    main()

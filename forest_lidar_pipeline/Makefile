@@ -1,14 +1,24 @@
-.PHONY: push pull remote-size local-size setup ingest status help
+.PHONY: push pull remote-size local-size setup ingest status test test-cov test-fast help
 
 help:
 	@echo "Available commands for DVC data management:"
+	@echo ""
+	@echo "📦 Data Management:"
 	@echo "  make push         - Push files to remote storage"
 	@echo "  make pull         - Pull files from remote storage"
 	@echo "  make remote-size  - Show total size of files in remote storage"
 	@echo "  make local-size   - Show total size of local files (tracked by DVC)"
+	@echo ""
+	@echo "🔧 Development:"
 	@echo "  make setup        - Sync project dependencies with uv"
 	@echo "  make ingest       - Run DVC ingest stage"
 	@echo "  make status       - Show DVC status and data log"
+	@echo ""
+	@echo "🧪 Testing:"
+	@echo "  make test         - Run all tests"
+	@echo "  make test-cov     - Run tests with coverage report"
+	@echo "  make test-fast    - Run tests (skip slow tests)"
+	@echo ""
 	@echo "  make help         - Show this help message"
 
 push:
@@ -88,17 +98,36 @@ local-size:
 	@echo ""
 	@total=$$(find . -name "*.dvc" -type f -exec sh -c 'f=$$(dirname {})/$$(basename {} .dvc); if [ -f "$$f" ]; then stat -f %z "$$f" 2>/dev/null || stat -c %s "$$f" 2>/dev/null; elif [ -d "$$f" ]; then find "$$f" -type f -exec stat -f %z {} \; 2>/dev/null | awk "{sum+=\$$1} END {print sum}"; fi' \; | awk '{sum+=$$1} END {print sum}'); \
 	if [ -n "$$total" ] && [ $$total -gt 0 ]; then \
-		e
-
-setup:
-	uv sync
-
-ingest:
-	uv run dvc repro tiling
-
-status:
-	uv run dvc status
-	uv run dvc data logcho "Total: $$(numfmt --to=iec-i --suffix=B $$total 2>/dev/null || echo $$total bytes)"; \
+		echo "Total: $$(numfmt --to=iec-i --suffix=B $$total 2>/dev/null || echo $$total bytes)"; \
 	else \
 		echo "No files found"; \
 	fi
+
+setup:
+	@echo "📦 Installing dependencies..."
+	uv sync --dev
+
+ingest:
+	@echo "🔄 Running DVC tiling stage..."
+	uv run dvc repro tiling
+
+status:
+	@echo "📊 DVC Status:"
+	uv run dvc status
+	@echo ""
+	@echo "📁 Data Log:"
+	uv run dvc data log
+
+test:
+	@echo "🧪 Running all tests..."
+	uv run pytest
+
+test-cov:
+	@echo "🧪 Running tests with coverage..."
+	uv run pytest --cov=steps --cov-report=term --cov-report=html
+	@echo ""
+	@echo "📊 Coverage report generated at htmlcov/index.html"
+
+test-fast:
+	@echo "🧪 Running fast tests (skipping slow tests)..."
+	uv run pytest -m "not slow"

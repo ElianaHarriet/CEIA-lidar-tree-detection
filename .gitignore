@@ -25,6 +25,16 @@ venv/
 ENV/
 env/
 
+# Testing
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+.hypothesis/
+*.cover
+.tox/
+.nox/
+
 # Jupyter Notebook
 .ipynb_checkpoints
 *.ipynb_checkpoints
