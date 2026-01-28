@@ -1,0 +1,37 @@
+schema: '2.0'
+stages:
+  tiling:
+    cmd: uv run python steps/01_ingestion/tiling.py
+    deps:
+    - path: data/01_raw/
+      hash: md5
+      md5: 1aa631cc453623991f6b54ab55b298c6.dir
+      size: 220913316
+      nfiles: 2
+    - path: steps/01_ingestion/tiling.py
+      hash: md5
+      md5: d04ea377c7aaf3d8ab4b28371105f65a
+      size: 8760
+    outs:
+    - path: data/01_raw_tiles/
+      hash: md5
+      md5: 125ee80d1a5787c86947c969f7ae0741.dir
+      size: 47550709
+      nfiles: 4
+  eda:
+    cmd: uv run python steps/01_ingestion/eda_spatial.py
+    deps:
+    - path: data/01_raw_tiles/
+      hash: md5
+      md5: 125ee80d1a5787c86947c969f7ae0741.dir
+      size: 47550709
+      nfiles: 4
+    - path: steps/01_ingestion/eda_spatial.py
+      hash: md5
+      md5: 621c96c5959cf4c358d8f2c8854bb94b
+      size: 10296
+    outs:
+    - path: data/06_reporting/eda_report.json
+      hash: md5
+      md5: 5a318dab4203f40be4d47f18bb1ddd54
+      size: 8428
