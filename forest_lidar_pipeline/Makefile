@@ -1,4 +1,5 @@
 .PHONY: push pull remote-size local-size setup ingest status test test-cov test-fast help
+.PHONY: tiling eda denoise repro dag visualize
 
 help:
 	@echo "Available commands for DVC data management:"
@@ -9,9 +10,16 @@ help:
 	@echo "  make remote-size  - Show total size of files in remote storage"
 	@echo "  make local-size   - Show total size of local files (tracked by DVC)"
 	@echo ""
+	@echo "🔧 Pipeline Stages:"
+	@echo "  make tiling       - Run tiling stage (divide LAZ into tiles)"
+	@echo "  make eda          - Run EDA stage (analyze tile quality)"
+	@echo "  make denoise      - Run denoise stage (clean tiles)"
+	@echo "  make repro        - Run entire pipeline (all stages)"
+	@echo "  make dag          - Show pipeline DAG"
+	@echo "  make visualize    - Generate EDA visualizations"
+	@echo ""
 	@echo "🔧 Development:"
 	@echo "  make setup        - Sync project dependencies with uv"
-	@echo "  make ingest       - Run DVC ingest stage"
 	@echo "  make status       - Show DVC status and data log"
 	@echo ""
 	@echo "🧪 Testing:"
@@ -107,16 +115,37 @@ setup:
 	@echo "📦 Installing dependencies..."
 	uv sync --dev
 
-ingest:
+tiling:
 	@echo "🔄 Running DVC tiling stage..."
-	uv run dvc repro tiling
+	uv run python -m dvc repro tiling
+
+eda:
+	@echo "📊 Running DVC EDA stage..."
+	uv run python -m dvc repro eda
+
+denoise:
+	@echo "🧹 Running DVC denoise stage..."
+	uv run python -m dvc repro denoise
+
+repro:
+	@echo "🔄 Running entire DVC pipeline..."
+	uv run python -m dvc repro
+
+dag:
+	@echo "📊 Pipeline DAG:"
+	uv run python -m dvc dag
+
+visualize:
+	@echo "📈 Generating EDA visualizations..."
+	uv run python scripts/python/visualize_eda_report.py
+	@echo "✅ Visualizations saved to outputs/figures/"
 
 status:
 	@echo "📊 DVC Status:"
-	uv run dvc status
+	uv run python -m dvc status
 	@echo ""
-	@echo "📁 Data Log:"
-	uv run dvc data log
+	@echo "📁 DVC Metrics:"
+	uv run python -m dvc metrics show || true
 
 test:
 	@echo "🧪 Running all tests..."
