@@ -29,4 +29,5 @@ dev = [
     "pytest>=8.0.0",
     "pytest-cov>=6.0.0",
     "pytest-mock>=3.14.0",
+    "seaborn>=0.13.0",
 ]
