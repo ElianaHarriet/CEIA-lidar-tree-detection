@@ -7,7 +7,7 @@ project:
 ingest:
   crop_buffer: 2.0          # Extra meters around the crown polygon
   output_format: "laz"      # Compressed format to save space
-  crs_target: "EPSG:9266"   # Posgar 2007 / Argentina 6 (Update based on INTA data)
+  crs_target: "EPSG:5346"   # POSGAR 2007 / Argentina 4 (confirmed from LAS header + shapefiles)
 
 # Node 02: Preprocessing / Feature Engineering
 preprocess:

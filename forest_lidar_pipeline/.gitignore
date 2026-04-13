@@ -1,0 +1,50 @@
+# DVC outputs - managed by DVC, not git
+data/01_raw_tiles/
+data/03_interim/
+data/06_reporting/eda_report.json
+
+# Large LAS/LAZ files (input data)
+data/01_raw/*.las
+data/01_raw/*.laz
+
+# Generated cache and reports
+.dvc/cache/
+dvc.lock
+
+# Virtual environments and dependencies
+.venv/
+venv/
+ENV/
+env/
+*.egg-info/
+
+# Testing
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+.hypothesis/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+build/
+dist/
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Temporary
+*.tmp
+*.log

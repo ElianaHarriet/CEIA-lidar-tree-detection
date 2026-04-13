@@ -1,53 +1,260 @@
-# Módulo de Ingestión de Datos LiDAR
+# Bloque 01: Ingestion & Validation
 
-Este módulo contiene los scripts para procesar y analizar datos LiDAR masivos de forma eficiente.
+**Objetivo:** Procesar nube de puntos LiDAR masiva, dividir en tiles, analizar calidad y validar que las etiquetas (copas/árboles) alinean correctamente.
 
-## Componentes
+---
 
-### 1. Tiling (`tiling.py`)
+## Quick Reference
 
-**Propósito**: Divide archivos LAZ masivos en tiles espaciales manejables de 100m x 100m.
+| Step | Archivo | Input | Output | Cmd |
+|------|---------|-------|--------|-----|
+| **1. Tiling** | `tiling.py` | `data/01_raw/*.las` | `data/01_raw_tiles/*.laz` | `uv run python steps/01_ingestion/tiling.py` |
+| **2. EDA** | `eda_spatial.py` | `data/01_raw_tiles/` | `data/06_reporting/eda_report.json` | `uv run python steps/01_ingestion/eda_spatial.py` |
+| **3. Denoise** | `denoise_data.py` | `data/01_raw_tiles/` | `data/03_interim/cleaned_tiles/` | `uv run python steps/01_ingestion/denoise_data.py` |
+| **4. Ingest Labels** | `ingest_labels.py` | `data/02_external/ + data/01_raw/` | `data/06_reporting/label_ingestion_report.json` | `uv run python steps/01_ingestion/ingest_labels.py` |
 
-**Características**:
-- ✅ Procesamiento por chunks para archivos gigantes (millones de puntos)
-- ✅ Tiles con overlap configurable para evitar pérdida de información en bordes
-- ✅ Formato LAZ comprimido (LAS 1.4)
-- ✅ Nombres descriptivos: `{original_name}_tile_{x}_{y}.laz`
-- ✅ Manejo de memoria eficiente
+---
 
-**Uso**:
+## Steps Detallados
+
+### **Step 1: Tiling** (`tiling.py`)
+
+**Objetivo:** Divide LAS/LAZ masivo en tiles de 100×100 metros con overlap de 15m (evita pérdida en bordes).
+
+**Input:**
+- `data/01_raw/*.las` — Archivo(s) LAS/LAZ crudo(s)
+
+**Output:**
+- `data/01_raw_tiles/*.laz` — Tiles comprimidos en formato LAZ 1.4
+
+**Características:**
+- Procesamiento por chunks (memoria eficiente para 100M+ puntos)
+- Nombres: `{original_name}_tile_{x}_{y}.laz`
+- Safe para re-runs (no duplica archivos)
+- ✅ 33 tests | 94% cobertura
+
+**Ejecutar:**
 ```bash
 uv run python steps/01_ingestion/tiling.py
 ```
 
-**Tests**: 33 tests | 94% cobertura
-- Tests unitarios de índices de tiles
-- Tests de integración de procesamiento completo
-- Property-based tests con Hypothesis
-- Tests de performance y casos edge
+---
+
+### **Step 2: EDA Espacial** (`eda_spatial.py`)
+
+**Objetivo:** Analiza la calidad de los tiles — densidad de puntos, distribución de alturas, gaps espaciales.
+
+**Input:**
+- `data/01_raw_tiles/` — Tiles generados por Step 1
+
+**Output:**
+- `data/06_reporting/eda_report.json` — JSON con métricas por tile
+
+**Métricas calculadas por tile:**
+
+| Métrica | Descripción | Umbral Mínimo |
+|---------|-------------|---------------|
+| **Densidad** | Puntos por m² | ≥ 1 pt/m² |
+| **Altura** | Media, std, percentiles (p10-p90) | Mean > 2m |
+| **Gaps Espaciales** | Cobertura en grilla 10×10m | ≥ 80% |
+| **Cantidad de Puntos** | Total puntos por tile | ≥ 1000 |
+| **Variación Z** | Std de altura | > 1m |
+
+**Salida JSON:**
+```json
+{
+  "summary": {
+    "total_tiles": 54,
+    "valid_tiles": 54,
+    "tiles_passing_quality": 46,
+    "total_points": 217296512
+  },
+  "tiles": [
+    {
+      "file": "IA_LIDAR_Data_001_tile_000_001.laz",
+      "point_count": 7755,
+      "quality_flags": { ... }
+    }
+  ]
+}
+```
+
+**Ejecutar:**
+```bash
+uv run python steps/01_ingestion/eda_spatial.py
+```
+
+**Tests:** 18 tests | 99% cobertura
 
 ---
 
-### 2. EDA Espacial (`eda_spatial.py`)
+### **Step 3: Denoise** (`denoise_data.py`)
 
-**Propósito**: Analiza la calidad de los tiles generados para determinar cuáles son aptos para entrenamiento.
+**Objetivo:** Elimina outliers estadísticos y filtra puntos fuera del rango Z válido.
 
-**Métricas Calculadas**:
+**Input:**
+- `data/01_raw_tiles/` — Tiles sin procesar
 
-#### Densidad de Puntos
-- Puntos por m² para cada tile
-- Umbral mínimo: 1 punto/m²
+**Output:**
+- `data/03_interim/cleaned_tiles/` — Tiles sin outliers, formato LAZ
 
-#### Distribución de Alturas
-- Histograma de 20 bins
-- Media, desviación estándar
-- Percentiles (10, 25, 50, 75, 90)
-- Detección de estructura de vegetación (altura media > 2m)
+**Filtros aplicados:**
+1. **Outlier Detection** — Statistical method (mean_k=8, multiplier=3.0)
+2. **Z-Range Filter** — Rango válido: -10m a +100m
 
-#### Gaps Espaciales
-- División en grilla de 10m x 10m
-- Conteo de celdas vacías
-- Ratio de cobertura espacial
+**Ejecutar:**
+```bash
+uv run python steps/01_ingestion/denoise_data.py
+```
+
+**Tests:** 9 tests | 89% cobertura
+
+---
+
+### **Step 4: Ingest Labels** (`ingest_labels.py`)
+
+**Objetivo:** Carga y valida shapefiles de copas y árboles contra el archivo LAS original.
+
+**Input:**
+- `data/02_external/Copa/Copa.shp` — Polígonos de copas de árboles
+- `data/02_external/Arboles/Arboles.shp` — Puntos de árboles con atributos (especie, DAP, altura)
+- `data/01_raw/*.las` — Archivo LAS para referencia de bounds
+
+**Output:**
+- `data/06_reporting/label_ingestion_report.json` — Reporte de validación
+
+**Validaciones realizadas:**
+- ✅ CRS matching (esperado: EPSG:5346)
+- ✅ Spatial overlap entre shapefiles y LAS bounding box
+- 📊 Estadísticas de copas (nº polígonos, área total, área media)
+- 📊 Estadísticas de árboles (nº árboles, especies, características numéricas)
+
+**Salida JSON:**
+```json
+{
+  "status": "OK",
+  "errors": [],
+  "crs": { "copa": "EPSG:5346", "arboles": "EPSG:5346" },
+  "copa": {
+    "n_polygons": 47,
+    "total_area_ha": 0.56,
+    "spatial_overlap_with_las": true
+  },
+  "arboles": {
+    "n_trees": 48,
+    "species_counts": { "SCLO": 24, "CAPA": 14, ... },
+    "numeric_stats": { "Perimetro": {...}, "Altura": {...} }
+  }
+}
+```
+
+**Ejecutar:**
+```bash
+uv run python steps/01_ingestion/ingest_labels.py
+```
+
+**Tests:** 14 tests | 99% cobertura
+
+---
+
+## Cómo Correr
+
+### Ejecutar TODO el bloque (vía DVC)
+```bash
+# Desde forest_lidar_pipeline/
+uv run dvc repro
+```
+DVC ejecuta los 4 steps en orden automáticamente.
+
+### Ejecutar hasta un step específico
+```bash
+# DVC ejecuta automáticamente las dependencias del stage
+uv run dvc repro ingest_labels  # Corre todo hasta labels (tiling → eda → denoise → ingest_labels)
+uv run dvc repro eda            # Corre todo hasta EDA (tiling → eda)
+uv run dvc repro denoise        # Corre todo hasta denoise (tiling → denoise)
+```
+
+### Ejecutar UN step específico directamente
+```bash
+# Sin DVC (ejecutan script directamente, sin validar dependencias)
+uv run python steps/01_ingestion/tiling.py
+uv run python steps/01_ingestion/eda_spatial.py
+uv run python steps/01_ingestion/denoise_data.py
+uv run python steps/01_ingestion/ingest_labels.py
+
+# Útil para debugging o ejecutar en paralelo
+```
+
+### Útiles
+```bash
+# Ver qué se ejecutaría sin correr
+uv run dvc repro --dry
+
+# Re-ejecutar todo aunque no haya cambios
+uv run dvc repro --force
+```
+
+---
+
+## Data Files Location
+
+```
+forest_lidar_pipeline/
+├── data/
+│   ├── 01_raw/                          ← INPUT: LAS/LAZ crudo
+│   │   └── IA_LIDAR_Data_001.las        (131M puntos, 4.5GB)
+│   ├── 01_raw_tiles/                    ← OUTPUT Tiling / INPUT EDA+Denoise
+│   │   └── IA_LIDAR_Data_001_tile_*.laz (54 archivos, 1.4GB)
+│   ├── 02_external/                     ← INPUT: Shapefiles
+│   │   ├── Copa/Copa.shp                (47 polígonos)
+│   │   └── Arboles/Arboles.shp          (48 puntos con atributos)
+│   ├── 03_interim/cleaned_tiles/        ← OUTPUT Denoise
+│   │   └── IA_LIDAR_Data_001_tile_*.laz (54 archivos limpios, 2.4GB)
+│   └── 06_reporting/                    ← FINAL OUTPUT
+│       ├── eda_report.json              (métricas de calidad)
+│       └── label_ingestion_report.json  (validación de etiquetas)
+└── steps/01_ingestion/
+    ├── tiling.py
+    ├── eda_spatial.py
+    ├── denoise_data.py
+    └── ingest_labels.py
+```
+
+---
+
+## Testing
+
+```bash
+# Todos los tests del bloque
+uv run pytest tests/test_ingestion/ -v
+
+# Por step
+uv run pytest tests/test_ingestion/test_tiling.py -v
+uv run pytest tests/test_ingestion/test_eda_spatial.py -v
+uv run pytest tests/test_ingestion/test_denoise_data.py -v
+uv run pytest tests/test_ingestion/test_ingest_labels.py -v
+
+# Con cobertura
+uv run pytest tests/test_ingestion/ --cov=steps.01_ingestion
+```
+
+**Status:** 74/74 tests ✅ | 96% cobertura global
+
+---
+
+## Configuración
+
+**Parámetros en** `params.yaml`:
+- `ingest.crop_buffer` — Buffer de crop en torno a polígonos (metros)
+- `ingest.output_format` — Formato salida ("laz")
+- `ingest.crs_target` — CRS de referencia (EPSG:5346)
+
+---
+
+## Próximos Bloques
+
+- **02 — Feature Engineering** — Extraer descriptores por árbol
+- **03 — Model Training** — PointNet2 para clasificación de especies
 - Umbral mínimo: 80% de cobertura
 
 #### Flags de Calidad

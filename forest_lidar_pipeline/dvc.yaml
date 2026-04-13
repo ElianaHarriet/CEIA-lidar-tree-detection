@@ -18,10 +18,21 @@ stages:
       - data/06_reporting/eda_report.json
 
   denoise:
-    desc: "Step 3: Outlier removal and ground normalization check"
+    desc: "Step 3: Outlier removal and Z-range filtering"
     cmd: uv run python steps/01_ingestion/denoise_data.py
     deps:
       - data/01_raw_tiles/
       - steps/01_ingestion/denoise_data.py
     outs:
       - data/03_interim/cleaned_tiles/
+
+  ingest_labels:
+    desc: "Step 4: Load and validate crown/tree shapefiles against LiDAR"
+    cmd: uv run python steps/01_ingestion/ingest_labels.py
+    deps:
+      - data/01_raw/
+      - data/02_external/
+      - steps/01_ingestion/ingest_labels.py
+      - params.yaml
+    outs:
+      - data/06_reporting/label_ingestion_report.json

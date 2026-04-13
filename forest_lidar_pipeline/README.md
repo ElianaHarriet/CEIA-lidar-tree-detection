@@ -1,0 +1,167 @@
+# Forest LiDAR Pipeline
+
+Pipeline de ingesta, validación y análisis de datos LiDAR para detección de árboles.
+
+## Quick Start
+
+```bash
+# Instalar dependencias
+uv sync --all-groups
+
+# Ejecutar TODO el pipeline
+uv run dvc repro
+
+# Ejecutar bloque específico (Ingesta y Validación)
+uv run dvc repro --single-stage ingest_labels
+```
+
+---
+
+## Pipeline Overview
+
+```
+INPUT: data/01_raw/
+       ├─ LAS/LAZ files (nube de puntos masiva)
+       └─ data/02_external/ (shapefiles: copas, árboles)
+           ↓
+    [01_INGESTION & VALIDATION BLOCK]
+           ↓
+OUTPUT: data/06_reporting/
+        ├─ eda_report.json (densidad, alturas, gaps)
+        └─ label_ingestion_report.json (validación CRS/overlap)
+```
+
+---
+
+## Bloques del Pipeline
+
+### **01 — Ingestion & Validation**
+
+Procesa LAS/LAZ, divide en tiles, analiza calidad y valida etiquetas.
+
+| Step | Descripción | Input | Output |
+|------|-------------|-------|--------|
+| **Tiling** | Divide LAS masivo en tiles 100×100m | `data/01_raw/*.las` | `data/01_raw_tiles/*.laz` |
+| **EDA** | Analiza densidad, alturas, gaps | `data/01_raw_tiles/` | `data/06_reporting/eda_report.json` |
+| **Denoise** | Outliers + filtro Z (-10 a +100m) | `data/01_raw_tiles/` | `data/03_interim/cleaned_tiles/` |
+| **Ingest Labels** | Valida CRS, overlap de shapefiles | `data/02_external/` + LAS | `data/06_reporting/label_ingestion_report.json` |
+
+Para detalles técnicos: ver [01_ingestion/README.md](steps/01_ingestion/README.md)
+
+---
+
+## Cómo Correr
+
+### **1. TODO el pipeline**
+```bash
+unset VIRTUAL_ENV  # limpiar variable de shell si es necesario
+uv run dvc repro   # Ejecuta todos los stages en orden
+```
+DVC detecta cambios en inputs y ejecuta sólo los stages necesarios (lazy evaluation).
+
+### **2. Bloque de Ingesta y Validación**
+```bash
+# Corre todos los 4 steps hasta ingest_labels (tiling → eda → denoise → ingest_labels)
+uv run dvc repro ingest_labels
+```
+
+### **3. Un Step específico**
+```bash
+# Ejecutar SOLO tiling (y sus dependientes si hubo cambios)
+uv run dvc repro tiling
+
+# Ejecutar SOLO EDA
+uv run dvc repro eda
+
+# Ejecutar SOLO denoise
+uv run dvc repro denoise
+
+# Ejecutar SOLO validación de labels
+uv run dvc repro ingest_labels
+
+# O correr scripts directamente sin DVC:
+uv run python steps/01_ingestion/tiling.py
+uv run python steps/01_ingestion/eda_spatial.py
+uv run python steps/01_ingestion/denoise_data.py
+uv run python steps/01_ingestion/ingest_labels.py
+```
+
+---
+
+## Data
+
+| Carpeta | Contenido | Tamaño | Descripción |
+|---------|-----------|--------|-------------|
+| `data/01_raw/` | LAS/LAZ crudo | ~4.5GB | Vuelos sin procesar (IA_LIDAR_Data_001.las: 131M puntos, EPSG:5346) |
+| `data/01_raw_tiles/` | Tiles `.laz` | ~1.4GB | Generado por Tiling (54 tiles) |
+| `data/02_external/` | Shapefiles | ~10MB | Copa.shp (47 polígonos), Arboles.shp (48 puntos etiquetados) |
+| `data/03_interim/cleaned_tiles/` | Tiles sin outliers | ~2.4GB | Generado por Denoise |
+| `data/06_reporting/` | Reports JSON | ~1MB | EDA report + label ingestion report |
+
+---
+
+## Testing
+
+```bash
+# Correr todos los tests
+uv run pytest tests/ -q
+
+# Tests de un módulo específico
+uv run pytest tests/test_ingestion/test_ingest_labels.py -v
+
+# Ver cobertura
+uv run pytest tests/ --cov=steps --cov-report=html
+# → htmlcov/index.html
+```
+
+**Estado actual:** 74/74 tests ✅ | 96% cobertura
+
+---
+
+## Configuración
+
+- `params.yaml` — Hiperparámetros (CRS, tamaño tiles, umbrales de calidad)
+- `dvc.yaml` — Definición del pipeline
+
+---
+
+## Troubleshooting
+
+**Error: "VIRTUAL_ENV mismatch"**
+```bash
+unset VIRTUAL_ENV
+uv run ...
+```
+
+**DVC reports "modified" pero nada cambió**
+```bash
+uv run dvc repro --force  # Re-ejecutar todo
+```
+
+---
+
+## Stack
+
+- **laspy** — Lectura/escritura LAS/LAZ
+- **geopandas** — Procesamiento shapefiles (CRS, geometría)
+- **pdal** — Filtrado de outliers (PDAL filters)
+- **numpy** — Operaciones numéricas
+- **dvc** — Orquestación de pipeline
+
+---
+
+## DVC Cheat Sheet
+
+```bash
+# Ver status del pipeline
+uv run dvc status
+
+# Ver DAG visual del pipeline
+uv run dvc dag
+
+# Re-ejecutar todo (incluso si no cambió)
+uv run dvc repro --force
+
+# Ver qué se ejecutaría sin ejecutar (dry-run)
+uv run dvc repro --dry
+```

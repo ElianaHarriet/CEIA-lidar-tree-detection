@@ -5,9 +5,9 @@ stages:
     deps:
     - path: data/01_raw/
       hash: md5
-      md5: 1aa631cc453623991f6b54ab55b298c6.dir
-      size: 220913316
-      nfiles: 2
+      md5: 284252caf1a1a41d80fd467d4c1aa359.dir
+      size: 4464261021
+      nfiles: 1
     - path: steps/01_ingestion/tiling.py
       hash: md5
       md5: d04ea377c7aaf3d8ab4b28371105f65a
@@ -15,17 +15,17 @@ stages:
     outs:
     - path: data/01_raw_tiles/
       hash: md5
-      md5: 125ee80d1a5787c86947c969f7ae0741.dir
-      size: 47550709
-      nfiles: 4
+      md5: ca6b733fd004c2a331442ba9728b9730.dir
+      size: 1521015485
+      nfiles: 54
   eda:
     cmd: uv run python steps/01_ingestion/eda_spatial.py
     deps:
     - path: data/01_raw_tiles/
       hash: md5
-      md5: 125ee80d1a5787c86947c969f7ae0741.dir
-      size: 47550709
-      nfiles: 4
+      md5: ca6b733fd004c2a331442ba9728b9730.dir
+      size: 1521015485
+      nfiles: 54
     - path: steps/01_ingestion/eda_spatial.py
       hash: md5
       md5: 621c96c5959cf4c358d8f2c8854bb94b
@@ -33,5 +33,49 @@ stages:
     outs:
     - path: data/06_reporting/eda_report.json
       hash: md5
-      md5: 5a318dab4203f40be4d47f18bb1ddd54
-      size: 8428
+      md5: c33a7cbb425f97af11d3e71678b0454b
+      size: 115144
+  denoise:
+    cmd: uv run python steps/01_ingestion/denoise_data.py
+    deps:
+    - path: data/01_raw_tiles/
+      hash: md5
+      md5: ca6b733fd004c2a331442ba9728b9730.dir
+      size: 1521015485
+      nfiles: 54
+    - path: steps/01_ingestion/denoise_data.py
+      hash: md5
+      md5: ef9998c4b4d37f892b715113c0e3c023
+      size: 2712
+    outs:
+    - path: data/03_interim/cleaned_tiles/
+      hash: md5
+      md5: 37d35322480eb0b620af9af61d160893.dir
+      size: 1251324222
+      nfiles: 54
+  ingest_labels:
+    cmd: uv run python steps/01_ingestion/ingest_labels.py
+    deps:
+    - path: data/01_raw/
+      hash: md5
+      md5: 284252caf1a1a41d80fd467d4c1aa359.dir
+      size: 4464261021
+      nfiles: 1
+    - path: data/02_external/
+      hash: md5
+      md5: 9e87ccd7f57300d73ded174f270c95fe.dir
+      size: 43196
+      nfiles: 12
+    - path: params.yaml
+      hash: md5
+      md5: 51cb826543e20c85ba18bc61dde2691c
+      size: 915
+    - path: steps/01_ingestion/ingest_labels.py
+      hash: md5
+      md5: 4499b470a2725488dbe11858add93a23
+      size: 6156
+    outs:
+    - path: data/06_reporting/label_ingestion_report.json
+      hash: md5
+      md5: 1a51f8dfd1a9f26602635322601289b4
+      size: 986

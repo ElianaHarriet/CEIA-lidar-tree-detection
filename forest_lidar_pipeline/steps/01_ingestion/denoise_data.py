@@ -1,17 +1,93 @@
-### DRAFT ###
-def remove_outliers(input_tile, output_tile):
-    pipeline = [
-        input_tile,
+"""
+Denoise: Outlier removal and Z-range filtering for LiDAR tiles.
+
+Reads tiles from data/01_raw_tiles/, applies:
+  1. Statistical outlier filter (PDAL filters.outlier)
+  2. Z-range clip (PDAL filters.range)
+Writes cleaned tiles to data/03_interim/cleaned_tiles/.
+"""
+
+import json
+import logging
+import sys
+from pathlib import Path
+
+import pdal
+
+logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(message)s")
+logger = logging.getLogger(__name__)
+
+
+def remove_outliers(input_path: Path, output_path: Path,
+                    mean_k: int = 8, multiplier: float = 3.0,
+                    z_min: float = -10.0, z_max: float = 100.0) -> int:
+    """
+    Remove statistical outliers and clip Z range from a single LiDAR tile.
+
+    Args:
+        input_path:  Source .laz tile.
+        output_path: Destination .laz tile (cleaned).
+        mean_k:      Number of nearest neighbours for statistical filter.
+        multiplier:  Std-dev multiplier for outlier threshold.
+        z_min:       Minimum valid Z value (metres).
+        z_max:       Maximum valid Z value (metres).
+
+    Returns:
+        Number of points written to the output tile.
+    """
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+
+    pipeline_def = [
+        {"type": "readers.las", "filename": str(input_path)},
         {
             "type": "filters.outlier",
             "method": "statistical",
-            "mean_k": 8,
-            "multiplier": 3.0
+            "mean_k": mean_k,
+            "multiplier": multiplier,
         },
         {
             "type": "filters.range",
-            "limits": "Z[-10:100]" # Ejemplo: eliminar puntos locos por debajo de -10m o arriba de 100m
+            "limits": f"Z[{z_min}:{z_max}]",
         },
-        output_tile
+        {
+            "type": "writers.las",
+            "filename": str(output_path),
+            "compression": "laszip",
+        },
     ]
-    # ... ejecutar pipeline ...
+
+    pipeline = pdal.Pipeline(json.dumps(pipeline_def))
+    n_points = pipeline.execute()
+    return n_points
+
+
+def main():
+    input_dir = Path("data/01_raw_tiles")
+    output_dir = Path("data/03_interim/cleaned_tiles")
+
+    tiles = sorted(input_dir.glob("*.laz"))
+    if not tiles:
+        logger.error("No .laz tiles found in %s", input_dir)
+        sys.exit(1)
+
+    logger.info("Found %d tiles to denoise", len(tiles))
+    total_in = 0
+    total_out = 0
+
+    for tile_path in tiles:
+        out_path = output_dir / tile_path.name
+        logger.info("Processing: %s", tile_path.name)
+        try:
+            n = remove_outliers(tile_path, out_path)
+            total_out += n
+            logger.info("  -> %d points written", n)
+        except Exception as exc:
+            logger.error("Failed on %s: %s", tile_path.name, exc)
+            raise
+
+    logger.info("Denoise complete. Input tiles: %d | Output points: %d",
+                len(tiles), total_out)
+
+
+if __name__ == "__main__":
+    main()
