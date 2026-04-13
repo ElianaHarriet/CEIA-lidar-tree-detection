@@ -9,7 +9,7 @@ data/01_raw/*.laz
 
 # Generated cache and reports
 .dvc/cache/
-dvc.lock
+# DVC cache (not the lock file — dvc.lock should be tracked)
 
 # Virtual environments and dependencies
 .venv/

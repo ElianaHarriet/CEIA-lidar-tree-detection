@@ -16,6 +16,12 @@ preprocess:
   normalize_height: true    # Subtract ground Z to set base at 0
   alignment_method: "center" # Center the tree in the (0,0) XY coordinate
 
+# Node 01: Ingestion — Consistency checks per crown
+consistency:
+  min_points_per_crown: 50      # Minimum LiDAR points inside a crown polygon
+  min_density_per_crown: 10.0   # Minimum point density (pts/m²) per crown
+  max_height_diff: 2.0          # Max allowed |z_p95 - labeled_Altura| in metres
+
 # Node 03: Training
 train:
   model_type: "pointnet2"   # Architecture choice

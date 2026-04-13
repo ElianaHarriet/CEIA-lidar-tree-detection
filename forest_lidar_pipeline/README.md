@@ -27,8 +27,9 @@ INPUT: data/01_raw/
     [01_INGESTION & VALIDATION BLOCK]
            ↓
 OUTPUT: data/06_reporting/
-        ├─ eda_report.json (densidad, alturas, gaps)
-        └─ label_ingestion_report.json (validación CRS/overlap)
+        ├─ eda_report.json              (densidad, alturas, gaps)
+        ├─ label_ingestion_report.json  (validación CRS/overlap)
+        └─ consistency_report.json      (controles por copa)
 ```
 
 ---
@@ -45,6 +46,7 @@ Procesa LAS/LAZ, divide en tiles, analiza calidad y valida etiquetas.
 | **EDA** | Analiza densidad, alturas, gaps | `data/01_raw_tiles/` | `data/06_reporting/eda_report.json` |
 | **Denoise** | Outliers + filtro Z (-10 a +100m) | `data/01_raw_tiles/` | `data/03_interim/cleaned_tiles/` |
 | **Ingest Labels** | Valida CRS, overlap de shapefiles | `data/02_external/` + LAS | `data/06_reporting/label_ingestion_report.json` |
+| **Consistency Check** | Conteo pts/copa, densidad, altura vs LiDAR | `cleaned_tiles/` + `02_external/` | `data/06_reporting/consistency_report.json` |
 
 Para detalles técnicos: ver [01_ingestion/README.md](steps/01_ingestion/README.md)
 
@@ -61,8 +63,12 @@ DVC detecta cambios en inputs y ejecuta sólo los stages necesarios (lazy evalua
 
 ### **2. Bloque de Ingesta y Validación**
 ```bash
-# Corre todos los 4 steps hasta ingest_labels (tiling → eda → denoise → ingest_labels)
-uv run dvc repro ingest_labels
+# Corre todos los 5 steps hasta consistency_check
+uv run dvc repro consistency_check
+
+# O hasta un step anterior:
+uv run dvc repro ingest_labels   # tiling → eda → denoise → ingest_labels
+uv run dvc repro denoise         # tiling → denoise
 ```
 
 ### **3. Un Step específico**
@@ -79,11 +85,15 @@ uv run dvc repro denoise
 # Ejecutar SOLO validación de labels
 uv run dvc repro ingest_labels
 
+# Ejecutar SOLO controles de consistencia
+uv run dvc repro consistency_check
+
 # O correr scripts directamente sin DVC:
 uv run python steps/01_ingestion/tiling.py
 uv run python steps/01_ingestion/eda_spatial.py
 uv run python steps/01_ingestion/denoise_data.py
 uv run python steps/01_ingestion/ingest_labels.py
+uv run python steps/01_ingestion/consistency_check.py
 ```
 
 ---
@@ -96,7 +106,7 @@ uv run python steps/01_ingestion/ingest_labels.py
 | `data/01_raw_tiles/` | Tiles `.laz` | ~1.4GB | Generado por Tiling (54 tiles) |
 | `data/02_external/` | Shapefiles | ~10MB | Copa.shp (47 polígonos), Arboles.shp (48 puntos etiquetados) |
 | `data/03_interim/cleaned_tiles/` | Tiles sin outliers | ~2.4GB | Generado por Denoise |
-| `data/06_reporting/` | Reports JSON | ~1MB | EDA report + label ingestion report |
+| `data/06_reporting/` | Reports JSON | ~1MB | EDA report + label ingestion report + consistency report |
 
 ---
 
@@ -114,7 +124,7 @@ uv run pytest tests/ --cov=steps --cov-report=html
 # → htmlcov/index.html
 ```
 
-**Estado actual:** 74/74 tests ✅ | 96% cobertura
+**Estado actual:** 96/96 tests ✅ | 94% cobertura
 
 ---
 
