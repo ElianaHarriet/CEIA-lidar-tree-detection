@@ -98,8 +98,8 @@ stages:
       size: 1218
     - path: steps/01_ingestion/consistency_check.py
       hash: md5
-      md5: 63d5028113f627f39c4323881cc48d33
-      size: 13485
+      md5: 7ebd26f006c886034e165191b73ab437
+      size: 13131
     params:
       params.yaml:
         consistency:
@@ -109,5 +109,5 @@ stages:
     outs:
     - path: data/06_reporting/consistency_report.json
       hash: md5
-      md5: 38d710e487397b16b6e40f40146e106c
-      size: 23767
+      md5: be22d59cd6deb26d7802a18847593f13
+      size: 15314

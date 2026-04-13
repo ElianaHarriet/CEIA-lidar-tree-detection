@@ -73,8 +73,8 @@ def _make_arboles(tmp_path: Path, arbol_ids: list, heights: list | None = None) 
 def _make_laz(tmp_path: Path, name: str, xs, ys, zs) -> Path:
     """Create a minimal LAZ file with the given point arrays."""
     header = laspy.LasHeader(point_format=6, version="1.4")
-    header.scales = [0.001, 0.001, 0.001]
-    header.offsets = [float(np.min(xs)), float(np.min(ys)), 0.0]
+    header.scales = np.array([0.001, 0.001, 0.001])
+    header.offsets = np.array([float(np.min(xs)), float(np.min(ys)), 0.0])
 
     n = len(xs)
     rec = laspy.ScaleAwarePointRecord.zeros(n, header=header)
@@ -276,23 +276,15 @@ class TestComputeCrownStats:
         result = compute_crown_stats(copa_large, arboles, crown_data, DEFAULT_THRESHOLDS)
         assert "low_density" in result[0]["flags"]
 
-    def test_height_mismatch_flagged(self, tmp_path):
-        # relative_height = z_p95 - z_p05 ≈ 9.5 - 8.0 = ~1.5 (spread of [8.0]*200)
-        # Since all vals are same (8.0), relative_height = 0.0 vs labeled_height=0.5 → diff=0.5, ok
-        # Use a spread to make relative_height >> labeled_height
+    def test_height_diff_computed_but_not_flagged(self, tmp_path):
+        # height_diff is always informational — height_mismatch is not a flag
+        # regardless of how large the difference is (Altura is not total tree height)
         copa, arboles, crown_data = self._setup(
             tmp_path, 200, list(np.linspace(2.0, 12.0, 200)), labeled_height=0.5
         )
-        # relative_height ≈ p95 - p05 ≈ 11.7 - 2.3 ≈ 9.4 >> 0.5 + 2.0 threshold
         result = compute_crown_stats(copa, arboles, crown_data, DEFAULT_THRESHOLDS)
-        assert "height_mismatch" in result[0]["flags"]
-
-    def test_height_diff_within_tolerance_no_flag(self, tmp_path):
-        # relative_height ≈ p95 - p05 of [5.0]*200 = 0.0; labeled_height=0.1 → diff=0.1 < 2.0
-        copa, arboles, crown_data = self._setup(
-            tmp_path, 200, [5.0] * 200, labeled_height=0.1
-        )
-        result = compute_crown_stats(copa, arboles, crown_data, DEFAULT_THRESHOLDS)
+        assert result[0]["height_diff"] is not None
+        assert result[0]["height_diff"] > 0
         assert "height_mismatch" not in result[0]["flags"]
 
     def test_z_stats_are_computed(self, tmp_path):

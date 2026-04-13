@@ -10,7 +10,10 @@ Checks performed:
   1. ID reconciliation — Copa.Arbol IDs must match Arboles.Arbol IDs.
   2. Empty crowns — crowns with 0 LiDAR points inside are labelled ERROR.
   3. Low density — crowns below min_density_per_crown pts/m² are WARNING.
-  4. Height mismatch — |z_p95 - Arboles.Altura| > max_height_diff is WARNING.
+
+Note: The field 'Altura' in Arboles.shp is NOT total tree height (it likely
+measures trunk/fuste height). LiDAR relative height (z_p95 - z_p05) is
+reported as informational data but NOT used for validation flags.
 """
 
 import json
@@ -218,8 +221,8 @@ def compute_crown_stats(
             flags.append("low_point_count")
         if density < min_dens and n_pts > 0:
             flags.append("low_density")
-        if height_diff is not None and height_diff > max_hdiff:
-            flags.append("height_mismatch")
+        # NOTE: height_diff is kept as informational data only.
+        # Arboles.Altura is NOT total tree height, so we do not flag mismatches.
 
         per_crown.append({
             "arbol_id": arbol_id,
@@ -286,23 +289,17 @@ def run_consistency_check(
                     f"{entry['density_pts_m2']:.2f} pts/m² < "
                     f"{thresholds['min_density_per_crown']} threshold"
                 )
-            elif flag == "height_mismatch":
-                detail = (
-                    f"|relative_height={entry['relative_height_m']} - Altura={entry['labeled_height']}| = "
-                    f"{entry['height_diff']}m > {thresholds['max_height_diff']}m threshold"
-                )
             issues.append({"arbol_id": entry["arbol_id"], "type": flag, "detail": detail})
 
     # --- Summary ---
     flag_sets = {e["arbol_id"]: e["flags"] for e in per_crown}
     n_empty = sum(1 for e in per_crown if "empty_crown" in e["flags"])
     n_low_density = sum(1 for e in per_crown if "low_density" in e["flags"])
-    n_height_mismatch = sum(1 for e in per_crown if "height_mismatch" in e["flags"])
     n_low_pts = sum(1 for e in per_crown if "low_point_count" in e["flags"])
 
     has_errors = n_empty > 0
     has_warnings = (
-        n_low_density > 0 or n_height_mismatch > 0 or n_low_pts > 0
+        n_low_density > 0 or n_low_pts > 0
         or id_recon["copa_only"] or id_recon["arboles_only"]
     )
 
@@ -320,7 +317,6 @@ def run_consistency_check(
             "n_empty_crowns": n_empty,
             "n_low_point_count": n_low_pts,
             "n_low_density": n_low_density,
-            "n_height_mismatches": n_height_mismatch,
         },
         "thresholds": thresholds,
         "per_crown": per_crown,
@@ -345,11 +341,10 @@ def main():
 
     logger.info("Consistency report written to %s", OUTPUT_PATH)
     logger.info(
-        "Status: %s | empty: %d | low_density: %d | height_mismatch: %d",
+        "Status: %s | empty: %d | low_density: %d",
         report["status"],
         report["summary"]["n_empty_crowns"],
         report["summary"]["n_low_density"],
-        report["summary"]["n_height_mismatches"],
     )
 
     if report["status"] == "ERROR":
