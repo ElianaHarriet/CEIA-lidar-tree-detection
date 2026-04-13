@@ -8,6 +8,7 @@ Estos documentos componen la **memoria técnica del proyecto** y sirven como bas
 
 | Directorio | Bloque | Estado |
 |---|---|---|
+| [`00_contexto/`](00_contexto/) | Planificación, stakeholders y setup inicial | ✅ Completo |
 | [`01_ingestion/`](01_ingestion/) | Ingesta y validación de datos | ✅ Completo |
 | `02_features/` | Feature engineering (por implementar) | 🔜 |
 | `03_model/` | Entrenamiento del modelo | 🔜 |
