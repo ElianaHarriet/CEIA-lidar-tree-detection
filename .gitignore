@@ -58,6 +58,9 @@ outputs/
 !outputs/rasters/.gitkeep
 !outputs/shapefiles/.gitkeep
 
+# Raw data folder at repo root (LiDAR files, shapefiles, rasters — use DVC or external storage)
+data/
+
 # LiDAR files (usually large)
 *.las
 *.laz
