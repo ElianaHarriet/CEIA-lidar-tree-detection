@@ -32,7 +32,7 @@ El primer set de datos fue compartido por Martín el 13/04/2026 vía Google Driv
 | Problema | Detalle | Resolución |
 |---|---|---|
 | **CRS incorrecto en params.yaml** | `crs_target` tenía EPSG:9266 (Zona 6) en lugar de Zona 4 | Corregido a EPSG:5346 |
-| **Columnas de ID inconsistentes** | `Copa.shp` usa columna `id`, `Arboles.shp` usa `Arbol` | Helper `_copa_id_col()` detecta la columna correcta en runtime |
+| **Columnas de ID inconsistentes** | `Copa.shp` usa columna `id`, `Arboles.shp` usa `Arbol` | En esta rama la ingesta usa referencias explícitas de columnas. La reconciliación automática con helper `_copa_id_col()` está en `feat/hu1-consistency-checks` y será mergeada próximamente |
 | **Árbol sin polígono de copa** | Arbol 48 (especie HAIM) existe en Arboles.shp pero no tiene copa en Copa.shp | Reportado como WARNING, no bloquea el pipeline |
 | **Campo `Altura` ambiguo** | LiDAR da alturas de 10–21m por copa, `Altura` en shapefile da 2–8m | Campo `Altura` probablemente mide el fuste, no la altura total. Pendiente confirmar con Martín (consultado 13/04/2026) |
 
@@ -103,10 +103,13 @@ Flujo completo: `tiling → eda → denoise → ingest_labels → consistency_ch
 - Verificación de overlap espacial a nivel de bounding-box global
 - Estadísticas descriptivas: número de árboles, área total de copas, distribución de especies
 
-**Método de point-in-polygon:**
-- `shapely.STRtree` para índice espacial sobre polígonos
-- `shapely.contains_xy()` para point-in-polygon vectorizado (shapely 2.x)
-- Iteración por chunks de 500,000 puntos para eficiencia de memoria (< 2 GB RAM)
+**Método actual de validación espacial (esta rama):**
+- Comparación de CRS entre shapefiles y nube LAS
+- Verificación de intersección espacial global por bounding box
+- En este paso no se ejecuta point-in-polygon sobre puntos LAS ni procesamiento por chunks
+
+**Nota de integración próxima:**
+La validación point-in-polygon con `shapely.STRtree` + `shapely.contains_xy()` y procesamiento por chunks está implementada en `consistency_check.py` en la rama `feat/hu1-consistency-checks` y será mergeada próximamente.
 
 **Salida:** `data/06_reporting/label_ingestion_report.json`
 
@@ -116,7 +119,10 @@ Flujo completo: `tiling → eda → denoise → ingest_labels → consistency_ch
 
 **Objetivo:** Validar que cada copa individualmente tiene puntos LiDAR suficientes y que los atributos son coherentes con la nube real. El ticket anterior (ingest_labels) verificaba overlap global; este paso va copa por copa.
 
-**Checks implementados:**
+**Estado en esta rama:** etapa documentada pero aún no mergeada en `docs/methodology-ingestion`.  
+**Implementación disponible:** rama `feat/hu1-consistency-checks` (merge próximo).
+
+**Checks definidos (implementación en rama técnica):**
 
 | Check | Qué detecta | Severidad |
 |---|---|---|
@@ -127,12 +133,12 @@ Flujo completo: `tiling → eda → denoise → ingest_labels → consistency_ch
 **Check descartado — Height mismatch:**  
 Se implementó originalmente una comparación entre `z_p95 - z_p05` (rango vertical LiDAR dentro de la copa) y `Arboles.Altura`. El check generaba 46/47 warnings porque `Altura` en el shapefile no representa la altura total del árbol desde el suelo (probablemente mide la altura del fuste o la base de la copa, 2–8m), mientras que el LiDAR mide el árbol completo (10–21m). Los campos `relative_height_m` y `height_diff` se calculan y reportan como datos informativos pero no generan flags. Pendiente confirmar con Martín.
 
-**Implementación técnica:**
+**Implementación técnica (rama `feat/hu1-consistency-checks`, merge próximo):**
 - `shapely.STRtree` + bbox pre-filter + `contains_xy()` vectorizado
 - Procesamiento chunk a chunk (500K puntos) para 54 tiles × 47 coronas
 - Thresholds configurables en `params.yaml` sección `consistency`
 
-**Salida:** `data/06_reporting/consistency_report.json`
+**Salida esperada tras merge:** `data/06_reporting/consistency_report.json`
 
 ---
 
@@ -142,7 +148,9 @@ Se implementó originalmente una comparación entre `z_p95 - z_p05` (rango verti
 La nube de puntos entregada tiene Z como **altura sobre el terreno (Height Above Ground)**, no como elevación absoluta. Evidencia: `z_p05 ≈ 0` en todos los árboles — los retornos de suelo dentro de cada copa dan ~0m. Esto implica que `z_p95` es directamente la altura del árbol, lo que simplifica el feature engineering posterior.
 
 ### Columnas de ID inconsistentes entre shapefiles
-`Copa.shp` usa columna `id` mientras que `Arboles.shp` usa columna `Arbol`. Detectado al ejecutar el pipeline con datos reales (`KeyError: 'Arbol'`). Se implementó el helper `_copa_id_col()` que detecta el nombre correcto en tiempo de ejecución, soportando ambas convenciones.
+`Copa.shp` usa columna `id` mientras que `Arboles.shp` usa columna `Arbol`. Detectado al ejecutar el pipeline con datos reales (`KeyError: 'Arbol'`).
+
+En `docs/methodology-ingestion`, `ingest_labels.py` no incluye aún helper de reconciliación automática. La implementación con `_copa_id_col()` y validaciones por copa está en `feat/hu1-consistency-checks` y será mergeada próximamente.
 
 ### CRS inicial incorrecto en params.yaml
 El archivo `params.yaml` heredado tenía `crs_target: EPSG:9266` (Argentina Zona 6). Los shapefiles y la nube de puntos están en EPSG:5346 (POSGAR 2007 / Argentina Zona 4, correspondiente a la coordenada geográfica de Jujuy). Corregido antes de cualquier procesamiento espacial.
@@ -150,6 +158,8 @@ El archivo `params.yaml` heredado tenía `crs_target: EPSG:9266` (Argentina Zona
 ---
 
 ## 4. Resultados
+
+Nota: las métricas de copas/consistencia corresponden a la implementación de la rama `feat/hu1-consistency-checks` y se incorporarán a esta branch en el próximo merge.
 
 | Métrica | Valor |
 |---|---|

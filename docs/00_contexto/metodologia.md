@@ -33,10 +33,10 @@ Archivo: [`plan_proyecto/charter.pdf`](https://github.com/ElianaHarriet/CEIA-ges
 
 ### 2. Conversaciones iniciales con INTA y director
 
-**Período:** enero – febrero 2025  
+**Período:** septiembre – octubre 2025 (con seguimiento durante el bimestre y consolidación en diciembre)  
 **Estado:** ✅ Completado
 
-Las reuniones iniciales con INTA (Ing. Martín Mosciaro, Estación Experimental Agropecuaria Salta/Jujuy) y el director del trabajo final se realizaron durante diciembre de 2025.
+Las primeras conversaciones con INTA (Ing. Martín Mosciaro, Estación Experimental Agropecuaria Salta/Jujuy) y el director del trabajo final comenzaron en septiembre/octubre de 2025, continuaron durante todo el bimestre y cerraron con una reunión de consolidación en diciembre de 2025 para confirmar el plan de trabajo definitivo.
 
 **Resultados:**
 
