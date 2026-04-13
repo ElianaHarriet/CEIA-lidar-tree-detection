@@ -6,17 +6,46 @@ Construir un pipeline reproducible que tome los datos crudos (nube de puntos LiD
 
 ---
 
-## 1. Datos de entrada
+## 1. Origen y contexto de los datos
+
+El primer set de datos fue compartido por Martín el 13/04/2026 vía Google Drive para pruebas preliminares. Se trata de un vuelo LiDAR de aproximadamente **40 hectáreas de bosque nativo** (Yungas, Jujuy), clasificado y con correcciones aplicadas.
+
+**Planificación de datos futuros (al 13/04/2026):**
+- ~300 árboles disponibles para fin de abril
+- ~300 árboles adicionales previstos para mayo
+- Nueva recolección de datos de campo posible para validación
+
+### Archivos recibidos
 
 | Archivo | Tipo | Descripción |
 |---|---|---|
-| `Pasto.las` / `Taller UNJu.las` | Nube de puntos | LiDAR clasificado, ~40 ha, Z normalizado sobre terreno (HAG) |
+| `IA LIDAR Data 001.las` | Nube de puntos | LiDAR clasificado, ~40 ha, 131M puntos, Z normalizado (HAG) |
 | `Copa.shp` | Polígono | 47 copas de árboles medidos a campo. Columna ID: `id` |
-| `Arboles.shp` | Punto | 48 árboles con atributos de campo. Columna ID: `Arbol` |
-| `chm.tif` | Raster | Modelo de altura de copas derivado de la nube de puntos |
-| `dtm.tif` | Raster | Modelo de elevación de terreno |
+| `Arboles.shp` | Punto | 48 árboles con atributos: especie, DAP (perímetro a la altura del pecho), Altura. Columna ID: `Arbol` |
+| `chm.tif` | Raster | Modelo de altura de copas (CHM) derivado de la nube de puntos |
+| `dtm.tif` | Raster | Modelo de elevación de terreno (DTM/MDT) |
 
-**Nota:** Copa.shp tiene 47 polígonos y Arboles.shp tiene 48 puntos. El árbol 48 (especie HAIM) no tiene polígono de copa asociado.
+**CRS:** EPSG:5346 — POSGAR 2007 / Argentina Zona 4
+
+### Discrepancias detectadas en los datos
+
+| Problema | Detalle | Resolución |
+|---|---|---|
+| **CRS incorrecto en params.yaml** | `crs_target` tenía EPSG:9266 (Zona 6) en lugar de Zona 4 | Corregido a EPSG:5346 |
+| **Columnas de ID inconsistentes** | `Copa.shp` usa columna `id`, `Arboles.shp` usa `Arbol` | Helper `_copa_id_col()` detecta la columna correcta en runtime |
+| **Árbol sin polígono de copa** | Arbol 48 (especie HAIM) existe en Arboles.shp pero no tiene copa en Copa.shp | Reportado como WARNING, no bloquea el pipeline |
+| **Campo `Altura` ambiguo** | LiDAR da alturas de 10–21m por copa, `Altura` en shapefile da 2–8m | Campo `Altura` probablemente mide el fuste, no la altura total. Pendiente confirmar con Martín (consultado 13/04/2026) |
+
+### Distribución de especies (Arboles.shp)
+
+| Especie | N |
+|---|---|
+| SCLO | 24 |
+| CAPA | 14 |
+| ASQU | 6 |
+| ANCO | 3 |
+| HAIM | 1 |
+| **Total** | **48** |
 
 ---
 
@@ -29,13 +58,17 @@ cd forest_lidar_pipeline
 uv run dvc repro
 ```
 
+Flujo completo: `tiling → eda → denoise → ingest_labels → consistency_check`
+
 ### Paso 1 — Tiling (`tiling.py`)
 
-**Problema:** Los archivos `.las` crudos son demasiado grandes para procesarlos en memoria. 
+**Problema:** Los archivos `.las` crudos son demasiado grandes para procesarlos en memoria.
 
 **Solución:** División en tiles regulares de tamaño configurable (`params.yaml: tiling.tile_size`). Cada tile se escribe como `.laz` comprimido.
 
-**Salida:** `data/01_raw_tiles/`
+**Configuración:** 100m × 100m con 15m de overlap.
+
+**Resultado:** 131M puntos → 54 tiles (1.4 GB total) en `data/01_raw_tiles/`
 
 ---
 
@@ -45,17 +78,17 @@ uv run dvc repro
 
 **Métricas calculadas:** densidad por tile, distribución de Z, clases de puntos presentes, bounding box.
 
-**Salida:** `data/06_reporting/eda_report.json`
+**Resultado:** 54 tiles generados, 46 pasando los controles de calidad del EDA. Reporte en `data/06_reporting/eda_report.json`.
 
 ---
 
 ### Paso 3 — Denoising (`denoise_data.py`)
 
 **Pipeline PDAL aplicado a cada tile:**
-1. `filters.outlier` — remoción estadística (método: `statistical`, `mean_k=8`, `multiplier=3.0`)
+1. `filters.outlier` — remoción estadística (`method: statistical`, `mean_k=8`, `multiplier=3.0`)
 2. `filters.range` — clip de Z a `[-10, 100]` metros
 
-**Decisión:** Usar `multiplier=3.0` es conservador: elimina puntos que están a más de 3 desviaciones estándar de sus vecinos más cercanos, manteniendo el dosel irregular del bosque nativo.
+**Decisión sobre `multiplier=3.0`:** Es un valor conservador: elimina puntos que están a más de 3 desviaciones estándar de sus vecinos, manteniendo la irregularidad vertical del dosel de bosque nativo. Un valor menor eliminaría retornos legítimos del sotobosque.
 
 **Salida:** `data/03_interim/cleaned_tiles/`
 
@@ -63,49 +96,56 @@ uv run dvc repro
 
 ### Paso 4 — Ingesta de Etiquetas (`ingest_labels.py`)
 
-**Objetivo:** Cruzar los polígonos de copa (Copa.shp) con los tiles limpios para generar un dataset de puntos etiquetados por especie.
+**Objetivo:** Validar la coherencia global entre shapefiles de campo y la nube de puntos, y generar el reporte de distribución de etiquetas.
 
-**Método:** 
+**Checks implementados:**
+- Validación de CRS (Copa + Arboles vs CRS del LAS)
+- Verificación de overlap espacial a nivel de bounding-box global
+- Estadísticas descriptivas: número de árboles, área total de copas, distribución de especies
+
+**Método de point-in-polygon:**
 - `shapely.STRtree` para índice espacial sobre polígonos
 - `shapely.contains_xy()` para point-in-polygon vectorizado (shapely 2.x)
-- Iteración por chunks de 500,000 puntos para eficiencia de memoria
+- Iteración por chunks de 500,000 puntos para eficiencia de memoria (< 2 GB RAM)
 
-**Salida:** `data/04_features/` (puntos LiDAR con columna de etiqueta de especie)
+**Salida:** `data/06_reporting/label_ingestion_report.json`
 
 ---
 
 ### Paso 5 — Control de Consistencia (`consistency_check.py`)
 
-**Objetivo:** Validar que los datos de campo y la nube de puntos son coherentes antes de proceder al feature engineering.
+**Objetivo:** Validar que cada copa individualmente tiene puntos LiDAR suficientes y que los atributos son coherentes con la nube real. El ticket anterior (ingest_labels) verificaba overlap global; este paso va copa por copa.
 
 **Checks implementados:**
 
-| Check | Tipo | Threshold |
+| Check | Qué detecta | Severidad |
 |---|---|---|
-| Reconciliación de IDs (Copa vs Arboles) | WARNING si hay huérfanos | — |
-| Corona vacía (0 puntos LiDAR dentro) | **ERROR** | 0 puntos |
-| Densidad baja | WARNING | `< 10 pts/m²` |
+| **Reconciliación de IDs** | Copa.id sin árbol correspondiente y vice-versa | WARNING |
+| **Corona vacía** | Polígonos con 0 puntos LiDAR adentro | **ERROR** (bloquea pipeline) |
+| **Densidad baja** | Densidad < `min_density_per_crown` pts/m² | WARNING |
 
-**Checks descartados:**
+**Check descartado — Height mismatch:**  
+Se implementó originalmente una comparación entre `z_p95 - z_p05` (rango vertical LiDAR dentro de la copa) y `Arboles.Altura`. El check generaba 46/47 warnings porque `Altura` en el shapefile no representa la altura total del árbol desde el suelo (probablemente mide la altura del fuste o la base de la copa, 2–8m), mientras que el LiDAR mide el árbol completo (10–21m). Los campos `relative_height_m` y `height_diff` se calculan y reportan como datos informativos pero no generan flags. Pendiente confirmar con Martín.
 
-| Check | Motivo |
-|---|---|
-| Comparación de altura (`Altura` vs `z_p95`) | `Altura` en Arboles.shp no representa la altura total del árbol (probablemente altura de fuste). Pendiente confirmar con Martín. Los valores `relative_height_m` y `height_diff` se calculan y se reportan como datos informativos. |
+**Implementación técnica:**
+- `shapely.STRtree` + bbox pre-filter + `contains_xy()` vectorizado
+- Procesamiento chunk a chunk (500K puntos) para 54 tiles × 47 coronas
+- Thresholds configurables en `params.yaml` sección `consistency`
 
 **Salida:** `data/06_reporting/consistency_report.json`
 
 ---
 
-## 3. Decisiones técnicas
+## 3. Decisiones técnicas clave
 
-### Z ya está normalizado
-La nube de puntos entregada tiene Z como **altura sobre el terreno (HAG)**, no como elevación absoluta. Evidencia: `z_p05 ≈ 0` en todos los árboles (los retornos de suelo dentro de la copa dan ~0m). Por eso `z_p95` es directamente la altura del árbol.
+### Z ya está normalizado (HAG)
+La nube de puntos entregada tiene Z como **altura sobre el terreno (Height Above Ground)**, no como elevación absoluta. Evidencia: `z_p05 ≈ 0` en todos los árboles — los retornos de suelo dentro de cada copa dan ~0m. Esto implica que `z_p95` es directamente la altura del árbol, lo que simplifica el feature engineering posterior.
 
-### Columnas de ID inconsistentes
-`Copa.shp` usa columna `id` mientras que `Arboles.shp` usa columna `Arbol`. Se implementó `_copa_id_col()` como helper que detecta el nombre correcto en tiempo de ejecución.
+### Columnas de ID inconsistentes entre shapefiles
+`Copa.shp` usa columna `id` mientras que `Arboles.shp` usa columna `Arbol`. Detectado al ejecutar el pipeline con datos reales (`KeyError: 'Arbol'`). Se implementó el helper `_copa_id_col()` que detecta el nombre correcto en tiempo de ejecución, soportando ambas convenciones.
 
-### Árbol 48 sin polígono de copa
-El árbol 48 (especie HAIM) aparece en `Arboles.shp` pero no tiene polígono correspondiente en `Copa.shp`. Se reporta como `arboles_only` en la reconciliación de IDs → `status: WARNING`. No bloquea el pipeline.
+### CRS inicial incorrecto en params.yaml
+El archivo `params.yaml` heredado tenía `crs_target: EPSG:9266` (Argentina Zona 6). Los shapefiles y la nube de puntos están en EPSG:5346 (POSGAR 2007 / Argentina Zona 4, correspondiente a la coordenada geográfica de Jujuy). Corregido antes de cualquier procesamiento espacial.
 
 ---
 
@@ -113,25 +153,38 @@ El árbol 48 (especie HAIM) aparece en `Arboles.shp` pero no tiene polígono cor
 
 | Métrica | Valor |
 |---|---|
-| Tiles generados | 4 (2 por archivo LiDAR) |
-| Tiles limpiados (denoise) | 4 |
+| Tamaño del LAS crudo | 131M puntos |
+| Tiles generados | 54 (100m × 100m, 15m overlap) |
+| Tamaño total tiles | ~1.4 GB |
+| Tiles pasando control EDA | 46 / 54 |
 | Copas con puntos LiDAR | 47 / 47 |
 | Copas vacías | 0 |
-| Densidad media | ~600 pts/m² |
+| Densidad media por copa | 500–2000 pts/m² |
 | Árboles huérfanos (sin copa) | 1 (Arbol 48, HAIM) |
 | Tests | 95 / 95 pasando |
-| Cobertura | 93% |
+| Cobertura global | 93% |
 
 ---
 
 ## 5. Preguntas abiertas
 
-- [ ] ¿Qué mide exactamente el campo `Altura` en Arboles.shp? (consultado a Martín el 2026-04-13)
-- [ ] ¿El árbol 48 (HAIM) tendrá polígono de copa en el próximo set de datos (~300 árboles, fin de abril)?
+- [ ] ¿Qué mide exactamente el campo `Altura` en Arboles.shp? (consultado a Martín el 13/04/2026)
+- [ ] ¿El árbol 48 (HAIM) tendrá polígono de copa en los datasets futuros (~300 árboles, fin de abril)?
+- [ ] ¿Los 8 tiles que no pasan el EDA tienen algún patrón espacial (borde del vuelo, zona de sombra)?
 
 ---
 
-## 6. Referencias de código
+## 6. Sprint / tickets
+
+| Ticket | Nombre | Estado |
+|---|---|---|
+| [86adb56we](https://app.clickup.com/t/86adb56we) | Script de ingesta y validación LiDAR (HU1) | ✅ Closed |
+| [86adb56wn](https://app.clickup.com/t/86adb56wn) | Controles de consistencia etiquetas-LiDAR (HU1) | ⚠️ Blocked (altura pendiente) |
+| [86adb56xe](https://app.clickup.com/t/86adb56xe) | Redacción: metodología (ingesta de datos) | 🔄 In progress |
+
+---
+
+## 7. Referencias de código
 
 | Módulo | Ruta |
 |---|---|
@@ -141,4 +194,5 @@ El árbol 48 (especie HAIM) aparece en `Arboles.shp` pero no tiene polígono cor
 | Ingesta etiquetas | [steps/01_ingestion/ingest_labels.py](../../forest_lidar_pipeline/steps/01_ingestion/ingest_labels.py) |
 | Consistencia | [steps/01_ingestion/consistency_check.py](../../forest_lidar_pipeline/steps/01_ingestion/consistency_check.py) |
 | DVC pipeline | [forest_lidar_pipeline/dvc.yaml](../../forest_lidar_pipeline/dvc.yaml) |
+| Parámetros | [forest_lidar_pipeline/params.yaml](../../forest_lidar_pipeline/params.yaml) |
 | Tests | [tests/test_ingestion/](../../forest_lidar_pipeline/tests/test_ingestion/) |
