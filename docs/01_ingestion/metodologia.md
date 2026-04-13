@@ -161,8 +161,8 @@ El archivo `params.yaml` heredado tenía `crs_target: EPSG:9266` (Argentina Zona
 | Copas vacías | 0 |
 | Densidad media por copa | 500–2000 pts/m² |
 | Árboles huérfanos (sin copa) | 1 (Arbol 48, HAIM) |
-| Tests | 95 / 95 pasando |
-| Cobertura global | 93% |
+| Tests | Último valor de referencia: 95 / 95 pasando (validar contra la salida real de la suite/CI) |
+| Cobertura global | Último valor de referencia: 93% (validar contra el reporte real de cobertura/CI) |
 
 ---
 
