@@ -12,6 +12,7 @@
 | **2. EDA** | `eda_spatial.py` | `data/01_raw_tiles/` | `data/06_reporting/eda_report.json` | `uv run python steps/01_ingestion/eda_spatial.py` |
 | **3. Denoise** | `denoise_data.py` | `data/01_raw_tiles/` | `data/03_interim/cleaned_tiles/` | `uv run python steps/01_ingestion/denoise_data.py` |
 | **4. Ingest Labels** | `ingest_labels.py` | `data/02_external/ + data/01_raw/` | `data/06_reporting/label_ingestion_report.json` | `uv run python steps/01_ingestion/ingest_labels.py` |
+| **5. Consistency Check** | `consistency_check.py` | `data/03_interim/cleaned_tiles/ + data/02_external/` | `data/06_reporting/consistency_report.json` | `uv run python steps/01_ingestion/consistency_check.py` |
 
 ---
 
@@ -157,6 +158,97 @@ uv run python steps/01_ingestion/ingest_labels.py
 
 ---
 
+### **Step 5: Consistency Check** (`consistency_check.py`)
+
+**Objetivo:** Verifica calidad de etiquetado copa-LiDAR por árbol y consistencia global de dataset (reconciliación de IDs entre `Copa` y `Arboles`).
+
+**Input:**
+- `data/03_interim/cleaned_tiles/` — Tiles limpios (output del paso Denoise)
+- `data/02_external/Copa/Copa.shp` — Polígonos de copas
+- `data/02_external/Arboles/Arboles.shp` — Atributos por árbol (Especie, Altura)
+
+**Output:**
+- `data/06_reporting/consistency_report.json` — Reporte detallado por copa
+
+**Checks realizados:**
+
+| Check | Descripción | Flag |
+|-------|-------------|------|
+| **ID reconciliation** | IDs huérfanos entre `Copa` y `Arboles` (`*_only_ids`) | Afecta `status.dataset.overall` (`WARNING`) |
+| **Empty crowns** | Polígonos con 0 puntos LiDAR adentro | `ERROR` por árbol |
+| **Low point count** | Puntos dentro de copa < `min_points_per_crown` | `WARNING` por árbol |
+| **Low density** | Densidad < `min_density_per_crown` pts/m² | `WARNING` por árbol |
+| **Height diff (`height_diff`)** | `|relative_height_m - Altura|` | Solo informativo (sin flag) |
+
+**Estrategia técnica:**
+- `shapely.STRtree` para matching eficiente corona-tile
+- `shapely.contains_xy()` vectorizado (shapely 2.x) para point-in-polygon masivo
+- Procesamiento por chunks de 500K puntos (memoria< 2GB)
+
+**Salida JSON:**
+```json
+{
+  "status": {
+    "trees": {
+      "counts": { "OK": 47, "WARNING": 0, "ERROR": 0 },
+      "percentages": { "OK": 100.0, "WARNING": 0.0, "ERROR": 0.0 }
+    },
+    "dataset": {
+      "overall": "WARNING",
+      "reasons": {
+        "n_empty_crowns": 0,
+        "n_low_point_count": 0,
+        "n_low_density": 0,
+        "n_copa_only_ids": 0,
+        "n_arboles_only_ids": 1
+      }
+    }
+  },
+  "summary": {
+    "n_crowns_checked": 47,
+    "id_reconciliation": { "matched": 47, "copa_only_ids": [], "arboles_only_ids": ["48"] },
+    "n_empty_crowns": 0,
+    "n_low_point_count": 0,
+    "n_low_density": 0
+  },
+  "thresholds": { "min_points_per_crown": 50, "min_density_per_crown": 10.0 },
+  "per_crown": [
+    {
+      "arbol_id": "1",
+      "status": "OK",
+      "area_m2": 41.247,
+      "n_points": 43948,
+      "density_pts_m2": 1065.491,
+      "z_max": 17.02,
+      "z_p95": 15.71,
+      "z_p05": -0.07,
+      "z_mean": 8.942,
+      "relative_height_m": 15.78,
+      "labeled_height": 7.0,
+      "height_diff": 8.78,
+      "flags": []
+    }
+  ],
+  "issues": []
+}
+```
+
+**Configuración en** `params.yaml`**:**
+```yaml
+consistency:
+  min_points_per_crown: 50
+  min_density_per_crown: 10.0
+```
+
+**Ejecutar:**
+```bash
+uv run python steps/01_ingestion/consistency_check.py
+```
+
+**Tests:** 22 tests | 89% cobertura
+
+---
+
 ## Cómo Correr
 
 ### Ejecutar TODO el bloque (vía DVC)
@@ -181,6 +273,7 @@ uv run python steps/01_ingestion/tiling.py
 uv run python steps/01_ingestion/eda_spatial.py
 uv run python steps/01_ingestion/denoise_data.py
 uv run python steps/01_ingestion/ingest_labels.py
+uv run python steps/01_ingestion/consistency_check.py
 
 # Útil para debugging o ejecutar en paralelo
 ```
@@ -212,12 +305,14 @@ forest_lidar_pipeline/
 │   │   └── IA_LIDAR_Data_001_tile_*.laz (54 archivos limpios, 2.4GB)
 │   └── 06_reporting/                    ← FINAL OUTPUT
 │       ├── eda_report.json              (métricas de calidad)
-│       └── label_ingestion_report.json  (validación de etiquetas)
+│       ├── label_ingestion_report.json  (validación de etiquetas)
+│       └── consistency_report.json      (controles de consistencia por copa)
 └── steps/01_ingestion/
     ├── tiling.py
     ├── eda_spatial.py
     ├── denoise_data.py
-    └── ingest_labels.py
+    ├── ingest_labels.py
+    └── consistency_check.py
 ```
 
 ---
@@ -233,12 +328,13 @@ uv run pytest tests/test_ingestion/test_tiling.py -v
 uv run pytest tests/test_ingestion/test_eda_spatial.py -v
 uv run pytest tests/test_ingestion/test_denoise_data.py -v
 uv run pytest tests/test_ingestion/test_ingest_labels.py -v
+uv run pytest tests/test_ingestion/test_consistency_check.py -v
 
 # Con cobertura
 uv run pytest tests/test_ingestion/ --cov=steps.01_ingestion
 ```
 
-**Status:** 74/74 tests ✅ | 96% cobertura global
+**Status:** 96/96 tests ✅ | 94% cobertura global
 
 ---
 
@@ -248,6 +344,9 @@ uv run pytest tests/test_ingestion/ --cov=steps.01_ingestion
 - `ingest.crop_buffer` — Buffer de crop en torno a polígonos (metros)
 - `ingest.output_format` — Formato salida ("laz")
 - `ingest.crs_target` — CRS de referencia (EPSG:5346)
+- `consistency.min_points_per_crown` — Mínimo de puntos LiDAR por copa (default: 50)
+- `consistency.min_density_per_crown` — Densidad mínima por copa en pts/m² (default: 10.0)
+- `consistency.max_height_diff` — Diferencia máxima |z_p95 - Altura| en metros (default: 2.0)
 
 ---
 

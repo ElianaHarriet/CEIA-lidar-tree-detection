@@ -68,8 +68,8 @@ stages:
       nfiles: 12
     - path: params.yaml
       hash: md5
-      md5: 51cb826543e20c85ba18bc61dde2691c
-      size: 915
+      md5: 5bce640304e978a4090c14f1669ab5cb
+      size: 1218
     - path: steps/01_ingestion/ingest_labels.py
       hash: md5
       md5: 4499b470a2725488dbe11858add93a23
@@ -79,3 +79,34 @@ stages:
       hash: md5
       md5: 1a51f8dfd1a9f26602635322601289b4
       size: 986
+  consistency_check:
+    cmd: uv run python steps/01_ingestion/consistency_check.py
+    deps:
+    - path: data/02_external/
+      hash: md5
+      md5: 9e87ccd7f57300d73ded174f270c95fe.dir
+      size: 43196
+      nfiles: 12
+    - path: data/03_interim/cleaned_tiles/
+      hash: md5
+      md5: 37d35322480eb0b620af9af61d160893.dir
+      size: 1251324222
+      nfiles: 54
+    - path: params.yaml
+      hash: md5
+      md5: 8a63b3496a823a2dd059a1211eab40b4
+      size: 1137
+    - path: steps/01_ingestion/consistency_check.py
+      hash: md5
+      md5: 33a28662df336d977037f776cf47de20
+      size: 14907
+    params:
+      params.yaml:
+        consistency:
+          min_points_per_crown: 50
+          min_density_per_crown: 10.0
+    outs:
+    - path: data/06_reporting/consistency_report.json
+      hash: md5
+      md5: 42d2fe4c7427be1bbef6aa9e2bb223ba
+      size: 16758
