@@ -34,7 +34,7 @@ El primer set de datos fue compartido por Martín el 13/04/2026 vía Google Driv
 | **CRS incorrecto en params.yaml** | `crs_target` tenía EPSG:9266 (Zona 6) en lugar de Zona 4 | Corregido a EPSG:5346 |
 | **Columnas de ID inconsistentes** | `Copa.shp` usa columna `id`, `Arboles.shp` usa `Arbol` | En esta rama la ingesta usa referencias explícitas de columnas. La reconciliación automática con helper `_copa_id_col()` está en `feat/hu1-consistency-checks` y será mergeada próximamente |
 | **Árbol sin polígono de copa** | Arbol 48 (especie HAIM) existe en Arboles.shp pero no tiene copa en Copa.shp | Reportado como WARNING, no bloquea el pipeline |
-| **Campo `Altura` ambiguo** | LiDAR da alturas de 10–21m por copa, `Altura` en shapefile da 2–8m | Campo `Altura` probablemente mide el fuste, no la altura total. Pendiente confirmar con Martín (consultado 13/04/2026) |
+| **Campo `Altura` ≠ altura total** | LiDAR da alturas de 10–21m por copa, `Altura` en shapefile da 2–8m | `Altura` mide el **fuste** (tronco hasta la primera ramificación). Confirmado por Martín Mosciaro (INTA) el 14/04/2026. No es un error de datos |
 
 ### Distribución de especies (Arboles.shp)
 
@@ -131,7 +131,7 @@ La validación point-in-polygon con `shapely.STRtree` + `shapely.contains_xy()` 
 | **Densidad baja** | Densidad < `min_density_per_crown` pts/m² | WARNING |
 
 **Check descartado — Height mismatch:**  
-Se implementó originalmente una comparación entre `z_p95 - z_p05` (rango vertical LiDAR dentro de la copa) y `Arboles.Altura`. El check generaba 46/47 warnings porque `Altura` en el shapefile no representa la altura total del árbol desde el suelo (probablemente mide la altura del fuste o la base de la copa, 2–8m), mientras que el LiDAR mide el árbol completo (10–21m). Los campos `relative_height_m` y `height_diff` se calculan y reportan como datos informativos pero no generan flags. Pendiente confirmar con Martín.
+Se implementó originalmente una comparación entre `z_p95 - z_p05` (rango vertical LiDAR dentro de la copa) y `Arboles.Altura`. El check generaba 46/47 warnings porque `Altura` en el shapefile mide la **altura del fuste** (tronco, desde el suelo hasta la primera ramificación), no la altura total del árbol — confirmado por Martín Mosciaro (INTA) el 14/04/2026. El LiDAR mide el árbol completo incluyendo copa (10–21m), mientras que el fuste mide 2–8m. Los campos `relative_height_m` y `height_diff` se calculan y reportan como datos informativos pero no generan flags.
 
 **Implementación técnica (rama `feat/hu1-consistency-checks`, merge próximo):**
 - `shapely.STRtree` + bbox pre-filter + `contains_xy()` vectorizado
@@ -178,7 +178,7 @@ Nota: las métricas de copas/consistencia corresponden a la implementación de l
 
 ## 5. Preguntas abiertas
 
-- [ ] ¿Qué mide exactamente el campo `Altura` en Arboles.shp? (consultado a Martín el 13/04/2026)
+- [x] ¿Qué mide exactamente el campo `Altura` en Arboles.shp? → **Altura del fuste** (tronco hasta primera ramificación). Confirmado por Martín Mosciaro (INTA) el 14/04/2026
 - [ ] ¿El árbol 48 (HAIM) tendrá polígono de copa en los datasets futuros (~300 árboles, fin de abril)?
 - [ ] ¿Los 8 tiles que no pasan el EDA tienen algún patrón espacial (borde del vuelo, zona de sombra)?
 

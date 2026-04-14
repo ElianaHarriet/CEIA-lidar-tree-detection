@@ -393,3 +393,65 @@ class TestRunConsistencyCheck:
         report = run_consistency_check(copa_path, arboles_path, empty_dir, params)
         types = [i["type"] for i in report["issues"]]
         assert "empty_crown" in types
+
+    def test_issues_list_populated_on_low_point_count(self, tmp_path):
+        # 30 pts inside, min_pts=50 → low_point_count flag + detail in issues
+        copa, arboles, tiles_dir = self._build_small_dataset(tmp_path, n_pts=30)
+        params = self._write_params(tmp_path, min_pts=50, min_dens=0.001)
+        report = run_consistency_check(copa, arboles, tiles_dir, params)
+        types = [i["type"] for i in report["issues"]]
+        assert "low_point_count" in types
+        issue = next(i for i in report["issues"] if i["type"] == "low_point_count")
+        assert "30" in issue["detail"]
+
+
+# ---------------------------------------------------------------------------
+# Tests: _copa_id_col edge cases
+# ---------------------------------------------------------------------------
+
+class TestCopaIdCol:
+    def test_prefers_arbol_column(self, tmp_path):
+        poly = Polygon([(0, 0), (1, 0), (1, 1), (0, 1)])
+        copa = gpd.GeoDataFrame(
+            {"Arbol": [1], "id": [1], "geometry": [poly]}, crs="EPSG:5346"
+        )
+        assert cc._copa_id_col(copa) == "Arbol"
+
+    def test_falls_back_to_id_column(self, tmp_path):
+        poly = Polygon([(0, 0), (1, 0), (1, 1), (0, 1)])
+        copa = gpd.GeoDataFrame(
+            {"id": [1], "geometry": [poly]}, crs="EPSG:5346"
+        )
+        assert cc._copa_id_col(copa) == "id"
+
+    def test_raises_when_no_known_id_column(self, tmp_path):
+        poly = Polygon([(0, 0), (1, 0), (1, 1), (0, 1)])
+        copa = gpd.GeoDataFrame(
+            {"unknown_col": [1], "geometry": [poly]}, crs="EPSG:5346"
+        )
+        with pytest.raises(ValueError, match="neither"):
+            cc._copa_id_col(copa)
+
+
+# ---------------------------------------------------------------------------
+# Tests: bbox_mask miss path in _accumulate_crown_points
+# ---------------------------------------------------------------------------
+
+class TestAccumulateCrownPointsBboxMiss:
+    def test_points_in_bbox_but_outside_polygon(self, tmp_path):
+        """STRtree returns candidate crown but no points pass the exact bbox filter."""
+        # Crown at (0,0)-(10,10) in a very different coordinate space
+        poly = Polygon([(0, 0), (10, 0), (10, 10), (0, 10)])
+        copa = gpd.GeoDataFrame({"Arbol": [1], "geometry": [poly]}, crs="EPSG:5346")
+        copa_path = tmp_path / "Copa.shp"
+        copa.to_file(copa_path)
+        copa = gpd.read_file(copa_path)
+
+        # Points entirely outside bbox of crown (bbox is [0,10]×[0,10])
+        xs = np.array([100.0, 101.0, 102.0])
+        ys = np.array([100.0, 101.0, 102.0])
+        zs = np.array([5.0, 5.0, 5.0])
+        tiles_dir = _make_laz(tmp_path, "tile.laz", xs, ys, zs)
+
+        result = _accumulate_crown_points(copa, tiles_dir)
+        assert result[0]["n"] == 0

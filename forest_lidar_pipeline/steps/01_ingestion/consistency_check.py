@@ -11,9 +11,10 @@ Checks performed:
   2. Empty crowns — crowns with 0 LiDAR points inside are labelled ERROR.
   3. Low density — crowns below min_density_per_crown pts/m² are WARNING.
 
-Note: The field 'Altura' in Arboles.shp is NOT total tree height (it likely
-measures trunk/fuste height). LiDAR relative height (z_p95 - z_p05) is
-reported as informational data but NOT used for validation flags.
+Note: The field 'Altura' in Arboles.shp is trunk/fuste height (confirmed by
+Martín Mosciaro, INTA, 14/04/2026) — NOT total tree height. LiDAR relative
+height (z_p95 - z_p05) is reported as informational data but NOT used for
+validation flags.
 """
 
 import json
@@ -182,7 +183,6 @@ def compute_crown_stats(
 
     min_pts = thresholds["min_points_per_crown"]
     min_dens = thresholds["min_density_per_crown"]
-    max_hdiff = thresholds["max_height_diff"]
 
     per_crown = []
     for i, crown_row in copa.iterrows():
@@ -222,7 +222,8 @@ def compute_crown_stats(
         if density < min_dens and n_pts > 0:
             flags.append("low_density")
         # NOTE: height_diff is kept as informational data only.
-        # Arboles.Altura is NOT total tree height, so we do not flag mismatches.
+        # Arboles.Altura measures fuste/trunk height (confirmed by INTA, 14/04/2026),
+        # not total tree height — so mismatches with LiDAR crown height are expected.
 
         per_crown.append({
             "arbol_id": arbol_id,
