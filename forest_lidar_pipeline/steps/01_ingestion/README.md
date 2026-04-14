@@ -160,7 +160,7 @@ uv run python steps/01_ingestion/ingest_labels.py
 
 ### **Step 5: Consistency Check** (`consistency_check.py`)
 
-**Objetivo:** Verifica que cada copa de árbol individualmente tiene puntos LiDAR suficientes y que los atributos etiquetados (Altura) son consistentes con la nube de puntos real.
+**Objetivo:** Verifica calidad de etiquetado copa-LiDAR por árbol y consistencia global de dataset (reconciliación de IDs entre `Copa` y `Arboles`).
 
 **Input:**
 - `data/03_interim/cleaned_tiles/` — Tiles limpios (output del paso Denoise)
@@ -174,10 +174,11 @@ uv run python steps/01_ingestion/ingest_labels.py
 
 | Check | Descripción | Flag |
 |-------|-------------|------|
-| **ID reconciliation** | `Copa.Arbol` IDs que no existen en `Arboles` (y vice-versa) | `ERROR` |
-| **Empty crowns** | Polígonos con 0 puntos LiDAR adentro | `ERROR` |
-| **Low density** | Densidad < `min_density_per_crown` pts/m² | `WARNING` |
-| **Height mismatch** | `|z_p95 - Altura|` > `max_height_diff` metros | `WARNING` |
+| **ID reconciliation** | IDs huérfanos entre `Copa` y `Arboles` (`*_only_ids`) | Afecta `status.dataset.overall` (`WARNING`) |
+| **Empty crowns** | Polígonos con 0 puntos LiDAR adentro | `ERROR` por árbol |
+| **Low point count** | Puntos dentro de copa < `min_points_per_crown` | `WARNING` por árbol |
+| **Low density** | Densidad < `min_density_per_crown` pts/m² | `WARNING` por árbol |
+| **Height diff (`height_diff`)** | `|relative_height_m - Altura|` | Solo informativo (sin flag) |
 
 **Estrategia técnica:**
 - `shapely.STRtree` para matching eficiente corona-tile
@@ -187,20 +188,45 @@ uv run python steps/01_ingestion/ingest_labels.py
 **Salida JSON:**
 ```json
 {
-  "status": "OK|WARNING|ERROR",
+  "status": {
+    "trees": {
+      "counts": { "OK": 47, "WARNING": 0, "ERROR": 0 },
+      "percentages": { "OK": 100.0, "WARNING": 0.0, "ERROR": 0.0 }
+    },
+    "dataset": {
+      "overall": "WARNING",
+      "reasons": {
+        "n_empty_crowns": 0,
+        "n_low_point_count": 0,
+        "n_low_density": 0,
+        "n_copa_only_ids": 0,
+        "n_arboles_only_ids": 1
+      }
+    }
+  },
   "summary": {
     "n_crowns_checked": 47,
-    "id_reconciliation": { "matched": 47, "copa_only": [], "arboles_only": [] },
+    "id_reconciliation": { "matched": 47, "copa_only_ids": [], "arboles_only_ids": ["48"] },
     "n_empty_crowns": 0,
-    "n_low_density": 2,
-    "n_height_mismatches": 3
+    "n_low_point_count": 0,
+    "n_low_density": 0
   },
-  "thresholds": { "min_points_per_crown": 50, "min_density_per_crown": 10.0, "max_height_diff": 2.0 },
+  "thresholds": { "min_points_per_crown": 50, "min_density_per_crown": 10.0 },
   "per_crown": [
     {
-      "arbol_id": "1", "area_m2": 119.2, "n_points": 1234,
-      "density_pts_m2": 10.35, "z_max": 8.2, "z_p95": 7.9, "z_mean": 5.1,
-      "labeled_height": 7.5, "height_diff": 0.4, "flags": []
+      "arbol_id": "1",
+      "status": "OK",
+      "area_m2": 41.247,
+      "n_points": 43948,
+      "density_pts_m2": 1065.491,
+      "z_max": 17.02,
+      "z_p95": 15.71,
+      "z_p05": -0.07,
+      "z_mean": 8.942,
+      "relative_height_m": 15.78,
+      "labeled_height": 7.0,
+      "height_diff": 8.78,
+      "flags": []
     }
   ],
   "issues": []
@@ -212,7 +238,6 @@ uv run python steps/01_ingestion/ingest_labels.py
 consistency:
   min_points_per_crown: 50
   min_density_per_crown: 10.0
-  max_height_diff: 2.0
 ```
 
 **Ejecutar:**

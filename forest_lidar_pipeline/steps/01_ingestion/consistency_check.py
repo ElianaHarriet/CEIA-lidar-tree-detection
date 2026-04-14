@@ -9,7 +9,8 @@ data/06_reporting/consistency_report.json.
 Checks performed:
   1. ID reconciliation — Copa.Arbol IDs must match Arboles.Arbol IDs.
   2. Empty crowns — crowns with 0 LiDAR points inside are labelled ERROR.
-  3. Low density — crowns below min_density_per_crown pts/m² are WARNING.
+    3. Low point count — crowns with fewer than min_points_per_crown points are WARNING.
+    4. Low density — crowns below min_density_per_crown pts/m² are WARNING.
 
 Note: The field 'Altura' in Arboles.shp is trunk/fuste height (confirmed by
 Martín Mosciaro, INTA, 14/04/2026) — NOT total tree height. LiDAR relative
@@ -27,6 +28,7 @@ import laspy
 import numpy as np
 import yaml
 from shapely import contains_xy
+from shapely.geometry import box as shapely_box
 from shapely.strtree import STRtree
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(message)s")
@@ -42,7 +44,6 @@ OUTPUT_PATH = Path("data/06_reporting/consistency_report.json")
 # Default thresholds (overridable via params.yaml)
 DEFAULT_MIN_POINTS = 50
 DEFAULT_MIN_DENSITY = 10.0  # pts/m²
-DEFAULT_MAX_HEIGHT_DIFF = 2.0  # metres
 
 STATUS_OK = "OK"
 STATUS_WARNING = "WARNING"
@@ -62,12 +63,10 @@ def load_thresholds(params_path: Path = PARAMS_PATH) -> dict:
         return {
             "min_points_per_crown": int(cfg.get("min_points_per_crown", DEFAULT_MIN_POINTS)),
             "min_density_per_crown": float(cfg.get("min_density_per_crown", DEFAULT_MIN_DENSITY)),
-            "max_height_diff": float(cfg.get("max_height_diff", DEFAULT_MAX_HEIGHT_DIFF)),
         }
     return {
         "min_points_per_crown": DEFAULT_MIN_POINTS,
         "min_density_per_crown": DEFAULT_MIN_DENSITY,
-        "max_height_diff": DEFAULT_MAX_HEIGHT_DIFF,
     }
 
 
@@ -145,7 +144,6 @@ def _accumulate_crown_points(
                 zs = np.asarray(chunk.z, dtype=np.float64)
 
                 # Candidate crowns overlapping this chunk's bounding box
-                from shapely.geometry import box as shapely_box
                 chunk_bbox = shapely_box(
                     float(xs.min()), float(ys.min()),
                     float(xs.max()), float(ys.max()),
@@ -196,11 +194,10 @@ def compute_crown_stats(
 
     min_pts = thresholds["min_points_per_crown"]
     min_dens = thresholds["min_density_per_crown"]
+    id_col = _copa_id_col(copa)
 
     per_crown = []
-    for i, crown_row in copa.iterrows():
-        row_idx = list(copa.index).index(i)
-        id_col = _copa_id_col(copa)
+    for row_idx, (i, crown_row) in enumerate(copa.iterrows()):
         arbol_id = str(crown_row.get(id_col, i))
         area_m2 = float(crown_row.geometry.area)
         n_pts = crown_data[row_idx]["n"]

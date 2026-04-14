@@ -46,7 +46,7 @@ Procesa LAS/LAZ, divide en tiles, analiza calidad y valida etiquetas.
 | **EDA** | Analiza densidad, alturas, gaps | `data/01_raw_tiles/` | `data/06_reporting/eda_report.json` |
 | **Denoise** | Outliers + filtro Z (-10 a +100m) | `data/01_raw_tiles/` | `data/03_interim/cleaned_tiles/` |
 | **Ingest Labels** | Valida CRS, overlap de shapefiles | `data/02_external/` + LAS | `data/06_reporting/label_ingestion_report.json` |
-| **Consistency Check** | Conteo pts/copa, densidad, altura vs LiDAR | `cleaned_tiles/` + `02_external/` | `data/06_reporting/consistency_report.json` |
+| **Consistency Check** | Conciliacion de IDs, copas vacias, bajo conteo de puntos, baja densidad | `cleaned_tiles/` + `02_external/` | `data/06_reporting/consistency_report.json` |
 
 Para detalles técnicos: ver [01_ingestion/README.md](steps/01_ingestion/README.md)
 

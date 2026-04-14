@@ -94,20 +94,19 @@ stages:
       nfiles: 54
     - path: params.yaml
       hash: md5
-      md5: 5bce640304e978a4090c14f1669ab5cb
-      size: 1218
+      md5: 8a63b3496a823a2dd059a1211eab40b4
+      size: 1137
     - path: steps/01_ingestion/consistency_check.py
       hash: md5
-      md5: 52ebb2adb5633a52811e4e699393a426
-      size: 13211
+      md5: 33a28662df336d977037f776cf47de20
+      size: 14907
     params:
       params.yaml:
         consistency:
           min_points_per_crown: 50
           min_density_per_crown: 10.0
-          max_height_diff: 2.0
     outs:
     - path: data/06_reporting/consistency_report.json
       hash: md5
-      md5: be22d59cd6deb26d7802a18847593f13
-      size: 15314
+      md5: 42d2fe4c7427be1bbef6aa9e2bb223ba
+      size: 16758

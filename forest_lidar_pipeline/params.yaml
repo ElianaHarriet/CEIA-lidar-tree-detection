@@ -20,7 +20,6 @@ preprocess:
 consistency:
   min_points_per_crown: 50      # Minimum LiDAR points inside a crown polygon
   min_density_per_crown: 10.0   # Minimum point density (pts/m²) per crown
-  max_height_diff: 2.0          # Max allowed |z_p95 - labeled_Altura| in metres
 
 # Node 03: Training
 train:

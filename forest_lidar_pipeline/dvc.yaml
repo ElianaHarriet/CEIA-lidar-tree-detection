@@ -38,7 +38,7 @@ stages:
       - data/06_reporting/label_ingestion_report.json
 
   consistency_check:
-    desc: "Step 5: Per-crown LiDAR consistency checks (ID reconciliation, point count, density, height)"
+    desc: "Step 5: Per-crown LiDAR consistency checks (ID reconciliation, point count, density)"
     cmd: uv run python steps/01_ingestion/consistency_check.py
     deps:
       - data/03_interim/cleaned_tiles/

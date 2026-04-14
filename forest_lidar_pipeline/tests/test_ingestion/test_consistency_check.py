@@ -92,7 +92,6 @@ def _make_laz(tmp_path: Path, name: str, xs, ys, zs) -> Path:
 DEFAULT_THRESHOLDS = {
     "min_points_per_crown": 50,
     "min_density_per_crown": 10.0,
-    "max_height_diff": 2.0,
 }
 
 
@@ -157,18 +156,15 @@ class TestLoadThresholds:
             "consistency:\n"
             "  min_points_per_crown: 100\n"
             "  min_density_per_crown: 5.0\n"
-            "  max_height_diff: 3.0\n"
         )
         result = load_thresholds(params_file)
         assert result["min_points_per_crown"] == 100
         assert result["min_density_per_crown"] == 5.0
-        assert result["max_height_diff"] == 3.0
 
     def test_falls_back_to_defaults_when_missing(self, tmp_path):
         result = load_thresholds(tmp_path / "nonexistent.yaml")
         assert result["min_points_per_crown"] == cc.DEFAULT_MIN_POINTS
         assert result["min_density_per_crown"] == cc.DEFAULT_MIN_DENSITY
-        assert result["max_height_diff"] == cc.DEFAULT_MAX_HEIGHT_DIFF
 
     def test_falls_back_to_defaults_for_missing_section(self, tmp_path):
         params_file = tmp_path / "params.yaml"
@@ -321,13 +317,12 @@ class TestComputeCrownStats:
 # ---------------------------------------------------------------------------
 
 class TestRunConsistencyCheck:
-    def _write_params(self, tmp_path, min_pts=50, min_dens=10.0, max_hdiff=2.0):
+    def _write_params(self, tmp_path, min_pts=50, min_dens=10.0):
         p = tmp_path / "params.yaml"
         p.write_text(
             f"consistency:\n"
             f"  min_points_per_crown: {min_pts}\n"
             f"  min_density_per_crown: {min_dens}\n"
-            f"  max_height_diff: {max_hdiff}\n"
         )
         return p
 
@@ -353,7 +348,7 @@ class TestRunConsistencyCheck:
         # 100m×100m polygon (10 000 m²); 500 pts → 0.05 pts/m²
         # Use permissive density + height thresholds so status is OK
         copa, arboles, tiles_dir = self._build_small_dataset(tmp_path, n_pts=500)
-        params = self._write_params(tmp_path, min_pts=50, min_dens=0.01, max_hdiff=5.0)
+        params = self._write_params(tmp_path, min_pts=50, min_dens=0.01)
         report = run_consistency_check(copa, arboles, tiles_dir, params)
         assert _overall_status(report) == "OK"
         assert _tree_status_counts(report) == {"OK": 1, "WARNING": 0, "ERROR": 0}
