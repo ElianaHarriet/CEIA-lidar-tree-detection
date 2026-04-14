@@ -96,6 +96,18 @@ DEFAULT_THRESHOLDS = {
 }
 
 
+def _overall_status(report: dict) -> str:
+    return report["status"]["dataset"]["overall"]
+
+
+def _tree_status_counts(report: dict) -> dict:
+    return report["status"]["trees"]["counts"]
+
+
+def _tree_status_percentages(report: dict) -> dict:
+    return report["status"]["trees"]["percentages"]
+
+
 # ---------------------------------------------------------------------------
 # Tests: reconcile_ids
 # ---------------------------------------------------------------------------
@@ -106,32 +118,32 @@ class TestReconcileIds:
         arboles = gpd.read_file(_make_arboles(tmp_path, [1, 2, 3]))
         result = reconcile_ids(copa, arboles)
         assert result["matched"] == 3
-        assert result["copa_only"] == []
-        assert result["arboles_only"] == []
+        assert result["copa_only_ids"] == []
+        assert result["arboles_only_ids"] == []
 
     def test_orphan_in_copa(self, tmp_path):
         copa = gpd.read_file(_make_copa(tmp_path, [1, 2, 99]))
         arboles = gpd.read_file(_make_arboles(tmp_path, [1, 2]))
         result = reconcile_ids(copa, arboles)
         assert result["matched"] == 2
-        assert "99" in result["copa_only"]
-        assert result["arboles_only"] == []
+        assert "99" in result["copa_only_ids"]
+        assert result["arboles_only_ids"] == []
 
     def test_orphan_in_arboles(self, tmp_path):
         copa = gpd.read_file(_make_copa(tmp_path, [1, 2]))
         arboles = gpd.read_file(_make_arboles(tmp_path, [1, 2, 99]))
         result = reconcile_ids(copa, arboles)
         assert result["matched"] == 2
-        assert result["copa_only"] == []
-        assert "99" in result["arboles_only"]
+        assert result["copa_only_ids"] == []
+        assert "99" in result["arboles_only_ids"]
 
     def test_no_overlap(self, tmp_path):
         copa = gpd.read_file(_make_copa(tmp_path, [1, 2]))
         arboles = gpd.read_file(_make_arboles(tmp_path, [3, 4]))
         result = reconcile_ids(copa, arboles)
         assert result["matched"] == 0
-        assert len(result["copa_only"]) == 2
-        assert len(result["arboles_only"]) == 2
+        assert len(result["copa_only_ids"]) == 2
+        assert len(result["arboles_only_ids"]) == 2
 
 
 # ---------------------------------------------------------------------------
@@ -249,12 +261,14 @@ class TestComputeCrownStats:
         thresholds = {**DEFAULT_THRESHOLDS, "min_density_per_crown": 0.01}
         result = compute_crown_stats(copa, arboles, crown_data, thresholds)
         assert result[0]["flags"] == []
+        assert result[0]["status"] == "OK"
         assert result[0]["n_points"] == 200
 
     def test_empty_crown_flagged(self, tmp_path):
         copa, arboles, crown_data = self._setup(tmp_path, 0, [])
         result = compute_crown_stats(copa, arboles, crown_data, DEFAULT_THRESHOLDS)
         assert "empty_crown" in result[0]["flags"]
+        assert result[0]["status"] == "ERROR"
 
     def test_low_density_flagged(self, tmp_path):
         # Crown is 100m×100m = 10000 m², 10 pts → 0.001 pts/m² (well below 10)
@@ -275,6 +289,7 @@ class TestComputeCrownStats:
 
         result = compute_crown_stats(copa_large, arboles, crown_data, DEFAULT_THRESHOLDS)
         assert "low_density" in result[0]["flags"]
+        assert result[0]["status"] == "WARNING"
 
     def test_height_diff_computed_but_not_flagged(self, tmp_path):
         # height_diff is always informational — height_mismatch is not a flag
@@ -340,7 +355,9 @@ class TestRunConsistencyCheck:
         copa, arboles, tiles_dir = self._build_small_dataset(tmp_path, n_pts=500)
         params = self._write_params(tmp_path, min_pts=50, min_dens=0.01, max_hdiff=5.0)
         report = run_consistency_check(copa, arboles, tiles_dir, params)
-        assert report["status"] == "OK"
+        assert _overall_status(report) == "OK"
+        assert _tree_status_counts(report) == {"OK": 1, "WARNING": 0, "ERROR": 0}
+        assert _tree_status_percentages(report) == {"OK": 100.0, "WARNING": 0.0, "ERROR": 0.0}
         assert report["summary"]["n_empty_crowns"] == 0
 
     def test_status_error_when_empty_crown(self, tmp_path):
@@ -351,7 +368,8 @@ class TestRunConsistencyCheck:
         params = self._write_params(tmp_path)
 
         report = run_consistency_check(copa_path, arboles_path, empty_dir, params)
-        assert report["status"] == "ERROR"
+        assert _overall_status(report) == "ERROR"
+        assert report["per_crown"][0]["status"] == "ERROR"
         assert report["summary"]["n_empty_crowns"] == 1
 
     def test_report_contains_required_keys(self, tmp_path):
@@ -361,6 +379,9 @@ class TestRunConsistencyCheck:
 
         required = {"status", "summary", "thresholds", "per_crown", "issues"}
         assert required.issubset(report.keys())
+        assert {"trees", "dataset"}.issubset(report["status"].keys())
+        assert {"counts", "percentages"}.issubset(report["status"]["trees"].keys())
+        assert {"overall", "reasons"}.issubset(report["status"]["dataset"].keys())
 
     def test_per_crown_schema(self, tmp_path):
         copa, arboles, tiles_dir = self._build_small_dataset(tmp_path)
@@ -368,7 +389,7 @@ class TestRunConsistencyCheck:
         report = run_consistency_check(copa, arboles, tiles_dir, params)
 
         crown = report["per_crown"][0]
-        for key in ("arbol_id", "area_m2", "n_points", "density_pts_m2",
+        for key in ("arbol_id", "status", "area_m2", "n_points", "density_pts_m2",
                     "z_max", "z_p95", "z_p05", "z_mean", "relative_height_m",
                     "labeled_height", "height_diff", "flags"):
             assert key in crown, f"Missing key: {key}"
@@ -380,8 +401,8 @@ class TestRunConsistencyCheck:
 
         recon = report["summary"]["id_reconciliation"]
         assert recon["matched"] == 1
-        assert recon["copa_only"] == []
-        assert recon["arboles_only"] == []
+        assert recon["copa_only_ids"] == []
+        assert recon["arboles_only_ids"] == []
 
     def test_issues_list_populated_on_empty_crown(self, tmp_path):
         copa_path = _make_copa(tmp_path, [1])
@@ -403,6 +424,25 @@ class TestRunConsistencyCheck:
         assert "low_point_count" in types
         issue = next(i for i in report["issues"] if i["type"] == "low_point_count")
         assert "30" in issue["detail"]
+
+    def test_overall_warning_when_id_reconciliation_has_orphans(self, tmp_path):
+        copa_path = _make_copa(tmp_path, [1])
+        arboles_path = _make_arboles(tmp_path, [1, 48], [5.0, 5.0])
+
+        rng = np.random.default_rng(9)
+        xs = rng.uniform(4444510, 4444590, 120)
+        ys = rng.uniform(7514510, 7514590, 120)
+        zs = rng.uniform(4.0, 8.0, 120)
+        tiles_dir = _make_laz(tmp_path, "tile.laz", xs, ys, zs)
+        params = self._write_params(tmp_path, min_pts=50, min_dens=0.001)
+
+        report = run_consistency_check(copa_path, arboles_path, tiles_dir, params)
+
+        assert _overall_status(report) == "WARNING"
+        assert report["per_crown"][0]["status"] == "OK"
+        assert _tree_status_counts(report) == {"OK": 1, "WARNING": 0, "ERROR": 0}
+        assert report["status"]["dataset"]["reasons"]["n_arboles_only_ids"] == 1
+        assert report["summary"]["id_reconciliation"]["arboles_only_ids"] == ["48"]
 
 
 # ---------------------------------------------------------------------------

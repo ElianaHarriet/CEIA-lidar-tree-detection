@@ -44,6 +44,10 @@ DEFAULT_MIN_POINTS = 50
 DEFAULT_MIN_DENSITY = 10.0  # pts/m²
 DEFAULT_MAX_HEIGHT_DIFF = 2.0  # metres
 
+STATUS_OK = "OK"
+STATUS_WARNING = "WARNING"
+STATUS_ERROR = "ERROR"
+
 
 # ---------------------------------------------------------------------------
 # Params loading
@@ -80,6 +84,15 @@ def _copa_id_col(copa: gpd.GeoDataFrame) -> str:
     raise ValueError(f"Copa GeoDataFrame has neither '{ARBOLES_ID_COL}' nor '{COPA_ID_COL}' column")
 
 
+def _status_from_flags(flags: list[str]) -> str:
+    """Map per-crown flags to a single status value."""
+    if "empty_crown" in flags:
+        return STATUS_ERROR
+    if flags:
+        return STATUS_WARNING
+    return STATUS_OK
+
+
 # ---------------------------------------------------------------------------
 # Check 1: ID reconciliation
 # ---------------------------------------------------------------------------
@@ -89,15 +102,15 @@ def reconcile_ids(copa: gpd.GeoDataFrame, arboles: gpd.GeoDataFrame) -> dict:
 
     Returns a dict with keys:
       - matched: count of shared IDs
-      - copa_only: IDs present in Copa but not Arboles
-      - arboles_only: IDs present in Arboles but not Copa
+            - copa_only_ids: IDs present in Copa but not Arboles
+            - arboles_only_ids: IDs present in Arboles but not Copa
     """
     copa_ids = set(copa[_copa_id_col(copa)].astype(str))
     arbol_ids = set(arboles[ARBOLES_ID_COL].astype(str))
     return {
         "matched": len(copa_ids & arbol_ids),
-        "copa_only": sorted(copa_ids - arbol_ids),
-        "arboles_only": sorted(arbol_ids - copa_ids),
+                "copa_only_ids": sorted(copa_ids - arbol_ids),
+                "arboles_only_ids": sorted(arbol_ids - copa_ids),
     }
 
 
@@ -224,9 +237,11 @@ def compute_crown_stats(
         # NOTE: height_diff is kept as informational data only.
         # Arboles.Altura measures fuste/trunk height (confirmed by INTA, 14/04/2026),
         # not total tree height — so mismatches with LiDAR crown height are expected.
+        status = _status_from_flags(flags)
 
         per_crown.append({
             "arbol_id": arbol_id,
+            "status": status,
             "area_m2": round(area_m2, 3),
             "n_points": n_pts,
             "density_pts_m2": round(density, 3),
@@ -266,7 +281,7 @@ def run_consistency_check(
     id_recon = reconcile_ids(copa, arboles)
     logger.info(
         "ID reconciliation — matched: %d | copa-only: %d | arboles-only: %d",
-        id_recon["matched"], len(id_recon["copa_only"]), len(id_recon["arboles_only"])
+        id_recon["matched"], len(id_recon["copa_only_ids"]), len(id_recon["arboles_only_ids"])
     )
 
     # --- Checks 2-4: per-crown point stats ---
@@ -298,22 +313,48 @@ def run_consistency_check(
     n_low_density = sum(1 for e in per_crown if "low_density" in e["flags"])
     n_low_pts = sum(1 for e in per_crown if "low_point_count" in e["flags"])
 
+    status_counts = {
+        STATUS_OK: sum(1 for e in per_crown if e["status"] == STATUS_OK),
+        STATUS_WARNING: sum(1 for e in per_crown if e["status"] == STATUS_WARNING),
+        STATUS_ERROR: sum(1 for e in per_crown if e["status"] == STATUS_ERROR),
+    }
+    n_checked = len(per_crown)
+    status_percentages = {
+        key: round((value / n_checked) * 100, 3) if n_checked else 0.0
+        for key, value in status_counts.items()
+    }
+
     has_errors = n_empty > 0
     has_warnings = (
         n_low_density > 0 or n_low_pts > 0
-        or id_recon["copa_only"] or id_recon["arboles_only"]
+        or id_recon["copa_only_ids"] or id_recon["arboles_only_ids"]
     )
 
-    status = "OK"
+    overall_status = STATUS_OK
     if has_errors:
-        status = "ERROR"
+        overall_status = STATUS_ERROR
     elif has_warnings:
-        status = "WARNING"
+        overall_status = STATUS_WARNING
 
     report = {
-        "status": status,
+        "status": {
+            "trees": {
+                "counts": status_counts,
+                "percentages": status_percentages,
+            },
+            "dataset": {
+                "overall": overall_status,
+                "reasons": {
+                    "n_empty_crowns": n_empty,
+                    "n_low_point_count": n_low_pts,
+                    "n_low_density": n_low_density,
+                    "n_copa_only_ids": len(id_recon["copa_only_ids"]),
+                    "n_arboles_only_ids": len(id_recon["arboles_only_ids"]),
+                },
+            },
+        },
         "summary": {
-            "n_crowns_checked": len(per_crown),
+            "n_crowns_checked": n_checked,
             "id_reconciliation": id_recon,
             "n_empty_crowns": n_empty,
             "n_low_point_count": n_low_pts,
@@ -342,19 +383,26 @@ def main():
 
     logger.info("Consistency report written to %s", OUTPUT_PATH)
     logger.info(
-        "Status: %s | empty: %d | low_density: %d",
-        report["status"],
+        "Dataset status: %s | Trees OK: %.1f%% | WARNING: %.1f%% | ERROR: %.1f%%",
+        report["status"]["dataset"]["overall"],
+        report["status"]["trees"]["percentages"][STATUS_OK],
+        report["status"]["trees"]["percentages"][STATUS_WARNING],
+        report["status"]["trees"]["percentages"][STATUS_ERROR],
+    )
+    logger.info(
+        "Summary | empty: %d | low_density: %d | low_point_count: %d",
         report["summary"]["n_empty_crowns"],
         report["summary"]["n_low_density"],
+        report["summary"]["n_low_point_count"],
     )
 
-    if report["status"] == "ERROR":
+    if report["status"]["dataset"]["overall"] == STATUS_ERROR:
         for issue in report["issues"]:
             if issue["type"] in ("empty_crown",):
                 logger.error("Arbol %s: %s", issue["arbol_id"], issue["detail"])
         sys.exit(1)
 
-    if report["status"] == "WARNING":
+    if report["status"]["dataset"]["overall"] == STATUS_WARNING:
         for issue in report["issues"]:
             logger.warning("Arbol %s [%s]: %s", issue["arbol_id"], issue["type"], issue["detail"])
 
