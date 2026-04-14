@@ -1,189 +1,173 @@
-# Guía Rápida: Comandos DVC
+# Guía Rápida De DVC
 
-## ¿Qué es DVC?
+## Qué rol cumple DVC en este proyecto
 
-DVC (Data Version Control) gestiona el versionado de datos y la reproducibilidad del pipeline de ML. En este proyecto:
-- Los **archivos grandes** (.las, .laz) NO van a Git → van a DVC remote storage (DagHub)
-- Los **archivos .dvc** (metadatos) SÍ van a Git
-- El pipeline se define en **dvc.yaml**
-- El estado se guarda en **dvc.lock**
+DVC se usa para dos cosas:
+
+- definir y reproducir el pipeline en `dvc.yaml`
+- mantener trazabilidad de salidas y dependencias mediante `dvc.lock`
+
+En este repositorio:
+- Git versiona código y metadatos
+- DVC gestiona la reproducibilidad del flujo de datos
+- `uv` se usa para ejecutar los comandos en el entorno correcto
 
 ---
 
-## Comandos Básicos
+## DAG Actual
 
-### Ver el DAG del Pipeline
-```bash
-make dag
-# o directamente:
-uv run python -m dvc dag
+El pipeline vigente es:
+
+```text
+tiling → eda → denoise → ingest_labels → consistency_check
 ```
 
-### Ver Estado del Pipeline
+---
+
+## Comandos Más Útiles
+
+### Ver estado del pipeline
+
 ```bash
 make status
-# Muestra qué stages necesitan re-ejecutarse
+
+# o directo:
+uv run python -m dvc status
 ```
 
-### Ejecutar Stages Individuales
+### Ver el DAG
 
 ```bash
-# Stage 1: Tiling (dividir LAZ en tiles)
-make tiling
+make dag
 
-# Stage 2: EDA (analizar calidad de tiles)
-make eda
-
-# Stage 3: Denoise (limpiar tiles)
-make denoise
+# o directo:
+uv run python -m dvc dag
 ```
 
-### Ejecutar Pipeline Completo
+### Reproducir todo
+
 ```bash
 make repro
-# Re-ejecuta solo los stages que cambiaron
+
+# o directo:
+uv run python -m dvc repro
 ```
 
-### Generar Visualizaciones
+### Reproducir hasta un stage específico
+
 ```bash
-make visualize
-# Crea gráficos del reporte EDA en outputs/figures/
+uv run python -m dvc repro eda
+uv run python -m dvc repro denoise
+uv run python -m dvc repro ingest_labels
+uv run python -m dvc repro consistency_check
+```
+
+Nota: reproducir un stage ejecuta también las dependencias necesarias si están desactualizadas.
+
+---
+
+## Atajos Del Makefile
+
+El `Makefile` actual expone estos comandos prácticos:
+
+- `make setup`
+- `make status`
+- `make tiling`
+- `make eda`
+- `make denoise`
+- `make repro`
+- `make dag`
+- `make visualize`
+- `make push`
+- `make pull`
+
+Para `ingest_labels` y `consistency_check`, hoy conviene invocar DVC directamente:
+
+```bash
+uv run python -m dvc repro ingest_labels
+uv run python -m dvc repro consistency_check
 ```
 
 ---
 
-## Gestión de Datos Remotos
+## Flujo De Trabajo Recomendado
 
-### Push (subir datos)
+### 1. Modificar código o configuración
+
+Ejemplos:
+- `steps/01_ingestion/consistency_check.py`
+- `params.yaml`
+- `dvc.yaml`
+
+### 2. Reproducir el stage afectado
+
+```bash
+uv run python -m dvc repro consistency_check
+```
+
+### 3. Verificar resultados
+
+```bash
+uv run python -m dvc status
+uv run pytest tests/ -q
+```
+
+### 4. Commit
+
+```bash
+git add dvc.lock <archivos_modificados>
+git commit -m "mensaje"
+```
+
+---
+
+## Datos Remotos
+
+### Subir artefactos al remoto
+
 ```bash
 make push
-# 1. Sube archivos grandes a DagHub
-# 2. Hace commit de .dvc files
-# 3. Push a Git
+
+# o directo:
+uv run dvc push
 ```
 
-### Pull (descargar datos)
+### Descargar artefactos del remoto
+
 ```bash
 make pull
-# 1. Pull de Git (archivos .dvc)
-# 2. Descarga archivos grandes de DagHub
+
+# o directo:
+uv run dvc pull
 ```
-
----
-
-## Comandos Directos de DVC
-
-Si prefieres usar DVC directamente:
-
-```bash
-# Ver status
-uv run python -m dvc status
-
-# Reproducir pipeline
-uv run python -m dvc repro
-
-# Reproducir un stage específico
-uv run python -m dvc repro eda
-
-# Ver DAG
-uv run python -m dvc dag
-
-# Push datos
-uv run python -m dvc push
-
-# Pull datos
-uv run python -m dvc pull
-```
-
----
-
-## Script Helper
-
-También puedes usar el script `dvc.sh`:
-
-```bash
-./dvc.sh status
-./dvc.sh repro eda
-./dvc.sh dag
-```
-
----
-
-## Flujo de Trabajo Típico
-
-### 1. Modificar Código
-```bash
-# Editar steps/01_ingestion/eda_spatial.py
-```
-
-### 2. Ejecutar Stage
-```bash
-make eda
-# DVC detecta que el código cambió y re-ejecuta
-```
-
-### 3. Ver Resultados
-```bash
-make visualize
-# Generar gráficos
-```
-
-### 4. Commit y Push
-```bash
-git add steps/01_ingestion/eda_spatial.py dvc.lock
-git commit -m "Update EDA analysis"
-git push
-```
-
----
-
-## Estructura del Pipeline
-
-```
-tiling (data/01_raw/ → data/01_raw_tiles/)
-   ├── eda (→ data/06_reporting/eda_report.json)
-   └── denoise (→ data/03_interim/cleaned_tiles/)
-```
-
-Cada stage:
-- Lee de `deps` (dependencias)
-- Escribe a `outs` (salidas)
-- Se re-ejecuta solo si deps o código cambian
 
 ---
 
 ## Debugging
 
-### Stage no se ejecuta?
+### Forzar re-ejecución
+
 ```bash
-# Forzar re-ejecución
-uv run python -m dvc repro -f eda
+uv run python -m dvc repro --force consistency_check
 ```
 
-### Ver qué cambió?
+### Ver qué se ejecutaría sin correrlo
+
 ```bash
-make status
+uv run python -m dvc repro --dry
 ```
 
-### Ver archivos rastreados?
+### Revisar cambios detectados por DVC
+
 ```bash
-uv run python -m dvc list --dvc-only .
+uv run python -m dvc status
 ```
 
 ---
 
-## Tips
+## Referencias
 
-1. **Siempre usar `make` o `uv run python -m dvc`** - No ejecutar `dvc` directamente
-2. **No commitear archivos grandes** - Solo los .dvc
-3. **Usar `make repro`** antes de commit - Asegurar que todo funcione
-4. **Ver `dvc.lock`** para verificar hashes después de cambios
-
----
-
-## Recursos
-
-- [Documentación DVC](https://dvc.org/doc)
-- [DagHub Docs](https://dagshub.com/docs/)
-- Pipeline: `dvc.yaml`
-- Estado: `dvc.lock`
+- `dvc.yaml` → definición del pipeline
+- `dvc.lock` → estado reproducible del DAG
+- `README.md` → entrada general al repo
+- `steps/01_ingestion/README.md` → detalle técnico del bloque de ingesta

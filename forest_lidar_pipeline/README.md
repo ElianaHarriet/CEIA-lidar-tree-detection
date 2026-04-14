@@ -12,7 +12,7 @@ uv sync --all-groups
 uv run dvc repro
 
 # Ejecutar bloque específico (Ingesta y Validación)
-uv run dvc repro --single-stage ingest_labels
+uv run dvc repro consistency_check
 ```
 
 ---
@@ -124,7 +124,7 @@ uv run pytest tests/ --cov=steps --cov-report=html
 # → htmlcov/index.html
 ```
 
-**Estado actual:** 96/96 tests ✅ | 94% cobertura
+**Estado actual:** ver la suite real con `uv run pytest tests/ -q` y la cobertura con `uv run pytest tests/ --cov=steps --cov-report=html`.
 
 ---
 

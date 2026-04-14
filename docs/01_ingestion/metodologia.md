@@ -2,41 +2,32 @@
 
 ## Objetivo
 
-Construir un pipeline reproducible que tome los datos crudos (nube de puntos LiDAR + shapefiles de campo) y produzca tiles limpios con etiquetas validadas, listos para feature engineering.
+Construir un pipeline reproducible que tome la nube de puntos LiDAR cruda y las etiquetas de campo provistas por INTA, y genere artefactos intermedios limpios y reportes de validación confiables para las etapas posteriores de feature engineering y modelado.
 
 ---
 
 ## 1. Origen y contexto de los datos
 
-El primer set de datos fue compartido por Martín el 13/04/2026 vía Google Drive para pruebas preliminares. Se trata de un vuelo LiDAR de aproximadamente **40 hectáreas de bosque nativo** (Yungas, Jujuy), clasificado y con correcciones aplicadas.
+El primer set de trabajo fue compartido por Martín Mosciaro el 13/04/2026 vía Google Drive para pruebas preliminares. Corresponde a un vuelo LiDAR de bosque nativo en Yungas (Jujuy), ya clasificado y con correcciones aplicadas.
 
-**Planificación de datos futuros (al 13/04/2026):**
-- ~300 árboles disponibles para fin de abril
-- ~300 árboles adicionales previstos para mayo
-- Nueva recolección de datos de campo posible para validación
+**Planificación de datos futuros informada al inicio del bloque:**
+- ~300 árboles adicionales para fin de abril
+- ~300 árboles más previstos para mayo
+- nueva campaña de campo posible para validación posterior
 
 ### Archivos recibidos
 
 | Archivo | Tipo | Descripción |
 |---|---|---|
-| `IA LIDAR Data 001.las` | Nube de puntos | LiDAR clasificado, ~40 ha, 131M puntos, Z normalizado (HAG) |
-| `Copa.shp` | Polígono | 47 copas de árboles medidos a campo. Columna ID: `id` |
-| `Arboles.shp` | Punto | 48 árboles con atributos: especie, DAP (perímetro a la altura del pecho), Altura. Columna ID: `Arbol` |
-| `chm.tif` | Raster | Modelo de altura de copas (CHM) derivado de la nube de puntos |
-| `dtm.tif` | Raster | Modelo de elevación de terreno (DTM/MDT) |
+| `IA LIDAR Data 001.las` | Nube de puntos | LiDAR clasificado, ~40 ha, ~131M puntos |
+| `Copa.shp` | Polígonos | 47 copas de árboles medidas a campo |
+| `Arboles.shp` | Puntos | 48 árboles con atributos de campo (`Arbol`, `Especie`, `Perimetro`, `Altura`, `Calidad`) |
+| `chm.tif` | Raster | Modelo de altura de copas |
+| `dtm.tif` | Raster | Modelo digital de terreno |
 
 **CRS:** EPSG:5346 — POSGAR 2007 / Argentina Zona 4
 
-### Discrepancias detectadas en los datos
-
-| Problema | Detalle | Resolución |
-|---|---|---|
-| **CRS incorrecto en params.yaml** | `crs_target` tenía EPSG:9266 (Zona 6) en lugar de Zona 4 | Corregido a EPSG:5346 |
-| **Columnas de ID inconsistentes** | `Copa.shp` usa columna `id`, `Arboles.shp` usa `Arbol` | En esta rama la ingesta usa referencias explícitas de columnas. La reconciliación automática con helper `_copa_id_col()` está en `feat/hu1-consistency-checks` y será mergeada próximamente |
-| **Árbol sin polígono de copa** | Arbol 48 (especie HAIM) existe en Arboles.shp pero no tiene copa en Copa.shp | Reportado como WARNING, no bloquea el pipeline |
-| **Campo `Altura` ≠ altura total** | LiDAR da alturas de 10–21m por copa, `Altura` en shapefile da 2–8m | `Altura` mide el **fuste** (tronco hasta la primera ramificación). Confirmado por Martín Mosciaro (INTA) el 14/04/2026. No es un error de datos |
-
-### Distribución de especies (Arboles.shp)
+### Distribución de especies en `Arboles.shp`
 
 | Especie | N |
 |---|---|
@@ -49,152 +40,200 @@ El primer set de datos fue compartido por Martín el 13/04/2026 vía Google Driv
 
 ---
 
-## 2. Pipeline
+## 2. Hallazgos y discrepancias del dataset
 
-El pipeline está implementado con DVC (`dvc.yaml`) y se ejecuta como:
+Durante la incorporación del dataset se identificaron cuatro cuestiones relevantes para el diseño del pipeline.
+
+### 2.1 CRS inicial incorrecto en configuración
+
+El archivo `params.yaml` heredado tenía `crs_target: EPSG:9266` (Argentina Zona 6). La nube de puntos y los shapefiles reales están en EPSG:5346 (Zona 4), por lo que se corrigió la configuración antes de cualquier validación espacial.
+
+### 2.2 Columnas de ID inconsistentes entre shapefiles
+
+`Copa.shp` identifica árboles con la columna `id`, mientras que `Arboles.shp` usa `Arbol`. Esto obligó a desacoplar la lógica de reconciliación de IDs y a introducir una resolución explícita de columnas en el pipeline de consistencia.
+
+### 2.3 Un árbol sin copa asociada
+
+La reconciliación actual detecta 47 IDs coincidentes y 1 registro presente en `Arboles.shp` sin polígono correspondiente en `Copa.shp` (`arboles_only_ids = ["48"]`). Este caso no bloquea el pipeline, pero sí deja el dataset en `WARNING` a nivel global.
+
+La inspección puntual del árbol 48 mostró además que, en la versión actual del shapefile, el registro existe en `Arboles.shp` pero su geometría está nula. Esto explica por qué no puede derivarse contexto espacial o LiDAR local a partir de ese registro sin una corrección en origen.
+
+### 2.4 El campo `Altura` no representa altura total de árbol
+
+La comparación inicial entre métricas LiDAR por copa y `Arboles.Altura` producía diferencias sistemáticas. La aclaración de INTA confirmó que `Altura` mide la **altura del fuste** (tronco hasta la primera ramificación), no la altura total del árbol.
+
+Consecuencias metodológicas:
+- `relative_height_m` y `height_diff` se conservan como datos informativos
+- no existe validación activa de height mismatch
+- las validaciones efectivas del pipeline se concentran en IDs, presencia de puntos y densidad
+
+---
+
+## 3. Pipeline de ingesta y validación
+
+El bloque está orquestado con DVC y se ejecuta desde `forest_lidar_pipeline/`:
 
 ```bash
-cd forest_lidar_pipeline
 uv run dvc repro
 ```
 
-Flujo completo: `tiling → eda → denoise → ingest_labels → consistency_check`
+Flujo actual:
+
+```text
+tiling → eda → denoise → ingest_labels → consistency_check
+```
 
 ### Paso 1 — Tiling (`tiling.py`)
 
-**Problema:** Los archivos `.las` crudos son demasiado grandes para procesarlos en memoria.
+**Problema:** el archivo LAS crudo es demasiado grande para procesarlo de forma monolítica.
 
-**Solución:** División en tiles regulares de tamaño configurable (`params.yaml: tiling.tile_size`). Cada tile se escribe como `.laz` comprimido.
+**Solución:** dividir la nube en tiles regulares de 100 m × 100 m con 15 m de overlap y guardar cada fragmento en `.laz` comprimido.
 
-**Configuración:** 100m × 100m con 15m de overlap.
+**Resultado observado:**
+- ~131M puntos en el LAS original
+- 54 tiles generados en `data/01_raw_tiles/`
+- tamaño total aproximado de tiles: ~1.4 GB
 
-**Resultado:** 131M puntos → 54 tiles (1.4 GB total) en `data/01_raw_tiles/`
+### Paso 2 — EDA espacial (`eda_spatial.py`)
 
----
+**Objetivo:** caracterizar la calidad de los tiles antes del filtrado.
 
-### Paso 2 — EDA Espacial (`eda_spatial.py`)
+**Métricas calculadas:**
+- densidad de puntos por tile
+- distribución de alturas
+- bounding box
+- cobertura espacial y flags de calidad
 
-**Objetivo:** Caracterizar la distribución espacial de los puntos antes de procesar.
-
-**Métricas calculadas:** densidad por tile, distribución de Z, clases de puntos presentes, bounding box.
-
-**Resultado:** 54 tiles generados, 46 pasando los controles de calidad del EDA. Reporte en `data/06_reporting/eda_report.json`.
-
----
+**Resultado observado:**
+- 54 tiles analizados
+- 46 tiles pasando los controles del EDA
+- salida en `data/06_reporting/eda_report.json`
 
 ### Paso 3 — Denoising (`denoise_data.py`)
 
-**Pipeline PDAL aplicado a cada tile:**
-1. `filters.outlier` — remoción estadística (`method: statistical`, `mean_k=8`, `multiplier=3.0`)
-2. `filters.range` — clip de Z a `[-10, 100]` metros
+Cada tile es procesado con un pipeline PDAL compuesto por:
 
-**Decisión sobre `multiplier=3.0`:** Es un valor conservador: elimina puntos que están a más de 3 desviaciones estándar de sus vecinos, manteniendo la irregularidad vertical del dosel de bosque nativo. Un valor menor eliminaría retornos legítimos del sotobosque.
+1. `filters.outlier` (estadístico, `mean_k=8`, `multiplier=3.0`)
+2. `filters.range` para clip de Z en `[-10, 100]`
+
+La elección de `multiplier=3.0` se mantuvo deliberadamente conservadora para no eliminar retornos legítimos del dosel o sotobosque en un bosque estructuralmente irregular.
 
 **Salida:** `data/03_interim/cleaned_tiles/`
 
----
+### Paso 4 — Ingesta de etiquetas (`ingest_labels.py`)
 
-### Paso 4 — Ingesta de Etiquetas (`ingest_labels.py`)
-
-**Objetivo:** Validar la coherencia global entre shapefiles de campo y la nube de puntos, y generar el reporte de distribución de etiquetas.
+**Objetivo:** validar coherencia global entre shapefiles y nube de puntos, y producir un resumen descriptivo de las etiquetas.
 
 **Checks implementados:**
-- Validación de CRS (Copa + Arboles vs CRS del LAS)
-- Verificación de overlap espacial a nivel de bounding-box global
-- Estadísticas descriptivas: número de árboles, área total de copas, distribución de especies
+- validación de CRS de `Copa` y `Arboles`
+- comparación contra el CRS esperado de configuración
+- verificación de overlap espacial global por bounding box con el LAS
+- estadísticas descriptivas de polígonos, árboles y especies
 
-**Método actual de validación espacial (esta rama):**
-- Comparación de CRS entre shapefiles y nube LAS
-- Verificación de intersección espacial global por bounding box
-- En este paso no se ejecuta point-in-polygon sobre puntos LAS ni procesamiento por chunks
+**Salidas actuales:**
+- `status = "OK"`
+- 47 polígonos de copa
+- 48 árboles con overlap espacial global válido
+- reporte en `data/06_reporting/label_ingestion_report.json`
 
-**Nota de integración próxima:**
-La validación point-in-polygon con `shapely.STRtree` + `shapely.contains_xy()` y procesamiento por chunks está implementada en `consistency_check.py` en la rama `feat/hu1-consistency-checks` y será mergeada próximamente.
+### Paso 5 — Control de consistencia (`consistency_check.py`)
 
-**Salida:** `data/06_reporting/label_ingestion_report.json`
+**Objetivo:** verificar la consistencia copa por copa entre geometrías de campo y nube LiDAR ya depurada.
 
----
+**Validaciones activas:**
 
-### Paso 5 — Control de Consistencia (`consistency_check.py`)
-
-**Objetivo:** Validar que cada copa individualmente tiene puntos LiDAR suficientes y que los atributos son coherentes con la nube real. El ticket anterior (ingest_labels) verificaba overlap global; este paso va copa por copa.
-
-**Estado en esta rama:** etapa documentada pero aún no mergeada en `docs/methodology-ingestion`.  
-**Implementación disponible:** rama `feat/hu1-consistency-checks` (merge próximo).
-
-**Checks definidos (implementación en rama técnica):**
-
-| Check | Qué detecta | Severidad |
+| Check | Qué detecta | Impacto |
 |---|---|---|
-| **Reconciliación de IDs** | Copa.id sin árbol correspondiente y vice-versa | WARNING |
-| **Corona vacía** | Polígonos con 0 puntos LiDAR adentro | **ERROR** (bloquea pipeline) |
-| **Densidad baja** | Densidad < `min_density_per_crown` pts/m² | WARNING |
+| **ID reconciliation** | IDs huérfanos entre `Copa` y `Arboles` | afecta `status.dataset.overall` |
+| **Empty crown** | corona con 0 puntos LiDAR dentro del polígono | `ERROR` por árbol |
+| **Low point count** | puntos dentro de copa < `min_points_per_crown` | `WARNING` por árbol |
+| **Low density** | densidad < `min_density_per_crown` | `WARNING` por árbol |
 
-**Check descartado — Height mismatch:**  
-Se implementó originalmente una comparación entre `z_p95 - z_p05` (rango vertical LiDAR dentro de la copa) y `Arboles.Altura`. El check generaba 46/47 warnings porque `Altura` en el shapefile mide la **altura del fuste** (tronco, desde el suelo hasta la primera ramificación), no la altura total del árbol — confirmado por Martín Mosciaro (INTA) el 14/04/2026. El LiDAR mide el árbol completo incluyendo copa (10–21m), mientras que el fuste mide 2–8m. Los campos `relative_height_m` y `height_diff` se calculan y reportan como datos informativos pero no generan flags.
+**Datos informativos no flaggeados:**
+- `relative_height_m`
+- `labeled_height`
+- `height_diff`
 
-**Implementación técnica (rama `feat/hu1-consistency-checks`, merge próximo):**
-- `shapely.STRtree` + bbox pre-filter + `contains_xy()` vectorizado
-- Procesamiento chunk a chunk (500K puntos) para 54 tiles × 47 coronas
-- Thresholds configurables en `params.yaml` sección `consistency`
+**Estrategia técnica:**
+- `STRtree` para consultas espaciales eficientes
+- `contains_xy()` vectorizado para point-in-polygon
+- procesamiento chunk a chunk (500K puntos) para controlar memoria
 
-**Salida esperada tras merge:** `data/06_reporting/consistency_report.json`
+**Thresholds activos (`params.yaml`):**
 
----
-
-## 3. Decisiones técnicas clave
-
-### Z ya está normalizado (HAG)
-La nube de puntos entregada tiene Z como **altura sobre el terreno (Height Above Ground)**, no como elevación absoluta. Evidencia: `z_p05 ≈ 0` en todos los árboles — los retornos de suelo dentro de cada copa dan ~0m. Esto implica que `z_p95` es directamente la altura del árbol, lo que simplifica el feature engineering posterior.
-
-### Columnas de ID inconsistentes entre shapefiles
-`Copa.shp` usa columna `id` mientras que `Arboles.shp` usa columna `Arbol`. Detectado al ejecutar el pipeline con datos reales (`KeyError: 'Arbol'`).
-
-En `docs/methodology-ingestion`, `ingest_labels.py` no incluye aún helper de reconciliación automática. La implementación con `_copa_id_col()` y validaciones por copa está en `feat/hu1-consistency-checks` y será mergeada próximamente.
-
-### CRS inicial incorrecto en params.yaml
-El archivo `params.yaml` heredado tenía `crs_target: EPSG:9266` (Argentina Zona 6). Los shapefiles y la nube de puntos están en EPSG:5346 (POSGAR 2007 / Argentina Zona 4, correspondiente a la coordenada geográfica de Jujuy). Corregido antes de cualquier procesamiento espacial.
+```yaml
+consistency:
+	min_points_per_crown: 50
+	min_density_per_crown: 10.0
+```
 
 ---
 
-## 4. Resultados
+## 4. Decisiones técnicas clave
 
-Nota: las métricas de copas/consistencia corresponden a la implementación de la rama `feat/hu1-consistency-checks` y se incorporarán a esta branch en el próximo merge.
+### Z ya está normalizado sobre terreno
+
+La nube entregada trabaja con altura sobre terreno (HAG). En términos prácticos, esto hace que `z_p95` sea interpretable como una medida directa de altura del árbol y simplifica etapas posteriores de feature engineering.
+
+### Los datos crudos son inmutables
+
+La estructura de carpetas y el pipeline se diseñaron para que cada etapa escriba en su propio directorio de salida. El LAS original y los shapefiles de entrada no se modifican.
+
+### La validación global y la validación por copa son dos problemas distintos
+
+`ingest_labels.py` resuelve coherencia global de archivos (CRS, overlap, estadísticas). `consistency_check.py` resuelve validación local por copa. Separar ambas etapas evitó mezclar checks baratos y globales con checks costosos y geométricamente precisos.
+
+### La discrepancia de altura se documenta, no se trata como error
+
+Después de la aclaración de INTA, la altura LiDAR y la altura de fuste dejaron de ser comparables como criterio de validación automática. Esto simplificó el pipeline y eliminó warnings espurios.
+
+---
+
+## 5. Resultados actuales del bloque
+
+Con la versión actual de `main`, el estado del bloque de ingesta es:
 
 | Métrica | Valor |
 |---|---|
-| Tamaño del LAS crudo | 131M puntos |
-| Tiles generados | 54 (100m × 100m, 15m overlap) |
-| Tamaño total tiles | ~1.4 GB |
-| Tiles pasando control EDA | 46 / 54 |
-| Copas con puntos LiDAR | 47 / 47 |
+| LAS crudo | ~131M puntos |
+| Tiles generados | 54 |
+| Tiles aprobando EDA | 46 / 54 |
+| Polígonos de copa | 47 |
+| Árboles en shapefile de campo | 48 |
+| IDs reconciliados | 47 |
+| `copa_only_ids` | 0 |
+| `arboles_only_ids` | 1 (`"48"`) |
 | Copas vacías | 0 |
-| Densidad media por copa | 500–2000 pts/m² |
-| Árboles huérfanos (sin copa) | 1 (Arbol 48, HAIM) |
-| Tests | Último valor de referencia: 95 / 95 pasando (validar contra la salida real de la suite/CI) |
-| Cobertura global | Último valor de referencia: 93% (validar contra el reporte real de cobertura/CI) |
+| Copas con low point count | 0 |
+| Copas con low density | 0 |
+| Status por árbol | 100% `OK` |
+| Status dataset | `WARNING` por 1 árbol huérfano |
+
+Interpretación:
+- la calidad copa-LiDAR de las 47 copas evaluables es buena
+- el único warning global remanente es una discrepancia de etiquetado/geométrica en el registro 48
 
 ---
 
-## 5. Preguntas abiertas
+## 6. Preguntas y límites abiertos
 
-- [x] ¿Qué mide exactamente el campo `Altura` en Arboles.shp? → **Altura del fuste** (tronco hasta primera ramificación). Confirmado por Martín Mosciaro (INTA) el 14/04/2026
-- [ ] ¿El árbol 48 (HAIM) tendrá polígono de copa en los datasets futuros (~300 árboles, fin de abril)?
-- [ ] ¿Los 8 tiles que no pasan el EDA tienen algún patrón espacial (borde del vuelo, zona de sombra)?
+- ¿Qué patrón espacial comparten los 8 tiles que no pasan el EDA?
+- ¿El registro 48 será corregido o reemplazado en futuras entregas del shapefile?
+- ¿La llegada de nuevas tandas de datos de campo requerirá recalibrar thresholds de consistencia o solo ampliar el universo etiquetado?
 
 ---
 
-## 6. Sprint / tickets
+## 7. Tickets relacionados
 
 | Ticket | Nombre | Estado |
 |---|---|---|
 | [86adb56we](https://app.clickup.com/t/86adb56we) | Script de ingesta y validación LiDAR (HU1) | ✅ Closed |
-| [86adb56wn](https://app.clickup.com/t/86adb56wn) | Controles de consistencia etiquetas-LiDAR (HU1) | ⚠️ Blocked (altura pendiente) |
+| [86adb56wn](https://app.clickup.com/t/86adb56wn) | Controles de consistencia etiquetas-LiDAR (HU1) | ✅ Implementado y mergeado |
 | [86adb56xe](https://app.clickup.com/t/86adb56xe) | Redacción: metodología (ingesta de datos) | 🔄 In progress |
 
 ---
 
-## 7. Referencias de código
+## 8. Referencias de código
 
 | Módulo | Ruta |
 |---|---|
@@ -203,6 +242,6 @@ Nota: las métricas de copas/consistencia corresponden a la implementación de l
 | Denoising | [steps/01_ingestion/denoise_data.py](../../forest_lidar_pipeline/steps/01_ingestion/denoise_data.py) |
 | Ingesta etiquetas | [steps/01_ingestion/ingest_labels.py](../../forest_lidar_pipeline/steps/01_ingestion/ingest_labels.py) |
 | Consistencia | [steps/01_ingestion/consistency_check.py](../../forest_lidar_pipeline/steps/01_ingestion/consistency_check.py) |
-| DVC pipeline | [forest_lidar_pipeline/dvc.yaml](../../forest_lidar_pipeline/dvc.yaml) |
+| Pipeline DVC | [forest_lidar_pipeline/dvc.yaml](../../forest_lidar_pipeline/dvc.yaml) |
 | Parámetros | [forest_lidar_pipeline/params.yaml](../../forest_lidar_pipeline/params.yaml) |
 | Tests | [tests/test_ingestion/](../../forest_lidar_pipeline/tests/test_ingestion/) |
