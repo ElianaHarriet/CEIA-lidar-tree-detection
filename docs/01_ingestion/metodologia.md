@@ -46,7 +46,7 @@ Durante la incorporación del dataset se identificaron cuatro cuestiones relevan
 
 ### 2.1 CRS inicial incorrecto en configuración
 
-El archivo `params.yaml` heredado tenía `crs_target: EPSG:9266` (Argentina Zona 6). La nube de puntos y los shapefiles reales están en EPSG:5346 (Zona 4), por lo que se corrigió la configuración antes de cualquier validación espacial.
+El archivo `params.yaml` heredado tenía `ingest.crs_target: EPSG:9266` (Argentina Zona 6). La nube de puntos y los shapefiles reales están en EPSG:5346 (Zona 4), por lo que se corrigió la configuración antes de cualquier validación espacial.
 
 ### 2.2 Columnas de ID inconsistentes entre shapefiles
 
