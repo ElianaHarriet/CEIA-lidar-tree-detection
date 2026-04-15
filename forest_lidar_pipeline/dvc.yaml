@@ -33,7 +33,6 @@ stages:
       - data/01_raw/
       - data/02_external/
       - steps/01_ingestion/ingest_labels.py
-      - params.yaml
     outs:
       - data/06_reporting/label_ingestion_report.json
 
@@ -44,7 +43,6 @@ stages:
       - data/03_interim/cleaned_tiles/
       - data/02_external/
       - steps/01_ingestion/consistency_check.py
-      - params.yaml
     params:
       - consistency
     outs:
@@ -57,7 +55,6 @@ stages:
       - data/03_interim/cleaned_tiles/
       - data/06_reporting/consistency_report.json
       - steps/02_classification/classify_ground_vegetation.py
-      - params.yaml
     params:
       - classification
     outs:
