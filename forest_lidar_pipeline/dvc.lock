@@ -94,12 +94,12 @@ stages:
       nfiles: 54
     - path: params.yaml
       hash: md5
-      md5: 8a63b3496a823a2dd059a1211eab40b4
-      size: 1137
+      md5: 522f7c79eebf34a319f18a564002c213
+      size: 1505
     - path: steps/01_ingestion/consistency_check.py
       hash: md5
-      md5: 33a28662df336d977037f776cf47de20
-      size: 14907
+      md5: 4bc40661f707c943d411fd5a7dcc9584
+      size: 15000
     params:
       params.yaml:
         consistency:
@@ -110,3 +110,43 @@ stages:
       hash: md5
       md5: 42d2fe4c7427be1bbef6aa9e2bb223ba
       size: 16758
+  classify_ground_veg:
+    cmd: uv run python steps/02_classification/classify_ground_vegetation.py
+    deps:
+    - path: data/03_interim/cleaned_tiles/
+      hash: md5
+      md5: 37d35322480eb0b620af9af61d160893.dir
+      size: 1251324222
+      nfiles: 54
+    - path: data/06_reporting/consistency_report.json
+      hash: md5
+      md5: 42d2fe4c7427be1bbef6aa9e2bb223ba
+      size: 16758
+    - path: params.yaml
+      hash: md5
+      md5: 522f7c79eebf34a319f18a564002c213
+      size: 1505
+    - path: steps/02_classification/classify_ground_vegetation.py
+      hash: md5
+      md5: 7d70daef9266aeb4ea7fdd8489476f6d
+      size: 8705
+    params:
+      params.yaml:
+        classification:
+          ground_class: 2
+          noise_class: 7
+          min_ground_fraction: 0.05
+          expected_classes:
+          - 0
+          - 2
+          - 7
+    outs:
+    - path: data/04_features/classified_tiles/
+      hash: md5
+      md5: 969b3bf856ecc6b37dde64b7a8b3f95f.dir
+      size: 1231625992
+      nfiles: 54
+    - path: data/06_reporting/classification_report.json
+      hash: md5
+      md5: ee617ce6a3076e2cbe9defd4f5081122
+      size: 21078
