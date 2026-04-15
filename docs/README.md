@@ -1,35 +1,40 @@
-# Bitácora del Proyecto — Detección de Árboles con LiDAR
+# Bitácora Del Proyecto — Detección De Árboles Con LiDAR
 
-Este directorio contiene la bitácora técnica del proyecto. Cada bloque temático tiene su propio subdirectorio con la documentación de metodología, decisiones técnicas y hallazgos.
+Este directorio concentra la memoria técnica del proyecto. Su función es documentar el contexto, la metodología y las decisiones relevantes de cada bloque de trabajo sin depender del historial de tickets o PRs.
 
-Estos documentos componen la **memoria técnica del proyecto** y sirven como base para las secciones de metodología de la tesis.
+Estos documentos sirven como base de redacción para la tesis y como referencia técnica del estado actual de `main`.
 
-## Estructura
+## Índice
 
-| Directorio | Bloque | Estado |
+| Directorio | Contenido | Estado |
 |---|---|---|
-| [`00_contexto/`](00_contexto/) | Planificación, stakeholders y setup inicial | ✅ Completo |
-| [`01_ingestion/`](01_ingestion/) | Ingesta y validación de datos | ✅ Completo |
-| `02_features/` | Feature engineering (por implementar) | 🔜 |
-| `03_model/` | Entrenamiento del modelo | 🔜 |
-| `04_evaluation/` | Evaluación y validación | 🔜 |
+| [`00_contexto/`](00_contexto/) | origen del proyecto, stakeholders, decisiones de stack y setup inicial | ✅ Completo |
+| [`01_ingestion/`](01_ingestion/) | incorporación del dataset, validaciones, pipeline DVC y resultados del bloque de ingesta | ✅ Completo |
+| `02_features/` | feature engineering | 🔜 Pendiente |
+| `03_model/` | entrenamiento y experimentación | 🔜 Pendiente |
+| `04_evaluation/` | evaluación y validación final | 🔜 Pendiente |
 
-## Dataset
+## Cómo Leer Esta Carpeta
 
-- **Vuelo LiDAR:** ~40 ha de bosque, archivo `.las` clasificado con correcciones
-- **Copa.shp:** 47 polígonos de copa de árboles de gran tamaño evaluados a campo
-- **Arboles.shp:** 48 puntos con atributos de campo (especie, perímetro, altura)
-- **CHM:** Modelo de altura de copas (raster)
-- **DTM:** Modelo de elevación de terreno (raster)
-- **CRS:** EPSG:5346 (POSGAR 2007 / Argentina Zona 4)
+- empezar por [`00_contexto/`](00_contexto/) para entender el problema, el vínculo con INTA y las decisiones fundacionales
+- seguir con [`01_ingestion/`](01_ingestion/) para ver cómo se incorporó y validó el primer dataset real
+- usar los README del pipeline solo como apoyo operativo, no como reemplazo de la metodología principal
 
-## Especies etiquetadas
+## Documentación De Apoyo
 
-| Especie | N |
-|---|---|
-| SCLO | 24 |
-| CAPA | 14 |
-| ASQU | 6 |
-| ANCO | 3 |
-| HAIM | 1 |
-| **Total** | **48** |
+Para operación y reproducibilidad del pipeline:
+
+- [`../forest_lidar_pipeline/README.md`](../forest_lidar_pipeline/README.md)
+- [`../forest_lidar_pipeline/steps/01_ingestion/README.md`](../forest_lidar_pipeline/steps/01_ingestion/README.md)
+- [`../forest_lidar_pipeline/DATA_STRUCTURE.md`](../forest_lidar_pipeline/DATA_STRUCTURE.md)
+- [`../forest_lidar_pipeline/DVC_GUIDE.md`](../forest_lidar_pipeline/DVC_GUIDE.md)
+
+## Estado Actual
+
+La documentación consolidada hasta ahora cubre de forma estable:
+
+- contexto del proyecto
+- origen y validación inicial del dataset LiDAR
+- pipeline de ingesta y consistencia en `main`
+
+Las etapas posteriores del flujo de ML todavía no están documentadas en esta bitácora.

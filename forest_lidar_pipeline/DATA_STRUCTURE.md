@@ -1,60 +1,98 @@
-# Data Structure and MLOps Pipeline - Forest LiDAR TFM
+# Data Structure And Pipeline Artifacts
 
-This document outlines the data architecture and workflow for the forest species classification project. The structure is designed to handle ~80GB of raw data efficiently, allowing for modular and reproducible processing.
+Este documento resume la estructura de carpetas del proyecto y el rol de cada directorio dentro del pipeline actual en `main`.
 
-## 🛠 Pipeline Architecture
-
-The project leverages **DVC** for data versioning and **uv** for dependency management. The workflow is divided into incremental stages where each folder represents a specific state of the information.
-
----
-
-## 📂 Directory Structure
-
-### 01. Raw Data (`data/01_raw/`)
-* **Content:** Original point clouds in `.laz` format (compressed).
-* **Input:** Files of ~3GB per flight (approx. 9GB uncompressed).
-* **Note:** This folder is **immutable**. Original files must never be modified.
-* **Tracking:** Managed by DVC.
-
-### 02. External Data (`data/02_external/`)
-* **Content:** Vector layers (Shapefiles) provided by INTA.
-    * `tree_centers.shp`: GPS coordinates of tree stems.
-    * `tree_crowns.shp`: Digitized crown polygons.
-* **Input:** Field surveys and manual labeling.
-
-### 03. Interim Data (`data/03_interim/`)
-* **Content:** Individual tree "Crops" or clips.
-* **Process:** The ingestion script intersects the global `.laz` files with the stage 02 polygons to extract only the points belonging to labeled trees.
-* **Output:** Thousands of small `.laz` files (e.g., `tree_id_001.laz`).
-* **Purpose:** Massive data reduction from Gigabytes to Megabytes of actual interest.
-
-### 04. Features (`data/04_features/`)
-* **Content:** Tensors ready for Deep Learning.
-* **Process:** 1. Height normalization (Z - Ground = 0).
-    2. Subsampling/Voxelization (e.g., fixing 2048 or 4096 points per tree).
-* **Output:** `.npy` or `.h5` files.
-* **Purpose:** Ultra-fast loading speeds for GPU training.
-
-### 05. Models (`data/05_models/`)
-* **Content:** Training output artifacts.
-* **Output:** PyTorch checkpoints (`.pth`), configuration files, and training logs.
-
-### 06. Reporting (`data/06_reporting/`)
-* **Content:** Evaluation results.
-* **Output:** Confusion matrices, classification reports by species, and classified point cloud visualizations.
+El proyecto usa:
+- **DVC** para versionado de datos y orquestación de stages
+- **uv** para gestión de dependencias y ejecución reproducible
 
 ---
 
-## 🚀 Quick Commands (Makefile)
+## Directorios De Datos
 
-Use these commands to maintain consistency:
+### `data/01_raw/`
 
-* `make setup`: Syncs the virtual environment using `uv`.
-* `make status`: Checks the data status in DVC and DagsHub.
-* `make run-ingest`: Executes the tree extraction node (Node 01 -> 03).
+Contiene los archivos LiDAR originales (`.las` / `.laz`).
+
+- fuente primaria del pipeline
+- directorio inmutable
+- no debe modificarse durante el procesamiento
+
+### `data/01_raw_tiles/`
+
+Contiene los tiles `.laz` generados por `tiling.py`.
+
+- salida del stage `tiling`
+- entrada para `eda` y `denoise`
+
+### `data/02_external/`
+
+Contiene capas externas provistas por INTA.
+
+- `Copa/` → polígonos de copas
+- `Arboles/` → puntos con atributos de campo
+
+### `data/03_interim/`
+
+Contiene artefactos intermedios del pipeline.
+
+En el estado actual del proyecto, el subdirectorio relevante es:
+
+- `cleaned_tiles/` → tiles LiDAR luego del denoising
+
+### `data/04_features/`
+
+Reservado para features derivados o tensores listos para entrenamiento.
+
+Todavía no forma parte del bloque de ingesta cerrado en este ticket.
+
+### `data/05_models/`
+
+Reservado para checkpoints, configuraciones de entrenamiento y artefactos de modelado.
+
+### `data/06_reporting/`
+
+Contiene reportes JSON y otros artefactos de salida del pipeline.
+
+Actualmente incluye, entre otros:
+- `eda_report.json`
+- `label_ingestion_report.json`
+- `consistency_report.json`
 
 ---
 
-## 📋 Next Steps (March 2026)
-1.  **Geometry Validation:** Ensure the Coordinate Reference System (CRS) of the `.laz` files and Shapefiles match before cropping.
-2.  **Class Balance:** Analyze species distribution in `data/03_interim/` to adjust training weights.
+## Estructura Del Pipeline Actual
+
+El DAG actual definido en `dvc.yaml` es:
+
+```text
+tiling → eda → denoise → ingest_labels → consistency_check
+```
+
+Relación entre stages y carpetas:
+
+| Stage | Lee de | Escribe en |
+|---|---|---|
+| `tiling` | `data/01_raw/` | `data/01_raw_tiles/` |
+| `eda` | `data/01_raw_tiles/` | `data/06_reporting/eda_report.json` |
+| `denoise` | `data/01_raw_tiles/` | `data/03_interim/cleaned_tiles/` |
+| `ingest_labels` | `data/01_raw/`, `data/02_external/` | `data/06_reporting/label_ingestion_report.json` |
+| `consistency_check` | `data/03_interim/cleaned_tiles/`, `data/02_external/` | `data/06_reporting/consistency_report.json` |
+
+---
+
+## Convenciones
+
+- los datos crudos no se reescriben
+- cada stage escribe en su propia salida
+- los reportes viven en `data/06_reporting/`
+- la configuración del pipeline vive en `params.yaml`
+- la definición del DAG vive en `dvc.yaml`
+
+---
+
+## Referencias Relacionadas
+
+- `README.md` → entrada general al repo y comandos frecuentes
+- `steps/01_ingestion/README.md` → detalle técnico del bloque de ingesta
+- `DVC_GUIDE.md` → guía rápida de uso de DVC en este proyecto

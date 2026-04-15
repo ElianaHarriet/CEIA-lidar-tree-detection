@@ -85,7 +85,7 @@ uv run python steps/01_ingestion/tiling.py
 uv run python steps/01_ingestion/eda_spatial.py
 ```
 
-**Tests:** 18 tests | 99% cobertura
+**Testing:** ver `tests/test_ingestion/test_eda_spatial.py`.
 
 ---
 
@@ -108,7 +108,7 @@ uv run python steps/01_ingestion/eda_spatial.py
 uv run python steps/01_ingestion/denoise_data.py
 ```
 
-**Tests:** 9 tests | 89% cobertura
+**Testing:** ver `tests/test_ingestion/test_denoise_data.py`.
 
 ---
 
@@ -154,7 +154,7 @@ uv run python steps/01_ingestion/denoise_data.py
 uv run python steps/01_ingestion/ingest_labels.py
 ```
 
-**Tests:** 14 tests | 99% cobertura
+**Testing:** ver `tests/test_ingestion/test_ingest_labels.py`.
 
 ---
 
@@ -245,7 +245,7 @@ consistency:
 uv run python steps/01_ingestion/consistency_check.py
 ```
 
-**Tests:** 22 tests | 89% cobertura
+**Testing:** ver `tests/test_ingestion/test_consistency_check.py`.
 
 ---
 
@@ -256,7 +256,7 @@ uv run python steps/01_ingestion/consistency_check.py
 # Desde forest_lidar_pipeline/
 uv run dvc repro
 ```
-DVC ejecuta los 4 steps en orden automáticamente.
+DVC ejecuta los 5 steps en orden automáticamente.
 
 ### Ejecutar hasta un step específico
 ```bash
@@ -334,7 +334,7 @@ uv run pytest tests/test_ingestion/test_consistency_check.py -v
 uv run pytest tests/test_ingestion/ --cov=steps.01_ingestion
 ```
 
-**Status:** 96/96 tests ✅ | 94% cobertura global
+**Status:** bloque validado; verificar suite y cobertura con los comandos del README raíz.
 
 ---
 
@@ -346,7 +346,6 @@ uv run pytest tests/test_ingestion/ --cov=steps.01_ingestion
 - `ingest.crs_target` — CRS de referencia (EPSG:5346)
 - `consistency.min_points_per_crown` — Mínimo de puntos LiDAR por copa (default: 50)
 - `consistency.min_density_per_crown` — Densidad mínima por copa en pts/m² (default: 10.0)
-- `consistency.max_height_diff` — Diferencia máxima |z_p95 - Altura| en metros (default: 2.0)
 
 ---
 
