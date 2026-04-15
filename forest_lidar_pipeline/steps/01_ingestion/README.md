@@ -346,7 +346,6 @@ uv run pytest tests/test_ingestion/ --cov=steps.01_ingestion
 - `ingest.crs_target` — CRS de referencia (EPSG:5346)
 - `consistency.min_points_per_crown` — Mínimo de puntos LiDAR por copa (default: 50)
 - `consistency.min_density_per_crown` — Densidad mínima por copa en pts/m² (default: 10.0)
-- `consistency.max_height_diff` — Diferencia máxima |z_p95 - Altura| en metros (default: 2.0)
 
 ---
 
