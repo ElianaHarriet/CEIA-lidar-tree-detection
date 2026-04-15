@@ -163,8 +163,8 @@ La elección de `multiplier=3.0` se mantuvo deliberadamente conservadora para no
 
 ```yaml
 consistency:
-	min_points_per_crown: 50
-	min_density_per_crown: 10.0
+  min_points_per_crown: 50
+  min_density_per_crown: 10.0
 ```
 
 ---
