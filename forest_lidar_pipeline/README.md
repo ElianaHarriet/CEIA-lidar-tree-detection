@@ -26,10 +26,14 @@ INPUT: data/01_raw/
            ↓
     [01_INGESTION & VALIDATION BLOCK]
            ↓
-OUTPUT: data/06_reporting/
+    [02_CLASSIFICATION BLOCK]
+           ↓
+OUTPUT: data/04_features/classified_tiles/  (tiles sin ruido, listos para HU2+)
+        data/06_reporting/
         ├─ eda_report.json              (densidad, alturas, gaps)
         ├─ label_ingestion_report.json  (validación CRS/overlap)
-        └─ consistency_report.json      (controles por copa)
+        ├─ consistency_report.json      (controles por copa)
+        └─ classification_report.json   (distribución de clases por tile)
 ```
 
 ---
@@ -49,6 +53,26 @@ Procesa LAS/LAZ, divide en tiles, analiza calidad y valida etiquetas.
 | **Consistency Check** | Conciliacion de IDs, copas vacias, bajo conteo de puntos, baja densidad | `cleaned_tiles/` + `02_external/` | `data/06_reporting/consistency_report.json` |
 
 Para detalles técnicos: ver [01_ingestion/README.md](steps/01_ingestion/README.md)
+
+---
+
+### **02 — Classification (HU2)**
+
+Valida la clasificación de puntos, documenta el esquema de clases y elimina ruido antes del feature engineering.
+
+| Step | Descripción | Input | Output |
+|------|-------------|-------|--------|
+| **Classify Ground/Veg** | Valida clases (0/2/7), elimina clase 7 (ruido), genera reporte por tile | `data/03_interim/cleaned_tiles/` | `data/04_features/classified_tiles/` + `data/06_reporting/classification_report.json` |
+
+Esquema de clasificación para este dataset (proveedor INTA):
+- Clase 0 = no clasificado → vegetación / no suelo
+- Clase 2 = suelo (ground)
+- Clase 7 = punto de ruido (excluido del output)
+
+Para ejecutar solo este bloque:
+```bash
+uv run dvc repro classify_ground_veg
+```
 
 ---
 
