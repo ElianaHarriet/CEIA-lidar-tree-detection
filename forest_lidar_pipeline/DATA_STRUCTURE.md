@@ -69,10 +69,11 @@ Actualmente incluye, entre otros:
 El DAG actual definido en `dvc.yaml` es:
 
 ```text
-tiling → eda
-	└→ denoise → consistency_check → classify_ground_veg
+data/01_raw/ → tiling
+                ├─ eda
+                └─ denoise → consistency_check → classify_ground_veg
 
-ingest_labels se ejecuta en paralelo (depende de data/01_raw y data/02_external)
+data/01_raw/ + data/02_external/ → ingest_labels
 ```
 
 Relación entre stages y carpetas:
