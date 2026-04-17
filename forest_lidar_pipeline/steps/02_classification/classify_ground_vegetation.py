@@ -57,7 +57,7 @@ def load_params(params_path: Path = PARAMS_PATH) -> dict:
     """Load classification params from params.yaml; fall back to defaults."""
     if params_path.exists():
         with open(params_path) as f:
-            raw = yaml.safe_load(f)
+            raw = yaml.safe_load(f) or {}
         cfg = raw.get("classification", {})
         return {
             "ground_class": int(cfg.get("ground_class", _DEFAULTS["ground_class"])),
@@ -103,6 +103,8 @@ def classify_tile(input_path: Path, output_path: Path, params: dict) -> dict:
     total_in = len(cls)
 
     if total_in == 0:
+        if output_path.exists():
+            output_path.unlink()
         return {
             "file": input_path.name,
             "status": STATUS_ERROR,
@@ -198,11 +200,16 @@ def build_report(tile_results: list[dict], params: dict) -> dict:
             "ground_class": params["ground_class"],
             "noise_class": params["noise_class"],
             "non_ground_class": _NON_GROUND_CLASS,
+            "reported_non_ground_definition": (
+                "All non-noise input points that are not ground."
+            ),
             "source": "provider_assigned",
             "note": (
                 "Classification provided by INTA/provider. "
                 "Class 2=ground, class 0=unclassified/non-ground (vegetation for forest data), "
                 "class 7=low-point noise (excluded from output). "
+                "Reported non-ground totals/counts are defined as all non-noise, non-ground "
+                "input points, so unexpected classes are included in those totals if present. "
                 "Reclassification may be revisited in future sprints if needed."
             ),
         },
@@ -254,6 +261,13 @@ def main() -> None:
         report["status"]["tiles"]["error"],
         OUTPUT_REPORT,
     )
+
+    overall_status = report["status"]["overall"]
+    if overall_status == STATUS_WARNING:
+        logger.warning("Classification completed with warnings.")
+    elif overall_status == STATUS_ERROR:
+        logger.error("Classification completed with errors.")
+        sys.exit(1)
 
 
 if __name__ == "__main__":

@@ -22,6 +22,7 @@ _mod = importlib.import_module("steps.02_classification.classify_ground_vegetati
 load_params = _mod.load_params
 classify_tile = _mod.classify_tile
 build_report = _mod.build_report
+main = _mod.main
 STATUS_OK = _mod.STATUS_OK
 STATUS_WARNING = _mod.STATUS_WARNING
 STATUS_ERROR = _mod.STATUS_ERROR
@@ -92,6 +93,16 @@ class TestLoadParams:
         params = load_params(p)
         assert params["ground_class"] == 2
         assert params["noise_class"] == 7
+
+    def test_falls_back_to_defaults_for_empty_file(self, tmp_path):
+        p = tmp_path / "params.yaml"
+        p.write_text("")
+
+        params = load_params(p)
+
+        assert params["ground_class"] == 2
+        assert params["noise_class"] == 7
+        assert params["min_ground_fraction"] == 0.05
 
 
 # ---------------------------------------------------------------------------
@@ -171,6 +182,19 @@ class TestClassifyTile:
         assert result["status"] == STATUS_ERROR
         assert "empty_tile" in result["flags"]
         assert result["n_points_in"] == 0
+
+    def test_empty_tile_removes_stale_output(self, tmp_path):
+        inp = tmp_path / "in" / "tile.laz"
+        out = tmp_path / "out" / "tile.laz"
+        inp.parent.mkdir()
+        out.parent.mkdir()
+        _write_laz(inp, [])
+        _write_laz(out, [0, 2, 7])
+
+        result = classify_tile(inp, out, _DEFAULT_PARAMS)
+
+        assert result["status"] == STATUS_ERROR
+        assert not out.exists()
 
     def test_output_tile_is_written(self, tmp_path):
         """Output file must exist and be a valid LAZ after processing."""
@@ -276,6 +300,7 @@ class TestBuildReport:
         scheme = report["classification_scheme"]
         assert "ground_class" in scheme
         assert "noise_class" in scheme
+        assert "reported_non_ground_definition" in scheme
         assert "source" in scheme
         assert scheme["source"] == "provider_assigned"
 
@@ -286,3 +311,24 @@ class TestBuildReport:
         ]
         report = build_report(results, _DEFAULT_PARAMS)
         assert len(report["per_tile"]) == 2
+
+
+class TestMain:
+    def test_main_exits_non_zero_when_report_has_errors(self, tmp_path, monkeypatch):
+        input_dir = tmp_path / "cleaned_tiles"
+        output_dir = tmp_path / "classified_tiles"
+        report_path = tmp_path / "classification_report.json"
+        tile_path = input_dir / "tile.laz"
+        input_dir.mkdir()
+        _write_laz(tile_path, [])
+
+        monkeypatch.setattr(_mod, "INPUT_DIR", input_dir)
+        monkeypatch.setattr(_mod, "OUTPUT_DIR", output_dir)
+        monkeypatch.setattr(_mod, "OUTPUT_REPORT", report_path)
+        monkeypatch.setattr(_mod, "load_params", lambda: dict(_DEFAULT_PARAMS))
+
+        with pytest.raises(SystemExit) as excinfo:
+            main()
+
+        assert excinfo.value.code == 1
+        assert report_path.exists()
