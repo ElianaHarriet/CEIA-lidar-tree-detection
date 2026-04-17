@@ -32,6 +32,7 @@ _DEFAULT_PARAMS = {
     "normalize_height": True,
     "hag_neighbors": 8,
     "ground_class": 2,
+    "hag_min_warning_threshold": -1.0,
 }
 
 
@@ -59,12 +60,14 @@ class TestLoadParams:
         assert params["normalize_height"] is True
         assert params["hag_neighbors"] == 8
         assert params["ground_class"] == 2
+        assert params["hag_min_warning_threshold"] == -1.0
 
     def test_reads_preprocess_section(self, tmp_path):
         cfg = {
             "preprocess": {
                 "normalize_height": False,
                 "hag_neighbors": 12,
+                "hag_min_warning_threshold": -0.8,
             },
             "classification": {
                 "ground_class": 2,
@@ -78,6 +81,7 @@ class TestLoadParams:
         assert params["normalize_height"] is False
         assert params["hag_neighbors"] == 12
         assert params["ground_class"] == 2
+        assert params["hag_min_warning_threshold"] == -0.8
 
 
 class TestNormalizeTile:
@@ -115,10 +119,28 @@ class TestBuildReport:
             },
         ]
 
-        report = build_report(tile_results)
+        report = build_report(tile_results, _DEFAULT_PARAMS)
 
         assert report["status"]["overall"] == STATUS_ERROR
         assert report["status"]["tiles"]["error"] == 1
+
+    def test_hag_outlier_below_threshold_elevates_to_warning(self):
+        tile_results = [
+            {
+                "file": "tile_ok.laz",
+                "status": STATUS_OK,
+                "flags": [],
+                "n_points": 100,
+                "hag_min": -2.1,
+                "hag_max": 8.4,
+            }
+        ]
+
+        report = build_report(tile_results, _DEFAULT_PARAMS)
+
+        assert report["status"]["overall"] == STATUS_WARNING
+        assert report["status"]["tiles"]["warning"] == 1
+        assert "hag_min_below_threshold" in report["per_tile"][0]["flags"]
 
 
 class TestMain:

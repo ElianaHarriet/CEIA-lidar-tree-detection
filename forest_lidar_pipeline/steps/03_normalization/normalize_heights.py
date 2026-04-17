@@ -32,6 +32,7 @@ _DEFAULTS = {
     "normalize_height": True,
     "hag_neighbors": 8,
     "ground_class": 2,
+    "hag_min_warning_threshold": -1.0,
 }
 
 
@@ -49,6 +50,9 @@ def load_params(params_path: Path = PARAMS_PATH) -> dict:
         "normalize_height": bool(preprocess.get("normalize_height", _DEFAULTS["normalize_height"])),
         "hag_neighbors": int(preprocess.get("hag_neighbors", _DEFAULTS["hag_neighbors"])),
         "ground_class": int(classification.get("ground_class", _DEFAULTS["ground_class"])),
+        "hag_min_warning_threshold": float(
+            preprocess.get("hag_min_warning_threshold", _DEFAULTS["hag_min_warning_threshold"])
+        ),
     }
 
 
@@ -137,7 +141,19 @@ def normalize_tile(input_path: Path, output_path: Path, params: dict) -> dict:
     return tile_result
 
 
-def build_report(tile_results: list[dict]) -> dict:
+def build_report(tile_results: list[dict], params: dict) -> dict:
+    hag_min_warning_threshold = float(params["hag_min_warning_threshold"])
+
+    for r in tile_results:
+        hag_min = r.get("hag_min")
+        if (
+            r.get("status") == STATUS_OK
+            and hag_min is not None
+            and float(hag_min) < hag_min_warning_threshold
+        ):
+            r["status"] = STATUS_WARNING
+            r.setdefault("flags", []).append("hag_min_below_threshold")
+
     n_ok = sum(1 for r in tile_results if r["status"] == STATUS_OK)
     n_warning = sum(1 for r in tile_results if r["status"] == STATUS_WARNING)
     n_error = sum(1 for r in tile_results if r["status"] == STATUS_ERROR)
@@ -166,6 +182,10 @@ def build_report(tile_results: list[dict]) -> dict:
             "total_points": total_points,
             "tiles_with_hag": len(tiles_with_hag),
             "tiles_without_ground": sum(1 for r in tile_results if "no_ground_points" in r.get("flags", [])),
+            "tiles_hag_below_threshold": sum(
+                1 for r in tile_results if "hag_min_below_threshold" in r.get("flags", [])
+            ),
+            "hag_min_warning_threshold": hag_min_warning_threshold,
         },
         "per_tile": tile_results,
     }
@@ -188,7 +208,7 @@ def main() -> None:
         result = normalize_tile(input_path, output_path, params)
         results.append(result)
 
-    report = build_report(results)
+    report = build_report(results, params)
 
     with OUTPUT_REPORT.open("w", encoding="utf-8") as f:
         json.dump(report, f, indent=2)

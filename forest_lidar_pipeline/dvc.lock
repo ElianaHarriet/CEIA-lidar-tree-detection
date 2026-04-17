@@ -156,8 +156,8 @@ stages:
       nfiles: 54
     - path: steps/03_normalization/normalize_heights.py
       hash: md5
-      md5: dc6ddd129a7868f4f806986c4155c868
-      size: 6002
+      md5: 6ddd0ffa2ac3be50271328225bc7c265
+      size: 6846
     params:
       params.yaml:
         classification.ground_class: 2
@@ -166,6 +166,7 @@ stages:
           voxel_size: 0.1
           normalize_height: true
           hag_neighbors: 8
+          hag_min_warning_threshold: -1.0
           alignment_method: center
     outs:
     - path: data/04_features/normalized_tiles/
@@ -175,5 +176,5 @@ stages:
       nfiles: 54
     - path: data/06_reporting/normalization_report.json
       hash: md5
-      md5: d43e7b1b2cad8675d302346beff479a3
-      size: 11389
+      md5: c0985623ebf3c57f9df53920840e34e9
+      size: 13770

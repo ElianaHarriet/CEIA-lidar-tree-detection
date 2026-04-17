@@ -15,6 +15,7 @@ preprocess:
   voxel_size: 0.1           # Size of the voxel for downsampling (meters)
   normalize_height: true    # Subtract ground Z to set base at 0
   hag_neighbors: 8          # Number of nearest ground points used for HAG interpolation
+  hag_min_warning_threshold: -1.0  # Warn when tile HAG minimum is below this threshold (meters)
   alignment_method: "center" # Center the tree in the (0,0) XY coordinate
 
 # Node 02: Classification (HU2)
