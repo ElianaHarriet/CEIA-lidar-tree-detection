@@ -122,14 +122,10 @@ stages:
       hash: md5
       md5: 42d2fe4c7427be1bbef6aa9e2bb223ba
       size: 16758
-    - path: params.yaml
-      hash: md5
-      md5: 522f7c79eebf34a319f18a564002c213
-      size: 1505
     - path: steps/02_classification/classify_ground_vegetation.py
       hash: md5
-      md5: 7d70daef9266aeb4ea7fdd8489476f6d
-      size: 8705
+      md5: 8a4af18a70e5470a0e1520fa3031edbd
+      size: 9376
     params:
       params.yaml:
         classification:
@@ -148,5 +144,5 @@ stages:
       nfiles: 54
     - path: data/06_reporting/classification_report.json
       hash: md5
-      md5: ee617ce6a3076e2cbe9defd4f5081122
-      size: 21078
+      md5: 570c27a4f53d2bd05a07f2a5485f6736
+      size: 21319
