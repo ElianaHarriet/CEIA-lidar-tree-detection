@@ -58,7 +58,9 @@ Para detalles técnicos: ver [01_ingestion/README.md](steps/01_ingestion/README.
 
 ### **02 — Classification (HU2)**
 
-Valida la clasificación de puntos, documenta el esquema de clases y elimina ruido antes del feature engineering.
+Valida la clasificación provista por origen, elimina ruido y deja una salida reproducible para los pasos siguientes de HU2.
+
+Este bloque no reclasifica la nube completa en Sprint 3. Reutiliza la clasificación del proveedor (INTA), audita clases esperadas por tile y genera un reporte consolidado para trazabilidad.
 
 | Step | Descripción | Input | Output |
 |------|-------------|-------|--------|
@@ -69,10 +71,16 @@ Esquema de clasificación para este dataset (proveedor INTA):
 - Clase 2 = suelo (ground)
 - Clase 7 = punto de ruido (excluido del output)
 
+Comportamiento esperado del reporte:
+- `overall=WARNING` es posible sin bloquear el pipeline cuando aparecen tiles con `low_ground_fraction`.
+- En la corrida de referencia actual: 54 tiles totales, 51 `OK`, 3 `WARNING`, 0 `ERROR`.
+
 Para ejecutar solo este bloque:
 ```bash
 uv run dvc repro classify_ground_veg
 ```
+
+Para detalles técnicos del bloque: ver [02_classification/README.md](steps/02_classification/README.md)
 
 ---
 
@@ -130,7 +138,8 @@ uv run python steps/01_ingestion/consistency_check.py
 | `data/01_raw_tiles/` | Tiles `.laz` | ~1.4GB | Generado por Tiling (54 tiles) |
 | `data/02_external/` | Shapefiles | ~10MB | Copa.shp (47 polígonos), Arboles.shp (48 puntos etiquetados) |
 | `data/03_interim/cleaned_tiles/` | Tiles sin outliers | ~2.4GB | Generado por Denoise |
-| `data/06_reporting/` | Reports JSON | ~1MB | EDA report + label ingestion report + consistency report |
+| `data/04_features/classified_tiles/` | Tiles clasificados | ~2.3GB | Generado por HU2 (clase 7 removida; clases 0/2 para consumo posterior) |
+| `data/06_reporting/` | Reports JSON | ~1MB | EDA report + label ingestion report + consistency report + classification report |
 
 ---
 

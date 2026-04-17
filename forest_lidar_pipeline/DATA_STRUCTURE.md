@@ -42,9 +42,11 @@ En el estado actual del proyecto, el subdirectorio relevante es:
 
 ### `data/04_features/`
 
-Reservado para features derivados o tensores listos para entrenamiento.
+Contiene salidas de bloques de feature engineering y clasificación.
 
-Todavía no forma parte del bloque de ingesta cerrado en este ticket.
+En el estado actual del proyecto, incluye:
+
+- `classified_tiles/` → tiles `.laz` con ruido (clase 7) removido, listos para pasos HU2 posteriores
 
 ### `data/05_models/`
 
@@ -58,6 +60,7 @@ Actualmente incluye, entre otros:
 - `eda_report.json`
 - `label_ingestion_report.json`
 - `consistency_report.json`
+- `classification_report.json`
 
 ---
 
@@ -66,7 +69,10 @@ Actualmente incluye, entre otros:
 El DAG actual definido en `dvc.yaml` es:
 
 ```text
-tiling → eda → denoise → ingest_labels → consistency_check
+tiling → eda
+	└→ denoise → consistency_check → classify_ground_veg
+
+ingest_labels se ejecuta en paralelo (depende de data/01_raw y data/02_external)
 ```
 
 Relación entre stages y carpetas:
@@ -78,6 +84,7 @@ Relación entre stages y carpetas:
 | `denoise` | `data/01_raw_tiles/` | `data/03_interim/cleaned_tiles/` |
 | `ingest_labels` | `data/01_raw/`, `data/02_external/` | `data/06_reporting/label_ingestion_report.json` |
 | `consistency_check` | `data/03_interim/cleaned_tiles/`, `data/02_external/` | `data/06_reporting/consistency_report.json` |
+| `classify_ground_veg` | `data/03_interim/cleaned_tiles/`, `data/06_reporting/consistency_report.json` | `data/04_features/classified_tiles/`, `data/06_reporting/classification_report.json` |
 
 ---
 

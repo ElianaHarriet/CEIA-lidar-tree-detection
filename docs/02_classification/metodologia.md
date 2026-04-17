@@ -1,0 +1,95 @@
+# Bloque 02 — Clasificación Suelo/No-Suelo (HU2)
+
+## Objetivo
+
+Definir una etapa reproducible que deje la nube preparada para HU2 posterior, separando suelo/no-suelo con trazabilidad explícita y reporte auditable por tile.
+
+---
+
+## Contexto Y Decisión Metodológica
+
+Luego del bloque de ingesta (HU1), los tiles limpios (`data/03_interim/cleaned_tiles/`) ya contienen clasificación de origen y puntos de ruido detectados en preprocesamiento.
+
+Para Sprint 3 se decidió:
+- **reutilizar clasificación del proveedor (INTA)**,
+- **remover clase 7 (ruido)**,
+- **no introducir reclasificación avanzada** en este ticket.
+
+Esta decisión mantiene el alcance acotado y deja un contrato claro para etapas siguientes (DTM/DSM, normalización y controles de offset).
+
+---
+
+## Esquema De Clases En Este Dataset
+
+- **Clase 2**: suelo (`ground`)
+- **Clase 0**: no clasificado/no-suelo (`non-ground`, usado como vegetación en este contexto)
+- **Clase 7**: ruido (`low-point noise`, se excluye de la salida)
+
+Definición operativa del reporte:
+- `n_non_ground` representa puntos de entrada que **no son** ni `ground` ni `noise`.
+
+---
+
+## Flujo Del Stage HU2
+
+Stage DVC: `classify_ground_veg`
+
+Input:
+- `data/03_interim/cleaned_tiles/`
+- `data/06_reporting/consistency_report.json`
+
+Output:
+- `data/04_features/classified_tiles/`
+- `data/06_reporting/classification_report.json`
+
+Validaciones por tile:
+1. Clases esperadas (`expected_classes: [0, 2, 7]`)
+2. Fracción mínima de suelo (`min_ground_fraction: 0.05`)
+3. Tile vacío (`empty_tile`)
+
+Estados posibles por tile y global:
+- `OK`
+- `WARNING`
+- `ERROR`
+
+---
+
+## Resultado Observado En La Corrida De Referencia
+
+Reporte global:
+- 54 tiles procesados
+- 51 `OK`
+- 3 `WARNING`
+- 0 `ERROR`
+
+El `WARNING` global proviene de tiles de borde con `low_ground_fraction`; no implica fallo del stage ni clases inesperadas.
+
+---
+
+## Reproducibilidad
+
+Comandos:
+
+```bash
+uv run dvc repro classify_ground_veg
+uv run pytest tests/test_classification/ -q
+uv run dvc status
+```
+
+Criterio de consistencia:
+- pipeline en estado `Data and pipelines are up to date`
+- reporte JSON disponible y coherente con parámetros
+
+---
+
+## Alcance Y Límites
+
+Incluido en este bloque:
+- validación de clases esperadas,
+- exclusión de ruido clase 7,
+- reporte consolidado reproducible.
+
+Fuera de alcance (futuras etapas):
+- reclasificación avanzada completa,
+- modelado geométrico de copa,
+- entrenamiento/evaluación de modelos.
