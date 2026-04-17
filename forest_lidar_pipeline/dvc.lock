@@ -146,3 +146,34 @@ stages:
       hash: md5
       md5: 570c27a4f53d2bd05a07f2a5485f6736
       size: 21319
+  normalize_heights:
+    cmd: uv run python steps/03_normalization/normalize_heights.py
+    deps:
+    - path: data/04_features/classified_tiles/
+      hash: md5
+      md5: 969b3bf856ecc6b37dde64b7a8b3f95f.dir
+      size: 1231625992
+      nfiles: 54
+    - path: steps/03_normalization/normalize_heights.py
+      hash: md5
+      md5: dc6ddd129a7868f4f806986c4155c868
+      size: 6002
+    params:
+      params.yaml:
+        classification.ground_class: 2
+        preprocess:
+          num_points: 2048
+          voxel_size: 0.1
+          normalize_height: true
+          hag_neighbors: 8
+          alignment_method: center
+    outs:
+    - path: data/04_features/normalized_tiles/
+      hash: md5
+      md5: 0ecfe147fe754a90782b09a2e1f5b822.dir
+      size: 2635766729
+      nfiles: 54
+    - path: data/06_reporting/normalization_report.json
+      hash: md5
+      md5: d43e7b1b2cad8675d302346beff479a3
+      size: 11389

@@ -14,6 +14,7 @@ preprocess:
   num_points: 2048          # Fixed number of points per tree for the DL model
   voxel_size: 0.1           # Size of the voxel for downsampling (meters)
   normalize_height: true    # Subtract ground Z to set base at 0
+  hag_neighbors: 8          # Number of nearest ground points used for HAG interpolation
   alignment_method: "center" # Center the tree in the (0,0) XY coordinate
 
 # Node 02: Classification (HU2)

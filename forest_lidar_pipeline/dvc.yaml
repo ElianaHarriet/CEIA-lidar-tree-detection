@@ -60,3 +60,16 @@ stages:
     outs:
       - data/04_features/classified_tiles/
       - data/06_reporting/classification_report.json
+
+  normalize_heights:
+    desc: "Step 7 (HU3): Compute Height Above Ground using classified ground points"
+    cmd: uv run python steps/03_normalization/normalize_heights.py
+    deps:
+      - data/04_features/classified_tiles/
+      - steps/03_normalization/normalize_heights.py
+    params:
+      - preprocess
+      - classification.ground_class
+    outs:
+      - data/04_features/normalized_tiles/
+      - data/06_reporting/normalization_report.json
