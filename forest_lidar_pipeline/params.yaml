@@ -14,6 +14,8 @@ preprocess:
   num_points: 2048          # Fixed number of points per tree for the DL model
   voxel_size: 0.1           # Size of the voxel for downsampling (meters)
   normalize_height: true    # Subtract ground Z to set base at 0
+  hag_neighbors: 8          # Number of nearest ground points used for HAG interpolation
+  hag_min_warning_threshold: -2.5  # Warn when tile HAG minimum is below this threshold (meters)
   alignment_method: "center" # Center the tree in the (0,0) XY coordinate
 
 # Node 02: Classification (HU2)
@@ -22,6 +24,17 @@ classification:
   noise_class: 7            # ASPRS class 7 = Low Point (noise, marked by PDAL outlier filter)
   min_ground_fraction: 0.05 # Warn if < 5% of tile points are ground class
   expected_classes: [0, 2, 7]  # Classes expected in cleaned tiles (audit: only 0/2/7 observed)
+
+# Node 04: Rasterization (DTM)
+rasterization:
+  resolution_m: 2.0              # Output DTM grid resolution (meters)
+  interpolation_method: "tin"   # TIN interpolation from ground points
+  crs: "EPSG:5346"              # CRS for GeoTIFF outputs
+  nodata_value: -9999.0          # NoData value for cells outside interpolation support
+  min_ground_points_per_tile: 10 # Warn if tile has too few ground points for robust interpolation
+  min_coverage_warning_pct: 50.0 # Warn if valid raster coverage is below this percent
+  dsm_gap_fill: true              # Fill empty DSM cells via TIN on neighboring valid cells
+  dsm_min_points_per_tile: 10     # Warn if tile has fewer total points for DSM
 
 # Node 01: Ingestion — Consistency checks per crown
 consistency:
