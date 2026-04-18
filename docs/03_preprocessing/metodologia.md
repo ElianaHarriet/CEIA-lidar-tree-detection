@@ -1,0 +1,225 @@
+# Bloque 03 — Preprocesamiento: Normalización de Alturas y Rasterización (HU3)
+
+## Objetivo
+
+A partir de los tiles clasificados (clase 2: suelo, clase 0: vegetación), generar tres artefactos raster y un set de tiles con alturas normalizadas que sirvan de contrato para la etapa de feature engineering:
+
+- **DTM** (Digital Terrain Model): superficie del terreno interpolada desde puntos de suelo
+- **DSM** (Digital Surface Model): envolvente superior de la nube (copas + estructuras)
+- **Tiles normalizados (HAG)**: cada punto reexpresado como altura sobre el suelo local
+
+---
+
+## Contexto y decisión metodológica
+
+Luego de la clasificación (bloque 02), los tiles en `data/04_features/classified_tiles/` contienen puntos con clase ASPRS asignada pero en coordenadas absolutas (Z elipsoidal). Para el modelado de detección de árboles es necesario:
+
+1. Contar con una referencia del terreno (DTM) para calcular alturas relativas.
+2. Contar con la cota superior de la vegetación (DSM) para derivar CHM (Canopy Height Model) en etapas posteriores.
+3. Expresar cada punto en altura sobre el suelo local (HAG) para que los features de altura sean comparables entre tiles.
+
+Se tomaron las siguientes decisiones:
+
+| Decisión | Alternativa descartada | Razón |
+|---|---|---|
+| DTM por TIN (interpolación de Delaunay) | IDW, kriging | Estándar en literatura forestal; robusto ante distribución irregular de puntos de suelo |
+| DSM por max-Z binning vectorizado + gap-fill TIN | IDW sobre todos los puntos | Captura el envelope superior sin distorsión; O(N) con `np.maximum.at` |
+| HAG vía `filters.hag_nn` (PDAL) | substracción directa DTM | Interpolación local por vecinos, más robusta ante microtopografía |
+| Resolución 2.0 m | 0.5 m, 1.0 m | Coherente con la densidad del dataset; evita sobreajuste a ruido de scanner |
+| CRS EPSG:5346 | WGS84 | CRS de origen del dataset (POSGAR 2007 / Argentina Zona 4) |
+
+---
+
+## Pipeline DVC
+
+Los tres stages se orquestan con DVC desde `forest_lidar_pipeline/`:
+
+```bash
+uv run dvc repro normalize_heights    # Stage HU3 — HAG
+uv run dvc repro generate_dtm         # Stage HU4a — DTM
+uv run dvc repro generate_dsm         # Stage HU4b — DSM
+```
+
+O bien la cadena completa:
+
+```bash
+uv run dvc repro
+```
+
+### Flujo de datos
+
+```
+data/04_features/classified_tiles/
+        │
+        ├──▶ normalize_heights ──▶ data/04_features/normalized_tiles/
+        │                         data/06_reporting/normalization_report.json
+        │
+        ├──▶ generate_dtm ──────▶ data/04_features/dtm/
+        │                         data/06_reporting/dtm_report.json
+        │
+        └──▶ generate_dsm ──────▶ data/04_features/dsm/
+                                  data/06_reporting/dsm_report.json
+```
+
+---
+
+## Stage 1 — Normalización de alturas (HAG)
+
+**Módulo:** `steps/03_normalization/normalize_heights.py`
+
+### Algoritmo
+
+Para cada tile `.laz` de entrada:
+
+1. Verificar que el tile no esté vacío.
+2. Si `preprocess.normalize_height: false`, hacer passthrough (copiar el tile sin procesar).
+3. Verificar presencia de puntos de suelo (clase 2). Emitir `WARNING: no_ground_points` si no hay.
+4. Ejecutar pipeline PDAL:
+   ```json
+   { "type": "filters.hag_nn", "count": 8 }
+   ```
+   El filtro interpola la altura del suelo en cada punto usando sus 8 vecinos más cercanos de clase 2 y añade la dimensión `HeightAboveGround`.
+5. Leer la dimensión `HeightAboveGround` del LAZ resultante.
+6. Si el mínimo HAG está por debajo de `-2.5 m`, emitir `WARNING: hag_min_below_threshold`.
+7. Si la dimensión no existe, marcar `ERROR: missing_hag_dimension` y eliminar el artefacto.
+
+### Parámetros relevantes (`params.yaml`)
+
+| Parámetro | Valor | Descripción |
+|---|---|---|
+| `preprocess.normalize_height` | `true` | Toggle: si `false`, hace passthrough sin procesamiento |
+| `preprocess.hag_neighbors` | `8` | Vecinos de suelo para la interpolación HAG |
+| `preprocess.hag_min_warning_threshold` | `-2.5` | Umbral de HAG mínimo para WARNING |
+| `classification.ground_class` | `2` | Clase ASPRS que define puntos de suelo |
+
+### Resultado observado
+
+| Estado | Tiles |
+|---|---|
+| OK | 44 |
+| WARNING | 10 |
+| ERROR | 0 |
+
+Los 10 `WARNING` corresponden a tiles con ruido de clasificación en zonas de borde (HAG < -2.5 m). No impiden el uso de los tiles normalizados en etapas siguientes.
+
+---
+
+## Stage 2 — DTM (Digital Terrain Model)
+
+**Módulo:** `steps/04_rasterization/generate_dtm.py`
+
+### Algoritmo
+
+Para cada tile `.laz` clasificado:
+
+1. Extraer puntos de clase 2 (suelo).
+2. Verificar mínimo de puntos de suelo (`min_ground_points_per_tile: 10`). Emitir `WARNING` si insuficientes.
+3. Construir grilla regular de 2.0 m sobre la extensión del tile.
+4. Interpolar con `scipy.interpolate.LinearNDInterpolator` (triangulación de Delaunay) sobre los puntos de suelo.
+5. Rellenar celdas vacías (fuera del casco convexo) con `nodata_value: -9999.0`.
+6. Calcular cobertura válida. Emitir `WARNING: low_coverage` si < 50 % de las celdas tienen valor.
+7. Escribir GeoTIFF con `rasterio`, CRS EPSG:5346 y transform `from_origin`.
+
+### Parámetros relevantes
+
+| Parámetro | Valor | Descripción |
+|---|---|---|
+| `rasterization.resolution_m` | `2.0` | Resolución de la grilla de salida (metros) |
+| `rasterization.interpolation_method` | `tin` | Método: TIN via Delaunay |
+| `rasterization.crs` | `EPSG:5346` | CRS del GeoTIFF de salida |
+| `rasterization.nodata_value` | `-9999.0` | Valor para celdas sin datos |
+| `rasterization.min_ground_points_per_tile` | `10` | Mínimo de puntos de suelo para procesamiento |
+| `rasterization.min_coverage_warning_pct` | `50.0` | Umbral de cobertura para WARNING |
+
+### Resultado observado
+
+| Estado | Tiles |
+|---|---|
+| OK | 52 |
+| WARNING | 2 |
+| ERROR | 0 |
+
+Los 2 `WARNING` son tiles de borde con escasos puntos de suelo; no bloquean el uso del DTM.
+
+---
+
+## Stage 3 — DSM (Digital Surface Model)
+
+**Módulo:** `steps/04_rasterization/generate_dsm.py`
+
+### Algoritmo
+
+Para cada tile `.laz`:
+
+1. Verificar mínimo de puntos totales (`dsm_min_points_per_tile: 10`).
+2. **Max-Z binning vectorizado**: asignar a cada celda de la grilla el máximo Z de todos los puntos que caen en ella.
+
+   ```python
+   grid = np.full((height, width), -np.inf)
+   np.maximum.at(grid, (row, col), z)
+   grid[np.isinf(grid)] = np.nan
+   ```
+
+   Implementación O(N) sin bucles Python (vectorización con `np.maximum.at`).
+
+3. Si `rasterization.dsm_gap_fill: true` y hay celdas vacías, rellenar con TIN (`scipy.interpolate.LinearNDInterpolator`) sobre los centroides de celdas válidas.
+4. Calcular cobertura. Emitir `WARNING: low_coverage` si < 50 %.
+5. Escribir GeoTIFF con los mismos parámetros que el DTM.
+
+### Parámetros relevantes
+
+| Parámetro | Valor | Descripción |
+|---|---|---|
+| `rasterization.resolution_m` | `2.0` | Resolución de la grilla (metros) |
+| `rasterization.dsm_gap_fill` | `true` | Rellenar celdas vacías con TIN |
+| `rasterization.dsm_min_points_per_tile` | `10` | Mínimo de puntos para procesar tile |
+| `rasterization.min_coverage_warning_pct` | `50.0` | Umbral de cobertura para WARNING |
+
+### Resultado observado
+
+| Estado | Tiles |
+|---|---|
+| OK | 54 |
+| WARNING | 0 |
+| ERROR | 0 |
+
+Cobertura total: 214.2 M puntos procesados.
+
+---
+
+## Reproducibilidad
+
+```bash
+# Ejecutar los tres stages
+uv run dvc repro normalize_heights generate_dtm generate_dsm
+
+# Tests unitarios
+uv run pytest tests/test_normalization/ tests/test_rasterization/ -q
+
+# Verificar estado
+uv run dvc status
+```
+
+Criterio de consistencia:
+- pipeline en estado `Data and pipelines are up to date`
+- reportes JSON disponibles: `normalization_report.json`, `dtm_report.json`, `dsm_report.json`
+- todos los tiles con estado OK o WARNING (sin ERRORs)
+
+**Resultados de cobertura de tests:**
+- 147/147 tests passing
+- 85% cobertura de código
+
+---
+
+## Alcance y límites
+
+Incluido en este bloque:
+- normalización HAG de todos los tiles clasificados,
+- generación de DTM y DSM por tile a 2 m de resolución,
+- reportes auditables por tile con estado OK/WARNING/ERROR,
+- toggle de normalización (`normalize_height: false` para datasets ya normalizados).
+
+Fuera de alcance (etapas futuras):
+- auto-detección del baseline de normalización (ticket 86agz5a9x),
+- generación del CHM (DSM − DTM),
+- segmentación de copas y feature engineering por árbol.
