@@ -166,15 +166,15 @@ stages:
           voxel_size: 0.1
           normalize_height: true
           hag_neighbors: 8
-          hag_min_warning_threshold: -1.0
+          hag_min_warning_threshold: -2.5
           alignment_method: center
     outs:
     - path: data/04_features/normalized_tiles/
       hash: md5
-      md5: 0ecfe147fe754a90782b09a2e1f5b822.dir
+      md5: 4372d87a14201e1015e8b4c166565c6d.dir
       size: 2635766729
       nfiles: 54
     - path: data/06_reporting/normalization_report.json
       hash: md5
-      md5: c0985623ebf3c57f9df53920840e34e9
-      size: 13770
+      md5: 7cb7f3a053983a0e99dff13a3c563900
+      size: 11931
