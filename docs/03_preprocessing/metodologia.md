@@ -1,8 +1,8 @@
-# Bloque 03 — Preprocesamiento: Normalización de Alturas y Rasterización (HU3)
+# Bloque 03 — Preprocesamiento: Normalización de Alturas y Rasterización (HU3+HU4)
 
 ## Objetivo
 
-A partir de los tiles clasificados (clase 2: suelo, clase 0: vegetación), generar tres artefactos raster y un set de tiles con alturas normalizadas que sirvan de contrato para la etapa de feature engineering:
+A partir de los tiles clasificados (clase 2: suelo, clase 0: vegetación), generar dos artefactos raster y un set de tiles con alturas normalizadas que sirvan de contrato para la etapa de feature engineering:
 
 - **DTM** (Digital Terrain Model): superficie del terreno interpolada desde puntos de suelo
 - **DSM** (Digital Surface Model): envolvente superior de la nube (copas + estructuras)
@@ -117,7 +117,7 @@ Para cada tile `.laz` clasificado:
 3. Construir grilla regular de 2.0 m sobre la extensión del tile.
 4. Interpolar con `scipy.interpolate.LinearNDInterpolator` (triangulación de Delaunay) sobre los puntos de suelo.
 5. Rellenar celdas vacías (fuera del casco convexo) con `nodata_value: -9999.0`.
-6. Calcular cobertura válida. Emitir `WARNING: low_coverage` si < 50 % de las celdas tienen valor.
+6. Calcular cobertura válida. Emitir `WARNING: low_raster_coverage` si < 50 % de las celdas tienen valor.
 7. Escribir GeoTIFF con `rasterio`, CRS EPSG:5346 y transform `from_origin`.
 
 ### Parámetros relevantes
@@ -163,7 +163,7 @@ Para cada tile `.laz`:
    Implementación O(N) sin bucles Python (vectorización con `np.maximum.at`).
 
 3. Si `rasterization.dsm_gap_fill: true` y hay celdas vacías, rellenar con TIN (`scipy.interpolate.LinearNDInterpolator`) sobre los centroides de celdas válidas.
-4. Calcular cobertura. Emitir `WARNING: low_coverage` si < 50 %.
+4. Calcular cobertura. Emitir `WARNING: low_raster_coverage` si < 50 %.
 5. Escribir GeoTIFF con los mismos parámetros que el DTM.
 
 ### Parámetros relevantes
