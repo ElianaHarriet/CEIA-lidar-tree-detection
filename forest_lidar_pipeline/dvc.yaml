@@ -86,3 +86,15 @@ stages:
     outs:
       - data/04_features/dtm/
       - data/06_reporting/dtm_report.json
+
+  generate_dsm:
+    desc: "Step 9 (HU4): Generate per-tile DSM rasters via max-Z binning + TIN gap-fill"
+    cmd: uv run python steps/04_rasterization/generate_dsm.py
+    deps:
+      - data/04_features/classified_tiles/
+      - steps/04_rasterization/generate_dsm.py
+    params:
+      - rasterization
+    outs:
+      - data/04_features/dsm/
+      - data/06_reporting/dsm_report.json

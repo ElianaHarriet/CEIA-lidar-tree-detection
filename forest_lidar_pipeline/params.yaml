@@ -33,6 +33,8 @@ rasterization:
   nodata_value: -9999.0          # NoData value for cells outside interpolation support
   min_ground_points_per_tile: 10 # Warn if tile has too few ground points for robust interpolation
   min_coverage_warning_pct: 50.0 # Warn if valid raster coverage is below this percent
+  dsm_gap_fill: true              # Fill empty DSM cells via TIN on neighboring valid cells
+  dsm_min_points_per_tile: 10     # Warn if tile has fewer total points for DSM
 
 # Node 01: Ingestion — Consistency checks per crown
 consistency:
