@@ -25,6 +25,15 @@ classification:
   min_ground_fraction: 0.05 # Warn if < 5% of tile points are ground class
   expected_classes: [0, 2, 7]  # Classes expected in cleaned tiles (audit: only 0/2/7 observed)
 
+# Node 04: Rasterization (DTM)
+rasterization:
+  resolution_m: 2.0              # Output DTM grid resolution (meters)
+  interpolation_method: "tin"   # TIN interpolation from ground points
+  crs: "EPSG:5346"              # CRS for GeoTIFF outputs
+  nodata_value: -9999.0          # NoData value for cells outside interpolation support
+  min_ground_points_per_tile: 10 # Warn if tile has too few ground points for robust interpolation
+  min_coverage_warning_pct: 50.0 # Warn if valid raster coverage is below this percent
+
 # Node 01: Ingestion — Consistency checks per crown
 consistency:
   min_points_per_crown: 50      # Minimum LiDAR points inside a crown polygon

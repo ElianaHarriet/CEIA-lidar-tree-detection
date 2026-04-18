@@ -73,3 +73,16 @@ stages:
     outs:
       - data/04_features/normalized_tiles/
       - data/06_reporting/normalization_report.json
+
+  generate_dtm:
+    desc: "Step 8 (HU4): Generate per-tile DTM rasters from ground points"
+    cmd: uv run python steps/04_rasterization/generate_dtm.py
+    deps:
+      - data/04_features/classified_tiles/
+      - steps/04_rasterization/generate_dtm.py
+    params:
+      - rasterization
+      - classification.ground_class
+    outs:
+      - data/04_features/dtm/
+      - data/06_reporting/dtm_report.json
