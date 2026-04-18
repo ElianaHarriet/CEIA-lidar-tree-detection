@@ -83,14 +83,9 @@ def _max_z_binning(
     col = np.clip(((x - minx) / resolution).astype(int), 0, width - 1)
     row = np.clip(((maxy - y) / resolution).astype(int), 0, height - 1)
 
-    grid = np.full((height, width), np.nan, dtype=np.float64)
-    flat_idx = row * width + col
-
-    for i in range(len(z)):
-        idx = flat_idx[i]
-        if np.isnan(grid.flat[idx]) or z[i] > grid.flat[idx]:
-            grid.flat[idx] = z[i]
-
+    grid = np.full((height, width), -np.inf, dtype=np.float64)
+    np.maximum.at(grid, (row, col), z)
+    grid[np.isinf(grid)] = np.nan
     return grid
 
 

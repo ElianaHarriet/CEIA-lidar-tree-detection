@@ -32,7 +32,7 @@ _DEFAULT_PARAMS = {
     "normalize_height": True,
     "hag_neighbors": 8,
     "ground_class": 2,
-    "hag_min_warning_threshold": -1.0,
+    "hag_min_warning_threshold": -2.5,
 }
 
 
@@ -60,7 +60,7 @@ class TestLoadParams:
         assert params["normalize_height"] is True
         assert params["hag_neighbors"] == 8
         assert params["ground_class"] == 2
-        assert params["hag_min_warning_threshold"] == -1.0
+        assert params["hag_min_warning_threshold"] == -2.5
 
     def test_reads_preprocess_section(self, tmp_path):
         cfg = {
@@ -131,7 +131,7 @@ class TestBuildReport:
                 "status": STATUS_OK,
                 "flags": [],
                 "n_points": 100,
-                "hag_min": -2.1,
+                "hag_min": -2.6,
                 "hag_max": 8.4,
             }
         ]

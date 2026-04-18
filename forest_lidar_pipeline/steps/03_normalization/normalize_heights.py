@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import logging
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -32,7 +33,7 @@ _DEFAULTS = {
     "normalize_height": True,
     "hag_neighbors": 8,
     "ground_class": 2,
-    "hag_min_warning_threshold": -1.0,
+    "hag_min_warning_threshold": -2.5,
 }
 
 
@@ -106,6 +107,14 @@ def normalize_tile(input_path: Path, output_path: Path, params: dict) -> dict:
             output_path.unlink()
         return tile_result
 
+    if not bool(params["normalize_height"]):
+        tile_result["status"] = STATUS_OK
+        tile_result["flags"].append("normalization_disabled")
+        # Passthrough: copy input to output without HAG processing
+        output_path.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(input_path, output_path)
+        return tile_result
+
     has_ground = bool(np.any(las.classification == int(params["ground_class"])))
     if not has_ground:
         tile_result["status"] = STATUS_WARNING
@@ -137,6 +146,8 @@ def normalize_tile(input_path: Path, output_path: Path, params: dict) -> dict:
     except Exception:
         tile_result["status"] = STATUS_ERROR
         tile_result["flags"].append("missing_hag_dimension")
+        if output_path.exists():
+            output_path.unlink()
 
     return tile_result
 
