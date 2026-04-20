@@ -23,6 +23,7 @@ _mod = importlib.import_module("steps.03_normalization.normalize_heights")
 load_params = _mod.load_params
 normalize_tile = _mod.normalize_tile
 build_report = _mod.build_report
+detect_already_normalized = _mod._detect_already_normalized
 main = _mod.main
 STATUS_OK = _mod.STATUS_OK
 STATUS_WARNING = _mod.STATUS_WARNING
@@ -33,6 +34,9 @@ _DEFAULT_PARAMS = {
     "hag_neighbors": 8,
     "ground_class": 2,
     "hag_min_warning_threshold": -2.5,
+    "auto_detect_normalized_baseline": True,
+    "autodetect_abs_hag_p95_max": 1.5,
+    "autodetect_z_std_max": 2.0,
 }
 
 
@@ -61,6 +65,9 @@ class TestLoadParams:
         assert params["hag_neighbors"] == 8
         assert params["ground_class"] == 2
         assert params["hag_min_warning_threshold"] == -2.5
+        assert params["auto_detect_normalized_baseline"] is True
+        assert params["autodetect_abs_hag_p95_max"] == 1.5
+        assert params["autodetect_z_std_max"] == 2.0
 
     def test_reads_preprocess_section(self, tmp_path):
         cfg = {
@@ -68,6 +75,9 @@ class TestLoadParams:
                 "normalize_height": False,
                 "hag_neighbors": 12,
                 "hag_min_warning_threshold": -0.8,
+                "auto_detect_normalized_baseline": False,
+                "autodetect_abs_hag_p95_max": 3.0,
+                "autodetect_z_std_max": 4.0,
             },
             "classification": {
                 "ground_class": 2,
@@ -82,6 +92,35 @@ class TestLoadParams:
         assert params["hag_neighbors"] == 12
         assert params["ground_class"] == 2
         assert params["hag_min_warning_threshold"] == -0.8
+        assert params["auto_detect_normalized_baseline"] is False
+        assert params["autodetect_abs_hag_p95_max"] == 3.0
+        assert params["autodetect_z_std_max"] == 4.0
+
+
+class TestDetectAlreadyNormalized:
+    def test_detects_tile_as_already_normalized(self):
+        z = np.array([-0.2, 0.1, 0.4, 1.1, 1.4, 0.0], dtype=np.float64)
+        params = {
+            "autodetect_abs_hag_p95_max": 1.5,
+            "autodetect_z_std_max": 2.0,
+        }
+
+        detected, metrics = detect_already_normalized(z, params)
+
+        assert detected is True
+        assert metrics["abs_p95"] <= 1.5
+
+    def test_detects_tile_as_not_normalized_when_dispersion_is_high(self):
+        z = np.array([0.0, 2.0, 7.0, 14.0, 20.0], dtype=np.float64)
+        params = {
+            "autodetect_abs_hag_p95_max": 1.5,
+            "autodetect_z_std_max": 2.0,
+        }
+
+        detected, metrics = detect_already_normalized(z, params)
+
+        assert detected is False
+        assert metrics["z_std"] > 2.0
 
 
 class TestNormalizeTile:
@@ -96,6 +135,30 @@ class TestNormalizeTile:
         assert result["status"] == STATUS_WARNING
         assert "no_ground_points" in result["flags"]
         assert not output_path.exists()
+
+    def test_normalize_tile_skips_pdal_when_autodetect_says_already_normalized(self, tmp_path, monkeypatch):
+        input_path = tmp_path / "in" / "tile.laz"
+        output_path = tmp_path / "out" / "tile.laz"
+        input_path.parent.mkdir(parents=True)
+        _write_laz(
+            input_path,
+            [2, 2, 2, 0, 0, 0],
+            z_values=[0.0, 0.3, 0.8, 0.1, 0.6, 1.1],
+        )
+
+        called = {"pdal": False}
+
+        def _fake_run(*args, **kwargs):
+            called["pdal"] = True
+
+        monkeypatch.setattr(_mod, "_run_pdal_hag", _fake_run)
+
+        result = normalize_tile(input_path, output_path, dict(_DEFAULT_PARAMS))
+
+        assert result["status"] == STATUS_OK
+        assert "already_normalized_autodetected" in result["flags"]
+        assert called["pdal"] is False
+        assert output_path.exists()
 
 
 class TestBuildReport:
@@ -141,6 +204,38 @@ class TestBuildReport:
         assert report["status"]["overall"] == STATUS_WARNING
         assert report["status"]["tiles"]["warning"] == 1
         assert "hag_min_below_threshold" in report["per_tile"][0]["flags"]
+
+    def test_build_report_counts_autodetected_tiles(self):
+        tile_results = [
+            {
+                "file": "tile_a.laz",
+                "status": STATUS_OK,
+                "flags": ["already_normalized_autodetected"],
+                "n_points": 42,
+                "hag_min": None,
+                "hag_max": None,
+            }
+        ]
+
+        report = build_report(tile_results, dict(_DEFAULT_PARAMS))
+
+        assert report["summary"]["tiles_autodetected_normalized"] == 1
+
+    def test_hag_outlier_warning_only_applies_when_hag_exists(self):
+        tile_results = [
+            {
+                "file": "tile_auto.laz",
+                "status": STATUS_OK,
+                "flags": ["already_normalized_autodetected"],
+                "n_points": 10,
+                "hag_min": None,
+                "hag_max": None,
+            }
+        ]
+
+        report = build_report(tile_results, dict(_DEFAULT_PARAMS))
+
+        assert report["status"]["overall"] == STATUS_OK
 
 
 class TestMain:
