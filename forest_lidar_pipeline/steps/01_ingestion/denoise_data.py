@@ -13,9 +13,25 @@ import sys
 from pathlib import Path
 
 import pdal
+import yaml
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(message)s")
 logger = logging.getLogger(__name__)
+
+PARAMS_PATH = Path("params.yaml")
+
+
+def _cleanup_enabled() -> bool:
+    if not PARAMS_PATH.exists():
+        return False
+    with PARAMS_PATH.open() as f:
+        raw = yaml.safe_load(f) or {}
+    return bool(raw.get("pipeline", {}).get("cleanup_intermediate", False))
+
+
+def _delete_laz(directory: Path) -> None:
+    deleted = sum(1 for p in directory.glob("*.laz") if p.unlink() is None)
+    logger.info("Cleanup: deleted %d LAZ tile(s) from %s", deleted, directory)
 
 
 def remove_outliers(input_path: Path, output_path: Path,
@@ -87,6 +103,9 @@ def main():
 
     logger.info("Denoise complete. Input tiles: %d | Output points: %d",
                 len(tiles), total_out)
+
+    if _cleanup_enabled():
+        _delete_laz(input_dir)
 
 
 if __name__ == "__main__":

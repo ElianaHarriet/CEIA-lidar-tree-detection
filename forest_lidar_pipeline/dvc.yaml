@@ -98,3 +98,17 @@ stages:
     outs:
       - data/04_features/dsm/
       - data/06_reporting/dsm_report.json
+
+  cleanup_classified:
+    desc: "Step 10: Delete classified LAZ tiles after normalize/DTM/DSM all complete"
+    cmd: uv run python steps/cleanup_classified.py
+    deps:
+      - data/04_features/normalized_tiles/
+      - data/04_features/dtm/
+      - data/04_features/dsm/
+      - steps/cleanup_classified.py
+    params:
+      - pipeline
+    outs:
+      - data/06_reporting/cleanup_classified_report.json:
+          cache: false

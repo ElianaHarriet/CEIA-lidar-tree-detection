@@ -44,6 +44,10 @@ consistency:
   min_points_per_crown: 50      # Minimum LiDAR points inside a crown polygon
   min_density_per_crown: 10.0   # Minimum point density (pts/m²) per crown
 
+# Pipeline: disk management
+pipeline:
+  cleanup_intermediate: true  # If true, delete intermediate LAZ tiles after each stage
+
 # Node 03: Training
 train:
   model_type: "pointnet2"   # Architecture choice
