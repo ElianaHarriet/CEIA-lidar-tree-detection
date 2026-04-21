@@ -34,6 +34,9 @@ _DEFAULTS = {
     "hag_neighbors": 8,
     "ground_class": 2,
     "hag_min_warning_threshold": -2.5,
+    "auto_detect_normalized_baseline": True,
+    "autodetect_abs_hag_p95_max": 1.5,
+    "autodetect_z_std_max": 2.0,
 }
 
 
@@ -54,7 +57,50 @@ def load_params(params_path: Path = PARAMS_PATH) -> dict:
         "hag_min_warning_threshold": float(
             preprocess.get("hag_min_warning_threshold", _DEFAULTS["hag_min_warning_threshold"])
         ),
+        "auto_detect_normalized_baseline": bool(
+            preprocess.get(
+                "auto_detect_normalized_baseline",
+                _DEFAULTS["auto_detect_normalized_baseline"],
+            )
+        ),
+        "autodetect_abs_hag_p95_max": float(
+            preprocess.get(
+                "autodetect_abs_hag_p95_max",
+                _DEFAULTS["autodetect_abs_hag_p95_max"],
+            )
+        ),
+        "autodetect_z_std_max": float(
+            preprocess.get(
+                "autodetect_z_std_max",
+                _DEFAULTS["autodetect_z_std_max"],
+            )
+        ),
     }
+
+
+def _detect_already_normalized(z_values: np.ndarray, params: dict) -> tuple[bool, dict]:
+    z = np.asarray(z_values, dtype=np.float64)
+
+    if z.size == 0:
+        return False, {"abs_p95": None, "z_std": None}
+
+    abs_p95_raw = float(np.nanpercentile(np.abs(z), 95))
+    z_std_raw = float(np.nanstd(z))
+
+    metrics = {
+        "abs_p95": abs_p95_raw if np.isfinite(abs_p95_raw) else None,
+        "z_std": z_std_raw if np.isfinite(z_std_raw) else None,
+    }
+
+    if metrics["abs_p95"] is None or metrics["z_std"] is None:
+        return False, metrics
+
+    detected = (
+        metrics["abs_p95"] <= float(params["autodetect_abs_hag_p95_max"])
+        and metrics["z_std"] <= float(params["autodetect_z_std_max"])
+    )
+
+    return detected, metrics
 
 
 def _run_pdal_hag(input_path: Path, output_path: Path, hag_neighbors: int) -> None:
@@ -92,6 +138,8 @@ def normalize_tile(input_path: Path, output_path: Path, params: dict) -> dict:
         "n_points": 0,
         "hag_min": None,
         "hag_max": None,
+        "autodetect_abs_p95": None,
+        "autodetect_z_std": None,
     }
 
     with laspy.open(input_path) as f:
@@ -122,6 +170,17 @@ def normalize_tile(input_path: Path, output_path: Path, params: dict) -> dict:
         if output_path.exists():
             output_path.unlink()
         return tile_result
+
+    if bool(params.get("auto_detect_normalized_baseline", False)):
+        detected, metrics = _detect_already_normalized(np.asarray(las.z, dtype=np.float64), params)
+        tile_result["autodetect_abs_p95"] = metrics["abs_p95"]
+        tile_result["autodetect_z_std"] = metrics["z_std"]
+        if detected:
+            tile_result["status"] = STATUS_OK
+            tile_result["flags"].append("already_normalized_autodetected")
+            output_path.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(input_path, output_path)
+            return tile_result
 
     output_path.parent.mkdir(parents=True, exist_ok=True)
 
@@ -193,6 +252,9 @@ def build_report(tile_results: list[dict], params: dict) -> dict:
             "total_points": total_points,
             "tiles_with_hag": len(tiles_with_hag),
             "tiles_without_ground": sum(1 for r in tile_results if "no_ground_points" in r.get("flags", [])),
+            "tiles_autodetected_normalized": sum(
+                1 for r in tile_results if "already_normalized_autodetected" in r.get("flags", [])
+            ),
             "tiles_hag_below_threshold": sum(
                 1 for r in tile_results if "hag_min_below_threshold" in r.get("flags", [])
             ),

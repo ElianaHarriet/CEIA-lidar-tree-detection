@@ -74,20 +74,24 @@ Para cada tile `.laz` de entrada:
 1. Verificar que el tile no esté vacío.
 2. Si `preprocess.normalize_height: false`, hacer passthrough (copiar el tile sin procesar).
 3. Verificar presencia de puntos de suelo (clase 2). Emitir `WARNING: no_ground_points` si no hay.
-4. Ejecutar pipeline PDAL:
+4. Si `preprocess.auto_detect_normalized_baseline: true`, estimar métricas rápidas sobre Z del tile (`abs_p95` y `z_std`). Si cumple los umbrales configurados, marcar `already_normalized_autodetected` y hacer passthrough sin ejecutar PDAL.
+5. Ejecutar pipeline PDAL cuando no aplique passthrough:
    ```json
    { "type": "filters.hag_nn", "count": 8 }
    ```
    El filtro interpola la altura del suelo en cada punto usando sus 8 vecinos más cercanos de clase 2 y añade la dimensión `HeightAboveGround`.
-5. Leer la dimensión `HeightAboveGround` del LAZ resultante.
-6. Si el mínimo HAG está por debajo de `-2.5 m`, emitir `WARNING: hag_min_below_threshold`.
-7. Si la dimensión no existe, marcar `ERROR: missing_hag_dimension` y eliminar el artefacto.
+6. Leer la dimensión `HeightAboveGround` del LAZ resultante.
+7. Si el mínimo HAG está por debajo de `-2.5 m`, emitir `WARNING: hag_min_below_threshold`.
+8. Si la dimensión no existe, marcar `ERROR: missing_hag_dimension` y eliminar el artefacto.
 
 ### Parámetros relevantes (`params.yaml`)
 
 | Parámetro | Valor | Descripción |
 |---|---|---|
 | `preprocess.normalize_height` | `true` | Toggle: si `false`, hace passthrough sin procesamiento |
+| `preprocess.auto_detect_normalized_baseline` | `true` | Si `true`, intenta detectar tiles ya normalizados y evita re-normalización |
+| `preprocess.autodetect_abs_hag_p95_max` | `1.5` | Umbral máximo de p95(|Z|) para considerar baseline ya normalizado |
+| `preprocess.autodetect_z_std_max` | `2.0` | Umbral máximo de desviación estándar de Z para autodetección |
 | `preprocess.hag_neighbors` | `8` | Vecinos de suelo para la interpolación HAG |
 | `preprocess.hag_min_warning_threshold` | `-2.5` | Umbral de HAG mínimo para WARNING |
 | `classification.ground_class` | `2` | Clase ASPRS que define puntos de suelo |

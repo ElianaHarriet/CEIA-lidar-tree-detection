@@ -16,6 +16,9 @@ preprocess:
   normalize_height: true    # Subtract ground Z to set base at 0
   hag_neighbors: 8          # Number of nearest ground points used for HAG interpolation
   hag_min_warning_threshold: -2.5  # Warn when tile HAG minimum is below this threshold (meters)
+  auto_detect_normalized_baseline: true  # If true, skip HAG when tile looks already baseline-normalized
+  autodetect_abs_hag_p95_max: 1.5  # Max |Z| p95 to consider tile already normalized
+  autodetect_z_std_max: 2.0  # Max Z stddev to consider tile already normalized
   alignment_method: "center" # Center the tree in the (0,0) XY coordinate
 
 # Node 02: Classification (HU2)
@@ -40,6 +43,10 @@ rasterization:
 consistency:
   min_points_per_crown: 50      # Minimum LiDAR points inside a crown polygon
   min_density_per_crown: 10.0   # Minimum point density (pts/m²) per crown
+
+# Pipeline: disk management
+pipeline:
+  cleanup_intermediate: true  # If true, delete intermediate LAZ tiles after each stage
 
 # Node 03: Training
 train:

@@ -13,9 +13,31 @@ import sys
 from pathlib import Path
 
 import pdal
+import yaml
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(message)s")
 logger = logging.getLogger(__name__)
+
+PARAMS_PATH = Path("params.yaml")
+
+
+def _cleanup_enabled() -> bool:
+    if not PARAMS_PATH.exists():
+        return False
+    with PARAMS_PATH.open() as f:
+        raw = yaml.safe_load(f) or {}
+    return bool(raw.get("pipeline", {}).get("cleanup_intermediate", False))
+
+
+def _delete_laz(directory: Path) -> None:
+    deleted = 0
+    for p in directory.glob("*.laz"):
+        try:
+            p.unlink()
+            deleted += 1
+        except OSError as exc:
+            logger.warning("Cleanup: failed to delete %s: %s", p, exc)
+    logger.info("Cleanup: deleted %d LAZ tile(s) from %s", deleted, directory)
 
 
 def remove_outliers(input_path: Path, output_path: Path,
@@ -87,6 +109,24 @@ def main():
 
     logger.info("Denoise complete. Input tiles: %d | Output points: %d",
                 len(tiles), total_out)
+
+    report_path = Path("data/06_reporting/denoise_report.json")
+    report_path.parent.mkdir(parents=True, exist_ok=True)
+    with report_path.open("w") as f:
+        json.dump(
+            {
+                "tiles_processed": len(tiles),
+                "total_output_points": total_out,
+                "input_dir": str(input_dir),
+                "output_dir": str(output_dir),
+            },
+            f,
+            indent=2,
+        )
+    logger.info("Denoise report written to %s", report_path)
+
+    if _cleanup_enabled():
+        _delete_laz(input_dir)
 
 
 if __name__ == "__main__":

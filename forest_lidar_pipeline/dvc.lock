@@ -10,22 +10,20 @@ stages:
       nfiles: 1
     - path: steps/01_ingestion/tiling.py
       hash: md5
-      md5: d04ea377c7aaf3d8ab4b28371105f65a
-      size: 8760
+      md5: 061c710e2cfdc36dbb1adb8379093067
+      size: 9217
     outs:
-    - path: data/01_raw_tiles/
+    - path: data/06_reporting/tiling_report.json
       hash: md5
-      md5: 2fbc7f503e085af0444f037fdef47ba8.dir
-      size: 1521015485
-      nfiles: 54
+      md5: 168804790d0ad3eac445efeeee40389c
+      size: 84
   eda:
     cmd: uv run python steps/01_ingestion/eda_spatial.py
     deps:
-    - path: data/01_raw_tiles/
+    - path: data/06_reporting/tiling_report.json
       hash: md5
-      md5: 2fbc7f503e085af0444f037fdef47ba8.dir
-      size: 1521015485
-      nfiles: 54
+      md5: 168804790d0ad3eac445efeeee40389c
+      size: 84
     - path: steps/01_ingestion/eda_spatial.py
       hash: md5
       md5: 621c96c5959cf4c358d8f2c8854bb94b
@@ -38,21 +36,23 @@ stages:
   denoise:
     cmd: uv run python steps/01_ingestion/denoise_data.py
     deps:
-    - path: data/01_raw_tiles/
+    - path: data/06_reporting/eda_report.json
       hash: md5
-      md5: 2fbc7f503e085af0444f037fdef47ba8.dir
-      size: 1521015485
-      nfiles: 54
+      md5: c33a7cbb425f97af11d3e71678b0454b
+      size: 115144
     - path: steps/01_ingestion/denoise_data.py
       hash: md5
-      md5: ef9998c4b4d37f892b715113c0e3c023
-      size: 2712
+      md5: 9d00dc89f0f97d0df012da7b1f2a5c41
+      size: 3758
+    params:
+      params.yaml:
+        pipeline:
+          cleanup_intermediate: true
     outs:
-    - path: data/03_interim/cleaned_tiles/
+    - path: data/06_reporting/denoise_report.json
       hash: md5
-      md5: 46110edde23efb961d7e3368d1cda037.dir
-      size: 1251324222
-      nfiles: 54
+      md5: 544e4ffb716c322d9dffd32324c1fd76
+      size: 148
   ingest_labels:
     cmd: uv run python steps/01_ingestion/ingest_labels.py
     deps:
@@ -63,9 +63,9 @@ stages:
       nfiles: 1
     - path: data/02_external/
       hash: md5
-      md5: 9e87ccd7f57300d73ded174f270c95fe.dir
-      size: 43196
-      nfiles: 12
+      md5: ea6a2c32a94bd55fc9cbba739eb74efc.dir
+      size: 49344
+      nfiles: 13
     - path: steps/01_ingestion/ingest_labels.py
       hash: md5
       md5: 4499b470a2725488dbe11858add93a23
@@ -80,14 +80,13 @@ stages:
     deps:
     - path: data/02_external/
       hash: md5
-      md5: 9e87ccd7f57300d73ded174f270c95fe.dir
-      size: 43196
-      nfiles: 12
-    - path: data/03_interim/cleaned_tiles/
+      md5: ea6a2c32a94bd55fc9cbba739eb74efc.dir
+      size: 49344
+      nfiles: 13
+    - path: data/06_reporting/denoise_report.json
       hash: md5
-      md5: 46110edde23efb961d7e3368d1cda037.dir
-      size: 1251324222
-      nfiles: 54
+      md5: 544e4ffb716c322d9dffd32324c1fd76
+      size: 148
     - path: steps/01_ingestion/consistency_check.py
       hash: md5
       md5: 4bc40661f707c943d411fd5a7dcc9584
@@ -105,19 +104,18 @@ stages:
   classify_ground_veg:
     cmd: uv run python steps/02_classification/classify_ground_vegetation.py
     deps:
-    - path: data/03_interim/cleaned_tiles/
-      hash: md5
-      md5: 46110edde23efb961d7e3368d1cda037.dir
-      size: 1251324222
-      nfiles: 54
     - path: data/06_reporting/consistency_report.json
       hash: md5
       md5: 42d2fe4c7427be1bbef6aa9e2bb223ba
       size: 16758
+    - path: data/06_reporting/denoise_report.json
+      hash: md5
+      md5: 544e4ffb716c322d9dffd32324c1fd76
+      size: 148
     - path: steps/02_classification/classify_ground_vegetation.py
       hash: md5
-      md5: 8a4af18a70e5470a0e1520fa3031edbd
-      size: 9376
+      md5: cec49d286ddd4e74366a68c807279468
+      size: 9909
     params:
       params.yaml:
         classification:
@@ -128,12 +126,9 @@ stages:
           - 0
           - 2
           - 7
+        pipeline:
+          cleanup_intermediate: true
     outs:
-    - path: data/04_features/classified_tiles/
-      hash: md5
-      md5: bf515ddf2ee0d71f9b64cc27792a3714.dir
-      size: 1231625992
-      nfiles: 54
     - path: data/06_reporting/classification_report.json
       hash: md5
       md5: 570c27a4f53d2bd05a07f2a5485f6736
@@ -141,15 +136,14 @@ stages:
   normalize_heights:
     cmd: uv run python steps/03_normalization/normalize_heights.py
     deps:
-    - path: data/04_features/classified_tiles/
+    - path: data/06_reporting/classification_report.json
       hash: md5
-      md5: bf515ddf2ee0d71f9b64cc27792a3714.dir
-      size: 1231625992
-      nfiles: 54
+      md5: 570c27a4f53d2bd05a07f2a5485f6736
+      size: 21319
     - path: steps/03_normalization/normalize_heights.py
       hash: md5
-      md5: 6ddd0ffa2ac3be50271328225bc7c265
-      size: 6846
+      md5: 702c809805aae85a1583ad880249c696
+      size: 9312
     params:
       params.yaml:
         classification.ground_class: 2
@@ -159,25 +153,27 @@ stages:
           normalize_height: true
           hag_neighbors: 8
           hag_min_warning_threshold: -2.5
+          auto_detect_normalized_baseline: true
+          autodetect_abs_hag_p95_max: 1.5
+          autodetect_z_std_max: 2.0
           alignment_method: center
     outs:
     - path: data/04_features/normalized_tiles/
       hash: md5
-      md5: 4372d87a14201e1015e8b4c166565c6d.dir
+      md5: 5e02e15c17932bc49efca02250026be7.dir
       size: 2635766729
       nfiles: 54
     - path: data/06_reporting/normalization_report.json
       hash: md5
-      md5: 7cb7f3a053983a0e99dff13a3c563900
-      size: 11931
+      md5: c82b0320f4b59aa83c435b68c4759eef
+      size: 16376
   generate_dtm:
     cmd: uv run python steps/04_rasterization/generate_dtm.py
     deps:
-    - path: data/04_features/classified_tiles/
+    - path: data/06_reporting/classification_report.json
       hash: md5
-      md5: bf515ddf2ee0d71f9b64cc27792a3714.dir
-      size: 1231625992
-      nfiles: 54
+      md5: 570c27a4f53d2bd05a07f2a5485f6736
+      size: 21319
     - path: steps/04_rasterization/generate_dtm.py
       hash: md5
       md5: ca01c1ebef4e42b2f99a832a807f4991
@@ -192,6 +188,8 @@ stages:
           nodata_value: -9999.0
           min_ground_points_per_tile: 10
           min_coverage_warning_pct: 50.0
+          dsm_gap_fill: true
+          dsm_min_points_per_tile: 10
     outs:
     - path: data/04_features/dtm/
       hash: md5
@@ -205,15 +203,14 @@ stages:
   generate_dsm:
     cmd: uv run python steps/04_rasterization/generate_dsm.py
     deps:
-    - path: data/04_features/classified_tiles/
+    - path: data/06_reporting/classification_report.json
       hash: md5
-      md5: bf515ddf2ee0d71f9b64cc27792a3714.dir
-      size: 1231625992
-      nfiles: 54
+      md5: 570c27a4f53d2bd05a07f2a5485f6736
+      size: 21319
     - path: steps/04_rasterization/generate_dsm.py
       hash: md5
-      md5: 2855df8892ccdd6ef952e963844a9230
-      size: 9172
+      md5: 21f64b7dd464f0e10013c47ede03f012
+      size: 9061
     params:
       params.yaml:
         rasterization:
@@ -235,3 +232,31 @@ stages:
       hash: md5
       md5: a6d720a1c903f2631cb965fbc83f65b0
       size: 11959
+  cleanup_classified:
+    cmd: uv run python steps/cleanup_classified.py
+    deps:
+    - path: data/06_reporting/dsm_report.json
+      hash: md5
+      md5: a6d720a1c903f2631cb965fbc83f65b0
+      size: 11959
+    - path: data/06_reporting/dtm_report.json
+      hash: md5
+      md5: 616c2a476d9e63344ad32445c6965293
+      size: 15156
+    - path: data/06_reporting/normalization_report.json
+      hash: md5
+      md5: c82b0320f4b59aa83c435b68c4759eef
+      size: 16376
+    - path: steps/cleanup_classified.py
+      hash: md5
+      md5: 2bb484ba8d27ee93c0c26fc4cb44ed55
+      size: 1686
+    params:
+      params.yaml:
+        pipeline:
+          cleanup_intermediate: true
+    outs:
+    - path: data/06_reporting/cleanup_classified_report.json
+      hash: md5
+      md5: 62e53f80fae3f3df577d7f3a8bed73a1
+      size: 57

@@ -26,6 +26,25 @@ import yaml
 logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(message)s")
 logger = logging.getLogger(__name__)
 
+
+def _cleanup_enabled(params_path: Path = Path("params.yaml")) -> bool:
+    if not params_path.exists():
+        return False
+    with params_path.open() as f:
+        raw = yaml.safe_load(f) or {}
+    return bool(raw.get("pipeline", {}).get("cleanup_intermediate", False))
+
+
+def _delete_laz(directory: Path) -> None:
+    deleted = 0
+    for p in directory.glob("*.laz"):
+        try:
+            p.unlink()
+            deleted += 1
+        except OSError as exc:
+            logger.warning("Cleanup: failed to delete %s: %s", p, exc)
+    logger.info("Cleanup: deleted %d LAZ tile(s) from %s", deleted, directory)
+
 # Paths (run from forest_lidar_pipeline/)
 INPUT_DIR = Path("data/03_interim/cleaned_tiles")
 OUTPUT_DIR = Path("data/04_features/classified_tiles")
@@ -268,6 +287,9 @@ def main() -> None:
     elif overall_status == STATUS_ERROR:
         logger.error("Classification completed with errors.")
         sys.exit(1)
+
+    if _cleanup_enabled():
+        _delete_laz(INPUT_DIR)
 
 
 if __name__ == "__main__":

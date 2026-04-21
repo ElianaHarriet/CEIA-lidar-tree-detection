@@ -6,13 +6,13 @@ stages:
       - data/01_raw/
       - steps/01_ingestion/tiling.py
     outs:
-      - data/01_raw_tiles/
+      - data/06_reporting/tiling_report.json
 
   eda:
     desc: "Step 2: Data understanding - Stats and density analysis"
     cmd: uv run python steps/01_ingestion/eda_spatial.py
     deps:
-      - data/01_raw_tiles/
+      - data/06_reporting/tiling_report.json
       - steps/01_ingestion/eda_spatial.py
     outs:
       - data/06_reporting/eda_report.json
@@ -21,10 +21,12 @@ stages:
     desc: "Step 3: Outlier removal and Z-range filtering"
     cmd: uv run python steps/01_ingestion/denoise_data.py
     deps:
-      - data/01_raw_tiles/
+      - data/06_reporting/eda_report.json
       - steps/01_ingestion/denoise_data.py
+    params:
+      - pipeline
     outs:
-      - data/03_interim/cleaned_tiles/
+      - data/06_reporting/denoise_report.json
 
   ingest_labels:
     desc: "Step 4: Load and validate crown/tree shapefiles against LiDAR"
@@ -40,7 +42,7 @@ stages:
     desc: "Step 5: Per-crown LiDAR consistency checks (ID reconciliation, point count, density)"
     cmd: uv run python steps/01_ingestion/consistency_check.py
     deps:
-      - data/03_interim/cleaned_tiles/
+      - data/06_reporting/denoise_report.json
       - data/02_external/
       - steps/01_ingestion/consistency_check.py
     params:
@@ -52,20 +54,20 @@ stages:
     desc: "Step 6 (HU2): Validate provider classification, remove noise, produce per-tile report"
     cmd: uv run python steps/02_classification/classify_ground_vegetation.py
     deps:
-      - data/03_interim/cleaned_tiles/
+      - data/06_reporting/denoise_report.json
       - data/06_reporting/consistency_report.json
       - steps/02_classification/classify_ground_vegetation.py
     params:
       - classification
+      - pipeline
     outs:
-      - data/04_features/classified_tiles/
       - data/06_reporting/classification_report.json
 
   normalize_heights:
     desc: "Step 7 (HU3): Compute Height Above Ground using classified ground points"
     cmd: uv run python steps/03_normalization/normalize_heights.py
     deps:
-      - data/04_features/classified_tiles/
+      - data/06_reporting/classification_report.json
       - steps/03_normalization/normalize_heights.py
     params:
       - preprocess
@@ -78,7 +80,7 @@ stages:
     desc: "Step 8 (HU4): Generate per-tile DTM rasters from ground points"
     cmd: uv run python steps/04_rasterization/generate_dtm.py
     deps:
-      - data/04_features/classified_tiles/
+      - data/06_reporting/classification_report.json
       - steps/04_rasterization/generate_dtm.py
     params:
       - rasterization
@@ -91,10 +93,24 @@ stages:
     desc: "Step 9 (HU4): Generate per-tile DSM rasters via max-Z binning + TIN gap-fill"
     cmd: uv run python steps/04_rasterization/generate_dsm.py
     deps:
-      - data/04_features/classified_tiles/
+      - data/06_reporting/classification_report.json
       - steps/04_rasterization/generate_dsm.py
     params:
       - rasterization
     outs:
       - data/04_features/dsm/
       - data/06_reporting/dsm_report.json
+
+  cleanup_classified:
+    desc: "Step 10: Delete classified LAZ tiles after normalize/DTM/DSM all complete"
+    cmd: uv run python steps/cleanup_classified.py
+    deps:
+      - data/06_reporting/normalization_report.json
+      - data/06_reporting/dtm_report.json
+      - data/06_reporting/dsm_report.json
+      - steps/cleanup_classified.py
+    params:
+      - pipeline
+    outs:
+      - data/06_reporting/cleanup_classified_report.json:
+          cache: false
