@@ -36,7 +36,13 @@ def _cleanup_enabled(params_path: Path = Path("params.yaml")) -> bool:
 
 
 def _delete_laz(directory: Path) -> None:
-    deleted = sum(1 for p in directory.glob("*.laz") if p.unlink() is None)
+    deleted = 0
+    for p in directory.glob("*.laz"):
+        try:
+            p.unlink()
+            deleted += 1
+        except OSError as exc:
+            logger.warning("Cleanup: failed to delete %s: %s", p, exc)
     logger.info("Cleanup: deleted %d LAZ tile(s) from %s", deleted, directory)
 
 # Paths (run from forest_lidar_pipeline/)

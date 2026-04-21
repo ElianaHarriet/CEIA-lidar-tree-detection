@@ -84,15 +84,23 @@ def _detect_already_normalized(z_values: np.ndarray, params: dict) -> tuple[bool
     if z.size == 0:
         return False, {"abs_p95": None, "z_std": None}
 
-    abs_p95 = float(np.nanpercentile(np.abs(z), 95))
-    z_std = float(np.nanstd(z))
+    abs_p95_raw = float(np.nanpercentile(np.abs(z), 95))
+    z_std_raw = float(np.nanstd(z))
+
+    metrics = {
+        "abs_p95": abs_p95_raw if np.isfinite(abs_p95_raw) else None,
+        "z_std": z_std_raw if np.isfinite(z_std_raw) else None,
+    }
+
+    if metrics["abs_p95"] is None or metrics["z_std"] is None:
+        return False, metrics
 
     detected = (
-        abs_p95 <= float(params["autodetect_abs_hag_p95_max"])
-        and z_std <= float(params["autodetect_z_std_max"])
+        metrics["abs_p95"] <= float(params["autodetect_abs_hag_p95_max"])
+        and metrics["z_std"] <= float(params["autodetect_z_std_max"])
     )
 
-    return detected, {"abs_p95": abs_p95, "z_std": z_std}
+    return detected, metrics
 
 
 def _run_pdal_hag(input_path: Path, output_path: Path, hag_neighbors: int) -> None:

@@ -210,7 +210,7 @@ def main():
     logging.info("=" * 60)
     logging.info(f"✅ DONE: {total_tiles} tiles created in {output_dir}")
     logging.info("📊 Next step: Run EDA or denoise pipeline")
-    logging.info("🔍 DVC will track the entire data/01_raw_tiles/ directory")
+    logging.info("🔍 Tiling report written to data/06_reporting/tiling_report.json (used as DVC sentinel)")
     logging.info("=" * 60)
 
     report_path = Path("data/06_reporting/tiling_report.json")
