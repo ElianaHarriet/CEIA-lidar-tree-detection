@@ -238,6 +238,87 @@ class TestBuildReport:
         assert report["status"]["overall"] == STATUS_OK
 
 
+class TestDetectAlreadyNormalizedEdgeCases:
+    def test_empty_array_returns_not_detected(self):
+        z = np.array([], dtype=np.float64)
+        params = {"autodetect_abs_hag_p95_max": 1.5, "autodetect_z_std_max": 2.0}
+        detected, metrics = detect_already_normalized(z, params)
+        assert detected is False
+        assert metrics["abs_p95"] is None
+        assert metrics["z_std"] is None
+
+
+class TestNormalizeTileAdditional:
+    def test_empty_tile_returns_error(self, tmp_path):
+        input_path = tmp_path / "in" / "empty.laz"
+        output_path = tmp_path / "out" / "empty.laz"
+        input_path.parent.mkdir(parents=True)
+        _write_laz(input_path, [])
+
+        result = normalize_tile(input_path, output_path, _DEFAULT_PARAMS)
+
+        assert result["status"] == STATUS_ERROR
+        assert "empty_tile" in result["flags"]
+        assert not output_path.exists()
+
+    def test_passthrough_when_normalize_height_false(self, tmp_path):
+        input_path = tmp_path / "in" / "tile.laz"
+        output_path = tmp_path / "out" / "tile.laz"
+        input_path.parent.mkdir(parents=True)
+        _write_laz(input_path, [2, 0, 0], z_values=[10.0, 15.0, 12.0])
+
+        params = dict(_DEFAULT_PARAMS, normalize_height=False)
+        result = normalize_tile(input_path, output_path, params)
+
+        assert result["status"] == STATUS_OK
+        assert "normalization_disabled" in result["flags"]
+        assert output_path.exists()
+
+    def test_pdal_error_returns_error_status(self, tmp_path, monkeypatch):
+        input_path = tmp_path / "in" / "tile.laz"
+        output_path = tmp_path / "out" / "tile.laz"
+        input_path.parent.mkdir(parents=True)
+        _write_laz(input_path, [2, 0, 0], z_values=[10.0, 15.0, 12.0])
+
+        def _fail_pdal(*args, **kwargs):
+            raise RuntimeError("PDAL failed")
+
+        monkeypatch.setattr(_mod, "_run_pdal_hag", _fail_pdal)
+        params = dict(_DEFAULT_PARAMS, auto_detect_normalized_baseline=False)
+
+        result = normalize_tile(input_path, output_path, params)
+
+        assert result["status"] == STATUS_ERROR
+        assert "pdal_failed" in result["flags"]
+        assert not output_path.exists()
+
+    def test_pdal_called_when_autodetect_disabled(self, tmp_path, monkeypatch):
+        input_path = tmp_path / "in" / "tile.laz"
+        output_path = tmp_path / "out" / "tile.laz"
+        input_path.parent.mkdir(parents=True)
+        _write_laz(input_path, [2, 0, 0], z_values=[10.0, 15.0, 12.0])
+
+        called = {"pdal": False}
+
+        def _fake_pdal(inp, out, neighbors):
+            called["pdal"] = True
+            import shutil
+            out.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(inp, out)
+
+        monkeypatch.setattr(_mod, "_run_pdal_hag", _fake_pdal)
+
+        # No mock for laspy.open — output file is a copy without HeightAboveGround,
+        # which triggers the missing_hag_dimension branch (also covers those lines)
+        params = dict(_DEFAULT_PARAMS, auto_detect_normalized_baseline=False)
+        result = normalize_tile(input_path, output_path, params)
+
+        assert called["pdal"] is True
+        # Output is copy of input (no HeightAboveGround) → missing_hag_dimension branch
+        assert "missing_hag_dimension" in result["flags"]
+        assert result["status"] == STATUS_ERROR
+
+
 class TestMain:
     def test_main_exits_non_zero_when_overall_error(self, tmp_path, monkeypatch):
         input_dir = tmp_path / "classified_tiles"
@@ -257,3 +338,29 @@ class TestMain:
 
         assert excinfo.value.code == 1
         assert report_path.exists()
+
+    def test_main_success_path_writes_report(self, tmp_path, monkeypatch):
+        input_dir = tmp_path / "classified_tiles"
+        output_dir = tmp_path / "normalized_tiles"
+        report_path = tmp_path / "normalization_report.json"
+        input_dir.mkdir(parents=True)
+
+        _write_laz(
+            input_dir / "tile_001.laz",
+            [2, 0, 0],
+            z_values=[0.2, 0.5, 0.8],
+        )
+
+        monkeypatch.setattr(_mod, "INPUT_DIR", input_dir)
+        monkeypatch.setattr(_mod, "OUTPUT_DIR", output_dir)
+        monkeypatch.setattr(_mod, "OUTPUT_REPORT", report_path)
+        params = dict(_DEFAULT_PARAMS, auto_detect_normalized_baseline=True)
+        monkeypatch.setattr(_mod, "load_params", lambda *_: params)
+
+        main()
+
+        assert report_path.exists()
+        import json
+        report = json.loads(report_path.read_text())
+        assert report["status"]["overall"] in (STATUS_OK, STATUS_WARNING)
+        assert report["status"]["tiles"]["total"] == 1
