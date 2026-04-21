@@ -104,6 +104,21 @@ def main():
     logger.info("Denoise complete. Input tiles: %d | Output points: %d",
                 len(tiles), total_out)
 
+    report_path = Path("data/06_reporting/denoise_report.json")
+    report_path.parent.mkdir(parents=True, exist_ok=True)
+    with report_path.open("w") as f:
+        json.dump(
+            {
+                "tiles_processed": len(tiles),
+                "total_output_points": total_out,
+                "input_dir": str(input_dir),
+                "output_dir": str(output_dir),
+            },
+            f,
+            indent=2,
+        )
+    logger.info("Denoise report written to %s", report_path)
+
     if _cleanup_enabled():
         _delete_laz(input_dir)
 

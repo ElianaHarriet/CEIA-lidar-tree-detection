@@ -15,6 +15,7 @@ For 80GB dense files:
 - overwrite-safe: Handles existing files correctly
 """
 
+import json
 import laspy
 import numpy as np
 from pathlib import Path
@@ -211,7 +212,21 @@ def main():
     logging.info("📊 Next step: Run EDA or denoise pipeline")
     logging.info("🔍 DVC will track the entire data/01_raw_tiles/ directory")
     logging.info("=" * 60)
-    
+
+    report_path = Path("data/06_reporting/tiling_report.json")
+    report_path.parent.mkdir(parents=True, exist_ok=True)
+    with report_path.open("w") as f:
+        json.dump(
+            {
+                "files_processed": len(raw_files),
+                "total_tiles": total_tiles,
+                "output_dir": str(output_dir),
+            },
+            f,
+            indent=2,
+        )
+    logging.info(f"Report written to {report_path}")
+
     return total_tiles
 
 
