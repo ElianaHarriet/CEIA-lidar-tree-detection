@@ -10,8 +10,8 @@ stages:
       nfiles: 1
     - path: steps/01_ingestion/tiling.py
       hash: md5
-      md5: 061c710e2cfdc36dbb1adb8379093067
-      size: 9217
+      md5: f8ced3ea0d2c503794e16c7622f7c9f7
+      size: 9247
     outs:
     - path: data/06_reporting/tiling_report.json
       hash: md5
@@ -42,8 +42,8 @@ stages:
       size: 115144
     - path: steps/01_ingestion/denoise_data.py
       hash: md5
-      md5: 9d00dc89f0f97d0df012da7b1f2a5c41
-      size: 3758
+      md5: 48ef10f0ba518378a557e10ccc8d8244
+      size: 3899
     params:
       params.yaml:
         pipeline:
@@ -80,7 +80,7 @@ stages:
     deps:
     - path: data/02_external/
       hash: md5
-      md5: ea6a2c32a94bd55fc9cbba739eb74efc.dir
+      md5: 46fc0e36ddc4b8fe78c038fe6ffb683a.dir
       size: 49344
       nfiles: 13
     - path: data/06_reporting/denoise_report.json
@@ -114,8 +114,8 @@ stages:
       size: 148
     - path: steps/02_classification/classify_ground_vegetation.py
       hash: md5
-      md5: cec49d286ddd4e74366a68c807279468
-      size: 9909
+      md5: b41c045a0f91f70c68c1b4c1cf075229
+      size: 10050
     params:
       params.yaml:
         classification:
@@ -260,3 +260,32 @@ stages:
       hash: md5
       md5: 62e53f80fae3f3df577d7f3a8bed73a1
       size: 57
+  check_ground_baseline:
+    cmd: uv run python steps/03_normalization/check_ground_baseline.py
+    deps:
+    - path: data/06_reporting/classification_report.json
+      hash: md5
+      md5: 570c27a4f53d2bd05a07f2a5485f6736
+      size: 21319
+    - path: steps/03_normalization/check_ground_baseline.py
+      hash: md5
+      md5: d6d8649035fb4d985fa021a1fb1768e9
+      size: 7205
+    params:
+      params.yaml:
+        classification.ground_class: 2
+        preprocess:
+          num_points: 2048
+          voxel_size: 0.1
+          normalize_height: true
+          hag_neighbors: 8
+          hag_min_warning_threshold: -2.5
+          auto_detect_normalized_baseline: true
+          autodetect_abs_hag_p95_max: 1.5
+          autodetect_z_std_max: 2.0
+          alignment_method: center
+    outs:
+    - path: data/06_reporting/ground_baseline_report.json
+      hash: md5
+      md5: c937a16a06185d81bb37c371fffcf351
+      size: 22879
