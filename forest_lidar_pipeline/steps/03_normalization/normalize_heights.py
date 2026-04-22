@@ -83,9 +83,15 @@ def _should_force_normalization(baseline_report_path: Path = BASELINE_REPORT_PAT
     """Return True if baseline report shows any tile needs normalization (→ force PDAL for all tiles)."""
     if not baseline_report_path.exists():
         return False
-    with baseline_report_path.open("r", encoding="utf-8") as f:
-        report = json.load(f)
-    return int(report.get("summary", {}).get("tiles_needs_normalization", 0)) > 0
+    try:
+        with baseline_report_path.open("r", encoding="utf-8") as f:
+            report = json.load(f)
+        tiles_needs_normalization = int(report.get("summary", {}).get("tiles_needs_normalization", 0))
+    except (json.JSONDecodeError, TypeError, ValueError) as exc:
+        logger.error("Invalid baseline report at %s: %s", baseline_report_path, exc)
+        raise SystemExit(f"Invalid baseline report: {baseline_report_path}") from exc
+
+    return tiles_needs_normalization > 0
 
 
 def _detect_already_normalized(z_values: np.ndarray, params: dict) -> tuple[bool, dict]:

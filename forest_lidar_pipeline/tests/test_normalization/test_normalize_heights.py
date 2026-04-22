@@ -459,3 +459,21 @@ class TestShouldForceNormalization:
     def test_returns_false_when_report_missing(self, tmp_path):
         missing = tmp_path / "no_such_file.json"
         assert should_force_normalization(missing) is False
+
+    def test_exits_with_clear_message_when_report_has_invalid_json(self, tmp_path):
+        report_path = tmp_path / "baseline.json"
+        report_path.write_text("{invalid json")
+
+        with pytest.raises(SystemExit, match="Invalid baseline report"):
+            should_force_normalization(report_path)
+
+    def test_exits_with_clear_message_when_tiles_needs_normalization_is_not_numeric(self, tmp_path):
+        import json
+
+        report_path = tmp_path / "baseline.json"
+        report_path.write_text(json.dumps({
+            "summary": {"tiles_needs_normalization": None}
+        }))
+
+        with pytest.raises(SystemExit, match="Invalid baseline report"):
+            should_force_normalization(report_path)

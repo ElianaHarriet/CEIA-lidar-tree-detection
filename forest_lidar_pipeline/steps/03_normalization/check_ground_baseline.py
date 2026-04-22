@@ -88,6 +88,7 @@ def analyze_tile_baseline(input_path: Path, params: dict) -> dict:
     if n_total == 0:
         tile_result["status"] = STATUS_ERROR
         tile_result["flags"].append("empty_tile")
+        tile_result["decision"] = "empty_tile"
         return tile_result
 
     ground_class = int(params["ground_class"])

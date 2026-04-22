@@ -182,7 +182,7 @@ class TestAnalyzeTileBaseline:
 
         assert result["status"] == STATUS_ERROR
         assert "empty_tile" in result["flags"]
-        assert result["decision"] == "no_ground_points"
+        assert result["decision"] == "empty_tile"
 
     def test_result_contains_required_keys(self, tmp_path):
         path = tmp_path / "tile.laz"
@@ -282,7 +282,7 @@ class TestBuildReport:
             "z_p95": None,
             "z_p99": None,
             "abs_z_p95": None,
-            "decision": "no_ground_points",
+            "decision": "empty_tile",
         }
 
     def test_all_ok_report_is_ok(self):
@@ -320,6 +320,11 @@ class TestBuildReport:
 
     def test_summary_counts_no_ground(self):
         tiles = [self._make_tile_warning()]
+        report = build_report(tiles, _DEFAULT_PARAMS)
+        assert report["summary"]["tiles_no_ground"] == 1
+
+    def test_summary_does_not_count_empty_tiles_as_no_ground(self):
+        tiles = [self._make_tile_warning(), self._make_tile_error()]
         report = build_report(tiles, _DEFAULT_PARAMS)
         assert report["summary"]["tiles_no_ground"] == 1
 
