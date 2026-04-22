@@ -136,14 +136,14 @@ stages:
   normalize_heights:
     cmd: uv run python steps/03_normalization/normalize_heights.py
     deps:
-    - path: data/06_reporting/classification_report.json
+    - path: data/06_reporting/ground_baseline_report.json
       hash: md5
-      md5: 570c27a4f53d2bd05a07f2a5485f6736
-      size: 21319
+      md5: c937a16a06185d81bb37c371fffcf351
+      size: 22879
     - path: steps/03_normalization/normalize_heights.py
       hash: md5
-      md5: 702c809805aae85a1583ad880249c696
-      size: 9312
+      md5: fdef3de24679bed08f15612ed9adf1ec
+      size: 9564
     params:
       params.yaml:
         classification.ground_class: 2
@@ -160,7 +160,7 @@ stages:
     outs:
     - path: data/04_features/normalized_tiles/
       hash: md5
-      md5: 5e02e15c17932bc49efca02250026be7.dir
+      md5: 1419369209ebf0fc75c2fb5850cd6d48.dir
       size: 2635766729
       nfiles: 54
     - path: data/06_reporting/normalization_report.json
