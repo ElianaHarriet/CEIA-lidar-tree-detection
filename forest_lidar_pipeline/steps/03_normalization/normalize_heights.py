@@ -24,6 +24,7 @@ INPUT_DIR = Path("data/04_features/classified_tiles")
 OUTPUT_DIR = Path("data/04_features/normalized_tiles")
 PARAMS_PATH = Path("params.yaml")
 OUTPUT_REPORT = Path("data/06_reporting/normalization_report.json")
+BASELINE_REPORT_PATH = Path("data/06_reporting/ground_baseline_report.json")
 
 STATUS_OK = "OK"
 STATUS_WARNING = "WARNING"
@@ -76,6 +77,21 @@ def load_params(params_path: Path = PARAMS_PATH) -> dict:
             )
         ),
     }
+
+
+def _should_force_normalization(baseline_report_path: Path = BASELINE_REPORT_PATH) -> bool:
+    """Return True if baseline report shows any tile needs normalization (→ force PDAL for all tiles)."""
+    if not baseline_report_path.exists():
+        return False
+    try:
+        with baseline_report_path.open("r", encoding="utf-8") as f:
+            report = json.load(f)
+        tiles_needs_normalization = int(report.get("summary", {}).get("tiles_needs_normalization", 0))
+    except (json.JSONDecodeError, TypeError, ValueError) as exc:
+        logger.error("Invalid baseline report at %s: %s", baseline_report_path, exc)
+        raise SystemExit(f"Invalid baseline report: {baseline_report_path}") from exc
+
+    return tiles_needs_normalization > 0
 
 
 def _detect_already_normalized(z_values: np.ndarray, params: dict) -> tuple[bool, dict]:
@@ -267,6 +283,11 @@ def build_report(tile_results: list[dict], params: dict) -> dict:
 
 def main() -> None:
     params = load_params()
+
+    if _should_force_normalization(BASELINE_REPORT_PATH):
+        logger.info("Baseline report: some tiles need normalization → forcing PDAL for all tiles")
+        params["auto_detect_normalized_baseline"] = False
+
     tile_paths = sorted(INPUT_DIR.glob("*.laz"))
 
     if not tile_paths:

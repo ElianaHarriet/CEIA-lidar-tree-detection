@@ -70,18 +70,52 @@ data/06_reporting/classification_report.json  (sentinel)
 
 ---
 
-## Stage 1 — Normalización de alturas (HAG)
+## Stage 1a — Auditoría de baseline de suelo (HU2)
+
+**Módulo:** `steps/03_normalization/check_ground_baseline.py`
+
+Precede a `normalize_heights` como sentinel DVC. Extrae estadísticas Z de los puntos de suelo (clase 2) de cada tile clasificado y registra la decisión de normalización (`already_normalized` vs `needs_normalization`) en `data/06_reporting/ground_baseline_report.json`.
+
+Si algún tile tiene `needs_normalization`, `normalize_heights` fuerza PDAL para **todos** los tiles del dataset, garantizando uniformidad.
+
+### Métricas por tile
+
+| Campo | Descripción |
+|---|---|
+| `z_median`, `z_std` | Mediana y desviación estándar de Z de puntos de suelo |
+| `z_p5`, `z_p50`, `z_p95`, `z_p99` | Percentiles del perfil vertical de suelo |
+| `abs_z_p95` | p95 del valor absoluto de Z (indicador de offset) |
+| `decision` | `already_normalized` / `needs_normalization` / `no_ground_points` |
+
+**Criterio de decisión:** `abs_z_p95 ≤ 1.5 m` AND `z_std ≤ 2.0 m` → `already_normalized`.
+
+### Deuda técnica conocida
+
+> **DT-01** — Discrepancia de población en autodetección de normalización
+>
+> `check_ground_baseline` evalúa la decisión usando **solo puntos de suelo** (`ground_mask`, clase 2).
+> En cambio, `normalize_heights._detect_already_normalized` usa **todos los Z del tile** (todos los retornos).
+>
+> Para el dataset actual (ya normalizado) ambas poblaciones producen el mismo resultado porque los Z están centrados en 0 independientemente de la clase. En un dataset sin normalizar con árboles altos, la población completa tendría mayor `z_std` que la de suelo, pero igualmente ambas detectarían `needs_normalization`. El riesgo concreto es bajo, pero la asimetría conceptual podría generar confusión al interpretar los reportes si se comparan directamente.
+>
+> **Solución futura:** alinear `_detect_already_normalized` para usar también solo puntos de clase 2, o documentar explícitamente que los umbrales están calibrados para la población completa.
+
+---
+
+## Stage 1b — Normalización de alturas (HAG)
 
 **Módulo:** `steps/03_normalization/normalize_heights.py`
 
 ### Algoritmo
+
+**Decisión global pre-procesamiento:** Lee `ground_baseline_report.json`. Si `tiles_needs_normalization > 0`, deshabilita `auto_detect_normalized_baseline` para todos los tiles (fuerza PDAL en el dataset completo, evitando mezcla normalizado/no-normalizado).
 
 Para cada tile `.laz` de entrada:
 
 1. Verificar que el tile no esté vacío.
 2. Si `preprocess.normalize_height: false`, hacer passthrough (copiar el tile sin procesar).
 3. Verificar presencia de puntos de suelo (clase 2). Emitir `WARNING: no_ground_points` si no hay.
-4. Si `preprocess.auto_detect_normalized_baseline: true`, estimar métricas rápidas sobre Z del tile (`abs_p95` y `z_std`). Si cumple los umbrales configurados, marcar `already_normalized_autodetected` y hacer passthrough sin ejecutar PDAL.
+4. Si `preprocess.auto_detect_normalized_baseline: true` (y no fue forzado a `false` por el paso global), estimar métricas rápidas sobre Z del tile (`abs_p95` y `z_std`). Si cumple los umbrales configurados, marcar `already_normalized_autodetected` y hacer passthrough sin ejecutar PDAL.
 5. Ejecutar pipeline PDAL cuando no aplique passthrough:
    ```json
    { "type": "filters.hag_nn", "count": 8 }

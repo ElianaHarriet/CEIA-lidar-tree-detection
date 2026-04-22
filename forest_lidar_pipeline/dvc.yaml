@@ -63,11 +63,23 @@ stages:
     outs:
       - data/06_reporting/classification_report.json
 
-  normalize_heights:
-    desc: "Step 7 (HU3): Compute Height Above Ground using classified ground points"
-    cmd: uv run python steps/03_normalization/normalize_heights.py
+  check_ground_baseline:
+    desc: "Step 7 (HU2): Audit ground Z baseline per tile to support normalization decision"
+    cmd: uv run python steps/03_normalization/check_ground_baseline.py
     deps:
       - data/06_reporting/classification_report.json
+      - steps/03_normalization/check_ground_baseline.py
+    params:
+      - preprocess
+      - classification.ground_class
+    outs:
+      - data/06_reporting/ground_baseline_report.json
+
+  normalize_heights:
+    desc: "Step 8 (HU3): Compute Height Above Ground using classified ground points"
+    cmd: uv run python steps/03_normalization/normalize_heights.py
+    deps:
+      - data/06_reporting/ground_baseline_report.json
       - steps/03_normalization/normalize_heights.py
     params:
       - preprocess
