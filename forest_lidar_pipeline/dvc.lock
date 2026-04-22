@@ -142,8 +142,8 @@ stages:
       size: 22879
     - path: steps/03_normalization/normalize_heights.py
       hash: md5
-      md5: fdef3de24679bed08f15612ed9adf1ec
-      size: 9564
+      md5: 8df4eace951d717ad40c09710403d57c
+      size: 10301
     params:
       params.yaml:
         classification.ground_class: 2

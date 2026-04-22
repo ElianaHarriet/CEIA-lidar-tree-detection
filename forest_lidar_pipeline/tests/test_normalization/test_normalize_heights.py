@@ -24,6 +24,7 @@ load_params = _mod.load_params
 normalize_tile = _mod.normalize_tile
 build_report = _mod.build_report
 detect_already_normalized = _mod._detect_already_normalized
+should_force_normalization = _mod._should_force_normalization
 main = _mod.main
 STATUS_OK = _mod.STATUS_OK
 STATUS_WARNING = _mod.STATUS_WARNING
@@ -364,3 +365,97 @@ class TestMain:
         report = json.loads(report_path.read_text())
         assert report["status"]["overall"] in (STATUS_OK, STATUS_WARNING)
         assert report["status"]["tiles"]["total"] == 1
+
+    def test_main_forces_pdal_for_all_when_baseline_has_needs_normalization(self, tmp_path, monkeypatch):
+        """When baseline report has tiles_needs_normalization > 0, all tiles must use PDAL (no autodetect)."""
+        input_dir = tmp_path / "classified_tiles"
+        output_dir = tmp_path / "normalized_tiles"
+        report_path = tmp_path / "normalization_report.json"
+        baseline_path = tmp_path / "ground_baseline_report.json"
+        input_dir.mkdir(parents=True)
+
+        _write_laz(input_dir / "tile_001.laz", [2, 0, 0], z_values=[0.1, 0.2, 0.3])
+
+        import json
+        baseline_path.write_text(json.dumps({
+            "summary": {"tiles_needs_normalization": 1, "tiles_already_normalized": 0}
+        }))
+
+        captured_params = {}
+
+        def _fake_normalize_tile(input_path, output_path, params):
+            captured_params.update(params)
+            output_path.parent.mkdir(parents=True, exist_ok=True)
+            import shutil
+            shutil.copy2(input_path, output_path)
+            return {"file": input_path.name, "status": STATUS_OK, "flags": [], "n_points": 3, "hag_min": 0.0, "hag_max": 0.3, "autodetect_abs_p95": None, "autodetect_z_std": None}
+
+        monkeypatch.setattr(_mod, "INPUT_DIR", input_dir)
+        monkeypatch.setattr(_mod, "OUTPUT_DIR", output_dir)
+        monkeypatch.setattr(_mod, "OUTPUT_REPORT", report_path)
+        monkeypatch.setattr(_mod, "BASELINE_REPORT_PATH", baseline_path)
+        monkeypatch.setattr(_mod, "load_params", lambda *_: dict(_DEFAULT_PARAMS, auto_detect_normalized_baseline=True))
+        monkeypatch.setattr(_mod, "normalize_tile", _fake_normalize_tile)
+
+        main()
+
+        assert captured_params["auto_detect_normalized_baseline"] is False
+
+    def test_main_keeps_autodetect_when_all_baseline_already_normalized(self, tmp_path, monkeypatch):
+        """When baseline shows all already_normalized, autodetect is preserved."""
+        input_dir = tmp_path / "classified_tiles"
+        output_dir = tmp_path / "normalized_tiles"
+        report_path = tmp_path / "normalization_report.json"
+        baseline_path = tmp_path / "ground_baseline_report.json"
+        input_dir.mkdir(parents=True)
+
+        _write_laz(input_dir / "tile_001.laz", [2, 0, 0], z_values=[0.1, 0.2, 0.3])
+
+        import json
+        baseline_path.write_text(json.dumps({
+            "summary": {"tiles_needs_normalization": 0, "tiles_already_normalized": 1}
+        }))
+
+        captured_params = {}
+
+        def _fake_normalize_tile(input_path, output_path, params):
+            captured_params.update(params)
+            output_path.parent.mkdir(parents=True, exist_ok=True)
+            import shutil
+            shutil.copy2(input_path, output_path)
+            return {"file": input_path.name, "status": STATUS_OK, "flags": [], "n_points": 3, "hag_min": None, "hag_max": None, "autodetect_abs_p95": None, "autodetect_z_std": None}
+
+        monkeypatch.setattr(_mod, "INPUT_DIR", input_dir)
+        monkeypatch.setattr(_mod, "OUTPUT_DIR", output_dir)
+        monkeypatch.setattr(_mod, "OUTPUT_REPORT", report_path)
+        monkeypatch.setattr(_mod, "BASELINE_REPORT_PATH", baseline_path)
+        monkeypatch.setattr(_mod, "load_params", lambda *_: dict(_DEFAULT_PARAMS, auto_detect_normalized_baseline=True))
+        monkeypatch.setattr(_mod, "normalize_tile", _fake_normalize_tile)
+
+        main()
+
+        assert captured_params["auto_detect_normalized_baseline"] is True
+
+
+class TestShouldForceNormalization:
+    def test_returns_true_when_any_tile_needs_normalization(self, tmp_path):
+        import json
+        report_path = tmp_path / "baseline.json"
+        report_path.write_text(json.dumps({
+            "summary": {"tiles_needs_normalization": 3, "tiles_already_normalized": 51}
+        }))
+
+        assert should_force_normalization(report_path) is True
+
+    def test_returns_false_when_all_already_normalized(self, tmp_path):
+        import json
+        report_path = tmp_path / "baseline.json"
+        report_path.write_text(json.dumps({
+            "summary": {"tiles_needs_normalization": 0, "tiles_already_normalized": 54}
+        }))
+
+        assert should_force_normalization(report_path) is False
+
+    def test_returns_false_when_report_missing(self, tmp_path):
+        missing = tmp_path / "no_such_file.json"
+        assert should_force_normalization(missing) is False
