@@ -77,11 +77,13 @@ El bloque está orquestado con DVC y se ejecuta desde `forest_lidar_pipeline/`:
 uv run dvc repro
 ```
 
-Flujo actual:
+Flujo actual (patrón sentinel):
 
 ```text
 tiling → eda → denoise → ingest_labels → consistency_check
 ```
+
+Cada stage produce un JSON report como artefacto de salida DVC. Los directorios de tiles LAZ son efímeros: se generan durante la ejecución y se eliminan automáticamente (si `pipeline.cleanup_intermediate: true`) una vez que el stage siguiente los consume. Esto reduce el uso de disco sin afectar la reproducibilidad del pipeline.
 
 ### Paso 1 — Tiling (`tiling.py`)
 
@@ -93,6 +95,8 @@ tiling → eda → denoise → ingest_labels → consistency_check
 - ~131M puntos en el LAS original
 - 54 tiles generados en `data/01_raw_tiles/`
 - tamaño total aproximado de tiles: ~1.4 GB
+
+**Salida DVC:** `data/06_reporting/tiling_report.json`
 
 ### Paso 2 — EDA espacial (`eda_spatial.py`)
 
@@ -118,7 +122,9 @@ Cada tile es procesado con un pipeline PDAL compuesto por:
 
 La elección de `multiplier=3.0` se mantuvo deliberadamente conservadora para no eliminar retornos legítimos del dosel o sotobosque en un bosque estructuralmente irregular.
 
-**Salida:** `data/03_interim/cleaned_tiles/`
+Una vez generados los tiles limpios en `data/03_interim/cleaned_tiles/`, el stage elimina los tiles crudos de `data/01_raw_tiles/` (si `pipeline.cleanup_intermediate: true`) para liberar espacio.
+
+**Salida DVC:** `data/06_reporting/denoise_report.json`
 
 ### Paso 4 — Ingesta de etiquetas (`ingest_labels.py`)
 

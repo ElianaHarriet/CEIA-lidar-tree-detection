@@ -32,12 +32,13 @@ Se tomaron las siguientes decisiones:
 
 ## Pipeline DVC
 
-Los tres stages se orquestan con DVC desde `forest_lidar_pipeline/`:
+Los cuatro stages se orquestan con DVC desde `forest_lidar_pipeline/`:
 
 ```bash
 uv run dvc repro normalize_heights    # Stage HU3 — HAG
 uv run dvc repro generate_dtm         # Stage HU4a — DTM
 uv run dvc repro generate_dsm         # Stage HU4b — DSM
+uv run dvc repro cleanup_classified   # Stage — limpieza de tiles clasificados
 ```
 
 O bien la cadena completa:
@@ -46,10 +47,12 @@ O bien la cadena completa:
 uv run dvc repro
 ```
 
-### Flujo de datos
+### Flujo de datos (patrón sentinel)
+
+Los directorios de tiles LAZ clasificados (`data/04_features/classified_tiles/`) no son trackeados directamente por DVC. En su lugar, se usa `classification_report.json` como sentinel: su presencia garantiza el orden de ejecución sin necesidad de trackear miles de archivos LAZ. Una vez que `normalize_heights`, `generate_dtm` y `generate_dsm` finalizan, el stage `cleanup_classified` elimina los tiles del disco para liberar espacio.
 
 ```
-data/04_features/classified_tiles/
+data/06_reporting/classification_report.json  (sentinel)
         │
         ├──▶ normalize_heights ──▶ data/04_features/normalized_tiles/
         │                         data/06_reporting/normalization_report.json
@@ -57,8 +60,12 @@ data/04_features/classified_tiles/
         ├──▶ generate_dtm ──────▶ data/04_features/dtm/
         │                         data/06_reporting/dtm_report.json
         │
-        └──▶ generate_dsm ──────▶ data/04_features/dsm/
-                                  data/06_reporting/dsm_report.json
+        ├──▶ generate_dsm ──────▶ data/04_features/dsm/
+        │                         data/06_reporting/dsm_report.json
+        │
+        └──▶ cleanup_classified (tras normalize + DTM + DSM)
+                                  data/06_reporting/cleanup_classified_report.json
+                                  [elimina data/04_features/classified_tiles/]
 ```
 
 ---
@@ -210,8 +217,18 @@ Criterio de consistencia:
 - todos los tiles con estado OK o WARNING (sin ERRORs)
 
 **Resultados de cobertura de tests:**
-- 147/147 tests passing
-- 85% cobertura de código
+- 168/168 tests passing
+- 87% cobertura de código
+
+---
+
+## Stage 4 — Limpieza de tiles clasificados
+
+**Módulo:** `steps/cleanup_classified.py`
+
+Después de que `normalize_heights`, `generate_dtm` y `generate_dsm` completan exitosamente, este stage elimina todos los archivos `.laz` de `data/04_features/classified_tiles/` para liberar espacio en disco. El comportamiento está controlado por `pipeline.cleanup_intermediate: true`.
+
+Si el directorio no existe o ya fue limpiado, el stage termina sin error. El reporte `cleanup_classified_report.json` registra cuántos archivos fueron eliminados.
 
 ---
 
@@ -219,11 +236,12 @@ Criterio de consistencia:
 
 Incluido en este bloque:
 - normalización HAG de todos los tiles clasificados,
+- auto-detección de tiles ya normalizados (`auto_detect_normalized_baseline`) para evitar re-normalización innecesaria,
 - generación de DTM y DSM por tile a 2 m de resolución,
 - reportes auditables por tile con estado OK/WARNING/ERROR,
-- toggle de normalización (`normalize_height: false` para datasets ya normalizados).
+- toggle de normalización (`normalize_height: false` para datasets ya normalizados),
+- limpieza automática de tiles clasificados intermedios tras completar los tres stages (`cleanup_classified`).
 
 Fuera de alcance (etapas futuras):
-- auto-detección del baseline de normalización (ticket 86agz5a9x),
 - generación del CHM (DSM − DTM),
 - segmentación de copas y feature engineering por árbol.

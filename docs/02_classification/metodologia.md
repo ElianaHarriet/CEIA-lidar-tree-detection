@@ -34,13 +34,14 @@ Definición operativa del reporte:
 
 Stage DVC: `classify_ground_veg`
 
-Input:
-- `data/03_interim/cleaned_tiles/`
+Input (sentinels):
+- `data/06_reporting/denoise_report.json`
 - `data/06_reporting/consistency_report.json`
 
 Output:
-- `data/04_features/classified_tiles/`
-- `data/06_reporting/classification_report.json`
+- `data/06_reporting/classification_report.json` (sentinel para stages downstream)
+
+Los tiles de salida (`data/04_features/classified_tiles/`) son efímeros: no son trackeados por DVC y son eliminados automáticamente una vez que `normalize_heights`, `generate_dtm` y `generate_dsm` terminan (stage `cleanup_classified`). Los tiles de entrada (`data/03_interim/cleaned_tiles/`) son eliminados por el propio stage `classify_ground_veg` al finalizar, controlado también por `pipeline.cleanup_intermediate`.
 
 Validaciones por tile:
 1. Clases esperadas (`expected_classes: [0, 2, 7]`)
