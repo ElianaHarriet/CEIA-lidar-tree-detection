@@ -142,8 +142,8 @@ stages:
       size: 27415
     - path: steps/03_normalization/normalize_heights.py
       hash: md5
-      md5: 0efe1c2cc9cc1ae924a26fb386cd712a
-      size: 11698
+      md5: aead6adf20b456ce6f072baf5a9394b3
+      size: 11804
     params:
       params.yaml:
         classification.ground_class: 2
@@ -165,8 +165,8 @@ stages:
       nfiles: 54
     - path: data/06_reporting/normalization_report.json
       hash: md5
-      md5: 9e3321178e67f13a4157da54eda11ced
-      size: 16998
+      md5: 01107c5d2e21212877956efb60fc8444
+      size: 18996
   generate_dtm:
     cmd: uv run python steps/04_rasterization/generate_dtm.py
     deps:

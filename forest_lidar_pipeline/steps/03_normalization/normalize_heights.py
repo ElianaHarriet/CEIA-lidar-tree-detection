@@ -172,6 +172,7 @@ def normalize_tile(input_path: Path, output_path: Path, params: dict) -> dict:
         "hag_max": None,
         "autodetect_abs_p95": None,
         "autodetect_z_std": None,
+        "autodetect_n_ground": None,
     }
 
     with laspy.open(input_path) as f:
@@ -212,6 +213,7 @@ def normalize_tile(input_path: Path, output_path: Path, params: dict) -> dict:
         )
         tile_result["autodetect_abs_p95"] = metrics["abs_p95"]
         tile_result["autodetect_z_std"] = metrics["z_std"]
+        tile_result["autodetect_n_ground"] = metrics.get("n_ground")
         if detected:
             tile_result["status"] = STATUS_OK
             tile_result["flags"].append("already_normalized_autodetected")
