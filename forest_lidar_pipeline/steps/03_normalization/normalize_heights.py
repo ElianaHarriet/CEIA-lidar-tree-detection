@@ -94,18 +94,40 @@ def _should_force_normalization(baseline_report_path: Path = BASELINE_REPORT_PAT
     return tiles_needs_normalization > 0
 
 
-def _detect_already_normalized(z_values: np.ndarray, params: dict) -> tuple[bool, dict]:
+def _detect_already_normalized(
+    z_values: np.ndarray,
+    classifications: np.ndarray,
+    ground_class: int,
+    params: dict,
+) -> tuple[bool, dict]:
+    """Detect if tile is already height-normalized, using only ground-class points.
+
+    DT-01: Uses ONLY ground-class (typically class 2) points to compute percentiles,
+    aligned with check_ground_baseline.analyze_tile_baseline().
+    """
     z = np.asarray(z_values, dtype=np.float64)
+    cls = np.asarray(classifications, dtype=np.uint8)
 
-    if z.size == 0:
-        return False, {"abs_p95": None, "z_std": None}
+    if z.shape[0] != cls.shape[0]:
+        raise ValueError(
+            "z_values and classifications must have matching first-dimension lengths; "
+            f"got shapes {z.shape} and {cls.shape}"
+        )
 
-    abs_p95_raw = float(np.nanpercentile(np.abs(z), 95))
-    z_std_raw = float(np.nanstd(z))
+    ground_mask = cls == int(ground_class)
+    z_ground = z[ground_mask]
+    n_ground = int(np.sum(ground_mask))
+
+    if z_ground.size == 0:
+        return False, {"abs_p95": None, "z_std": None, "n_ground": 0}
+
+    abs_p95_raw = float(np.nanpercentile(np.abs(z_ground), 95))
+    z_std_raw = float(np.nanstd(z_ground))
 
     metrics = {
         "abs_p95": abs_p95_raw if np.isfinite(abs_p95_raw) else None,
         "z_std": z_std_raw if np.isfinite(z_std_raw) else None,
+        "n_ground": n_ground,
     }
 
     if metrics["abs_p95"] is None or metrics["z_std"] is None:
@@ -156,6 +178,7 @@ def normalize_tile(input_path: Path, output_path: Path, params: dict) -> dict:
         "hag_max": None,
         "autodetect_abs_p95": None,
         "autodetect_z_std": None,
+        "autodetect_n_ground": None,
     }
 
     with laspy.open(input_path) as f:
@@ -188,12 +211,27 @@ def normalize_tile(input_path: Path, output_path: Path, params: dict) -> dict:
         return tile_result
 
     if bool(params.get("auto_detect_normalized_baseline", False)):
-        detected, metrics = _detect_already_normalized(np.asarray(las.z, dtype=np.float64), params)
+        detected, metrics = _detect_already_normalized(
+            z_values=np.asarray(las.z, dtype=np.float64),
+            classifications=np.asarray(las.classification),
+            ground_class=int(params["ground_class"]),
+            params=params,
+        )
         tile_result["autodetect_abs_p95"] = metrics["abs_p95"]
         tile_result["autodetect_z_std"] = metrics["z_std"]
+        tile_result["autodetect_n_ground"] = metrics.get("n_ground")
         if detected:
             tile_result["status"] = STATUS_OK
             tile_result["flags"].append("already_normalized_autodetected")
+            logger.info(
+                "%s: already_normalized_autodetected "
+                "(ground_class=%s, abs_p95=%.3fm, z_std=%.3fm, n_ground=%d)",
+                input_path.name,
+                params["ground_class"],
+                metrics["abs_p95"] or 0.0,
+                metrics["z_std"] or 0.0,
+                metrics.get("n_ground", 0),
+            )
             output_path.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(input_path, output_path)
             return tile_result

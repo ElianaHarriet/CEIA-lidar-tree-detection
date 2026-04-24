@@ -138,12 +138,12 @@ stages:
     deps:
     - path: data/06_reporting/ground_baseline_report.json
       hash: md5
-      md5: c937a16a06185d81bb37c371fffcf351
-      size: 22879
+      md5: e6c004234ad6e9aa078166d4a1e9f86f
+      size: 27415
     - path: steps/03_normalization/normalize_heights.py
       hash: md5
-      md5: 8df4eace951d717ad40c09710403d57c
-      size: 10301
+      md5: aead6adf20b456ce6f072baf5a9394b3
+      size: 11804
     params:
       params.yaml:
         classification.ground_class: 2
@@ -160,13 +160,13 @@ stages:
     outs:
     - path: data/04_features/normalized_tiles/
       hash: md5
-      md5: 1419369209ebf0fc75c2fb5850cd6d48.dir
-      size: 2635766729
+      md5: 653151293e057822cee56c0b4cfe8058.dir
+      size: 1231625992
       nfiles: 54
     - path: data/06_reporting/normalization_report.json
       hash: md5
-      md5: c82b0320f4b59aa83c435b68c4759eef
-      size: 16376
+      md5: 01107c5d2e21212877956efb60fc8444
+      size: 18996
   generate_dtm:
     cmd: uv run python steps/04_rasterization/generate_dtm.py
     deps:
@@ -269,8 +269,8 @@ stages:
       size: 21319
     - path: steps/03_normalization/check_ground_baseline.py
       hash: md5
-      md5: 64bf47424e317bd1dc2b7e3917b70567
-      size: 8246
+      md5: 83b1d056a613f4928a0372102fd9859a
+      size: 8281
     params:
       params.yaml:
         classification.ground_class: 2
