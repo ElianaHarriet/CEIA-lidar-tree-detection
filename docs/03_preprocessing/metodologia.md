@@ -32,9 +32,10 @@ Se tomaron las siguientes decisiones:
 
 ## Pipeline DVC
 
-Los cuatro stages se orquestan con DVC desde `forest_lidar_pipeline/`:
+Los cinco stages se orquestan con DVC desde `forest_lidar_pipeline/`:
 
 ```bash
+uv run dvc repro check_ground_baseline  # Stage HU2 — auditoría baseline
 uv run dvc repro normalize_heights    # Stage HU3 — HAG
 uv run dvc repro generate_dtm         # Stage HU4a — DTM
 uv run dvc repro generate_dsm         # Stage HU4b — DSM
@@ -49,13 +50,17 @@ uv run dvc repro
 
 ### Flujo de datos (patrón sentinel)
 
-Los directorios de tiles LAZ clasificados (`data/04_features/classified_tiles/`) no son trackeados directamente por DVC. En su lugar, se usa `classification_report.json` como sentinel: su presencia garantiza el orden de ejecución sin necesidad de trackear miles de archivos LAZ. Una vez que `normalize_heights`, `generate_dtm` y `generate_dsm` finalizan, el stage `cleanup_classified` elimina los tiles del disco para liberar espacio.
+Los directorios de tiles LAZ clasificados (`data/04_features/classified_tiles/`) no son trackeados directamente por DVC. En su lugar, se usan reportes JSON como sentinels para ordenar el DAG: `classification_report.json` habilita `check_ground_baseline`, y `ground_baseline_report.json` habilita `normalize_heights`. Una vez que `normalize_heights`, `generate_dtm` y `generate_dsm` finalizan, el stage `cleanup_classified` elimina los tiles del disco para liberar espacio.
 
 ```
 data/06_reporting/classification_report.json  (sentinel)
         │
-        ├──▶ normalize_heights ──▶ data/04_features/normalized_tiles/
-        │                         data/06_reporting/normalization_report.json
+        ├──▶ check_ground_baseline ─▶ data/06_reporting/ground_baseline_report.json
+        │
+   │                            (sentinel)
+   │                                     │
+   │                                     └──▶ normalize_heights ──▶ data/04_features/normalized_tiles/
+   │                                                                data/06_reporting/normalization_report.json
         │
         ├──▶ generate_dtm ──────▶ data/04_features/dtm/
         │                         data/06_reporting/dtm_report.json
@@ -85,7 +90,7 @@ Si algún tile tiene `needs_normalization`, `normalize_heights` fuerza PDAL para
 | `z_median`, `z_std` | Mediana y desviación estándar de Z de puntos de suelo |
 | `z_p5`, `z_p50`, `z_p95`, `z_p99` | Percentiles del perfil vertical de suelo |
 | `abs_z_p95` | p95 del valor absoluto de Z (indicador de offset) |
-| `decision` | `already_normalized` / `needs_normalization` / `no_ground_points` |
+| `decision` | `already_normalized` / `needs_normalization` / `no_ground_points` / `empty_tile` |
 
 **Criterio de decisión:** `abs_z_p95 ≤ 1.5 m` AND `z_std ≤ 2.0 m` → `already_normalized`.
 
@@ -109,6 +114,8 @@ Si algún tile tiene `needs_normalization`, `normalize_heights` fuerza PDAL para
 ### Algoritmo
 
 **Decisión global pre-procesamiento:** Lee `ground_baseline_report.json`. Si `tiles_needs_normalization > 0`, deshabilita `auto_detect_normalized_baseline` para todos los tiles (fuerza PDAL en el dataset completo, evitando mezcla normalizado/no-normalizado).
+
+Si el baseline report está corrupto o trae `tiles_needs_normalization` con tipo inválido, el stage falla con error explícito (`SystemExit`) para evitar trazas ambiguas y facilitar diagnóstico operativo.
 
 Para cada tile `.laz` de entrada:
 
