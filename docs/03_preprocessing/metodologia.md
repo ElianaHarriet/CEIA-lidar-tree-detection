@@ -111,8 +111,8 @@ Para cada tile `.laz` de entrada:
 
 1. Verificar que el tile no esté vacío.
 2. Si `preprocess.normalize_height: false`, hacer passthrough (copiar el tile sin procesar).
-3. Verificar presencia de puntos de suelo (clase 2). Emitir `WARNING: no_ground_points` si no hay.
-4. Si `preprocess.auto_detect_normalized_baseline: true` (y no fue forzado a `false` por el paso global), estimar métricas rápidas usando **solo puntos de clase `ground_class`** (`abs_p95` y `z_std`). Si cumple los umbrales configurados, marcar `already_normalized_autodetected` y hacer passthrough sin ejecutar PDAL. Ver [DT-01](#dt-01--criterio-de-autodetección-baseline-resuelto).
+3. Verificar presencia de puntos de `ground_class` (por defecto, clase 2). Emitir `WARNING: no_ground_points` si no hay.
+4. Si `preprocess.auto_detect_normalized_baseline: true` (y no fue forzado a `false` por el paso global), estimar métricas rápidas usando **solo puntos de clase `ground_class`** (`abs_p95` y `z_std`). Si cumple los umbrales configurados, marcar `already_normalized_autodetected` y hacer passthrough sin ejecutar PDAL. Ver [DT-01](#dt-01--criterio-de-autodeteccion-baseline-resuelto).
 5. Ejecutar pipeline PDAL cuando no aplique passthrough:
    ```json
    { "type": "filters.hag_nn", "count": 8 }

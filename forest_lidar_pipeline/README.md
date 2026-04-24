@@ -43,7 +43,8 @@ OUTPUT: data/04_features/normalized_tiles/  (tiles HAG, listos para feature engi
         ├─ ground_baseline_report.json      (auditoría baseline de suelo)
         ├─ normalization_report.json        (HAG por tile)
         ├─ dtm_report.json                  (cobertura DTM por tile)
-        └─ dsm_report.json                  (cobertura DSM por tile)
+        ├─ dsm_report.json                  (cobertura DSM por tile)
+        └─ cleanup_classified_report.json   (archivos intermedios eliminados)
 ```
 
 ---
@@ -102,9 +103,9 @@ Primero audita el baseline de suelo por tile (`check_ground_baseline`) y decide 
 | Step | Descripción | Input | Output |
 |------|-------------|-------|--------|
 | **Check Ground Baseline** | Audita Z de suelo por tile; decide si el dataset necesita normalización | `data/04_features/classified_tiles/` | `data/06_reporting/ground_baseline_report.json` |
-| **Normalize Heights** | HAG vía PDAL `filters.hag_nn`; autodetecta tiles ya normalizados | `classified_tiles/` + baseline report | `data/04_features/normalized_tiles/` + `normalization_report.json` |
+| **Normalize Heights** | HAG vía PDAL `filters.hag_nn`; autodetecta tiles ya normalizados | `data/04_features/classified_tiles/` + baseline report | `data/04_features/normalized_tiles/` + `data/06_reporting/normalization_report.json` |
 
-Para detalles técnicos: ver [docs/03_preprocessing/metodologia.md](../../docs/03_preprocessing/metodologia.md)
+Para detalles técnicos: ver [docs/03_preprocessing/metodologia.md](../docs/03_preprocessing/metodologia.md)
 
 ---
 
@@ -114,11 +115,11 @@ Genera DTM y DSM a 2 m de resolución por tile desde la nube clasificada.
 
 | Step | Descripción | Input | Output |
 |------|-------------|-------|--------|
-| **Generate DTM** | TIN interpolation de puntos de suelo (clase 2) | `classified_tiles/` | `data/04_features/dtm/` + `dtm_report.json` |
-| **Generate DSM** | Max-Z binning vectorizado + gap-fill TIN | `classified_tiles/` | `data/04_features/dsm/` + `dsm_report.json` |
-| **Cleanup Classified** | Elimina `classified_tiles/` para liberar disco | todos los reports anteriores | `cleanup_classified_report.json` |
+| **Generate DTM** | TIN interpolation de puntos de suelo (clase 2) | `data/04_features/classified_tiles/` | `data/04_features/dtm/` + `data/06_reporting/dtm_report.json` |
+| **Generate DSM** | Max-Z binning vectorizado + gap-fill TIN | `data/04_features/classified_tiles/` | `data/04_features/dsm/` + `data/06_reporting/dsm_report.json` |
+| **Cleanup Classified** | Elimina `classified_tiles/` para liberar disco | todos los reports anteriores | `data/06_reporting/cleanup_classified_report.json` |
 
-Para detalles técnicos: ver [docs/03_preprocessing/metodologia.md](../../docs/03_preprocessing/metodologia.md)
+Para detalles técnicos: ver [docs/03_preprocessing/metodologia.md](../docs/03_preprocessing/metodologia.md)
 
 ---
 
