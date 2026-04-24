@@ -101,27 +101,72 @@ class TestLoadParams:
 class TestDetectAlreadyNormalized:
     def test_detects_tile_as_already_normalized(self):
         z = np.array([-0.2, 0.1, 0.4, 1.1, 1.4, 0.0], dtype=np.float64)
+        classifications = np.array([2, 2, 2, 2, 2, 2], dtype=np.uint8)
         params = {
             "autodetect_abs_hag_p95_max": 1.5,
             "autodetect_z_std_max": 2.0,
         }
 
-        detected, metrics = detect_already_normalized(z, params)
+        detected, metrics = detect_already_normalized(
+            z_values=z,
+            classifications=classifications,
+            ground_class=2,
+            params=params,
+        )
 
         assert detected is True
         assert metrics["abs_p95"] <= 1.5
 
     def test_detects_tile_as_not_normalized_when_dispersion_is_high(self):
         z = np.array([0.0, 2.0, 7.0, 14.0, 20.0], dtype=np.float64)
+        classifications = np.array([2, 2, 2, 2, 2], dtype=np.uint8)
         params = {
             "autodetect_abs_hag_p95_max": 1.5,
             "autodetect_z_std_max": 2.0,
         }
 
-        detected, metrics = detect_already_normalized(z, params)
+        detected, metrics = detect_already_normalized(
+            z_values=z,
+            classifications=classifications,
+            ground_class=2,
+            params=params,
+        )
 
         assert detected is False
         assert metrics["z_std"] > 2.0
+
+    def test_uses_only_ground_class_ignores_tall_trees(self):
+        """
+        REGRESSION DT-01: función debe filtrar solo clase 2 antes de calcular percentiles.
+
+        Setup: suelo normalizado (clase 2, z≈0) + árboles altos (clase 5, z=50-100m)
+        - Con ALL Z:    abs_p95 ≈ 95m → detected=False (INCORRECTO)
+        - Con ground-only: abs_p95 ≈ 0.3m → detected=True  (CORRECTO)
+        """
+        z_ground = [-0.2, 0.0, 0.1, 0.2, 0.3, 0.1]
+        z_trees = [50.0, 65.0, 78.0, 90.0, 100.0]
+        z_all = np.array(z_ground + z_trees, dtype=np.float64)
+        classifications = np.array([2, 2, 2, 2, 2, 2, 5, 5, 5, 5, 5], dtype=np.uint8)
+
+        params = {
+            "autodetect_abs_hag_p95_max": 1.5,
+            "autodetect_z_std_max": 2.0,
+        }
+
+        detected, metrics = detect_already_normalized(
+            z_values=z_all,
+            classifications=classifications,
+            ground_class=2,
+            params=params,
+        )
+
+        assert detected is True, (
+            f"Debe detectar como normalizado usando solo clase 2, "
+            f"pero got detected={detected}, abs_p95={metrics.get('abs_p95')}"
+        )
+        assert metrics["abs_p95"] <= 1.5
+        assert metrics["z_std"] <= 2.0
+        assert metrics["n_ground"] == 6
 
 
 class TestNormalizeTile:
@@ -242,8 +287,14 @@ class TestBuildReport:
 class TestDetectAlreadyNormalizedEdgeCases:
     def test_empty_array_returns_not_detected(self):
         z = np.array([], dtype=np.float64)
+        classifications = np.array([], dtype=np.uint8)
         params = {"autodetect_abs_hag_p95_max": 1.5, "autodetect_z_std_max": 2.0}
-        detected, metrics = detect_already_normalized(z, params)
+        detected, metrics = detect_already_normalized(
+            z_values=z,
+            classifications=classifications,
+            ground_class=2,
+            params=params,
+        )
         assert detected is False
         assert metrics["abs_p95"] is None
         assert metrics["z_std"] is None
