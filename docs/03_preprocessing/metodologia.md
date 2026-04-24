@@ -291,6 +291,14 @@ tiles con vegetación alta aunque el suelo esté correctamente normalizado.
 - Umbrales: `abs_p95 ≤ 1.5m` AND `z_std ≤ 2.0m` (sin cambio)
 - Log incluye `ground_class`, métricas y conteo de puntos de suelo usados
 
+**Mapeo de campos entre reportes:**
+| Reporte | Campo | Descripción |
+|---|---|---|
+| `ground_baseline_report.json` | `n_ground` | puntos clase 2 usados en baseline |
+| `normalization_report.json` | `autodetect_n_ground` | puntos clase 2 usados en autodetección |
+
+Ambos campos representan la misma población (clase 2) sobre el mismo tile; el prefijo `autodetect_` indica que pertenece al módulo de normalización. El campo solo aparece en tiles donde `auto_detect_normalized_baseline: true`.
+
 ---
 
 ## Alcance y límites

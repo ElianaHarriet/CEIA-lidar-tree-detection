@@ -266,6 +266,22 @@ class TestBuildReport:
         report = build_report(tile_results, dict(_DEFAULT_PARAMS))
 
         assert report["summary"]["tiles_autodetected_normalized"] == 1
+        # DT-01: autodetect_n_ground must not appear when not set by autodetection
+        assert "autodetect_n_ground" not in tile_results[0]
+
+    def test_autodetect_n_ground_present_when_autodetect_runs(self, tmp_path, monkeypatch):
+        input_path = tmp_path / "in" / "tile.laz"
+        output_path = tmp_path / "out" / "tile.laz"
+        input_path.parent.mkdir(parents=True)
+        _write_laz(
+            input_path,
+            classifications=[2, 2, 2, 2],
+            z_values=[0.0, 0.1, -0.1, 0.2],
+        )
+        monkeypatch.setattr(_mod, "_run_pdal_hag", lambda *a, **kw: None)
+        result = normalize_tile(input_path, output_path, dict(_DEFAULT_PARAMS))
+        assert "autodetect_n_ground" in result
+        assert result["autodetect_n_ground"] == 4
 
     def test_hag_outlier_warning_only_applies_when_hag_exists(self):
         tile_results = [

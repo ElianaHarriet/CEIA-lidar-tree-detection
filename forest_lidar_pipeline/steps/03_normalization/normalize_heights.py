@@ -172,7 +172,6 @@ def normalize_tile(input_path: Path, output_path: Path, params: dict) -> dict:
         "hag_max": None,
         "autodetect_abs_p95": None,
         "autodetect_z_std": None,
-        "autodetect_n_ground": None,
     }
 
     with laspy.open(input_path) as f:
