@@ -94,18 +94,34 @@ def _should_force_normalization(baseline_report_path: Path = BASELINE_REPORT_PAT
     return tiles_needs_normalization > 0
 
 
-def _detect_already_normalized(z_values: np.ndarray, params: dict) -> tuple[bool, dict]:
+def _detect_already_normalized(
+    z_values: np.ndarray,
+    classifications: np.ndarray,
+    ground_class: int,
+    params: dict,
+) -> tuple[bool, dict]:
+    """Detect if tile is already height-normalized, using only ground-class points.
+
+    DT-01: Uses ONLY ground-class (typically class 2) points to compute percentiles,
+    aligned with check_ground_baseline.analyze_tile_baseline().
+    """
     z = np.asarray(z_values, dtype=np.float64)
+    cls = np.asarray(classifications, dtype=np.uint8)
 
-    if z.size == 0:
-        return False, {"abs_p95": None, "z_std": None}
+    ground_mask = cls == int(ground_class)
+    z_ground = z[ground_mask]
+    n_ground = int(np.sum(ground_mask))
 
-    abs_p95_raw = float(np.nanpercentile(np.abs(z), 95))
-    z_std_raw = float(np.nanstd(z))
+    if z_ground.size == 0:
+        return False, {"abs_p95": None, "z_std": None, "n_ground": 0}
+
+    abs_p95_raw = float(np.nanpercentile(np.abs(z_ground), 95))
+    z_std_raw = float(np.nanstd(z_ground))
 
     metrics = {
         "abs_p95": abs_p95_raw if np.isfinite(abs_p95_raw) else None,
         "z_std": z_std_raw if np.isfinite(z_std_raw) else None,
+        "n_ground": n_ground,
     }
 
     if metrics["abs_p95"] is None or metrics["z_std"] is None:
@@ -188,7 +204,12 @@ def normalize_tile(input_path: Path, output_path: Path, params: dict) -> dict:
         return tile_result
 
     if bool(params.get("auto_detect_normalized_baseline", False)):
-        detected, metrics = _detect_already_normalized(np.asarray(las.z, dtype=np.float64), params)
+        detected, metrics = _detect_already_normalized(
+            z_values=np.asarray(las.z, dtype=np.float64),
+            classifications=np.asarray(las.classification),
+            ground_class=int(params["ground_class"]),
+            params=params,
+        )
         tile_result["autodetect_abs_p95"] = metrics["abs_p95"]
         tile_result["autodetect_z_std"] = metrics["z_std"]
         if detected:
