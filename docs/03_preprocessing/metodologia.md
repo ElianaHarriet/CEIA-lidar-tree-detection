@@ -91,6 +91,7 @@ Si algún tile tiene `needs_normalization`, `normalize_heights` fuerza PDAL para
 | `z_p5`, `z_p50`, `z_p95`, `z_p99` | Percentiles del perfil vertical de suelo |
 | `abs_z_p95` | p95 del valor absoluto de Z (indicador de offset) |
 | `decision` | `already_normalized` / `needs_normalization` / `no_ground_points` / `empty_tile` |
+| `justification` | Texto con los valores concretos que motivaron la decisión, ej. `"abs_z_p95=0.190 ≤ 1.500 AND z_std=0.085 ≤ 2.000"` |
 
 **Criterio de decisión:** `abs_z_p95 ≤ 1.5 m` AND `z_std ≤ 2.0 m` → `already_normalized`.
 
