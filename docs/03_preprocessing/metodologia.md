@@ -57,9 +57,10 @@ data/06_reporting/classification_report.json  (sentinel)
         │
         ├──▶ check_ground_baseline ─▶ data/06_reporting/ground_baseline_report.json
         │
-        │                            (sentinel)
-        ├────────────────────────────▶ normalize_heights ──▶ data/04_features/normalized_tiles/
-        │                                                   data/06_reporting/normalization_report.json
+   │                            (sentinel)
+   │                                     │
+   │                                     └──▶ normalize_heights ──▶ data/04_features/normalized_tiles/
+   │                                                                data/06_reporting/normalization_report.json
         │
         ├──▶ generate_dtm ──────▶ data/04_features/dtm/
         │                         data/06_reporting/dtm_report.json
