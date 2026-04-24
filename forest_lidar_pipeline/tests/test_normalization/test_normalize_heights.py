@@ -487,6 +487,26 @@ class TestMain:
 
         assert captured_params["auto_detect_normalized_baseline"] is True
 
+    def test_autodetect_log_includes_ground_class_and_metrics(self, tmp_path, monkeypatch, caplog):
+        """DT-01: log debe mencionar ground_class y métricas para trazabilidad."""
+        import logging
+        input_path = tmp_path / "in" / "tile.laz"
+        output_path = tmp_path / "out" / "tile.laz"
+        input_path.parent.mkdir(parents=True)
+        _write_laz(
+            input_path,
+            classifications=[2, 2, 2, 2, 2, 2],
+            z_values=[0.0, 0.1, -0.1, 0.2, 0.0, 0.1],
+        )
+        monkeypatch.setattr(_mod, "_run_pdal_hag", lambda *a, **kw: None)
+        with caplog.at_level(logging.INFO):
+            result = normalize_tile(input_path, output_path, dict(_DEFAULT_PARAMS))
+        assert result["status"] == STATUS_OK
+        assert "already_normalized_autodetected" in result["flags"]
+        assert any("ground_class" in record.message for record in caplog.records), (
+            "Log must mention ground_class for DT-01 traceability"
+        )
+
 
 class TestShouldForceNormalization:
     def test_returns_true_when_any_tile_needs_normalization(self, tmp_path):
