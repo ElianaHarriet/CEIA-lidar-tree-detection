@@ -215,6 +215,15 @@ def normalize_tile(input_path: Path, output_path: Path, params: dict) -> dict:
         if detected:
             tile_result["status"] = STATUS_OK
             tile_result["flags"].append("already_normalized_autodetected")
+            logger.info(
+                "%s: already_normalized_autodetected "
+                "(ground_class=%s, abs_p95=%.3fm, z_std=%.3fm, n_ground=%d)",
+                input_path.name,
+                params["ground_class"],
+                metrics["abs_p95"] or 0.0,
+                metrics["z_std"] or 0.0,
+                metrics.get("n_ground", 0),
+            )
             output_path.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(input_path, output_path)
             return tile_result
