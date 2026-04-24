@@ -269,8 +269,8 @@ stages:
       size: 21319
     - path: steps/03_normalization/check_ground_baseline.py
       hash: md5
-      md5: d6d8649035fb4d985fa021a1fb1768e9
-      size: 7205
+      md5: 64bf47424e317bd1dc2b7e3917b70567
+      size: 8246
     params:
       params.yaml:
         classification.ground_class: 2
@@ -287,5 +287,5 @@ stages:
     outs:
     - path: data/06_reporting/ground_baseline_report.json
       hash: md5
-      md5: c937a16a06185d81bb37c371fffcf351
-      size: 22879
+      md5: e6c004234ad6e9aa078166d4a1e9f86f
+      size: 27415

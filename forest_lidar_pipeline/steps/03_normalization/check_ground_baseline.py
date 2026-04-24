@@ -77,6 +77,7 @@ def analyze_tile_baseline(input_path: Path, params: dict) -> dict:
         "z_p99": None,
         "abs_z_p95": None,
         "decision": "no_ground_points",
+        "justification": None,
     }
 
     with laspy.open(input_path) as f:
@@ -89,6 +90,7 @@ def analyze_tile_baseline(input_path: Path, params: dict) -> dict:
         tile_result["status"] = STATUS_ERROR
         tile_result["flags"].append("empty_tile")
         tile_result["decision"] = "empty_tile"
+        tile_result["justification"] = "tile has 0 points"
         return tile_result
 
     ground_class = int(params["ground_class"])
@@ -100,6 +102,7 @@ def analyze_tile_baseline(input_path: Path, params: dict) -> dict:
     if n_ground == 0:
         tile_result["status"] = STATUS_WARNING
         tile_result["flags"].append("no_ground_points")
+        tile_result["justification"] = "no ground-class points found in tile"
         return tile_result
 
     z_ground = np.asarray(las.z, dtype=np.float64)[ground_mask]
@@ -130,8 +133,20 @@ def analyze_tile_baseline(input_path: Path, params: dict) -> dict:
         and tile_result["z_std"] <= z_std_max
     ):
         tile_result["decision"] = "already_normalized"
+        tile_result["justification"] = (
+            f"abs_z_p95={tile_result['abs_z_p95']:.3f} \u2264 {abs_p95_max:.3f}"
+            f" AND z_std={tile_result['z_std']:.3f} \u2264 {z_std_max:.3f}"
+        )
     else:
         tile_result["decision"] = "needs_normalization"
+        reasons = []
+        if tile_result["abs_z_p95"] is None or tile_result["abs_z_p95"] > abs_p95_max:
+            val = f"{tile_result['abs_z_p95']:.3f}" if tile_result["abs_z_p95"] is not None else "null"
+            reasons.append(f"abs_z_p95={val} > {abs_p95_max:.3f}")
+        if tile_result["z_std"] is None or tile_result["z_std"] > z_std_max:
+            val = f"{tile_result['z_std']:.3f}" if tile_result["z_std"] is not None else "null"
+            reasons.append(f"z_std={val} > {z_std_max:.3f}")
+        tile_result["justification"] = "; ".join(reasons) if reasons else "threshold conditions not met"
 
     return tile_result
 

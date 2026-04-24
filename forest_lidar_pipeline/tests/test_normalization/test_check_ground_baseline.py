@@ -194,7 +194,7 @@ class TestAnalyzeTileBaseline:
             "file", "status", "flags",
             "n_points_total", "n_ground", "ground_fraction",
             "z_median", "z_std", "z_p5", "z_p50", "z_p95", "z_p99",
-            "abs_z_p95", "decision",
+            "abs_z_p95", "decision", "justification",
         }
         assert required_keys.issubset(result.keys())
 
