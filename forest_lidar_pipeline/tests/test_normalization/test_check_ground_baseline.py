@@ -137,8 +137,12 @@ class TestAnalyzeTileBaseline:
         result = analyze_tile_baseline(path, _DEFAULT_PARAMS)
 
         assert result["decision"] == "already_normalized"
+        assert result["justification"] is not None
+        assert "≤" in result["justification"]
+        assert "abs_z_p95" in result["justification"]
+        assert "z_std" in result["justification"]
 
-    def test_decision_needs_normalization_when_abs_p95_exceeds_threshold(self, tmp_path):
+    def test_decision_needs_normalization_when_abs_z_p95_exceeds_threshold(self, tmp_path):
         # abs_z_p95 > 1.5 → needs_normalization
         ground_z = [5.0, 10.0, 15.0, 20.0, 25.0, 30.0]
         classifications = [2] * len(ground_z)
@@ -148,6 +152,9 @@ class TestAnalyzeTileBaseline:
         result = analyze_tile_baseline(path, _DEFAULT_PARAMS)
 
         assert result["decision"] == "needs_normalization"
+        assert result["justification"] is not None
+        assert "abs_z_p95" in result["justification"]
+        assert ">" in result["justification"]
 
     def test_decision_needs_normalization_when_z_std_exceeds_threshold(self, tmp_path):
         # High std (disperse terrain): z_std > 2.0
@@ -159,8 +166,11 @@ class TestAnalyzeTileBaseline:
         result = analyze_tile_baseline(path, _DEFAULT_PARAMS)
 
         assert result["decision"] == "needs_normalization"
+        assert result["justification"] is not None
+        assert "z_std" in result["justification"]
+        assert ">" in result["justification"]
 
-    def test_tile_with_no_ground_points_returns_warning(self, tmp_path):
+    def test_decision_no_ground_points_when_no_ground_class(self, tmp_path):
         classifications = [0, 5, 5, 0]
         z_values = [3.0, 8.0, 12.0, 2.0]
         path = tmp_path / "tile_no_ground.laz"
@@ -173,6 +183,7 @@ class TestAnalyzeTileBaseline:
         assert result["decision"] == "no_ground_points"
         assert result["z_median"] is None
         assert result["n_ground"] == 0
+        assert result["justification"] == "no ground-class points found in tile"
 
     def test_empty_tile_returns_error(self, tmp_path):
         path = tmp_path / "empty.laz"
@@ -183,6 +194,7 @@ class TestAnalyzeTileBaseline:
         assert result["status"] == STATUS_ERROR
         assert "empty_tile" in result["flags"]
         assert result["decision"] == "empty_tile"
+        assert result["justification"] == "tile has 0 points"
 
     def test_result_contains_required_keys(self, tmp_path):
         path = tmp_path / "tile.laz"
@@ -194,7 +206,7 @@ class TestAnalyzeTileBaseline:
             "file", "status", "flags",
             "n_points_total", "n_ground", "ground_fraction",
             "z_median", "z_std", "z_p5", "z_p50", "z_p95", "z_p99",
-            "abs_z_p95", "decision",
+            "abs_z_p95", "decision", "justification",
         }
         assert required_keys.issubset(result.keys())
 
