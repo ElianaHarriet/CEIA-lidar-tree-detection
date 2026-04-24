@@ -274,6 +274,25 @@ Si el directorio no existe o ya fue limpiado, el stage termina sin error. El rep
 
 ---
 
+### DT-01 — Criterio de autodetección baseline (resuelto)
+
+**Problema:** `check_ground_baseline` usaba solo clase 2 (suelo),
+`normalize_heights._detect_already_normalized()` usaba todos los Z del tile.
+
+**Solución adoptada:** Ground-only (clase 2) en ambos módulos.
+
+**Justificación:** La normalización HAG depende de un baseline de suelo consistente.
+Mezclar puntos de vegetación introduce ruido en la decisión y puede diverger en
+tiles con vegetación alta aunque el suelo esté correctamente normalizado.
+
+**Implementación:**
+- `_detect_already_normalized()` ahora acepta `classifications` y `ground_class`
+- Filtra `cls == ground_class` antes de calcular `abs_p95` y `z_std`
+- Umbrales: `abs_p95 ≤ 1.5m` AND `z_std ≤ 2.0m` (sin cambio)
+- Log incluye `ground_class`, métricas y conteo de puntos de suelo usados
+
+---
+
 ## Alcance y límites
 
 Incluido en este bloque:
