@@ -102,6 +102,7 @@ def analyze_tile_baseline(input_path: Path, params: dict) -> dict:
     if n_ground == 0:
         tile_result["status"] = STATUS_WARNING
         tile_result["flags"].append("no_ground_points")
+        tile_result["decision"] = "no_ground_points"
         tile_result["justification"] = "no ground-class points found in tile"
         return tile_result
 
@@ -140,12 +141,14 @@ def analyze_tile_baseline(input_path: Path, params: dict) -> dict:
     else:
         tile_result["decision"] = "needs_normalization"
         reasons = []
-        if tile_result["abs_z_p95"] is None or tile_result["abs_z_p95"] > abs_p95_max:
-            val = f"{tile_result['abs_z_p95']:.3f}" if tile_result["abs_z_p95"] is not None else "null"
-            reasons.append(f"abs_z_p95={val} > {abs_p95_max:.3f}")
-        if tile_result["z_std"] is None or tile_result["z_std"] > z_std_max:
-            val = f"{tile_result['z_std']:.3f}" if tile_result["z_std"] is not None else "null"
-            reasons.append(f"z_std={val} > {z_std_max:.3f}")
+        if tile_result["abs_z_p95"] is None:
+            reasons.append("abs_z_p95 is null/non-finite")
+        elif tile_result["abs_z_p95"] > abs_p95_max:
+            reasons.append(f"abs_z_p95={tile_result['abs_z_p95']:.3f} > {abs_p95_max:.3f}")
+        if tile_result["z_std"] is None:
+            reasons.append("z_std is null/non-finite")
+        elif tile_result["z_std"] > z_std_max:
+            reasons.append(f"z_std={tile_result['z_std']:.3f} > {z_std_max:.3f}")
         tile_result["justification"] = "; ".join(reasons) if reasons else "threshold conditions not met"
 
     return tile_result
