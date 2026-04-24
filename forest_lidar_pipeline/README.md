@@ -28,12 +28,23 @@ INPUT: data/01_raw/
            ↓
     [02_CLASSIFICATION BLOCK]
            ↓
-OUTPUT: data/04_features/classified_tiles/  (tiles sin ruido, listos para HU2+)
+    [03_NORMALIZATION BLOCK]
+           ↓
+    [04_RASTERIZATION BLOCK]
+           ↓
+OUTPUT: data/04_features/normalized_tiles/  (tiles HAG, listos para feature engineering)
+        data/04_features/dtm/               (Digital Terrain Model, 2m res.)
+        data/04_features/dsm/               (Digital Surface Model, 2m res.)
         data/06_reporting/
-        ├─ eda_report.json              (densidad, alturas, gaps)
-        ├─ label_ingestion_report.json  (validación CRS/overlap)
-        ├─ consistency_report.json      (controles por copa)
-        └─ classification_report.json   (distribución de clases por tile)
+        ├─ eda_report.json                  (densidad, alturas, gaps)
+        ├─ label_ingestion_report.json      (validación CRS/overlap)
+        ├─ consistency_report.json          (controles por copa)
+        ├─ classification_report.json       (distribución de clases por tile)
+        ├─ ground_baseline_report.json      (auditoría baseline de suelo)
+        ├─ normalization_report.json        (HAG por tile)
+        ├─ dtm_report.json                  (cobertura DTM por tile)
+        ├─ dsm_report.json                  (cobertura DSM por tile)
+        └─ cleanup_classified_report.json   (archivos intermedios eliminados)
 ```
 
 ---
@@ -81,6 +92,34 @@ uv run dvc repro classify_ground_veg
 ```
 
 Para detalles técnicos del bloque: ver [02_classification/README.md](steps/02_classification/README.md)
+
+---
+
+### **03 — Normalización de Alturas (HU3)**
+
+Normaliza la altura de cada punto LiDAR como Height Above Ground (HAG) usando PDAL `filters.hag_nn`.
+Primero audita el baseline de suelo por tile (`check_ground_baseline`) y decide si forzar PDAL o hacer passthrough para tiles ya normalizados.
+
+| Step | Descripción | Input | Output |
+|------|-------------|-------|--------|
+| **Check Ground Baseline** | Audita Z de suelo por tile; decide si el dataset necesita normalización | `data/04_features/classified_tiles/` | `data/06_reporting/ground_baseline_report.json` |
+| **Normalize Heights** | HAG vía PDAL `filters.hag_nn`; autodetecta tiles ya normalizados | `data/04_features/classified_tiles/` + baseline report | `data/04_features/normalized_tiles/` + `data/06_reporting/normalization_report.json` |
+
+Para detalles técnicos: ver [docs/03_preprocessing/metodologia.md](../docs/03_preprocessing/metodologia.md)
+
+---
+
+### **04 — Rasterización (HU4)**
+
+Genera DTM y DSM a 2 m de resolución por tile desde la nube clasificada.
+
+| Step | Descripción | Input | Output |
+|------|-------------|-------|--------|
+| **Generate DTM** | TIN interpolation de puntos de suelo (clase 2) | `data/04_features/classified_tiles/` | `data/04_features/dtm/` + `data/06_reporting/dtm_report.json` |
+| **Generate DSM** | Max-Z binning vectorizado + gap-fill TIN | `data/04_features/classified_tiles/` | `data/04_features/dsm/` + `data/06_reporting/dsm_report.json` |
+| **Cleanup Classified** | Elimina `classified_tiles/` para liberar disco | todos los reports anteriores | `data/06_reporting/cleanup_classified_report.json` |
+
+Para detalles técnicos: ver [docs/03_preprocessing/metodologia.md](../docs/03_preprocessing/metodologia.md)
 
 ---
 

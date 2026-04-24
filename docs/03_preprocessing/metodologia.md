@@ -95,17 +95,6 @@ Si algún tile tiene `needs_normalization`, `normalize_heights` fuerza PDAL para
 
 **Criterio de decisión:** `abs_z_p95 ≤ 1.5 m` AND `z_std ≤ 2.0 m` → `already_normalized`.
 
-### Deuda técnica conocida
-
-> **DT-01** — Discrepancia de población en autodetección de normalización
->
-> `check_ground_baseline` evalúa la decisión usando **solo puntos de suelo** (`ground_mask`, clase 2).
-> En cambio, `normalize_heights._detect_already_normalized` usa **todos los Z del tile** (todos los retornos).
->
-> Para el dataset actual (ya normalizado) ambas poblaciones producen el mismo resultado porque los Z están centrados en 0 independientemente de la clase. En un dataset sin normalizar con árboles altos, la población completa tendría mayor `z_std` que la de suelo, pero igualmente ambas detectarían `needs_normalization`. El riesgo concreto es bajo, pero la asimetría conceptual podría generar confusión al interpretar los reportes si se comparan directamente.
->
-> **Solución futura:** alinear `_detect_already_normalized` para usar también solo puntos de clase 2, o documentar explícitamente que los umbrales están calibrados para la población completa.
-
 ---
 
 ## Stage 1b — Normalización de alturas (HAG)
@@ -122,8 +111,8 @@ Para cada tile `.laz` de entrada:
 
 1. Verificar que el tile no esté vacío.
 2. Si `preprocess.normalize_height: false`, hacer passthrough (copiar el tile sin procesar).
-3. Verificar presencia de puntos de suelo (clase 2). Emitir `WARNING: no_ground_points` si no hay.
-4. Si `preprocess.auto_detect_normalized_baseline: true` (y no fue forzado a `false` por el paso global), estimar métricas rápidas sobre Z del tile (`abs_p95` y `z_std`). Si cumple los umbrales configurados, marcar `already_normalized_autodetected` y hacer passthrough sin ejecutar PDAL.
+3. Verificar presencia de puntos de `ground_class` (por defecto, clase 2). Emitir `WARNING: no_ground_points` si no hay.
+4. Si `preprocess.auto_detect_normalized_baseline: true` (y no fue forzado a `false` por el paso global), estimar métricas rápidas usando **solo puntos de clase `ground_class`** (`abs_p95` y `z_std`). Si cumple los umbrales configurados, marcar `already_normalized_autodetected` y hacer passthrough sin ejecutar PDAL. Ver [DT-01](#dt-01--criterio-de-autodeteccion-baseline-resuelto).
 5. Ejecutar pipeline PDAL cuando no aplique passthrough:
    ```json
    { "type": "filters.hag_nn", "count": 8 }
