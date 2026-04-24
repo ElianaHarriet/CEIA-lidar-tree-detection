@@ -266,8 +266,6 @@ class TestBuildReport:
         report = build_report(tile_results, dict(_DEFAULT_PARAMS))
 
         assert report["summary"]["tiles_autodetected_normalized"] == 1
-        # DT-01: autodetect_n_ground must not appear when not set by autodetection
-        assert "autodetect_n_ground" not in tile_results[0]
 
     def test_autodetect_n_ground_present_when_autodetect_runs(self, tmp_path, monkeypatch):
         input_path = tmp_path / "in" / "tile.laz"
@@ -314,6 +312,18 @@ class TestDetectAlreadyNormalizedEdgeCases:
         assert detected is False
         assert metrics["abs_p95"] is None
         assert metrics["z_std"] is None
+
+    def test_mismatched_shapes_raises_value_error(self):
+        z = np.array([0.0, 0.1, 0.2], dtype=np.float64)
+        classifications = np.array([2, 2], dtype=np.uint8)  # length mismatch
+        params = {"autodetect_abs_hag_p95_max": 1.5, "autodetect_z_std_max": 2.0}
+        with pytest.raises(ValueError, match="matching first-dimension lengths"):
+            detect_already_normalized(
+                z_values=z,
+                classifications=classifications,
+                ground_class=2,
+                params=params,
+            )
 
 
 class TestNormalizeTileAdditional:

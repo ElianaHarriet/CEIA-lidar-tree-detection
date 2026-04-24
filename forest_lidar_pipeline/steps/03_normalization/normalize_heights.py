@@ -108,6 +108,12 @@ def _detect_already_normalized(
     z = np.asarray(z_values, dtype=np.float64)
     cls = np.asarray(classifications, dtype=np.uint8)
 
+    if z.shape[0] != cls.shape[0]:
+        raise ValueError(
+            "z_values and classifications must have matching first-dimension lengths; "
+            f"got shapes {z.shape} and {cls.shape}"
+        )
+
     ground_mask = cls == int(ground_class)
     z_ground = z[ground_mask]
     n_ground = int(np.sum(ground_mask))
@@ -172,6 +178,7 @@ def normalize_tile(input_path: Path, output_path: Path, params: dict) -> dict:
         "hag_max": None,
         "autodetect_abs_p95": None,
         "autodetect_z_std": None,
+        "autodetect_n_ground": None,
     }
 
     with laspy.open(input_path) as f:
