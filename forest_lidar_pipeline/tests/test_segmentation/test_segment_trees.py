@@ -241,18 +241,18 @@ class TestSegmentTile:
         assert "n_trees" in result
         assert isinstance(result["n_trees"], int)
 
-    def test_raises_on_missing_hag_dimension(self, tmp_path):
-        """Tiles without HeightAboveGround must raise ValueError."""
+    def test_uses_z_as_fallback_when_no_hag_dim(self, tmp_path):
+        """Tiles without HeightAboveGround must use Z (already-normalized tiles)."""
         header = laspy.LasHeader(point_format=6, version="1.4")
         las = laspy.LasData(header)
-        las.x = np.array([0.0, 1.0])
-        las.y = np.array([0.0, 1.0])
-        las.z = np.array([5.0, 6.0])
+        las.x = np.array([0.0, 1.0, 2.0])
+        las.y = np.array([0.0, 1.0, 2.0])
+        las.z = np.array([5.0, 6.0, 7.0])  # Z = HAG for already-normalized tiles
         input_file = tmp_path / "no_hag.laz"
         las.write(input_file)
         params = load_params(tmp_path / "none.yaml")
-        with pytest.raises(ValueError, match="HeightAboveGround"):
-            segment_tile(input_file, tmp_path / "out.laz", params)
+        result = segment_tile(input_file, tmp_path / "out.laz", params)
+        assert result["status"] == "OK"
 
 
 # ---------------------------------------------------------------------------

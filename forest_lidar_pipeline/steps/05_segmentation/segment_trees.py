@@ -160,12 +160,14 @@ def segment_tile(
         las = f.read()
 
     extra_dim_names = [d.name for d in las.point_format.extra_dimensions]
-    if "HeightAboveGround" not in extra_dim_names:
-        raise ValueError(f"{input_path}: missing HeightAboveGround dimension")
+    if "HeightAboveGround" in extra_dim_names:
+        hag = np.asarray(las["HeightAboveGround"], dtype=np.float64)
+    else:
+        # Tiles where Z is already height above ground (already_normalized_autodetected)
+        hag = np.asarray(las.z, dtype=np.float64)
 
     x = np.asarray(las.x, dtype=np.float64)
     y = np.asarray(las.y, dtype=np.float64)
-    hag = np.asarray(las["HeightAboveGround"], dtype=np.float64)
 
     veg_mask = hag >= min_veg_height
     chm, x_min, y_min = _build_chm(x, y, hag, chm_resolution)
