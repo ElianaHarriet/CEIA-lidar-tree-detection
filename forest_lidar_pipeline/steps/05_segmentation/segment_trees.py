@@ -188,6 +188,14 @@ def segment_tile(
         out_las[dim] = las[dim]
     for extra in las.point_format.extra_dimensions:
         out_las[extra.name] = las[extra.name]
+    # Always write HeightAboveGround as an explicit extra dim so downstream
+    # steps never need to distinguish between PDAL-normalized tiles
+    # (Z = absolute elevation, HAG in extra dim) and already-normalized tiles
+    # (Z = HAG, no extra dim).  Both cases end up with the same output layout:
+    # Z = original, HeightAboveGround = true height above ground, treeID = segment id.
+    if "HeightAboveGround" not in extra_dim_names:
+        out_las.add_extra_dim(laspy.ExtraBytesParams(name="HeightAboveGround", type=np.float64))
+    out_las["HeightAboveGround"] = hag
     out_las.add_extra_dim(laspy.ExtraBytesParams(name="treeID", type=np.int64))
     out_las["treeID"] = tree_ids
     output_path.parent.mkdir(parents=True, exist_ok=True)

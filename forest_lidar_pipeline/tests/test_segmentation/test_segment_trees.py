@@ -209,7 +209,7 @@ class TestSegmentTile:
         assert output_file.exists()
         assert result["status"] == "OK"
 
-    def test_output_has_treeid_dimension(self, tmp_path):
+    def test_output_has_treeid_and_hag_dimensions(self, tmp_path):
         input_file = tmp_path / "tile.laz"
         _write_minimal_laz(input_file)
         output_file = tmp_path / "tile_seg.laz"
@@ -219,6 +219,7 @@ class TestSegmentTile:
             las = f.read()
         extra_names = [d.name for d in las.point_format.extra_dimensions]
         assert "treeID" in extra_names
+        assert "HeightAboveGround" in extra_names
 
     def test_point_count_preserved(self, tmp_path):
         input_file = tmp_path / "tile.laz"
