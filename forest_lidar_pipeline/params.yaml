@@ -55,15 +55,6 @@ segmentation:
   max_crown_radius: 5.0    # Max radius (m) to assign a point to a tree top
   min_veg_height: 2.0      # Min HeightAboveGround (m) to consider a point as vegetation
 
-# Node 05: Segmentation (HU5) — Individual tree detection
-segmentation:
-  chm_resolution: 0.5      # CHM grid resolution in meters
-  hmin: 3.0                # Minimum tree height to detect (m)
-  window_size_a: 2.0       # Adaptive window formula: size = a + b * mean_height
-  window_size_b: 0.35
-  max_crown_radius: 5.0    # Max radius (m) to assign a point to a tree top
-  min_veg_height: 2.0      # Min HeightAboveGround (m) to consider a point as vegetation
-
 # Pipeline: disk management
 pipeline:
   cleanup_intermediate: true  # If true, delete intermediate LAZ tiles after each stage
