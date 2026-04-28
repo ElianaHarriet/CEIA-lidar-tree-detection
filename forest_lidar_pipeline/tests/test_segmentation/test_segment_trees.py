@@ -1,0 +1,285 @@
+"""Tests for steps/05_segmentation/segment_trees.py"""
+
+from __future__ import annotations
+
+import importlib
+import json
+import sys
+from pathlib import Path
+
+import laspy
+import numpy as np
+import pytest
+
+sys.path.insert(0, str(Path(__file__).parent.parent.parent))
+
+_mod = importlib.import_module("steps.05_segmentation.segment_trees")
+_build_chm = _mod._build_chm
+_detect_tree_tops = _mod._detect_tree_tops
+_assign_points_to_trees = _mod._assign_points_to_trees
+load_params = _mod.load_params
+segment_tile = _mod.segment_tile
+
+
+# ---------------------------------------------------------------------------
+# Helpers
+# ---------------------------------------------------------------------------
+
+def _write_minimal_laz(path: Path, n: int = 200, seed: int = 42) -> None:
+    """Write a minimal normalized LAZ with HeightAboveGround extra dim."""
+    rng = np.random.default_rng(seed)
+    header = laspy.LasHeader(point_format=6, version="1.4")
+    las = laspy.LasData(header)
+    las.x = rng.uniform(0, 50, n)
+    las.y = rng.uniform(0, 50, n)
+    las.z = rng.uniform(0, 20, n)
+    las.add_extra_dim(laspy.ExtraBytesParams(name="HeightAboveGround", type=np.float64))
+    las["HeightAboveGround"] = rng.uniform(0, 20, n)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    las.write(path)
+
+
+# ---------------------------------------------------------------------------
+# _build_chm
+# ---------------------------------------------------------------------------
+
+class TestBuildChm:
+    def test_single_point_populates_cell(self):
+        x = np.array([1.0])
+        y = np.array([1.0])
+        hag = np.array([5.0])
+        chm, x_min, y_min = _build_chm(x, y, hag, resolution=0.5)
+        assert chm[0, 0] == pytest.approx(5.0)
+
+    def test_max_z_per_cell(self):
+        x = np.array([0.1, 0.2])  # same cell at 0.5m resolution
+        y = np.array([0.1, 0.2])
+        hag = np.array([3.0, 7.0])
+        chm, _, _ = _build_chm(x, y, hag, resolution=0.5)
+        assert chm[0, 0] == pytest.approx(7.0)
+
+    def test_nan_for_empty_cells(self):
+        # Two points far apart: each fills its own cell, no other cells
+        x = np.array([0.0, 5.0])
+        y = np.array([0.0, 5.0])
+        hag = np.array([4.0, 6.0])
+        chm, _, _ = _build_chm(x, y, hag, resolution=1.0)
+        # Cells not at (0,0) or (5,5) must be NaN
+        assert np.isnan(chm[0, 1])
+
+    def test_returns_origin(self):
+        x = np.array([10.0, 11.0])
+        y = np.array([20.0, 21.0])
+        hag = np.array([5.0, 6.0])
+        _, x_min, y_min = _build_chm(x, y, hag, resolution=0.5)
+        assert x_min == pytest.approx(10.0)
+        assert y_min == pytest.approx(20.0)
+
+
+# ---------------------------------------------------------------------------
+# _detect_tree_tops
+# ---------------------------------------------------------------------------
+
+class TestDetectTreeTops:
+    def test_detects_single_peak(self):
+        chm = np.zeros((10, 10))
+        chm[5, 5] = 10.0
+        tops = _detect_tree_tops(chm, x_min=0.0, y_min=0.0,
+                                 resolution=0.5, hmin=3.0,
+                                 window_size_a=2.0, window_size_b=0.35)
+        assert len(tops) == 1
+        assert tops[0]["z"] == pytest.approx(10.0)
+
+    def test_filters_below_hmin(self):
+        chm = np.zeros((10, 10))
+        chm[5, 5] = 2.0  # below hmin=3
+        tops = _detect_tree_tops(chm, x_min=0.0, y_min=0.0,
+                                 resolution=0.5, hmin=3.0,
+                                 window_size_a=2.0, window_size_b=0.35)
+        assert len(tops) == 0
+
+    def test_detects_two_separated_peaks(self):
+        chm = np.zeros((30, 30))
+        chm[3, 3] = 8.0
+        chm[25, 25] = 12.0
+        tops = _detect_tree_tops(chm, x_min=0.0, y_min=0.0,
+                                 resolution=0.5, hmin=3.0,
+                                 window_size_a=2.0, window_size_b=0.35)
+        assert len(tops) == 2
+
+    def test_treeids_are_unique(self):
+        chm = np.zeros((30, 30))
+        chm[3, 3] = 8.0
+        chm[25, 25] = 12.0
+        tops = _detect_tree_tops(chm, x_min=0.0, y_min=0.0,
+                                 resolution=0.5, hmin=3.0,
+                                 window_size_a=2.0, window_size_b=0.35)
+        ids = [t["treeID"] for t in tops]
+        assert len(ids) == len(set(ids))
+
+    def test_returns_xy_coordinates(self):
+        chm = np.zeros((10, 10))
+        chm[4, 6] = 9.0
+        tops = _detect_tree_tops(chm, x_min=100.0, y_min=200.0,
+                                 resolution=0.5, hmin=3.0,
+                                 window_size_a=2.0, window_size_b=0.35)
+        assert len(tops) == 1
+        assert tops[0]["x"] == pytest.approx(100.0 + 6 * 0.5)
+        assert tops[0]["y"] == pytest.approx(200.0 + 4 * 0.5)
+
+
+# ---------------------------------------------------------------------------
+# _assign_points_to_trees
+# ---------------------------------------------------------------------------
+
+class TestAssignPointsToTrees:
+    def _make_tops(self):
+        return [{"treeID": 1, "x": 0.0, "y": 0.0, "z": 10.0},
+                {"treeID": 2, "x": 10.0, "y": 0.0, "z": 8.0}]
+
+    def test_assigns_point_within_radius(self):
+        tops = self._make_tops()
+        ids = _assign_points_to_trees(np.array([0.5]), np.array([0.5]),
+                                      tops, max_crown_radius=5.0)
+        assert ids[0] == 1
+
+    def test_assigns_to_nearest_tree(self):
+        tops = self._make_tops()
+        ids = _assign_points_to_trees(np.array([9.0]), np.array([0.0]),
+                                      tops, max_crown_radius=5.0)
+        assert ids[0] == 2
+
+    def test_returns_minus_one_beyond_radius(self):
+        tops = self._make_tops()
+        ids = _assign_points_to_trees(np.array([100.0]), np.array([100.0]),
+                                      tops, max_crown_radius=5.0)
+        assert ids[0] == -1
+
+    def test_empty_points(self):
+        tops = self._make_tops()
+        ids = _assign_points_to_trees(np.array([]), np.array([]),
+                                      tops, max_crown_radius=5.0)
+        assert len(ids) == 0
+
+    def test_no_trees_all_unassigned(self):
+        ids = _assign_points_to_trees(np.array([1.0, 2.0]), np.array([1.0, 2.0]),
+                                      [], max_crown_radius=5.0)
+        assert list(ids) == [-1, -1]
+
+
+# ---------------------------------------------------------------------------
+# load_params
+# ---------------------------------------------------------------------------
+
+class TestLoadParams:
+    def test_returns_defaults_when_no_file(self, tmp_path):
+        params = load_params(tmp_path / "nonexistent.yaml")
+        assert params["chm_resolution"] == pytest.approx(0.5)
+        assert params["hmin"] == pytest.approx(3.0)
+        assert params["max_crown_radius"] == pytest.approx(5.0)
+        assert params["min_veg_height"] == pytest.approx(2.0)
+
+    def test_reads_from_segmentation_section(self, tmp_path):
+        p = tmp_path / "params.yaml"
+        p.write_text("segmentation:\n  hmin: 4.0\n  max_crown_radius: 7.0\n")
+        params = load_params(p)
+        assert params["hmin"] == pytest.approx(4.0)
+        assert params["max_crown_radius"] == pytest.approx(7.0)
+        assert params["chm_resolution"] == pytest.approx(0.5)  # default
+
+    def test_falls_back_to_defaults_for_missing_keys(self, tmp_path):
+        p = tmp_path / "params.yaml"
+        p.write_text("segmentation:\n  hmin: 5.0\n")
+        params = load_params(p)
+        assert params["window_size_a"] == pytest.approx(2.0)
+        assert params["window_size_b"] == pytest.approx(0.35)
+
+
+# ---------------------------------------------------------------------------
+# segment_tile
+# ---------------------------------------------------------------------------
+
+class TestSegmentTile:
+    def test_creates_output_file_and_status_ok(self, tmp_path):
+        input_file = tmp_path / "tile.laz"
+        _write_minimal_laz(input_file)
+        output_file = tmp_path / "tile_seg.laz"
+        params = load_params(tmp_path / "none.yaml")
+        result = segment_tile(input_file, output_file, params)
+        assert output_file.exists()
+        assert result["status"] == "OK"
+
+    def test_output_has_treeid_dimension(self, tmp_path):
+        input_file = tmp_path / "tile.laz"
+        _write_minimal_laz(input_file)
+        output_file = tmp_path / "tile_seg.laz"
+        params = load_params(tmp_path / "none.yaml")
+        segment_tile(input_file, output_file, params)
+        with laspy.open(output_file) as f:
+            las = f.read()
+        extra_names = [d.name for d in las.point_format.extra_dimensions]
+        assert "treeID" in extra_names
+
+    def test_point_count_preserved(self, tmp_path):
+        input_file = tmp_path / "tile.laz"
+        _write_minimal_laz(input_file, n=300)
+        output_file = tmp_path / "tile_seg.laz"
+        params = load_params(tmp_path / "none.yaml")
+        segment_tile(input_file, output_file, params)
+        with laspy.open(input_file) as f:
+            n_in = f.read().header.point_count
+        with laspy.open(output_file) as f:
+            n_out = f.read().header.point_count
+        assert n_in == n_out
+
+    def test_result_contains_n_trees(self, tmp_path):
+        input_file = tmp_path / "tile.laz"
+        _write_minimal_laz(input_file)
+        output_file = tmp_path / "tile_seg.laz"
+        params = load_params(tmp_path / "none.yaml")
+        result = segment_tile(input_file, output_file, params)
+        assert "n_trees" in result
+        assert isinstance(result["n_trees"], int)
+
+    def test_raises_on_missing_hag_dimension(self, tmp_path):
+        """Tiles without HeightAboveGround must raise ValueError."""
+        header = laspy.LasHeader(point_format=6, version="1.4")
+        las = laspy.LasData(header)
+        las.x = np.array([0.0, 1.0])
+        las.y = np.array([0.0, 1.0])
+        las.z = np.array([5.0, 6.0])
+        input_file = tmp_path / "no_hag.laz"
+        las.write(input_file)
+        params = load_params(tmp_path / "none.yaml")
+        with pytest.raises(ValueError, match="HeightAboveGround"):
+            segment_tile(input_file, tmp_path / "out.laz", params)
+
+
+# ---------------------------------------------------------------------------
+# main
+# ---------------------------------------------------------------------------
+
+class TestMain:
+    def test_writes_report(self, tmp_path, monkeypatch):
+        import importlib
+        seg_mod = importlib.import_module("steps.05_segmentation.segment_trees")
+
+        input_dir = tmp_path / "normalized_tiles"
+        input_dir.mkdir()
+        _write_minimal_laz(input_dir / "tile_000.laz")
+
+        output_dir = tmp_path / "segmented_tiles"
+        report_path = tmp_path / "segmentation_report.json"
+
+        monkeypatch.setattr(seg_mod, "INPUT_DIR", input_dir)
+        monkeypatch.setattr(seg_mod, "OUTPUT_DIR", output_dir)
+        monkeypatch.setattr(seg_mod, "OUTPUT_REPORT", report_path)
+        monkeypatch.setattr(seg_mod, "PARAMS_PATH", tmp_path / "none.yaml")
+
+        seg_mod.main()
+
+        assert report_path.exists()
+        report = json.loads(report_path.read_text())
+        assert report["status"]["tiles"]["total"] == 1
+        assert "summary" in report
+        assert "total_trees" in report["summary"]
