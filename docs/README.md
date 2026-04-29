@@ -12,9 +12,10 @@ Estos documentos sirven como base de redacción para la tesis y como referencia 
 | [`01_ingestion/`](01_ingestion/) | incorporación del dataset, validaciones, pipeline DVC y resultados del bloque de ingesta | ✅ Completo |
 | [`02_classification/`](02_classification/) | clasificación suelo/no-suelo de HU2, decisiones metodológicas y contrato de salida | ✅ Completo |
 | [`03_preprocessing/`](03_preprocessing/) | normalización HAG (HU3) y rasterización DTM/DSM (HU4): algoritmos, parámetros y resultados | ✅ Completo |
-| `02_features/` | feature engineering | 🔜 Pendiente |
-| `03_model/` | entrenamiento y experimentación | 🔜 Pendiente |
-| `04_evaluation/` | evaluación y validación final | 🔜 Pendiente |
+| [`04_segmentation/`](04_segmentation/) | segmentación individual de árboles (HU5): CHM, local maxima, KD-tree, validación campo | ✅ Completo |
+| `05_features/` | feature engineering por árbol individual | 🔜 Pendiente |
+| `06_model/` | entrenamiento y experimentación | 🔜 Pendiente |
+| `07_evaluation/` | evaluación y validación final | 🔜 Pendiente |
 
 ## Cómo Leer Esta Carpeta
 
@@ -22,6 +23,7 @@ Estos documentos sirven como base de redacción para la tesis y como referencia 
 - seguir con [`01_ingestion/`](01_ingestion/) para ver cómo se incorporó y validó el primer dataset real
 - continuar con [`02_classification/`](02_classification/) para ver la decisión de reutilizar clasificación del proveedor en HU2
 - continuar con [`03_preprocessing/`](03_preprocessing/) para ver la normalización HAG (HU3) y la generación de DTM/DSM (HU4)
+- continuar con [`04_segmentation/`](04_segmentation/) para ver la segmentación individual de árboles (HU5) y la validación contra etiquetas de campo
 - usar los README del pipeline solo como apoyo operativo
 
 ## Documentación De Apoyo
@@ -31,6 +33,7 @@ Para operación y reproducibilidad del pipeline:
 - [`../forest_lidar_pipeline/README.md`](../forest_lidar_pipeline/README.md)
 - [`../forest_lidar_pipeline/steps/01_ingestion/README.md`](../forest_lidar_pipeline/steps/01_ingestion/README.md)
 - [`../forest_lidar_pipeline/steps/02_classification/README.md`](../forest_lidar_pipeline/steps/02_classification/README.md)
+- [`../forest_lidar_pipeline/steps/05_segmentation/README.md`](../forest_lidar_pipeline/steps/05_segmentation/README.md)
 - [`../forest_lidar_pipeline/DATA_STRUCTURE.md`](../forest_lidar_pipeline/DATA_STRUCTURE.md)
 - [`../forest_lidar_pipeline/DVC_GUIDE.md`](../forest_lidar_pipeline/DVC_GUIDE.md)
 
@@ -42,5 +45,7 @@ La documentación consolidada hasta ahora cubre de forma estable:
 - origen y validación inicial del dataset LiDAR
 - pipeline de ingesta y consistencia en `main`
 - clasificación suelo/no-suelo de HU2 y su reporte reproducible
+- normalización HAG (HU3) y rasterización DTM/DSM (HU4)
+- segmentación individual de árboles (HU5): CHM, local maxima, KD-tree, validación contra 48 etiquetas de campo (recall 95.7% @ 5m)
 
-Las etapas posteriores del flujo de ML todavía no están documentadas en esta bitácora.
+Las etapas de feature engineering, entrenamiento y evaluación del modelo todavía no están documentadas en esta bitácora.
