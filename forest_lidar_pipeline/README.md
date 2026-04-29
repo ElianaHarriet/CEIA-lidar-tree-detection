@@ -32,19 +32,23 @@ INPUT: data/01_raw/
            ↓
     [04_RASTERIZATION BLOCK]
            ↓
-OUTPUT: data/04_features/normalized_tiles/  (tiles HAG, listos para feature engineering)
-        data/04_features/dtm/               (Digital Terrain Model, 2m res.)
-        data/04_features/dsm/               (Digital Surface Model, 2m res.)
+    [05_SEGMENTATION BLOCK]
+           ↓
+OUTPUT: data/04_features/normalized_tiles/   (tiles HAG, listos para feature engineering)
+        data/04_features/dtm/                (Digital Terrain Model, 2m res.)
+        data/04_features/dsm/                (Digital Surface Model, 2m res.)
+        data/04_features/segmented_tiles/    (árboles individuales: HeightAboveGround + treeID)
         data/06_reporting/
-        ├─ eda_report.json                  (densidad, alturas, gaps)
-        ├─ label_ingestion_report.json      (validación CRS/overlap)
-        ├─ consistency_report.json          (controles por copa)
-        ├─ classification_report.json       (distribución de clases por tile)
-        ├─ ground_baseline_report.json      (auditoría baseline de suelo)
-        ├─ normalization_report.json        (HAG por tile)
-        ├─ dtm_report.json                  (cobertura DTM por tile)
-        ├─ dsm_report.json                  (cobertura DSM por tile)
-        └─ cleanup_classified_report.json   (archivos intermedios eliminados)
+        ├─ eda_report.json                   (densidad, alturas, gaps)
+        ├─ label_ingestion_report.json       (validación CRS/overlap)
+        ├─ consistency_report.json           (controles por copa)
+        ├─ classification_report.json        (distribución de clases por tile)
+        ├─ ground_baseline_report.json       (auditoría baseline de suelo)
+        ├─ normalization_report.json         (HAG por tile)
+        ├─ dtm_report.json                   (cobertura DTM por tile)
+        ├─ dsm_report.json                   (cobertura DSM por tile)
+        ├─ cleanup_classified_report.json    (archivos intermedios eliminados)
+        └─ segmentation_report.json          (árboles detectados por tile)
 ```
 
 ---
@@ -123,9 +127,23 @@ Para detalles técnicos: ver [docs/03_preprocessing/metodologia.md](../docs/03_p
 
 ---
 
-## Cómo Correr
+### **05 — Segmentación de Árboles Individuales (HU5)**
 
-### **1. TODO el pipeline**
+Detecta árboles individuales a partir de los tiles normalizados y asigna cada punto de vegetación a un árbol.
+
+| Step | Descripción | Input | Output |
+|------|-------------|-------|--------|
+| **Segment Trees** | CHM + local maxima (ventana adaptativa) + KD-tree assignment | `data/04_features/normalized_tiles/` + `normalization_report.json` | `data/04_features/segmented_tiles/` + `data/06_reporting/segmentation_report.json` |
+
+Algoritmo: CHM a 0.5 m de resolución → cimas por `maximum_filter` con ventana adaptativa → asignación de puntos por KD-tree dentro de radio de corona.
+
+Resultado de referencia: 8.580 árboles detectados en 54 tiles; recall 95.7% contra 48 árboles medidos in-situ (umbral 5 m).
+
+Para detalles técnicos: ver [docs/04_segmentation/metodologia.md](../docs/04_segmentation/metodologia.md)
+
+---
+
+## Cómo Correr
 ```bash
 unset VIRTUAL_ENV  # limpiar variable de shell si es necesario
 uv run dvc repro   # Ejecuta todos los stages en orden
@@ -159,12 +177,16 @@ uv run dvc repro ingest_labels
 # Ejecutar SOLO controles de consistencia
 uv run dvc repro consistency_check
 
+# Ejecutar SOLO segmentación de árboles
+uv run dvc repro segment_trees
+
 # O correr scripts directamente sin DVC:
 uv run python steps/01_ingestion/tiling.py
 uv run python steps/01_ingestion/eda_spatial.py
 uv run python steps/01_ingestion/denoise_data.py
 uv run python steps/01_ingestion/ingest_labels.py
 uv run python steps/01_ingestion/consistency_check.py
+uv run python steps/05_segmentation/segment_trees.py
 ```
 
 ---
@@ -178,7 +200,11 @@ uv run python steps/01_ingestion/consistency_check.py
 | `data/02_external/` | Shapefiles | ~10MB | Copa.shp (47 polígonos), Arboles.shp (48 puntos etiquetados) |
 | `data/03_interim/cleaned_tiles/` | Tiles sin outliers | ~2.4GB | Generado por Denoise |
 | `data/04_features/classified_tiles/` | Tiles clasificados | ~2.3GB | Generado por HU2 (clase 7 removida; clases 0/2 para consumo posterior) |
-| `data/06_reporting/` | Reports JSON | ~1MB | EDA report + label ingestion report + consistency report + classification report |
+| `data/04_features/normalized_tiles/` | Tiles HAG | ~2.5GB | Generado por HU3 (Z = HeightAboveGround) |
+| `data/04_features/dtm/` | GeoTIFF DTM | ~50MB | Generado por HU4 (2m res., TIN interpolation) |
+| `data/04_features/dsm/` | GeoTIFF DSM | ~50MB | Generado por HU4 (2m res., max-Z binning) |
+| `data/04_features/segmented_tiles/` | Tiles LAZ segmentados | ~2.5GB | Generado por HU5 (dims: HeightAboveGround + treeID; 8.580 árboles) |
+| `data/06_reporting/` | Reports JSON | ~2MB | Reportes de todos los stages del pipeline |
 
 ---
 
