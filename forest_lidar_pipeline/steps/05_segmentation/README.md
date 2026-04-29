@@ -8,7 +8,7 @@ Step 11 del pipeline. Detecta árboles individuales a partir de tiles LiDAR norm
 2. **Local maxima** — Cimas detectadas con `scipy.ndimage.maximum_filter` y ventana adaptativa `size = a + b × mean_height`.
 3. **KD-tree** — Asignación de puntos de vegetación al tree top más cercano dentro del radio de corona (`scipy.spatial.cKDTree`).
 
-Para la descripción completa del algoritmo, decisiones metodológicas y resultados: ver [docs/04_segmentation/metodologia.md](../../../../docs/04_segmentation/metodologia.md)
+Para la descripción completa del algoritmo, decisiones metodológicas y resultados: ver [docs/04_segmentation/metodologia.md](../../../docs/04_segmentation/metodologia.md)
 
 ## Cómo correr
 
