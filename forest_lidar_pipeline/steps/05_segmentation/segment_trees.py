@@ -67,15 +67,15 @@ def _build_chm(
     nx = max(1, int(np.ceil((x_max - x_min) / resolution)) + 1)
     ny = max(1, int(np.ceil((y_max - y_min) / resolution)) + 1)
 
-    chm = np.full((ny, nx), np.nan, dtype=np.float64)
-
     ix = np.clip(((x - x_min) / resolution).astype(int), 0, nx - 1)
     iy = np.clip(((y - y_min) / resolution).astype(int), 0, ny - 1)
 
-    for i in range(len(hag)):
-        val = float(hag[i])
-        if np.isnan(chm[iy[i], ix[i]]) or val > chm[iy[i], ix[i]]:
-            chm[iy[i], ix[i]] = val
+    flat_idx = iy * nx + ix
+    max_per_cell = np.full(nx * ny, -np.inf, dtype=np.float64)
+    np.maximum.at(max_per_cell, flat_idx, hag)
+
+    chm = max_per_cell.reshape(ny, nx)
+    chm[chm == -np.inf] = np.nan
 
     return chm, x_min, y_min
 
@@ -102,7 +102,7 @@ def _detect_tree_tops(
 
     chm_filtered = np.where(~np.isnan(chm) & (chm >= hmin), chm, 0.0)
     local_max = maximum_filter(chm_filtered, size=window_size)
-    peak_mask = (chm_filtered == local_max) & (chm_filtered > hmin)
+    peak_mask = (chm_filtered == local_max) & (chm_filtered >= hmin)
 
     tops = []
     rows, cols = np.where(peak_mask)
@@ -138,7 +138,7 @@ def _assign_points_to_trees(
     points_xy = np.column_stack((x, y))
     distances, indices = kdtree.query(points_xy, workers=-1)
 
-    within = distances < max_crown_radius
+    within = distances <= max_crown_radius
     tree_ids[within] = id_map[indices[within]]
     return tree_ids
 
@@ -169,6 +169,33 @@ def segment_tile(
     x = np.asarray(las.x, dtype=np.float64)
     y = np.asarray(las.y, dtype=np.float64)
 
+    def _write_output(tree_ids: np.ndarray) -> None:
+        # Modify the loaded LAS in-place to avoid duplicating point arrays.
+        # Always write HeightAboveGround as an explicit extra dim so downstream
+        # steps never need to distinguish between PDAL-normalized tiles
+        # (Z = absolute elevation, HAG in extra dim) and already-normalized tiles
+        # (Z = HAG, no extra dim).  Both cases end up with the same output layout:
+        # Z = original, HeightAboveGround = true height above ground, treeID = segment id.
+        if "HeightAboveGround" not in extra_dim_names:
+            las.add_extra_dim(laspy.ExtraBytesParams(name="HeightAboveGround", type=np.float64))
+        if "treeID" not in extra_dim_names:
+            las.add_extra_dim(laspy.ExtraBytesParams(name="treeID", type=np.int64))
+        las["HeightAboveGround"] = hag
+        las["treeID"] = tree_ids
+        output_path.parent.mkdir(parents=True, exist_ok=True)
+        las.write(output_path)
+
+    if len(x) == 0:
+        _write_output(np.full(0, -1, dtype=np.int64))
+        return {
+            "file": input_path.name,
+            "status": STATUS_OK,
+            "n_trees": 0,
+            "n_veg_points": 0,
+            "n_assigned_points": 0,
+            "pct_assigned": 0.0,
+        }
+
     veg_mask = hag >= min_veg_height
     chm, x_min, y_min = _build_chm(x, y, hag, chm_resolution)
 
@@ -183,23 +210,7 @@ def segment_tile(
             x[veg_mask], y[veg_mask], tree_tops, max_crown_radius
         )
 
-    out_las = laspy.LasData(las.header)
-    for dim in las.point_format.dimension_names:
-        out_las[dim] = las[dim]
-    for extra in las.point_format.extra_dimensions:
-        out_las[extra.name] = las[extra.name]
-    # Always write HeightAboveGround as an explicit extra dim so downstream
-    # steps never need to distinguish between PDAL-normalized tiles
-    # (Z = absolute elevation, HAG in extra dim) and already-normalized tiles
-    # (Z = HAG, no extra dim).  Both cases end up with the same output layout:
-    # Z = original, HeightAboveGround = true height above ground, treeID = segment id.
-    if "HeightAboveGround" not in extra_dim_names:
-        out_las.add_extra_dim(laspy.ExtraBytesParams(name="HeightAboveGround", type=np.float64))
-    out_las["HeightAboveGround"] = hag
-    out_las.add_extra_dim(laspy.ExtraBytesParams(name="treeID", type=np.int64))
-    out_las["treeID"] = tree_ids
-    output_path.parent.mkdir(parents=True, exist_ok=True)
-    out_las.write(output_path)
+    _write_output(tree_ids)
 
     n_veg = int(np.sum(veg_mask))
     n_assigned = int(np.sum(tree_ids != -1))
