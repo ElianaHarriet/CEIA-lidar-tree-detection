@@ -126,3 +126,15 @@ stages:
     outs:
       - data/06_reporting/cleanup_classified_report.json:
           cache: false
+
+  segment_trees:
+    desc: "Step 11 (HU5): Individual tree segmentation via local maxima + KD-tree"
+    cmd: uv run python steps/05_segmentation/segment_trees.py
+    deps:
+      - data/06_reporting/normalization_report.json
+      - steps/05_segmentation/segment_trees.py
+    params:
+      - segmentation
+    outs:
+      - data/04_features/segmented_tiles/
+      - data/06_reporting/segmentation_report.json
