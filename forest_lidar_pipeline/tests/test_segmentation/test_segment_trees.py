@@ -274,6 +274,28 @@ class TestSegmentTile:
         result = segment_tile(input_file, tmp_path / "out.laz", params)
         assert result["status"] == "OK"
 
+    def test_id_offset_shifts_treeids_in_output(self, tmp_path):
+        input_path = tmp_path / "tile.laz"
+        output_path = tmp_path / "out.laz"
+        _write_minimal_laz(input_path)
+        params = {"chm_resolution": 0.5, "hmin": 1.0, "window_size_a": 1.0,
+                  "window_size_b": 0.0, "max_crown_radius": 50.0, "min_veg_height": 0.5}
+        segment_tile(input_path, output_path, params, id_offset=100)
+        las = laspy.read(output_path)
+        assigned = las["treeID"][las["treeID"] != -1]
+        assert len(assigned) == 0 or int(assigned.min()) > 100
+
+    def test_result_contains_id_range(self, tmp_path):
+        input_path = tmp_path / "tile.laz"
+        output_path = tmp_path / "out.laz"
+        _write_minimal_laz(input_path)
+        params = {"chm_resolution": 0.5, "hmin": 1.0, "window_size_a": 1.0,
+                  "window_size_b": 0.0, "max_crown_radius": 50.0, "min_veg_height": 0.5}
+        result = segment_tile(input_path, output_path, params, id_offset=0)
+        assert "id_range" in result
+        first, last = result["id_range"]
+        assert (last - first + 1 == result["n_trees"]) or result["n_trees"] == 0
+
 
 # ---------------------------------------------------------------------------
 # main

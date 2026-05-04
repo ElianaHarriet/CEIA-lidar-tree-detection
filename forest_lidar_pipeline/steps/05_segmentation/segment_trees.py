@@ -148,6 +148,7 @@ def segment_tile(
     input_path: Path,
     output_path: Path,
     params: dict,
+    id_offset: int = 0,
 ) -> dict:
     """Segment a single normalized LAZ tile. Returns per-tile stats dict."""
     chm_resolution = params["chm_resolution"]
@@ -192,6 +193,7 @@ def segment_tile(
             "file": input_path.name,
             "status": STATUS_OK,
             "n_trees": 0,
+            "id_range": [0, 0],
             "n_veg_points": 0,
             "n_assigned_points": 0,
             "pct_assigned": 0.0,
@@ -203,6 +205,7 @@ def segment_tile(
     tree_tops = _detect_tree_tops(
         chm, x_min, y_min, chm_resolution,
         hmin, window_size_a, window_size_b,
+        id_offset=id_offset,
     )
 
     tree_ids = np.full(len(x), -1, dtype=np.int64)
@@ -215,10 +218,12 @@ def segment_tile(
 
     n_veg = int(np.sum(veg_mask))
     n_assigned = int(np.sum(tree_ids != -1))
+    n_trees = len(tree_tops)
     return {
         "file": input_path.name,
         "status": STATUS_OK,
-        "n_trees": len(tree_tops),
+        "n_trees": n_trees,
+        "id_range": [id_offset + 1, id_offset + n_trees] if n_trees > 0 else [0, 0],
         "n_veg_points": n_veg,
         "n_assigned_points": n_assigned,
         "pct_assigned": round(100 * n_assigned / n_veg, 2) if n_veg > 0 else 0.0,
