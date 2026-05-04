@@ -127,6 +127,25 @@ class TestDetectTreeTops:
         assert tops[0]["x"] == pytest.approx(100.0 + 6 * 0.5)
         assert tops[0]["y"] == pytest.approx(200.0 + 4 * 0.5)
 
+    def test_id_offset_shifts_treeids(self):
+        chm = np.array([[0.0, 0.0, 10.0, 0.0, 0.0],
+                        [0.0, 0.0,  0.0, 0.0, 0.0],
+                        [0.0, 0.0,  0.0, 0.0, 0.0]])
+        tops = _detect_tree_tops(chm, x_min=0.0, y_min=0.0,
+                                 resolution=1.0, hmin=3.0,
+                                 window_size_a=1.0, window_size_b=0.0,
+                                 id_offset=10)
+        assert len(tops) == 1
+        assert tops[0]["treeID"] == 11
+
+    def test_id_offset_zero_keeps_backward_compat(self):
+        chm = np.array([[0.0, 5.0, 0.0]])
+        tops = _detect_tree_tops(chm, x_min=0.0, y_min=0.0,
+                                 resolution=1.0, hmin=3.0,
+                                 window_size_a=1.0, window_size_b=0.0,
+                                 id_offset=0)
+        assert tops[0]["treeID"] == 1
+
 
 # ---------------------------------------------------------------------------
 # _assign_points_to_trees

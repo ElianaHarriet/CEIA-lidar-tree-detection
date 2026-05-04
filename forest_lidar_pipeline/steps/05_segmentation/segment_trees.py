@@ -88,6 +88,7 @@ def _detect_tree_tops(
     hmin: float,
     window_size_a: float,
     window_size_b: float,
+    id_offset: int = 0,
 ) -> list[dict]:
     """Detect tree tops via adaptive-window local maxima on CHM."""
     valid = chm[~np.isnan(chm) & (chm >= hmin)]
@@ -106,7 +107,7 @@ def _detect_tree_tops(
 
     tops = []
     rows, cols = np.where(peak_mask)
-    for idx, (iy, ix) in enumerate(zip(rows, cols), start=1):
+    for idx, (iy, ix) in enumerate(zip(rows, cols), start=id_offset + 1):
         tops.append({
             "treeID": idx,
             "x": x_min + ix * resolution,
