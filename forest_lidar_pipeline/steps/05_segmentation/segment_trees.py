@@ -240,10 +240,12 @@ def main() -> None:
         sys.exit(1)
 
     results = []
+    id_offset = 0
     for tile_path in tiles:
         out_path = OUTPUT_DIR / tile_path.name
         try:
-            tile_result = segment_tile(tile_path, out_path, params)
+            tile_result = segment_tile(tile_path, out_path, params, id_offset=id_offset)
+            id_offset += tile_result["n_trees"]
             logger.info(
                 "[%s] trees=%d assigned=%.1f%%",
                 tile_path.name, tile_result["n_trees"], tile_result["pct_assigned"],
@@ -267,6 +269,7 @@ def main() -> None:
         },
         "summary": {
             "total_trees": total_trees,
+            "total_id_range": [1, total_trees] if total_trees > 0 else [0, 0],
             "total_veg_points": total_veg,
             "total_assigned_points": total_assigned,
             "pct_assigned": round(100 * total_assigned / total_veg, 2) if total_veg > 0 else 0.0,

@@ -325,3 +325,37 @@ class TestMain:
         assert report["status"]["tiles"]["total"] == 1
         assert "summary" in report
         assert "total_trees" in report["summary"]
+
+    def test_global_ids_unique_across_two_tiles(self, tmp_path, monkeypatch):
+        import importlib
+        seg_mod = importlib.import_module("steps.05_segmentation.segment_trees")
+
+        input_dir = tmp_path / "normalized_tiles"
+        input_dir.mkdir()
+        _write_minimal_laz(input_dir / "tile_a.laz", seed=1)
+        _write_minimal_laz(input_dir / "tile_b.laz", seed=2)
+
+        output_dir = tmp_path / "segmented_tiles"
+        report_path = tmp_path / "segmentation_report.json"
+
+        monkeypatch.setattr(seg_mod, "INPUT_DIR", input_dir)
+        monkeypatch.setattr(seg_mod, "OUTPUT_DIR", output_dir)
+        monkeypatch.setattr(seg_mod, "OUTPUT_REPORT", report_path)
+        monkeypatch.setattr(seg_mod, "PARAMS_PATH", tmp_path / "none.yaml")
+
+        seg_mod.main()
+
+        # Collect unique treeIDs per tile (each tile has N points per tree — IDs repeat within a tile)
+        tile_id_sets = []
+        for f in sorted(output_dir.glob("*.laz")):
+            las = laspy.read(f)
+            ids = set(int(i) for i in las["treeID"] if i != -1)
+            tile_id_sets.append(ids)
+
+        # The two tiles must share NO treeIDs (globally unique namespacing)
+        assert len(tile_id_sets) == 2
+        assert tile_id_sets[0].isdisjoint(tile_id_sets[1]), \
+            f"treeIDs overlap between tiles: {tile_id_sets[0] & tile_id_sets[1]}"
+
+        report = json.loads(report_path.read_text())
+        assert "total_id_range" in report["summary"]
