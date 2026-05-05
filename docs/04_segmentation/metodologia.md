@@ -80,8 +80,8 @@ Puntos fuera del radio quedan con `treeID = -1` (no asignados). Puntos de suelo 
 |---|---|---|
 | `chm_resolution` | `0.5` | Resolución del CHM en metros |
 | `hmin` | `3.0` | Altura mínima para detectar una cima (m) |
-| `window_size_a` | `2.0` | Término independiente de la ventana adaptativa (m) |
-| `window_size_b` | `0.35` | Pendiente de la ventana adaptativa (m/m) |
+| `window_size_a` | `1.5` | Término independiente de la ventana adaptativa (m) — actualizado tras param sweep (ticket [86adb570m](https://app.clickup.com/t/86adb570m)) |
+| `window_size_b` | `0.25` | Pendiente de la ventana adaptativa (m/m) — actualizado tras param sweep (ticket [86adb570m](https://app.clickup.com/t/86adb570m)) |
 | `max_crown_radius` | `5.0` | Radio máximo de asignación de puntos (m) |
 | `min_veg_height` | `2.0` | Altura mínima para considerar un punto como vegetación (m) |
 
@@ -120,10 +120,11 @@ El step maneja ambos casos: si `HeightAboveGround` está en las dimensiones extr
     "tiles": {"total": 54, "ok": 54, "warning": 0, "error": 0}
   },
   "summary": {
-    "total_trees": 8580,
-    "total_veg_points": 148000000,
-    "total_assigned_points": 109600000,
-    "pct_assigned": 74.0,
+    "total_trees": 16668,
+    "total_id_range": [1, 16668],
+    "total_veg_points": 148032361,
+    "total_assigned_points": 137077971,
+    "pct_assigned": 92.6,
     "params": { ... }
   },
   "per_tile": [ ... ]
@@ -182,13 +183,14 @@ las.write(output_path)
 
 ## Resultado observado
 
-Corrida de referencia sobre el dataset completo (54 tiles, nube IA LIDAR Data 001, Yungas Jujuy):
+Corrida de referencia sobre el dataset completo (54 tiles, nube IA LIDAR Data 001, Yungas Jujuy), con parámetros actualizados tras el param sweep del ticket [86adb570m](https://app.clickup.com/t/86adb570m):
 
 | Métrica | Valor |
 |---|---|
-| Árboles detectados | 8.580 |
+| Árboles detectados | 16.668 |
+| IDs globales únicos | [1, 16668] |
 | Puntos de vegetación procesados | ~148M |
-| Puntos asignados a un árbol | ~109M (74,0%) |
+| Puntos asignados a un árbol | ~137M (92,6%) |
 | Tiles procesados | 54 |
 | Tiles OK | 54 |
 | Tiles ERROR | 0 |
@@ -234,7 +236,7 @@ Estado esperado tras la ejecución:
 - `data/06_reporting/segmentation_report.json` → `"overall": "OK"`, `"total": 54`, `"error": 0`
 - 54 tiles LAZ en `data/04_features/segmented_tiles/` con dims `HeightAboveGround` + `treeID`
 
-**Estado de tests:** 233 passed, 1 skipped — 23 tests específicos del step de segmentación.
+**Estado de tests:** 238 passed, 1 skipped — 28 tests específicos del step de segmentación.
 
 ---
 

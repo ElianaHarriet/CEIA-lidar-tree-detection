@@ -142,8 +142,8 @@ stages:
       size: 27415
     - path: steps/03_normalization/normalize_heights.py
       hash: md5
-      md5: aead6adf20b456ce6f072baf5a9394b3
-      size: 11804
+      md5: 88223402b27c59489313852db2fd1b82
+      size: 12016
     params:
       params.yaml:
         classification.ground_class: 2
@@ -289,3 +289,33 @@ stages:
       hash: md5
       md5: e6c004234ad6e9aa078166d4a1e9f86f
       size: 27415
+  segment_trees:
+    cmd: uv run python steps/05_segmentation/segment_trees.py
+    deps:
+    - path: data/06_reporting/normalization_report.json
+      hash: md5
+      md5: 01107c5d2e21212877956efb60fc8444
+      size: 18996
+    - path: steps/05_segmentation/segment_trees.py
+      hash: md5
+      md5: 8abe8b3abf554ad7c12ab87431d89917
+      size: 9730
+    params:
+      params.yaml:
+        segmentation:
+          chm_resolution: 0.5
+          hmin: 3.0
+          window_size_a: 1.5
+          window_size_b: 0.25
+          max_crown_radius: 5.0
+          min_veg_height: 2.0
+    outs:
+    - path: data/04_features/segmented_tiles/
+      hash: md5
+      md5: 0059c985159e3b3f871ad49ae970ea2a.dir
+      size: 2555652926
+      nfiles: 54
+    - path: data/06_reporting/segmentation_report.json
+      hash: md5
+      md5: 435ed7262f5a005b90a98010ea2e0178
+      size: 14574

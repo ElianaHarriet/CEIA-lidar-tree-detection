@@ -50,8 +50,8 @@ consistency:
 segmentation:
   chm_resolution: 0.5      # CHM grid resolution in meters
   hmin: 3.0                # Minimum tree height to detect (m)
-  window_size_a: 1.5       # Adaptive window formula: size = a + b * mean_height  [updated after param sweep: +4.26pp recall@5m]
-  window_size_b: 0.25
+  window_size_a: 2.0       # Adaptive window formula: size = a + b * mean_height
+  window_size_b: 0.35
   max_crown_radius: 5.0    # Max radius (m) to assign a point to a tree top
   min_veg_height: 2.0      # Min HeightAboveGround (m) to consider a point as vegetation
 

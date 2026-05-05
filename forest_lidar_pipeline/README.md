@@ -203,7 +203,7 @@ uv run python steps/05_segmentation/segment_trees.py
 | `data/04_features/normalized_tiles/` | Tiles HAG | ~2.5GB | Generado por HU3 (Z = HeightAboveGround) |
 | `data/04_features/dtm/` | GeoTIFF DTM | ~50MB | Generado por HU4 (2m res., TIN interpolation) |
 | `data/04_features/dsm/` | GeoTIFF DSM | ~50MB | Generado por HU4 (2m res., max-Z binning) |
-| `data/04_features/segmented_tiles/` | Tiles LAZ segmentados | ~2.5GB | Generado por HU5 (dims: HeightAboveGround + treeID; 8.580 árboles) |
+| `data/04_features/segmented_tiles/` | Tiles LAZ segmentados | ~2.5GB | Generado por HU5 (dims: HeightAboveGround + treeID; 16.668 árboles, IDs globales únicos) |
 | `data/06_reporting/` | Reports JSON | ~2MB | Reportes de todos los stages del pipeline |
 
 ---

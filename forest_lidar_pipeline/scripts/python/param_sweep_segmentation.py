@@ -2,8 +2,12 @@
 Param sweep for tree segmentation (ticket 86adb570m).
 
 For each parameter combination, segments all normalized tiles, extracts the
-apex (highest HAG point) per treeID, and computes recall@5m against GPS
-reference trees in data/02_external/Arboles/Arboles.shp.
+apex (highest HAG point) per treeID, and computes precision/recall/F1 @5m
+against GPS reference trees in data/02_external/Arboles/Arboles.shp.
+
+- recall@5m   : fraction of GPS trees with ≥1 detected apex within 5m
+- precision@5m: fraction of detected apices with ≥1 GPS tree within 5m
+- F1@5m       : harmonic mean of the two — penalises over-segmentation
 
 Usage:
     uv run python scripts/python/param_sweep_segmentation.py
@@ -35,7 +39,7 @@ INPUT_DIR = REPO_ROOT / "data" / "04_features" / "normalized_tiles"
 REFERENCE_SHP = REPO_ROOT / "data" / "02_external" / "Arboles" / "Arboles.shp"
 OUTPUT_REPORT = REPO_ROOT / "outputs" / "figures" / "param_sweep_results.json"
 
-MATCH_RADIUS_M = 5.0  # metres for recall@5m
+MATCH_RADIUS_M = 5.0  # metres for precision/recall/F1 @5m
 
 logging.basicConfig(level=logging.WARNING)
 
@@ -93,23 +97,36 @@ def _extract_apices(output_dir: Path) -> np.ndarray:
     return coords
 
 
-def _recall_at_radius(
+def _precision_recall_f1(
     apices: np.ndarray,
     ref_xy: np.ndarray,
     radius: float,
-) -> float:
-    """Fraction of reference trees with ≥1 detected apex within `radius` metres."""
+) -> tuple[float, float, float]:
+    """Return (precision, recall, F1) at `radius` metres.
+
+    recall    = fraction of GPS trees with ≥1 detected apex within radius
+    precision = fraction of detected apices with ≥1 GPS tree within radius
+    F1        = harmonic mean — penalises both missed GPS trees and spurious detections
+    """
     if len(ref_xy) == 0 or len(apices) == 0:
-        return 0.0
-    # Filter out non-finite values
+        return 0.0, 0.0, 0.0
     apices = apices[np.isfinite(apices).all(axis=1)]
     ref_finite = ref_xy[np.isfinite(ref_xy).all(axis=1)]
     if len(apices) == 0 or len(ref_finite) == 0:
-        return 0.0
-    kd = cKDTree(apices)
-    dists, _ = kd.query(ref_finite, k=1)
-    matched = np.sum(dists <= radius)
-    return float(matched) / len(ref_finite)
+        return 0.0, 0.0, 0.0
+
+    # recall: for each GPS tree, nearest detected apex
+    kd_apices = cKDTree(apices)
+    dists_ref, _ = kd_apices.query(ref_finite, k=1)
+    recall = float(np.sum(dists_ref <= radius)) / len(ref_finite)
+
+    # precision: for each detected apex, nearest GPS tree
+    kd_ref = cKDTree(ref_finite)
+    dists_det, _ = kd_ref.query(apices, k=1)
+    precision = float(np.sum(dists_det <= radius)) / len(apices)
+
+    f1 = (2 * precision * recall / (precision + recall)) if (precision + recall) > 0 else 0.0
+    return round(precision, 4), round(recall, 4), round(f1, 4)
 
 
 def _load_reference_xy(shp_path: Path) -> np.ndarray:
@@ -180,12 +197,14 @@ def run_combination(
                 continue
 
         apices = _extract_apices(out_dir)
-        recall = _recall_at_radius(apices, ref_xy, MATCH_RADIUS_M)
+        precision, recall, f1 = _precision_recall_f1(apices, ref_xy, MATCH_RADIUS_M)
 
     return {
         **params,
         "n_trees": n_trees_total,
-        "recall_at_5m": round(recall, 4),
+        "precision_at_5m": precision,
+        "recall_at_5m": recall,
+        "f1_at_5m": f1,
     }
 
 
@@ -222,17 +241,22 @@ def main() -> None:
             f"win_a={combo['window_size_a']:.2f} "
             f"win_b={combo['window_size_b']:.2f} "
             f"crown_r={combo['max_crown_radius']:.1f} "
-            f"→ trees={row['n_trees']:4d}  recall@5m={row['recall_at_5m']:.4f}"
+            f"→ trees={row['n_trees']:5d}  "
+            f"p={row['precision_at_5m']:.4f}  "
+            f"r={row['recall_at_5m']:.4f}  "
+            f"F1={row['f1_at_5m']:.4f}"
         )
 
-    # Sort by recall descending, then by n_trees ascending (prefer fewer detected trees = less fragmentation)
     df = pd.DataFrame(rows)
-    df = df.sort_values(["recall_at_5m", "n_trees"], ascending=[False, True])
+    df = df.sort_values(["f1_at_5m", "recall_at_5m"], ascending=[False, False])
 
     print("\n" + "=" * 80)
-    print("TOP 10 parameter combinations by recall@5m:")
+    print("TOP 10 parameter combinations by F1@5m:")
     print("=" * 80)
-    print(df.head(10).to_string(index=False))
+    cols = ["chm_resolution", "min_veg_height", "hmin", "window_size_a",
+            "window_size_b", "max_crown_radius", "n_trees",
+            "precision_at_5m", "recall_at_5m", "f1_at_5m"]
+    print(df[cols].head(10).to_string(index=False))
 
     OUTPUT_REPORT.parent.mkdir(parents=True, exist_ok=True)
     df_dict = df.to_dict(orient="records")
@@ -264,19 +288,23 @@ def main() -> None:
         cur = current_rows.iloc[0]
         print(
             f"\nCurrent defaults → trees={int(cur['n_trees'])}  "
-            f"recall@5m={cur['recall_at_5m']:.4f}"
+            f"p={cur['precision_at_5m']:.4f}  "
+            f"r={cur['recall_at_5m']:.4f}  "
+            f"F1={cur['f1_at_5m']:.4f}"
         )
         best = df.iloc[0]
-        delta = best["recall_at_5m"] - cur["recall_at_5m"]
+        delta_f1 = best["f1_at_5m"] - cur["f1_at_5m"]
         print(
             f"Best combo     → trees={int(best['n_trees'])}  "
-            f"recall@5m={best['recall_at_5m']:.4f}  "
-            f"(Δ={delta:+.4f})"
+            f"p={best['precision_at_5m']:.4f}  "
+            f"r={best['recall_at_5m']:.4f}  "
+            f"F1={best['f1_at_5m']:.4f}  "
+            f"(ΔF1={delta_f1:+.4f})"
         )
-        if delta >= 0.02:
-            print("\n→ Improvement ≥2pp: consider updating params.yaml")
+        if delta_f1 >= 0.02:
+            print("\n→ Improvement ≥2pp F1: consider updating params.yaml")
         else:
-            print("\n→ Improvement <2pp: current defaults appear optimal")
+            print("\n→ Improvement <2pp F1: current defaults appear optimal")
 
 
 if __name__ == "__main__":
