@@ -1,0 +1,109 @@
+Loading reference trees from /Users/elianah/code/CEIA/CEIA-proyecto_final/forest_lidar_pipeline/data/02_external/Arboles/Arboles.shp
+Reference trees: 47
+Total tiles: 54
+Selected tiles (top 25% by GPS density): 4
+Parameter combinations: 81
+
+[  1/81] hmin=2.0 win_a=1.50 win_b=0.25 crown_r=4.0 → trees=1504  recall@5m=0.9362
+[  2/81] hmin=2.0 win_a=1.50 win_b=0.25 crown_r=5.0 → trees=1504  recall@5m=0.9362
+[  3/81] hmin=2.0 win_a=1.50 win_b=0.25 crown_r=6.0 → trees=1504  recall@5m=0.9362
+[  4/81] hmin=2.0 win_a=1.50 win_b=0.35 crown_r=4.0 → trees= 961  recall@5m=0.9149
+[  5/81] hmin=2.0 win_a=1.50 win_b=0.35 crown_r=5.0 → trees= 961  recall@5m=0.8936
+[  6/81] hmin=2.0 win_a=1.50 win_b=0.35 crown_r=6.0 → trees= 961  recall@5m=0.8936
+[  7/81] hmin=2.0 win_a=1.50 win_b=0.45 crown_r=4.0 → trees= 700  recall@5m=0.9149
+[  8/81] hmin=2.0 win_a=1.50 win_b=0.45 crown_r=5.0 → trees= 700  recall@5m=0.8936
+[  9/81] hmin=2.0 win_a=1.50 win_b=0.45 crown_r=6.0 → trees= 700  recall@5m=0.8936
+[ 10/81] hmin=2.0 win_a=2.00 win_b=0.25 crown_r=4.0 → trees= 961  recall@5m=0.9149
+[ 11/81] hmin=2.0 win_a=2.00 win_b=0.25 crown_r=5.0 → trees= 961  recall@5m=0.8936
+[ 12/81] hmin=2.0 win_a=2.00 win_b=0.25 crown_r=6.0 → trees= 961  recall@5m=0.8936
+[ 13/81] hmin=2.0 win_a=2.00 win_b=0.35 crown_r=4.0 → trees= 700  recall@5m=0.9149
+[ 14/81] hmin=2.0 win_a=2.00 win_b=0.35 crown_r=5.0 → trees= 700  recall@5m=0.8936
+[ 15/81] hmin=2.0 win_a=2.00 win_b=0.35 crown_r=6.0 → trees= 700  recall@5m=0.8936
+[ 16/81] hmin=2.0 win_a=2.00 win_b=0.45 crown_r=4.0 → trees= 564  recall@5m=0.8936
+[ 17/81] hmin=2.0 win_a=2.00 win_b=0.45 crown_r=5.0 → trees= 564  recall@5m=0.8723
+[ 18/81] hmin=2.0 win_a=2.00 win_b=0.45 crown_r=6.0 → trees= 564  recall@5m=0.8723
+[ 19/81] hmin=2.0 win_a=2.50 win_b=0.25 crown_r=4.0 → trees= 961  recall@5m=0.9149
+[ 20/81] hmin=2.0 win_a=2.50 win_b=0.25 crown_r=5.0 → trees= 961  recall@5m=0.8936
+[ 21/81] hmin=2.0 win_a=2.50 win_b=0.25 crown_r=6.0 → trees= 961  recall@5m=0.8936
+[ 22/81] hmin=2.0 win_a=2.50 win_b=0.35 crown_r=4.0 → trees= 700  recall@5m=0.9149
+[ 23/81] hmin=2.0 win_a=2.50 win_b=0.35 crown_r=5.0 → trees= 700  recall@5m=0.8936
+[ 24/81] hmin=2.0 win_a=2.50 win_b=0.35 crown_r=6.0 → trees= 700  recall@5m=0.8936
+[ 25/81] hmin=2.0 win_a=2.50 win_b=0.45 crown_r=4.0 → trees= 538  recall@5m=0.8723
+[ 26/81] hmin=2.0 win_a=2.50 win_b=0.45 crown_r=5.0 → trees= 538  recall@5m=0.8723
+[ 27/81] hmin=2.0 win_a=2.50 win_b=0.45 crown_r=6.0 → trees= 538  recall@5m=0.8723
+[ 28/81] hmin=3.0 win_a=1.50 win_b=0.25 crown_r=4.0 → trees=1470  recall@5m=0.9362
+[ 29/81] hmin=3.0 win_a=1.50 win_b=0.25 crown_r=5.0 → trees=1470  recall@5m=0.9362
+[ 30/81] hmin=3.0 win_a=1.50 win_b=0.25 crown_r=6.0 → trees=1470  recall@5m=0.9362
+[ 31/81] hmin=3.0 win_a=1.50 win_b=0.35 crown_r=4.0 → trees= 948  recall@5m=0.9149
+[ 32/81] hmin=3.0 win_a=1.50 win_b=0.35 crown_r=5.0 → trees= 948  recall@5m=0.8936
+[ 33/81] hmin=3.0 win_a=1.50 win_b=0.35 crown_r=6.0 → trees= 948  recall@5m=0.8936
+[ 34/81] hmin=3.0 win_a=1.50 win_b=0.45 crown_r=4.0 → trees= 694  recall@5m=0.9149
+[ 35/81] hmin=3.0 win_a=1.50 win_b=0.45 crown_r=5.0 → trees= 694  recall@5m=0.8936
+[ 36/81] hmin=3.0 win_a=1.50 win_b=0.45 crown_r=6.0 → trees= 694  recall@5m=0.8936
+[ 37/81] hmin=3.0 win_a=2.00 win_b=0.25 crown_r=4.0 → trees= 948  recall@5m=0.9149
+[ 38/81] hmin=3.0 win_a=2.00 win_b=0.25 crown_r=5.0 → trees= 948  recall@5m=0.8936
+[ 39/81] hmin=3.0 win_a=2.00 win_b=0.25 crown_r=6.0 → trees= 948  recall@5m=0.8936
+[ 40/81] hmin=3.0 win_a=2.00 win_b=0.35 crown_r=4.0 → trees= 694  recall@5m=0.9149
+[ 41/81] hmin=3.0 win_a=2.00 win_b=0.35 crown_r=5.0 → trees= 694  recall@5m=0.8936
+[ 42/81] hmin=3.0 win_a=2.00 win_b=0.35 crown_r=6.0 → trees= 694  recall@5m=0.8936
+[ 43/81] hmin=3.0 win_a=2.00 win_b=0.45 crown_r=4.0 → trees= 533  recall@5m=0.8723
+[ 44/81] hmin=3.0 win_a=2.00 win_b=0.45 crown_r=5.0 → trees= 533  recall@5m=0.8723
+[ 45/81] hmin=3.0 win_a=2.00 win_b=0.45 crown_r=6.0 → trees= 533  recall@5m=0.8723
+[ 46/81] hmin=3.0 win_a=2.50 win_b=0.25 crown_r=4.0 → trees= 948  recall@5m=0.9149
+[ 47/81] hmin=3.0 win_a=2.50 win_b=0.25 crown_r=5.0 → trees= 948  recall@5m=0.8936
+[ 48/81] hmin=3.0 win_a=2.50 win_b=0.25 crown_r=6.0 → trees= 948  recall@5m=0.8936
+[ 49/81] hmin=3.0 win_a=2.50 win_b=0.35 crown_r=4.0 → trees= 694  recall@5m=0.9149
+[ 50/81] hmin=3.0 win_a=2.50 win_b=0.35 crown_r=5.0 → trees= 694  recall@5m=0.8936
+[ 51/81] hmin=3.0 win_a=2.50 win_b=0.35 crown_r=6.0 → trees= 694  recall@5m=0.8936
+[ 52/81] hmin=3.0 win_a=2.50 win_b=0.45 crown_r=4.0 → trees= 533  recall@5m=0.8723
+[ 53/81] hmin=3.0 win_a=2.50 win_b=0.45 crown_r=5.0 → trees= 533  recall@5m=0.8723
+[ 54/81] hmin=3.0 win_a=2.50 win_b=0.45 crown_r=6.0 → trees= 533  recall@5m=0.8723
+[ 55/81] hmin=4.0 win_a=1.50 win_b=0.25 crown_r=4.0 → trees=1442  recall@5m=0.9362
+[ 56/81] hmin=4.0 win_a=1.50 win_b=0.25 crown_r=5.0 → trees=1442  recall@5m=0.9362
+[ 57/81] hmin=4.0 win_a=1.50 win_b=0.25 crown_r=6.0 → trees=1442  recall@5m=0.9362
+[ 58/81] hmin=4.0 win_a=1.50 win_b=0.35 crown_r=4.0 → trees= 935  recall@5m=0.9149
+[ 59/81] hmin=4.0 win_a=1.50 win_b=0.35 crown_r=5.0 → trees= 935  recall@5m=0.8936
+[ 60/81] hmin=4.0 win_a=1.50 win_b=0.35 crown_r=6.0 → trees= 935  recall@5m=0.8936
+[ 61/81] hmin=4.0 win_a=1.50 win_b=0.45 crown_r=4.0 → trees= 685  recall@5m=0.9149
+[ 62/81] hmin=4.0 win_a=1.50 win_b=0.45 crown_r=5.0 → trees= 685  recall@5m=0.8936
+[ 63/81] hmin=4.0 win_a=1.50 win_b=0.45 crown_r=6.0 → trees= 685  recall@5m=0.8936
+[ 64/81] hmin=4.0 win_a=2.00 win_b=0.25 crown_r=4.0 → trees= 935  recall@5m=0.9149
+[ 65/81] hmin=4.0 win_a=2.00 win_b=0.25 crown_r=5.0 → trees= 935  recall@5m=0.8936
+[ 66/81] hmin=4.0 win_a=2.00 win_b=0.25 crown_r=6.0 → trees= 935  recall@5m=0.8936
+[ 67/81] hmin=4.0 win_a=2.00 win_b=0.35 crown_r=4.0 → trees= 685  recall@5m=0.9149
+[ 68/81] hmin=4.0 win_a=2.00 win_b=0.35 crown_r=5.0 → trees= 685  recall@5m=0.8936
+[ 69/81] hmin=4.0 win_a=2.00 win_b=0.35 crown_r=6.0 → trees= 685  recall@5m=0.8936
+[ 70/81] hmin=4.0 win_a=2.00 win_b=0.45 crown_r=4.0 → trees= 528  recall@5m=0.8723
+[ 71/81] hmin=4.0 win_a=2.00 win_b=0.45 crown_r=5.0 → trees= 528  recall@5m=0.8723
+[ 72/81] hmin=4.0 win_a=2.00 win_b=0.45 crown_r=6.0 → trees= 528  recall@5m=0.8723
+[ 73/81] hmin=4.0 win_a=2.50 win_b=0.25 crown_r=4.0 → trees= 935  recall@5m=0.9149
+[ 74/81] hmin=4.0 win_a=2.50 win_b=0.25 crown_r=5.0 → trees= 935  recall@5m=0.8936
+[ 75/81] hmin=4.0 win_a=2.50 win_b=0.25 crown_r=6.0 → trees= 935  recall@5m=0.8936
+[ 76/81] hmin=4.0 win_a=2.50 win_b=0.35 crown_r=4.0 → trees= 685  recall@5m=0.9149
+[ 77/81] hmin=4.0 win_a=2.50 win_b=0.35 crown_r=5.0 → trees= 685  recall@5m=0.8936
+[ 78/81] hmin=4.0 win_a=2.50 win_b=0.35 crown_r=6.0 → trees= 685  recall@5m=0.8936
+[ 79/81] hmin=4.0 win_a=2.50 win_b=0.45 crown_r=4.0 → trees= 528  recall@5m=0.8723
+[ 80/81] hmin=4.0 win_a=2.50 win_b=0.45 crown_r=5.0 → trees= 528  recall@5m=0.8723
+[ 81/81] hmin=4.0 win_a=2.50 win_b=0.45 crown_r=6.0 → trees= 528  recall@5m=0.8723
+
+================================================================================
+TOP 10 parameter combinations by recall@5m:
+================================================================================
+ chm_resolution  min_veg_height  hmin  window_size_a  window_size_b  max_crown_radius  n_trees  recall_at_5m
+            0.5             2.0   4.0            1.5           0.25               4.0     1442        0.9362
+            0.5             2.0   4.0            1.5           0.25               5.0     1442        0.9362
+            0.5             2.0   4.0            1.5           0.25               6.0     1442        0.9362
+            0.5             2.0   3.0            1.5           0.25               4.0     1470        0.9362
+            0.5             2.0   3.0            1.5           0.25               5.0     1470        0.9362
+            0.5             2.0   3.0            1.5           0.25               6.0     1470        0.9362
+            0.5             2.0   2.0            1.5           0.25               4.0     1504        0.9362
+            0.5             2.0   2.0            1.5           0.25               5.0     1504        0.9362
+            0.5             2.0   2.0            1.5           0.25               6.0     1504        0.9362
+            0.5             2.0   4.0            1.5           0.45               4.0      685        0.9149
+
+Full results written to /Users/elianah/code/CEIA/CEIA-proyecto_final/forest_lidar_pipeline/outputs/figures/param_sweep_results.json
+
+Current defaults → trees=694  recall@5m=0.8936
+Best combo     → trees=1442  recall@5m=0.9362  (Δ=+0.0426)
+
+→ Improvement ≥2pp: consider updating params.yaml

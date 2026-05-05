@@ -1,0 +1,821 @@
+{
+  "reference_trees": 47,
+  "match_radius_m": 5.0,
+  "n_tiles": 4,
+  "fixed_params": {
+    "chm_resolution": 0.5,
+    "min_veg_height": 2.0
+  },
+  "results": [
+    {
+      "chm_resolution": 0.5,
+      "min_veg_height": 2.0,
+      "hmin": 4.0,
+      "window_size_a": 1.5,
+      "window_size_b": 0.25,
+      "max_crown_radius": 4.0,
+      "n_trees": 1442,
+      "recall_at_5m": 0.9362
+    },
+    {
+      "chm_resolution": 0.5,
+      "min_veg_height": 2.0,
+      "hmin": 4.0,
+      "window_size_a": 1.5,
+      "window_size_b": 0.25,
+      "max_crown_radius": 5.0,
+      "n_trees": 1442,
+      "recall_at_5m": 0.9362
+    },
+    {
+      "chm_resolution": 0.5,
+      "min_veg_height": 2.0,
+      "hmin": 4.0,
+      "window_size_a": 1.5,
+      "window_size_b": 0.25,
+      "max_crown_radius": 6.0,
+      "n_trees": 1442,
+      "recall_at_5m": 0.9362
+    },
+    {
+      "chm_resolution": 0.5,
+      "min_veg_height": 2.0,
+      "hmin": 3.0,
+      "window_size_a": 1.5,
+      "window_size_b": 0.25,
+      "max_crown_radius": 4.0,
+      "n_trees": 1470,
+      "recall_at_5m": 0.9362
+    },
+    {
+      "chm_resolution": 0.5,
+      "min_veg_height": 2.0,
+      "hmin": 3.0,
+      "window_size_a": 1.5,
+      "window_size_b": 0.25,
+      "max_crown_radius": 5.0,
+      "n_trees": 1470,
+      "recall_at_5m": 0.9362
+    },
+    {
+      "chm_resolution": 0.5,
+      "min_veg_height": 2.0,
+      "hmin": 3.0,
+      "window_size_a": 1.5,
+      "window_size_b": 0.25,
+      "max_crown_radius": 6.0,
+      "n_trees": 1470,
+      "recall_at_5m": 0.9362
+    },
+    {
+      "chm_resolution": 0.5,
+      "min_veg_height": 2.0,
+      "hmin": 2.0,
+      "window_size_a": 1.5,
+      "window_size_b": 0.25,
+      "max_crown_radius": 4.0,
+      "n_trees": 1504,
+      "recall_at_5m": 0.9362
+    },
+    {
+      "chm_resolution": 0.5,
+      "min_veg_height": 2.0,
+      "hmin": 2.0,
+      "window_size_a": 1.5,
+      "window_size_b": 0.25,
+      "max_crown_radius": 5.0,
+      "n_trees": 1504,
+      "recall_at_5m": 0.9362
+    },
+    {
+      "chm_resolution": 0.5,
+      "min_veg_height": 2.0,
+      "hmin": 2.0,
+      "window_size_a": 1.5,
+      "window_size_b": 0.25,
+      "max_crown_radius": 6.0,
+      "n_trees": 1504,
+      "recall_at_5m": 0.9362
+    },
+    {
+      "chm_resolution": 0.5,
+      "min_veg_height": 2.0,
+      "hmin": 4.0,
+      "window_size_a": 1.5,
+      "window_size_b": 0.45,
+      "max_crown_radius": 4.0,
+      "n_trees": 685,
+      "recall_at_5m": 0.9149
+    },
+    {
+      "chm_resolution": 0.5,
+      "min_veg_height": 2.0,
+      "hmin": 4.0,
+      "window_size_a": 2.0,
+      "window_size_b": 0.35,
+      "max_crown_radius": 4.0,
+      "n_trees": 685,
+      "recall_at_5m": 0.9149
+    },
+    {
+      "chm_resolution": 0.5,
+      "min_veg_height": 2.0,
+      "hmin": 4.0,
+      "window_size_a": 2.5,
+      "window_size_b": 0.35,
+      "max_crown_radius": 4.0,
+      "n_trees": 685,
+      "recall_at_5m": 0.9149
+    },
+    {
+      "chm_resolution": 0.5,
+      "min_veg_height": 2.0,
+      "hmin": 3.0,
+      "window_size_a": 1.5,
+      "window_size_b": 0.45,
+      "max_crown_radius": 4.0,
+      "n_trees": 694,
+      "recall_at_5m": 0.9149
+    },
+    {
+      "chm_resolution": 0.5,
+      "min_veg_height": 2.0,
+      "hmin": 3.0,
+      "window_size_a": 2.0,
+      "window_size_b": 0.35,
+      "max_crown_radius": 4.0,
+      "n_trees": 694,
+      "recall_at_5m": 0.9149
+    },
+    {
+      "chm_resolution": 0.5,
+      "min_veg_height": 2.0,
+      "hmin": 3.0,
+      "window_size_a": 2.5,
+      "window_size_b": 0.35,
+      "max_crown_radius": 4.0,
+      "n_trees": 694,
+      "recall_at_5m": 0.9149
+    },
+    {
+      "chm_resolution": 0.5,
+      "min_veg_height": 2.0,
+      "hmin": 2.0,
+      "window_size_a": 1.5,
+      "window_size_b": 0.45,
+      "max_crown_radius": 4.0,
+      "n_trees": 700,
+      "recall_at_5m": 0.9149
+    },
+    {
+      "chm_resolution": 0.5,
+      "min_veg_height": 2.0,
+      "hmin": 2.0,
+      "window_size_a": 2.0,
+      "window_size_b": 0.35,
+      "max_crown_radius": 4.0,
+      "n_trees": 700,
+      "recall_at_5m": 0.9149
+    },
+    {
+      "chm_resolution": 0.5,
+      "min_veg_height": 2.0,
+      "hmin": 2.0,
+      "window_size_a": 2.5,
+      "window_size_b": 0.35,
+      "max_crown_radius": 4.0,
+      "n_trees": 700,
+      "recall_at_5m": 0.9149
+    },
+    {
+      "chm_resolution": 0.5,
+      "min_veg_height": 2.0,
+      "hmin": 4.0,
+      "window_size_a": 1.5,
+      "window_size_b": 0.35,
+      "max_crown_radius": 4.0,
+      "n_trees": 935,
+      "recall_at_5m": 0.9149
+    },
+    {
+      "chm_resolution": 0.5,
+      "min_veg_height": 2.0,
+      "hmin": 4.0,
+      "window_size_a": 2.0,
+      "window_size_b": 0.25,
+      "max_crown_radius": 4.0,
+      "n_trees": 935,
+      "recall_at_5m": 0.9149
+    },
+    {
+      "chm_resolution": 0.5,
+      "min_veg_height": 2.0,
+      "hmin": 4.0,
+      "window_size_a": 2.5,
+      "window_size_b": 0.25,
+      "max_crown_radius": 4.0,
+      "n_trees": 935,
+      "recall_at_5m": 0.9149
+    },
+    {
+      "chm_resolution": 0.5,
+      "min_veg_height": 2.0,
+      "hmin": 3.0,
+      "window_size_a": 1.5,
+      "window_size_b": 0.35,
+      "max_crown_radius": 4.0,
+      "n_trees": 948,
+      "recall_at_5m": 0.9149
+    },
+    {
+      "chm_resolution": 0.5,
+      "min_veg_height": 2.0,
+      "hmin": 3.0,
+      "window_size_a": 2.0,
+      "window_size_b": 0.25,
+      "max_crown_radius": 4.0,
+      "n_trees": 948,
+      "recall_at_5m": 0.9149
+    },
+    {
+      "chm_resolution": 0.5,
+      "min_veg_height": 2.0,
+      "hmin": 3.0,
+      "window_size_a": 2.5,
+      "window_size_b": 0.25,
+      "max_crown_radius": 4.0,
+      "n_trees": 948,
+      "recall_at_5m": 0.9149
+    },
+    {
+      "chm_resolution": 0.5,
+      "min_veg_height": 2.0,
+      "hmin": 2.0,
+      "window_size_a": 1.5,
+      "window_size_b": 0.35,
+      "max_crown_radius": 4.0,
+      "n_trees": 961,
+      "recall_at_5m": 0.9149
+    },
+    {
+      "chm_resolution": 0.5,
+      "min_veg_height": 2.0,
+      "hmin": 2.0,
+      "window_size_a": 2.0,
+      "window_size_b": 0.25,
+      "max_crown_radius": 4.0,
+      "n_trees": 961,
+      "recall_at_5m": 0.9149
+    },
+    {
+      "chm_resolution": 0.5,
+      "min_veg_height": 2.0,
+      "hmin": 2.0,
+      "window_size_a": 2.5,
+      "window_size_b": 0.25,
+      "max_crown_radius": 4.0,
+      "n_trees": 961,
+      "recall_at_5m": 0.9149
+    },
+    {
+      "chm_resolution": 0.5,
+      "min_veg_height": 2.0,
+      "hmin": 2.0,
+      "window_size_a": 2.0,
+      "window_size_b": 0.45,
+      "max_crown_radius": 4.0,
+      "n_trees": 564,
+      "recall_at_5m": 0.8936
+    },
+    {
+      "chm_resolution": 0.5,
+      "min_veg_height": 2.0,
+      "hmin": 4.0,
+      "window_size_a": 1.5,
+      "window_size_b": 0.45,
+      "max_crown_radius": 5.0,
+      "n_trees": 685,
+      "recall_at_5m": 0.8936
+    },
+    {
+      "chm_resolution": 0.5,
+      "min_veg_height": 2.0,
+      "hmin": 4.0,
+      "window_size_a": 1.5,
+      "window_size_b": 0.45,
+      "max_crown_radius": 6.0,
+      "n_trees": 685,
+      "recall_at_5m": 0.8936
+    },
+    {
+      "chm_resolution": 0.5,
+      "min_veg_height": 2.0,
+      "hmin": 4.0,
+      "window_size_a": 2.0,
+      "window_size_b": 0.35,
+      "max_crown_radius": 5.0,
+      "n_trees": 685,
+      "recall_at_5m": 0.8936
+    },
+    {
+      "chm_resolution": 0.5,
+      "min_veg_height": 2.0,
+      "hmin": 4.0,
+      "window_size_a": 2.0,
+      "window_size_b": 0.35,
+      "max_crown_radius": 6.0,
+      "n_trees": 685,
+      "recall_at_5m": 0.8936
+    },
+    {
+      "chm_resolution": 0.5,
+      "min_veg_height": 2.0,
+      "hmin": 4.0,
+      "window_size_a": 2.5,
+      "window_size_b": 0.35,
+      "max_crown_radius": 5.0,
+      "n_trees": 685,
+      "recall_at_5m": 0.8936
+    },
+    {
+      "chm_resolution": 0.5,
+      "min_veg_height": 2.0,
+      "hmin": 4.0,
+      "window_size_a": 2.5,
+      "window_size_b": 0.35,
+      "max_crown_radius": 6.0,
+      "n_trees": 685,
+      "recall_at_5m": 0.8936
+    },
+    {
+      "chm_resolution": 0.5,
+      "min_veg_height": 2.0,
+      "hmin": 3.0,
+      "window_size_a": 1.5,
+      "window_size_b": 0.45,
+      "max_crown_radius": 5.0,
+      "n_trees": 694,
+      "recall_at_5m": 0.8936
+    },
+    {
+      "chm_resolution": 0.5,
+      "min_veg_height": 2.0,
+      "hmin": 3.0,
+      "window_size_a": 1.5,
+      "window_size_b": 0.45,
+      "max_crown_radius": 6.0,
+      "n_trees": 694,
+      "recall_at_5m": 0.8936
+    },
+    {
+      "chm_resolution": 0.5,
+      "min_veg_height": 2.0,
+      "hmin": 3.0,
+      "window_size_a": 2.0,
+      "window_size_b": 0.35,
+      "max_crown_radius": 5.0,
+      "n_trees": 694,
+      "recall_at_5m": 0.8936
+    },
+    {
+      "chm_resolution": 0.5,
+      "min_veg_height": 2.0,
+      "hmin": 3.0,
+      "window_size_a": 2.0,
+      "window_size_b": 0.35,
+      "max_crown_radius": 6.0,
+      "n_trees": 694,
+      "recall_at_5m": 0.8936
+    },
+    {
+      "chm_resolution": 0.5,
+      "min_veg_height": 2.0,
+      "hmin": 3.0,
+      "window_size_a": 2.5,
+      "window_size_b": 0.35,
+      "max_crown_radius": 5.0,
+      "n_trees": 694,
+      "recall_at_5m": 0.8936
+    },
+    {
+      "chm_resolution": 0.5,
+      "min_veg_height": 2.0,
+      "hmin": 3.0,
+      "window_size_a": 2.5,
+      "window_size_b": 0.35,
+      "max_crown_radius": 6.0,
+      "n_trees": 694,
+      "recall_at_5m": 0.8936
+    },
+    {
+      "chm_resolution": 0.5,
+      "min_veg_height": 2.0,
+      "hmin": 2.0,
+      "window_size_a": 1.5,
+      "window_size_b": 0.45,
+      "max_crown_radius": 5.0,
+      "n_trees": 700,
+      "recall_at_5m": 0.8936
+    },
+    {
+      "chm_resolution": 0.5,
+      "min_veg_height": 2.0,
+      "hmin": 2.0,
+      "window_size_a": 1.5,
+      "window_size_b": 0.45,
+      "max_crown_radius": 6.0,
+      "n_trees": 700,
+      "recall_at_5m": 0.8936
+    },
+    {
+      "chm_resolution": 0.5,
+      "min_veg_height": 2.0,
+      "hmin": 2.0,
+      "window_size_a": 2.0,
+      "window_size_b": 0.35,
+      "max_crown_radius": 5.0,
+      "n_trees": 700,
+      "recall_at_5m": 0.8936
+    },
+    {
+      "chm_resolution": 0.5,
+      "min_veg_height": 2.0,
+      "hmin": 2.0,
+      "window_size_a": 2.0,
+      "window_size_b": 0.35,
+      "max_crown_radius": 6.0,
+      "n_trees": 700,
+      "recall_at_5m": 0.8936
+    },
+    {
+      "chm_resolution": 0.5,
+      "min_veg_height": 2.0,
+      "hmin": 2.0,
+      "window_size_a": 2.5,
+      "window_size_b": 0.35,
+      "max_crown_radius": 5.0,
+      "n_trees": 700,
+      "recall_at_5m": 0.8936
+    },
+    {
+      "chm_resolution": 0.5,
+      "min_veg_height": 2.0,
+      "hmin": 2.0,
+      "window_size_a": 2.5,
+      "window_size_b": 0.35,
+      "max_crown_radius": 6.0,
+      "n_trees": 700,
+      "recall_at_5m": 0.8936
+    },
+    {
+      "chm_resolution": 0.5,
+      "min_veg_height": 2.0,
+      "hmin": 4.0,
+      "window_size_a": 1.5,
+      "window_size_b": 0.35,
+      "max_crown_radius": 5.0,
+      "n_trees": 935,
+      "recall_at_5m": 0.8936
+    },
+    {
+      "chm_resolution": 0.5,
+      "min_veg_height": 2.0,
+      "hmin": 4.0,
+      "window_size_a": 1.5,
+      "window_size_b": 0.35,
+      "max_crown_radius": 6.0,
+      "n_trees": 935,
+      "recall_at_5m": 0.8936
+    },
+    {
+      "chm_resolution": 0.5,
+      "min_veg_height": 2.0,
+      "hmin": 4.0,
+      "window_size_a": 2.0,
+      "window_size_b": 0.25,
+      "max_crown_radius": 5.0,
+      "n_trees": 935,
+      "recall_at_5m": 0.8936
+    },
+    {
+      "chm_resolution": 0.5,
+      "min_veg_height": 2.0,
+      "hmin": 4.0,
+      "window_size_a": 2.0,
+      "window_size_b": 0.25,
+      "max_crown_radius": 6.0,
+      "n_trees": 935,
+      "recall_at_5m": 0.8936
+    },
+    {
+      "chm_resolution": 0.5,
+      "min_veg_height": 2.0,
+      "hmin": 4.0,
+      "window_size_a": 2.5,
+      "window_size_b": 0.25,
+      "max_crown_radius": 5.0,
+      "n_trees": 935,
+      "recall_at_5m": 0.8936
+    },
+    {
+      "chm_resolution": 0.5,
+      "min_veg_height": 2.0,
+      "hmin": 4.0,
+      "window_size_a": 2.5,
+      "window_size_b": 0.25,
+      "max_crown_radius": 6.0,
+      "n_trees": 935,
+      "recall_at_5m": 0.8936
+    },
+    {
+      "chm_resolution": 0.5,
+      "min_veg_height": 2.0,
+      "hmin": 3.0,
+      "window_size_a": 1.5,
+      "window_size_b": 0.35,
+      "max_crown_radius": 5.0,
+      "n_trees": 948,
+      "recall_at_5m": 0.8936
+    },
+    {
+      "chm_resolution": 0.5,
+      "min_veg_height": 2.0,
+      "hmin": 3.0,
+      "window_size_a": 1.5,
+      "window_size_b": 0.35,
+      "max_crown_radius": 6.0,
+      "n_trees": 948,
+      "recall_at_5m": 0.8936
+    },
+    {
+      "chm_resolution": 0.5,
+      "min_veg_height": 2.0,
+      "hmin": 3.0,
+      "window_size_a": 2.0,
+      "window_size_b": 0.25,
+      "max_crown_radius": 5.0,
+      "n_trees": 948,
+      "recall_at_5m": 0.8936
+    },
+    {
+      "chm_resolution": 0.5,
+      "min_veg_height": 2.0,
+      "hmin": 3.0,
+      "window_size_a": 2.0,
+      "window_size_b": 0.25,
+      "max_crown_radius": 6.0,
+      "n_trees": 948,
+      "recall_at_5m": 0.8936
+    },
+    {
+      "chm_resolution": 0.5,
+      "min_veg_height": 2.0,
+      "hmin": 3.0,
+      "window_size_a": 2.5,
+      "window_size_b": 0.25,
+      "max_crown_radius": 5.0,
+      "n_trees": 948,
+      "recall_at_5m": 0.8936
+    },
+    {
+      "chm_resolution": 0.5,
+      "min_veg_height": 2.0,
+      "hmin": 3.0,
+      "window_size_a": 2.5,
+      "window_size_b": 0.25,
+      "max_crown_radius": 6.0,
+      "n_trees": 948,
+      "recall_at_5m": 0.8936
+    },
+    {
+      "chm_resolution": 0.5,
+      "min_veg_height": 2.0,
+      "hmin": 2.0,
+      "window_size_a": 1.5,
+      "window_size_b": 0.35,
+      "max_crown_radius": 5.0,
+      "n_trees": 961,
+      "recall_at_5m": 0.8936
+    },
+    {
+      "chm_resolution": 0.5,
+      "min_veg_height": 2.0,
+      "hmin": 2.0,
+      "window_size_a": 1.5,
+      "window_size_b": 0.35,
+      "max_crown_radius": 6.0,
+      "n_trees": 961,
+      "recall_at_5m": 0.8936
+    },
+    {
+      "chm_resolution": 0.5,
+      "min_veg_height": 2.0,
+      "hmin": 2.0,
+      "window_size_a": 2.0,
+      "window_size_b": 0.25,
+      "max_crown_radius": 5.0,
+      "n_trees": 961,
+      "recall_at_5m": 0.8936
+    },
+    {
+      "chm_resolution": 0.5,
+      "min_veg_height": 2.0,
+      "hmin": 2.0,
+      "window_size_a": 2.0,
+      "window_size_b": 0.25,
+      "max_crown_radius": 6.0,
+      "n_trees": 961,
+      "recall_at_5m": 0.8936
+    },
+    {
+      "chm_resolution": 0.5,
+      "min_veg_height": 2.0,
+      "hmin": 2.0,
+      "window_size_a": 2.5,
+      "window_size_b": 0.25,
+      "max_crown_radius": 5.0,
+      "n_trees": 961,
+      "recall_at_5m": 0.8936
+    },
+    {
+      "chm_resolution": 0.5,
+      "min_veg_height": 2.0,
+      "hmin": 2.0,
+      "window_size_a": 2.5,
+      "window_size_b": 0.25,
+      "max_crown_radius": 6.0,
+      "n_trees": 961,
+      "recall_at_5m": 0.8936
+    },
+    {
+      "chm_resolution": 0.5,
+      "min_veg_height": 2.0,
+      "hmin": 4.0,
+      "window_size_a": 2.0,
+      "window_size_b": 0.45,
+      "max_crown_radius": 4.0,
+      "n_trees": 528,
+      "recall_at_5m": 0.8723
+    },
+    {
+      "chm_resolution": 0.5,
+      "min_veg_height": 2.0,
+      "hmin": 4.0,
+      "window_size_a": 2.0,
+      "window_size_b": 0.45,
+      "max_crown_radius": 5.0,
+      "n_trees": 528,
+      "recall_at_5m": 0.8723
+    },
+    {
+      "chm_resolution": 0.5,
+      "min_veg_height": 2.0,
+      "hmin": 4.0,
+      "window_size_a": 2.0,
+      "window_size_b": 0.45,
+      "max_crown_radius": 6.0,
+      "n_trees": 528,
+      "recall_at_5m": 0.8723
+    },
+    {
+      "chm_resolution": 0.5,
+      "min_veg_height": 2.0,
+      "hmin": 4.0,
+      "window_size_a": 2.5,
+      "window_size_b": 0.45,
+      "max_crown_radius": 4.0,
+      "n_trees": 528,
+      "recall_at_5m": 0.8723
+    },
+    {
+      "chm_resolution": 0.5,
+      "min_veg_height": 2.0,
+      "hmin": 4.0,
+      "window_size_a": 2.5,
+      "window_size_b": 0.45,
+      "max_crown_radius": 5.0,
+      "n_trees": 528,
+      "recall_at_5m": 0.8723
+    },
+    {
+      "chm_resolution": 0.5,
+      "min_veg_height": 2.0,
+      "hmin": 4.0,
+      "window_size_a": 2.5,
+      "window_size_b": 0.45,
+      "max_crown_radius": 6.0,
+      "n_trees": 528,
+      "recall_at_5m": 0.8723
+    },
+    {
+      "chm_resolution": 0.5,
+      "min_veg_height": 2.0,
+      "hmin": 3.0,
+      "window_size_a": 2.0,
+      "window_size_b": 0.45,
+      "max_crown_radius": 4.0,
+      "n_trees": 533,
+      "recall_at_5m": 0.8723
+    },
+    {
+      "chm_resolution": 0.5,
+      "min_veg_height": 2.0,
+      "hmin": 3.0,
+      "window_size_a": 2.0,
+      "window_size_b": 0.45,
+      "max_crown_radius": 5.0,
+      "n_trees": 533,
+      "recall_at_5m": 0.8723
+    },
+    {
+      "chm_resolution": 0.5,
+      "min_veg_height": 2.0,
+      "hmin": 3.0,
+      "window_size_a": 2.0,
+      "window_size_b": 0.45,
+      "max_crown_radius": 6.0,
+      "n_trees": 533,
+      "recall_at_5m": 0.8723
+    },
+    {
+      "chm_resolution": 0.5,
+      "min_veg_height": 2.0,
+      "hmin": 3.0,
+      "window_size_a": 2.5,
+      "window_size_b": 0.45,
+      "max_crown_radius": 4.0,
+      "n_trees": 533,
+      "recall_at_5m": 0.8723
+    },
+    {
+      "chm_resolution": 0.5,
+      "min_veg_height": 2.0,
+      "hmin": 3.0,
+      "window_size_a": 2.5,
+      "window_size_b": 0.45,
+      "max_crown_radius": 5.0,
+      "n_trees": 533,
+      "recall_at_5m": 0.8723
+    },
+    {
+      "chm_resolution": 0.5,
+      "min_veg_height": 2.0,
+      "hmin": 3.0,
+      "window_size_a": 2.5,
+      "window_size_b": 0.45,
+      "max_crown_radius": 6.0,
+      "n_trees": 533,
+      "recall_at_5m": 0.8723
+    },
+    {
+      "chm_resolution": 0.5,
+      "min_veg_height": 2.0,
+      "hmin": 2.0,
+      "window_size_a": 2.5,
+      "window_size_b": 0.45,
+      "max_crown_radius": 4.0,
+      "n_trees": 538,
+      "recall_at_5m": 0.8723
+    },
+    {
+      "chm_resolution": 0.5,
+      "min_veg_height": 2.0,
+      "hmin": 2.0,
+      "window_size_a": 2.5,
+      "window_size_b": 0.45,
+      "max_crown_radius": 5.0,
+      "n_trees": 538,
+      "recall_at_5m": 0.8723
+    },
+    {
+      "chm_resolution": 0.5,
+      "min_veg_height": 2.0,
+      "hmin": 2.0,
+      "window_size_a": 2.5,
+      "window_size_b": 0.45,
+      "max_crown_radius": 6.0,
+      "n_trees": 538,
+      "recall_at_5m": 0.8723
+    },
+    {
+      "chm_resolution": 0.5,
+      "min_veg_height": 2.0,
+      "hmin": 2.0,
+      "window_size_a": 2.0,
+      "window_size_b": 0.45,
+      "max_crown_radius": 5.0,
+      "n_trees": 564,
+      "recall_at_5m": 0.8723
+    },
+    {
+      "chm_resolution": 0.5,
+      "min_veg_height": 2.0,
+      "hmin": 2.0,
+      "window_size_a": 2.0,
+      "window_size_b": 0.45,
+      "max_crown_radius": 6.0,
+      "n_trees": 564,
+      "recall_at_5m": 0.8723
+    }
+  ]
+}
