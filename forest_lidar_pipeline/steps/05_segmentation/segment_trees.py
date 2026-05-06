@@ -15,7 +15,7 @@ from pathlib import Path
 import laspy
 import numpy as np
 import yaml
-from scipy.ndimage import maximum_filter
+from scipy.ndimage import gaussian_filter, maximum_filter
 from skimage.segmentation import watershed
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(message)s")
@@ -35,9 +35,10 @@ _DEFAULTS: dict = {
     "hmin": 3.0,
     "window_size_a": 2.0,
     "window_size_b": 0.35,
-    "max_crown_radius": 5.0,   # unused by watershed; kept for params.yaml compat
+    "max_crown_radius": 5.0,       # unused by watershed; kept for params.yaml compat
     "min_veg_height": 2.0,
     "watershed_compactness": 0.0,  # 0.0 = topographic; >0 = more circular crowns
+    "chm_smooth_sigma": 0.0,       # Gaussian sigma (pixels) applied to CHM before VWF; 0 = disabled
 }
 
 
@@ -244,8 +245,17 @@ def segment_tile(
     veg_mask = hag >= min_veg_height
     chm, x_min, y_min = _build_chm(x, y, hag, chm_resolution)
 
+    sigma = params.get("chm_smooth_sigma", 0.0)
+    if sigma > 0:
+        nan_mask = np.isnan(chm)
+        chm_filled = np.where(nan_mask, 0.0, chm)
+        chm_smoothed = gaussian_filter(chm_filled, sigma=float(sigma))
+        chm_for_detection = np.where(nan_mask, np.nan, chm_smoothed)
+    else:
+        chm_for_detection = chm
+
     tree_tops = _detect_tree_tops(
-        chm, x_min, y_min, chm_resolution,
+        chm_for_detection, x_min, y_min, chm_resolution,
         hmin, window_size_a, window_size_b,
         id_offset=id_offset,
     )

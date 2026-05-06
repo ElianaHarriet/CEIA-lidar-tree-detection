@@ -54,17 +54,19 @@ GRID = {
     "window_size_a": [2.0, 2.5, 3.0],       # 1.5 always produced 4000+ trees
     "window_size_b": [0.45, 0.55, 0.65, 0.75],  # 0.25/0.35 precision ≤0.41 → dropped
     "max_crown_radius": [3.0, 4.0],          # 5.0/6.0 never helped precision
+    "chm_smooth_sigma": [0.0, 0.5, 1.0, 1.5, 2.0],  # Gaussian blur before VWF
 }
 
 # Fixed params (not swept)
 FIXED = {
     "chm_resolution": 0.5,
     "min_veg_height": 2.0,
+    "watershed_compactness": 0.0,
 }
 
 # Random sweep: sample this many combos from the full grid.
 # Set to None to run all combos exhaustively.
-N_RANDOM = 15
+N_RANDOM = 20
 
 # Previous best — always included so we have a known baseline for comparison.
 PREV_BEST = {
@@ -72,6 +74,7 @@ PREV_BEST = {
     "window_size_a": 2.5,
     "window_size_b": 0.45,
     "max_crown_radius": 4.0,
+    "chm_smooth_sigma": 0.0,
 }
 
 
@@ -152,6 +155,7 @@ def _update_params_yaml(params_path: Path, best: dict) -> None:
     data["segmentation"]["window_size_a"] = best["window_size_a"]
     data["segmentation"]["window_size_b"] = best["window_size_b"]
     data["segmentation"]["max_crown_radius"] = best["max_crown_radius"]
+    data["segmentation"]["chm_smooth_sigma"] = best["chm_smooth_sigma"]
 
     with params_path.open("w", encoding="utf-8") as f:
         yaml.dump(data, f, default_flow_style=False, allow_unicode=True, sort_keys=False)
