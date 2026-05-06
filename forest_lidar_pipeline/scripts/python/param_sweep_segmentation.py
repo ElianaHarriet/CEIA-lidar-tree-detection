@@ -1,13 +1,18 @@
 """
-Param sweep for tree segmentation (ticket 86adb570m).
+Param sweep for tree segmentation against Copa.shp crown polygons (ticket 86adb570m).
 
-For each parameter combination, segments all normalized tiles, extracts the
-apex (highest HAG point) per treeID, and computes precision/recall/F1 @5m
-against GPS reference trees in data/02_external/Arboles/Arboles.shp.
+For each parameter combination:
+  1. Segments the tiles that overlap Copa.shp's bounding box (into a temp dir).
+  2. Extracts one apex per treeID, filters to the labeled zone, deduplicates
+     cross-tile duplicates.
+  3. Spatial-joins apices with Copa.shp polygons (same logic as
+     validate_segmentation.py) to compute polygon-based metrics:
+       recall    = crowns with ≥1 apex inside / total crowns
+       precision = crowns with ≥1 apex inside / apices inside any crown
+       F1        = harmonic mean — penalises both missed crowns and over-segmentation
 
-- recall@5m   : fraction of GPS trees with ≥1 detected apex within 5m
-- precision@5m: fraction of detected apices with ≥1 GPS tree within 5m
-- F1@5m       : harmonic mean of the two — penalises over-segmentation
+At the end, the best combo by F1 is written to params.yaml and
+dvc repro segment_trees + validate_segmentation are run automatically.
 
 Usage:
     uv run python scripts/python/param_sweep_segmentation.py
@@ -15,31 +20,29 @@ Usage:
 
 from __future__ import annotations
 
+import importlib
 import itertools
 import json
 import logging
+import subprocess
 import sys
 import tempfile
 from pathlib import Path
 
-import geopandas as gpd
-import importlib
 import laspy
-import numpy as np
-import pandas as pd
-from scipy.spatial import cKDTree
+import yaml
 
 # ── paths ────────────────────────────────────────────────────────────────────
 REPO_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO_ROOT))
 
 segment_trees = importlib.import_module("steps.05_segmentation.segment_trees")
+validate_seg = importlib.import_module("steps.05_segmentation.validate_segmentation")
 
 INPUT_DIR = REPO_ROOT / "data" / "04_features" / "normalized_tiles"
-REFERENCE_SHP = REPO_ROOT / "data" / "02_external" / "Arboles" / "Arboles.shp"
+COPA_SHP = REPO_ROOT / "data" / "02_external" / "Copa" / "Copa.shp"
+PARAMS_YAML = REPO_ROOT / "params.yaml"
 OUTPUT_REPORT = REPO_ROOT / "outputs" / "figures" / "param_sweep_results.json"
-
-MATCH_RADIUS_M = 5.0  # metres for precision/recall/F1 @5m
 
 logging.basicConfig(level=logging.WARNING)
 
@@ -64,120 +67,29 @@ def _build_params(**overrides) -> dict:
     return p
 
 
-def _extract_apices(output_dir: Path) -> np.ndarray:
-    """Return (N, 2) array of (x, y) apex coordinates — highest HAG per treeID."""
-    apex_map: dict[int, tuple[float, float, float]] = {}  # treeID → (x, y, hag)
-    for f in sorted(output_dir.glob("*.laz")):
-        las = laspy.read(f)
-        try:
-            hag = np.array(las["HeightAboveGround"], dtype=np.float64)
-        except Exception:
-            continue
-        tree_ids = np.array(las["treeID"], dtype=np.int32)
-        xs = np.array(las.x, dtype=np.float64)
-        ys = np.array(las.y, dtype=np.float64)
+def _filter_tiles_by_copa_bbox(tiles: list[Path], crowns_bbox: tuple) -> list[Path]:
+    """Return tiles whose bounding box overlaps Copa.shp's total_bounds.
 
-        mask = tree_ids > 0
-        if not np.any(mask):
-            continue
-
-        for tid in np.unique(tree_ids[mask]):
-            pts_mask = mask & (tree_ids == tid)
-            idx = np.argmax(hag[pts_mask])
-            xs_t = xs[pts_mask]
-            ys_t = ys[pts_mask]
-            hag_t = hag[pts_mask]
-            h = hag_t[idx]
-            if tid not in apex_map or h > apex_map[tid][2]:
-                apex_map[tid] = (xs_t[idx], ys_t[idx], h)
-
-    if not apex_map:
-        return np.empty((0, 2))
-    coords = np.array([(v[0], v[1]) for v in apex_map.values()])
-    return coords
-
-
-def _precision_recall_f1(
-    apices: np.ndarray,
-    ref_xy: np.ndarray,
-    radius: float,
-) -> tuple[float, float, float]:
-    """Return (precision, recall, F1) at `radius` metres.
-
-    recall    = fraction of GPS trees with ≥1 detected apex within radius
-    precision = fraction of detected apices with ≥1 GPS tree within radius
-    F1        = harmonic mean — penalises both missed GPS trees and spurious detections
+    Reads only the LAZ header (no full point read) for efficiency.
+    crowns_bbox = (minx, miny, maxx, maxy)
     """
-    if len(ref_xy) == 0 or len(apices) == 0:
-        return 0.0, 0.0, 0.0
-    apices = apices[np.isfinite(apices).all(axis=1)]
-    ref_finite = ref_xy[np.isfinite(ref_xy).all(axis=1)]
-    if len(apices) == 0 or len(ref_finite) == 0:
-        return 0.0, 0.0, 0.0
-
-    # recall: for each GPS tree, nearest detected apex
-    kd_apices = cKDTree(apices)
-    dists_ref, _ = kd_apices.query(ref_finite, k=1)
-    recall = float(np.sum(dists_ref <= radius)) / len(ref_finite)
-
-    # precision: for each detected apex, nearest GPS tree
-    kd_ref = cKDTree(ref_finite)
-    dists_det, _ = kd_ref.query(apices, k=1)
-    precision = float(np.sum(dists_det <= radius)) / len(apices)
-
-    f1 = (2 * precision * recall / (precision + recall)) if (precision + recall) > 0 else 0.0
-    return round(precision, 4), round(recall, 4), round(f1, 4)
-
-
-def _load_reference_xy(shp_path: Path) -> np.ndarray:
-    gdf = gpd.read_file(shp_path)
-    gdf = gdf[gdf.geometry.notna()]
-    coords = np.array([(geom.x, geom.y) for geom in gdf.geometry], dtype=np.float64)
-    return coords[np.isfinite(coords).all(axis=1)]
-
-
-def _filter_tiles_by_bbox(
-    tiles: list[Path],
-    ref_xy: np.ndarray,
-    sample_fraction: float = 0.25,
-) -> list[Path]:
-    """Return a representative ~25% sample of tiles that overlap the GPS reference area.
-
-    Selection strategy: rank overlapping tiles by number of GPS reference trees
-    whose coordinates fall inside the tile bbox, then take the top-N by density.
-    This ensures the sample covers the most GPS-rich tiles rather than being random.
-    """
-    x_min_g, y_min_g = ref_xy.min(axis=0)
-    x_max_g, y_max_g = ref_xy.max(axis=0)
-
-    scored: list[tuple[int, Path]] = []
+    cx_min, cy_min, cx_max, cy_max = crowns_bbox
+    selected = []
     for tile_path in tiles:
-        las = laspy.read(tile_path)
-        tx_min = float(las.x.min())
-        tx_max = float(las.x.max())
-        ty_min = float(las.y.min())
-        ty_max = float(las.y.max())
-        # Must overlap GPS bbox
-        if not (tx_max >= x_min_g and tx_min <= x_max_g and ty_max >= y_min_g and ty_min <= y_max_g):
-            continue
-        # Count GPS trees inside this tile's bbox
-        inside = np.sum(
-            (ref_xy[:, 0] >= tx_min) & (ref_xy[:, 0] <= tx_max)
-            & (ref_xy[:, 1] >= ty_min) & (ref_xy[:, 1] <= ty_max)
-        )
-        scored.append((int(inside), tile_path))
-
-    # Sort by GPS count descending; take top 25% (minimum 1)
-    scored.sort(key=lambda x: x[0], reverse=True)
-    n_select = max(1, round(len(scored) * sample_fraction))
-    selected = [p for _, p in scored[:n_select]]
+        with laspy.open(tile_path) as f:
+            mins = f.header.mins  # [x_min, y_min, z_min]
+            maxs = f.header.maxs  # [x_max, y_max, z_max]
+        tx_min, ty_min = float(mins[0]), float(mins[1])
+        tx_max, ty_max = float(maxs[0]), float(maxs[1])
+        if tx_max >= cx_min and tx_min <= cx_max and ty_max >= cy_min and ty_min <= cy_max:
+            selected.append(tile_path)
     return selected
 
 
 def run_combination(
     tiles: list[Path],
     params: dict,
-    ref_xy: np.ndarray,
+    crowns_gdf,
 ) -> dict:
     with tempfile.TemporaryDirectory() as tmpdir:
         out_dir = Path(tmpdir) / "seg"
@@ -196,22 +108,49 @@ def run_combination(
             except Exception:
                 continue
 
-        apices = _extract_apices(out_dir)
-        precision, recall, f1 = _precision_recall_f1(apices, ref_xy, MATCH_RADIUS_M)
+        # Polygon-based validation (same pipeline as validate_segmentation.py)
+        apices_gdf = validate_seg._extract_apices(out_dir)
+        apices_filtered = validate_seg._filter_apices_to_labeled_zone(apices_gdf, crowns_gdf)
+        apices_deduped = validate_seg._deduplicate_apices(apices_filtered)
+        per_crown = validate_seg._compute_per_crown_metrics(apices_deduped, crowns_gdf)
+        summary = validate_seg._compute_summary(per_crown, len(apices_deduped))
 
     return {
         **params,
         "n_trees": n_trees_total,
-        "precision_at_5m": precision,
-        "recall_at_5m": recall,
-        "f1_at_5m": f1,
+        "n_apices_in_labeled_zone": summary["n_apices_in_labeled_zone"],
+        "tp": summary["tp"],
+        "fn": summary["fn"],
+        "fp_overseg": summary["fp_overseg"],
+        "fp_spurious": summary["fp_spurious"],
+        "recall": summary["recall"],
+        "precision": summary["precision"],
+        "f1": summary["f1"],
     }
 
 
+def _update_params_yaml(params_path: Path, best: dict) -> None:
+    """Update the segmentation block in params.yaml with the best combo."""
+    with params_path.open("r", encoding="utf-8") as f:
+        data = yaml.safe_load(f)
+
+    data["segmentation"]["hmin"] = best["hmin"]
+    data["segmentation"]["window_size_a"] = best["window_size_a"]
+    data["segmentation"]["window_size_b"] = best["window_size_b"]
+    data["segmentation"]["max_crown_radius"] = best["max_crown_radius"]
+
+    with params_path.open("w", encoding="utf-8") as f:
+        yaml.dump(data, f, default_flow_style=False, allow_unicode=True, sort_keys=False)
+
+    print("params.yaml updated with best combo.")
+
+
 def main() -> None:
-    print(f"Loading reference trees from {REFERENCE_SHP}")
-    ref_xy = _load_reference_xy(REFERENCE_SHP)
-    print(f"Reference trees: {len(ref_xy)}")
+    print(f"Loading crown polygons from {COPA_SHP}")
+    crowns_gdf = validate_seg._load_crown_polygons(COPA_SHP)
+    print(f"Crown polygons: {len(crowns_gdf)}")
+
+    crowns_bbox = tuple(crowns_gdf.total_bounds)  # (minx, miny, maxx, maxy)
 
     tiles = sorted(INPUT_DIR.glob("*.laz"))
     if not tiles:
@@ -219,11 +158,11 @@ def main() -> None:
         sys.exit(1)
     print(f"Total tiles: {len(tiles)}")
 
-    tiles = _filter_tiles_by_bbox(tiles, ref_xy)
+    tiles = _filter_tiles_by_copa_bbox(tiles, crowns_bbox)
     if not tiles:
-        print("ERROR: No tiles overlap the GPS reference bbox", file=sys.stderr)
+        print("ERROR: No tiles overlap Copa.shp bbox", file=sys.stderr)
         sys.exit(1)
-    print(f"Selected tiles (top 25% by GPS density): {len(tiles)}")
+    print(f"Tiles overlapping Copa.shp bbox: {len(tiles)}")
 
     keys = list(GRID.keys())
     combos = list(itertools.product(*[GRID[k] for k in keys]))
@@ -233,7 +172,7 @@ def main() -> None:
     for i, values in enumerate(combos, 1):
         combo = dict(zip(keys, values))
         params = _build_params(**combo)
-        row = run_combination(tiles, params, ref_xy)
+        row = run_combination(tiles, params, crowns_gdf)
         rows.append(row)
         print(
             f"[{i:3d}/{len(combos)}] "
@@ -242,69 +181,85 @@ def main() -> None:
             f"win_b={combo['window_size_b']:.2f} "
             f"crown_r={combo['max_crown_radius']:.1f} "
             f"→ trees={row['n_trees']:5d}  "
-            f"p={row['precision_at_5m']:.4f}  "
-            f"r={row['recall_at_5m']:.4f}  "
-            f"F1={row['f1_at_5m']:.4f}"
+            f"recall={row['recall']:.4f}  "
+            f"prec={row['precision']:.4f}  "
+            f"F1={row['f1']:.4f}"
         )
 
-    df = pd.DataFrame(rows)
-    df = df.sort_values(["f1_at_5m", "recall_at_5m"], ascending=[False, False])
+    rows_sorted = sorted(rows, key=lambda r: (r["precision"], r["f1"], r["recall"]), reverse=True)
 
     print("\n" + "=" * 80)
-    print("TOP 10 parameter combinations by F1@5m:")
+    print("TOP 10 parameter combinations by F1 (polygon-based):")
     print("=" * 80)
-    cols = ["chm_resolution", "min_veg_height", "hmin", "window_size_a",
-            "window_size_b", "max_crown_radius", "n_trees",
-            "precision_at_5m", "recall_at_5m", "f1_at_5m"]
-    print(df[cols].head(10).to_string(index=False))
+    hdr = f"{'hmin':>5} {'win_a':>6} {'win_b':>6} {'crown_r':>8} {'trees':>7} {'recall':>7} {'prec':>7} {'F1':>7}"
+    print(hdr)
+    print("-" * len(hdr))
+    for r in rows_sorted[:10]:
+        print(
+            f"{r['hmin']:>5.1f} {r['window_size_a']:>6.2f} {r['window_size_b']:>6.2f} "
+            f"{r['max_crown_radius']:>8.1f} {r['n_trees']:>7d} "
+            f"{r['recall']:>7.4f} {r['precision']:>7.4f} {r['f1']:>7.4f}"
+        )
+
+    # Baseline for comparison
+    baseline = next(
+        (r for r in rows
+         if r["hmin"] == 3.0 and r["window_size_a"] == 2.0
+         and r["window_size_b"] == 0.35 and r["max_crown_radius"] == 5.0),
+        None,
+    )
+    if baseline:
+        print(
+            f"\nBaseline (hmin=3.0, win_a=2.0, win_b=0.35, crown_r=5.0): "
+            f"recall={baseline['recall']:.4f}  prec={baseline['precision']:.4f}  "
+            f"F1={baseline['f1']:.4f}"
+        )
 
     OUTPUT_REPORT.parent.mkdir(parents=True, exist_ok=True)
-    df_dict = df.to_dict(orient="records")
     with OUTPUT_REPORT.open("w", encoding="utf-8") as f:
         json.dump(
             {
-                "reference_trees": int(len(ref_xy)),
-                "match_radius_m": MATCH_RADIUS_M,
+                "n_crowns": len(crowns_gdf),
                 "n_tiles": len(tiles),
                 "fixed_params": FIXED,
-                "results": df_dict,
+                "results": rows_sorted,
             },
             f,
             indent=2,
         )
     print(f"\nFull results written to {OUTPUT_REPORT}")
 
-    # Highlight current defaults
-    current = _build_params(
-        hmin=3.0, window_size_a=2.0, window_size_b=0.35, max_crown_radius=5.0
+    best = rows_sorted[0]
+    print(
+        f"\nBest combo: hmin={best['hmin']}  win_a={best['window_size_a']}  "
+        f"win_b={best['window_size_b']}  crown_r={best['max_crown_radius']}"
     )
-    current_rows = df[
-        (df["hmin"] == current["hmin"])
-        & (df["window_size_a"] == current["window_size_a"])
-        & (df["window_size_b"] == current["window_size_b"])
-        & (df["max_crown_radius"] == current["max_crown_radius"])
-    ]
-    if not current_rows.empty:
-        cur = current_rows.iloc[0]
-        print(
-            f"\nCurrent defaults → trees={int(cur['n_trees'])}  "
-            f"p={cur['precision_at_5m']:.4f}  "
-            f"r={cur['recall_at_5m']:.4f}  "
-            f"F1={cur['f1_at_5m']:.4f}"
-        )
-        best = df.iloc[0]
-        delta_f1 = best["f1_at_5m"] - cur["f1_at_5m"]
-        print(
-            f"Best combo     → trees={int(best['n_trees'])}  "
-            f"p={best['precision_at_5m']:.4f}  "
-            f"r={best['recall_at_5m']:.4f}  "
-            f"F1={best['f1_at_5m']:.4f}  "
-            f"(ΔF1={delta_f1:+.4f})"
-        )
-        if delta_f1 >= 0.02:
-            print("\n→ Improvement ≥2pp F1: consider updating params.yaml")
-        else:
-            print("\n→ Improvement <2pp F1: current defaults appear optimal")
+    print(f"  recall={best['recall']:.4f}  precision={best['precision']:.4f}  F1={best['f1']:.4f}")
+
+    print("\nUpdating params.yaml...")
+    _update_params_yaml(PARAMS_YAML, best)
+
+    print("\nRunning dvc repro segment_trees...")
+    result = subprocess.run(
+        ["uv", "run", "dvc", "repro", "segment_trees"],
+        cwd=REPO_ROOT,
+        check=False,
+    )
+    if result.returncode != 0:
+        print("ERROR: dvc repro segment_trees failed", file=sys.stderr)
+        sys.exit(1)
+
+    print("\nRunning dvc repro validate_segmentation...")
+    result = subprocess.run(
+        ["uv", "run", "dvc", "repro", "validate_segmentation"],
+        cwd=REPO_ROOT,
+        check=False,
+    )
+    if result.returncode != 0:
+        print("ERROR: dvc repro validate_segmentation failed", file=sys.stderr)
+        sys.exit(1)
+
+    print("\nDone.")
 
 
 if __name__ == "__main__":

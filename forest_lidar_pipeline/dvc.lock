@@ -304,21 +304,21 @@ stages:
       params.yaml:
         segmentation:
           chm_resolution: 0.5
-          hmin: 3.0
-          window_size_a: 1.5
-          window_size_b: 0.25
-          max_crown_radius: 5.0
+          hmin: 2.0
+          window_size_a: 2.5
+          window_size_b: 0.45
+          max_crown_radius: 4.0
           min_veg_height: 2.0
     outs:
     - path: data/04_features/segmented_tiles/
       hash: md5
-      md5: 0059c985159e3b3f871ad49ae970ea2a.dir
-      size: 2555652926
+      md5: 1c0278000fd4d86373a7e968d1da35c8.dir
+      size: 2509376242
       nfiles: 54
     - path: data/06_reporting/segmentation_report.json
       hash: md5
-      md5: 435ed7262f5a005b90a98010ea2e0178
-      size: 14574
+      md5: e2313b4b02be5a1b269c45e1f0cf4ccd
+      size: 14495
   validate_segmentation:
     cmd: uv run python steps/05_segmentation/validate_segmentation.py
     deps:
@@ -329,13 +329,13 @@ stages:
       nfiles: 6
     - path: data/04_features/segmented_tiles/
       hash: md5
-      md5: 0059c985159e3b3f871ad49ae970ea2a.dir
-      size: 2555652926
+      md5: 1c0278000fd4d86373a7e968d1da35c8.dir
+      size: 2509376242
       nfiles: 54
     - path: data/06_reporting/segmentation_report.json
       hash: md5
-      md5: 435ed7262f5a005b90a98010ea2e0178
-      size: 14574
+      md5: e2313b4b02be5a1b269c45e1f0cf4ccd
+      size: 14495
     - path: steps/05_segmentation/validate_segmentation.py
       hash: md5
       md5: 548395b15015ed3b0d1eec2998527d3b
@@ -343,5 +343,5 @@ stages:
     outs:
     - path: data/06_reporting/segmentation_validation_report.json
       hash: md5
-      md5: c69ce891b3b2eb99d4e4049b006815f4
-      size: 4711
+      md5: 8c1c52a482bbc88bb9a644847ecd0888
+      size: 4685
