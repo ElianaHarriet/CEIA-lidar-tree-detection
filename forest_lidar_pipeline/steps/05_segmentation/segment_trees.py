@@ -90,20 +90,31 @@ def _detect_tree_tops(
     window_size_b: float,
     id_offset: int = 0,
 ) -> list[dict]:
-    """Detect tree tops via adaptive-window local maxima on CHM."""
-    valid = chm[~np.isnan(chm) & (chm >= hmin)]
-    if len(valid) == 0:
+    """Detect tree tops via Variable Window Filter (VWF) local maxima on CHM.
+
+    Each pixel receives its own search window proportional to its local height
+    (Popescu & Wynne 2004), preventing tall crowns in mixed tiles from being
+    fragmented into multiple false peaks.
+    """
+    chm_filtered = np.where(~np.isnan(chm) & (chm >= hmin), chm, 0.0)
+
+    if not np.any(chm_filtered >= hmin):
         return []
 
-    mean_height = float(np.mean(valid))
-    raw_window = (window_size_a + window_size_b * mean_height) / resolution
-    window_size = max(3, int(raw_window))
-    if window_size % 2 == 0:
-        window_size += 1
+    # VWF: window size per pixel ∝ local height. Pixels below hmin get window=3
+    # (irrelevant since they are masked out of peak detection anyway).
+    raw_windows = (window_size_a + window_size_b * chm_filtered) / resolution
+    window_pixels = np.maximum(raw_windows.astype(int), 3)
+    window_pixels += (window_pixels % 2 == 0).astype(int)  # force odd
 
-    chm_filtered = np.where(~np.isnan(chm) & (chm >= hmin), chm, 0.0)
-    local_max = maximum_filter(chm_filtered, size=window_size)
-    peak_mask = (chm_filtered == local_max) & (chm_filtered >= hmin)
+    peak_mask = np.zeros(chm_filtered.shape, dtype=bool)
+    for w in np.unique(window_pixels[chm_filtered >= hmin]):
+        local_max = maximum_filter(chm_filtered, size=int(w))
+        peak_mask |= (
+            (chm_filtered == local_max)
+            & (window_pixels == int(w))
+            & (chm_filtered >= hmin)
+        )
 
     tops = []
     rows, cols = np.where(peak_mask)
