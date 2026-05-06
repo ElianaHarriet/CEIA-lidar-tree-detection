@@ -124,6 +124,7 @@ class TestExtractApices:
         apices = _extract_apices(tmp_path / "seg")
         assert "treeID" in apices.columns
         assert "hag" in apices.columns
+        assert "tile" in apices.columns
         assert apices.geometry.geom_type.iloc[0] == "Point"
 
 
@@ -166,34 +167,66 @@ class TestLoadCrownPolygons:
         crowns = _load_crown_polygons(shp)
         assert "crown_id" in crowns.columns
 
+    def test_mismatched_crs_reprojected(self, tmp_path):
+        # Shapefile with WGS84 CRS must be reprojected to EPSG:5346
+        gpkg = tmp_path / "Copa" / "Copa.gpkg"
+        gpkg.parent.mkdir(parents=True, exist_ok=True)
+        gdf = gpd.GeoDataFrame(
+            geometry=[Polygon([(-65.0, -23.0), (-64.9, -23.0), (-64.9, -22.9), (-65.0, -22.9)])],
+            crs="EPSG:4326",
+        )
+        gdf.to_file(gpkg)
+        crowns = _load_crown_polygons(gpkg)
+        assert crowns.crs.to_epsg() == 5346
+
 
 # ---------------------------------------------------------------------------
 # _deduplicate_apices
 # ---------------------------------------------------------------------------
 
 class TestDeduplicateApices:
-    def _apices(self, points: list[tuple[float, float, float]]) -> gpd.GeoDataFrame:
+    def _apices(self, points: list[tuple[float, float, float]], tile: str = "tile_a.laz") -> gpd.GeoDataFrame:
         records = [
-            {"treeID": i + 1, "hag": h, "geometry": Point(x, y)}
+            {"treeID": i + 1, "hag": h, "tile": tile, "geometry": Point(x, y)}
             for i, (x, y, h) in enumerate(points)
         ]
         return gpd.GeoDataFrame(records, crs="EPSG:5346")
 
     def test_distinct_trees_unchanged(self):
-        # Two trees far apart → both kept
+        # Two trees far apart in the same tile → both kept
         apices = self._apices([(0.0, 0.0, 5.0), (50.0, 50.0, 8.0)])
         result = _deduplicate_apices(apices)
         assert len(result) == 2
 
     def test_duplicate_at_same_location_collapsed(self):
-        # Same XY (same 1-m cell) → keep the one with higher HAG
-        apices = self._apices([(0.2, 0.3, 6.0), (0.4, 0.3, 10.0)])
+        # Two apices from DIFFERENT tiles in the same 1-m cell → keep highest HAG
+        apices = gpd.GeoDataFrame(
+            {"treeID": [1, 1], "hag": [6.0, 10.0], "tile": ["a.laz", "b.laz"],
+             "geometry": [Point(0.2, 0.3), Point(0.4, 0.3)]},
+            crs="EPSG:5346",
+        )
         result = _deduplicate_apices(apices)
         assert len(result) == 1
         assert result.iloc[0]["hag"] == pytest.approx(10.0)
 
+    def test_same_tile_same_cell_not_collapsed(self):
+        # Two apices from the SAME tile in the same 1-m cell → both kept
+        # (they are distinct neighboring trees detected on the 0.5-m CHM grid)
+        apices = gpd.GeoDataFrame(
+            {"treeID": [1, 2], "hag": [6.0, 10.0], "tile": ["a.laz", "a.laz"],
+             "geometry": [Point(0.2, 0.3), Point(0.4, 0.3)]},
+            crs="EPSG:5346",
+        )
+        result = _deduplicate_apices(apices)
+        assert len(result) == 2
+
     def test_three_in_same_cell_keeps_highest(self):
-        apices = self._apices([(0.1, 0.1, 4.0), (0.2, 0.2, 9.0), (0.3, 0.1, 7.0)])
+        # Three apices from three different tiles in the same 1-m cell → keep highest HAG
+        apices = gpd.GeoDataFrame(
+            {"treeID": [1, 1, 1], "hag": [4.0, 9.0, 7.0], "tile": ["a.laz", "b.laz", "c.laz"],
+             "geometry": [Point(0.1, 0.1), Point(0.2, 0.2), Point(0.3, 0.1)]},
+            crs="EPSG:5346",
+        )
         result = _deduplicate_apices(apices)
         assert len(result) == 1
         assert result.iloc[0]["hag"] == pytest.approx(9.0)
@@ -462,9 +495,9 @@ class TestMain:
         main(segmented_dir=seg, copa_shp=copa, output_report=report)
         data = json.loads(report.read_text())
         assert data["status"]["overall"] == "OK"
-        assert data["status"]["criteria"]["recall_ge_80pct"] is True
-        assert data["status"]["criteria"]["precision_ge_80pct"] is True
-        assert data["status"]["criteria"]["f1_ge_75pct"] is True
+        assert data["status"]["criteria"]["recall_ok"] is True
+        assert data["status"]["criteria"]["precision_ok"] is True
+        assert data["status"]["criteria"]["f1_ok"] is True
 
     def test_status_warning_when_recall_below_threshold(self, tmp_path):
         # apex far outside the only crown → recall = 0 → WARNING
@@ -494,3 +527,24 @@ class TestMain:
         assert data["summary"]["n_apices_in_labeled_zone"] == 1
         assert data["summary"]["n_total_apices"] == 2
         assert data["summary"]["precision"] == pytest.approx(1.0)
+
+    def test_dedup_after_filter_preserves_inside_apex(self, tmp_path):
+        # A physical tree near the labeled-zone bbox edge appears in two tiles:
+        #   tile a: apex at (0.2, 0.5, hag=15.0) — outside bbox (x < 0.7), same 1-m cell as b
+        #   tile b: apex at (0.8, 0.5, hag=10.0) — inside bbox + inside crown
+        # floor(0.2/1)=0, floor(0.8/1)=0 → same 1-m cell; tile a has higher HAG.
+        # With dedup AFTER filter: tile a's apex is removed by bbox filter first,
+        # so tile b's apex survives dedup → TP.
+        # (Without the fix, global dedup would keep tile a's higher-HAG copy, then
+        # the bbox filter would remove it → FN.)
+        seg = tmp_path / "seg"
+        copa = tmp_path / "copa" / "Copa.shp"
+        report = tmp_path / "report.json"
+        crown = Polygon([(0.7, 0), (1.7, 0), (1.7, 1), (0.7, 1)])
+        _write_segmented_laz(seg / "a.laz", [(0.2, 0.5, 15.0, 1)])  # outside bbox
+        _write_segmented_laz(seg / "b.laz", [(0.8, 0.5, 10.0, 1)])  # inside bbox + inside crown
+        _make_crown_shp(copa, [crown])
+        main(segmented_dir=seg, copa_shp=copa, output_report=report)
+        data = json.loads(report.read_text())
+        assert data["summary"]["tp"] == 1
+        assert data["summary"]["fn"] == 0

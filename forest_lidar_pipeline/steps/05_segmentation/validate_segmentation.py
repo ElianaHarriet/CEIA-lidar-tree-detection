@@ -49,7 +49,9 @@ F1_THRESHOLD = 0.75
 def _extract_apices(segmented_dir: Path) -> gpd.GeoDataFrame:
     """Extract the highest-HAG point per treeID across all segmented tiles.
 
-    Returns GeoDataFrame with columns [treeID, hag] and Point geometry.
+    Returns GeoDataFrame with columns [treeID, hag, tile] and Point geometry.
+    The ``tile`` column stores the source filename and is used downstream by
+    ``_deduplicate_apices`` to distinguish cross-tile from same-tile apices.
     CRS is EPSG:5346 (POSGAR 2007 Zone 4 — project standard).
     Returns empty GeoDataFrame if no valid tiles found.
     """
@@ -89,33 +91,58 @@ def _extract_apices(segmented_dir: Path) -> gpd.GeoDataFrame:
         )
 
     records = [
-        {"treeID": v[0], "hag": v[3], "geometry": Point(v[1], v[2])}
-        for v in apex_map.values()
+        {"treeID": v[0], "hag": v[3], "tile": k[0], "geometry": Point(v[1], v[2])}
+        for k, v in apex_map.items()
     ]
     return gpd.GeoDataFrame(records, crs="EPSG:5346")
 
 
 def _deduplicate_apices(apices_gdf: gpd.GeoDataFrame, cell_m: float = 1.0) -> gpd.GeoDataFrame:
-    """Remove duplicate apices introduced by tile overlap.
+    """Remove cross-tile duplicate apices introduced by tile overlap.
 
-    Tiles are generated with a spatial overlap (default 15 m) so the same
-    physical tree can appear in multiple adjacent tiles with different treeIDs.
-    Apices whose XY coordinates round to the same 1-m grid cell are treated as
-    the same tree; only the one with the highest HAG is kept.
+    Tiles are generated with a spatial overlap so the same physical tree can
+    appear in multiple adjacent tiles with different treeIDs. When apices from
+    *different* tiles land in the same 1-m floor-grid cell, they are treated as
+    the same tree and only the one with the highest HAG is kept.
+
+    Apices from the *same* tile that share a 1-m cell are NOT collapsed: the
+    segmentation runs on a 0.5-m CHM, so two distinct nearby crowns can share
+    one 1-m bucket and must both be preserved.
+
+    The ``tile`` column (added by ``_extract_apices``) is consumed here and
+    dropped from the returned GeoDataFrame.
     """
     if len(apices_gdf) == 0:
         return apices_gdf
     df = apices_gdf.copy()
     df["_gx"] = (df.geometry.x / cell_m).apply(np.floor).astype(int)
     df["_gy"] = (df.geometry.y / cell_m).apply(np.floor).astype(int)
-    idx_keep = df.groupby(["_gx", "_gy"])["hag"].idxmax()
-    return df.loc[idx_keep].drop(columns=["_gx", "_gy"]).reset_index(drop=True)
+
+    def _keep_cross_tile_best(group):
+        if group["tile"].nunique() > 1:
+            # Cross-tile duplicate: keep the apex with the highest HAG
+            return group.loc[[group["hag"].idxmax()]]
+        # All from the same tile — distinct trees, keep all
+        return group
+
+    result = df.groupby(["_gx", "_gy"], group_keys=False).apply(_keep_cross_tile_best)
+    return (
+        gpd.GeoDataFrame(result, crs=apices_gdf.crs, geometry="geometry")
+        .drop(columns=["_gx", "_gy", "tile"])
+        .reset_index(drop=True)
+    )
 
 
 def _load_crown_polygons(shp_path: Path) -> gpd.GeoDataFrame:
-    """Load Copa.shp crown polygons, filter null geometries, assign crown_id column."""
+    """Load Copa.shp crown polygons, filter null geometries, assign crown_id column.
+
+    Reprojects to EPSG:5346 (project standard) if the source CRS differs or is
+    missing, so that the spatial join and bbox clip always use the correct CRS.
+    """
     gdf = gpd.read_file(shp_path)
     gdf = gdf[gdf.geometry.notna()].copy()
+    if gdf.crs is None or gdf.crs.to_epsg() != 5346:
+        gdf = gdf.to_crs("EPSG:5346")
     gdf["crown_id"] = range(len(gdf))
     return gdf.reset_index(drop=True)
 
@@ -220,21 +247,21 @@ def main(
 ) -> None:
     logger.info("Extracting apices from %s", segmented_dir)
     apices_gdf = _extract_apices(segmented_dir)
-    logger.info("Extracted %d apices (before dedup)", len(apices_gdf))
-    apices_gdf = _deduplicate_apices(apices_gdf)
-    n_total_apices = len(apices_gdf)
-    logger.info("Loaded %d unique tree apices (after tile-overlap dedup)", n_total_apices)
+    n_raw_apices = len(apices_gdf)
+    logger.info("Extracted %d raw apices (all tiles)", n_raw_apices)
 
     logger.info("Loading crown polygons from %s", copa_shp)
     crowns_gdf = _load_crown_polygons(copa_shp)
     logger.info("Loaded %d crown polygons", len(crowns_gdf))
 
     apices_gdf = _filter_apices_to_labeled_zone(apices_gdf, crowns_gdf)
-    logger.info("Apices in labeled zone: %d", len(apices_gdf))
+    logger.info("Apices in labeled zone (before dedup): %d", len(apices_gdf))
+    apices_gdf = _deduplicate_apices(apices_gdf)
+    logger.info("Apices in labeled zone (after dedup): %d", len(apices_gdf))
 
     per_crown = _compute_per_crown_metrics(apices_gdf, crowns_gdf)
     summary = _compute_summary(per_crown, n_total_apices=len(apices_gdf))
-    summary["n_total_apices"] = n_total_apices
+    summary["n_total_apices"] = n_raw_apices
 
     overall = "OK" if (summary["meets_recall_threshold"] and summary["meets_precision_threshold"] and summary["meets_f1_threshold"]) else "WARNING"
     logger.info(
@@ -246,9 +273,14 @@ def main(
         "status": {
             "overall": overall,
             "criteria": {
-                f"recall_ge_{int(RECALL_THRESHOLD * 100)}pct": summary["meets_recall_threshold"],
-                f"precision_ge_{int(PRECISION_THRESHOLD * 100)}pct": summary["meets_precision_threshold"],
-                f"f1_ge_{int(F1_THRESHOLD * 100)}pct": summary["meets_f1_threshold"],
+                "recall_ok": summary["meets_recall_threshold"],
+                "precision_ok": summary["meets_precision_threshold"],
+                "f1_ok": summary["meets_f1_threshold"],
+            },
+            "thresholds": {
+                "recall": RECALL_THRESHOLD,
+                "precision": PRECISION_THRESHOLD,
+                "f1": F1_THRESHOLD,
             },
         },
         "summary": summary,
