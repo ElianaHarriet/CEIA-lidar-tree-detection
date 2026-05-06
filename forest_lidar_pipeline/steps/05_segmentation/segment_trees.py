@@ -16,7 +16,7 @@ import laspy
 import numpy as np
 import yaml
 from scipy.ndimage import maximum_filter
-from scipy.spatial import cKDTree
+from skimage.segmentation import watershed
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(message)s")
 logger = logging.getLogger(__name__)
@@ -35,8 +35,9 @@ _DEFAULTS: dict = {
     "hmin": 3.0,
     "window_size_a": 2.0,
     "window_size_b": 0.35,
-    "max_crown_radius": 5.0,
+    "max_crown_radius": 5.0,   # unused by watershed; kept for params.yaml compat
     "min_veg_height": 2.0,
+    "watershed_compactness": 0.0,  # 0.0 = topographic; >0 = more circular crowns
 }
 
 
@@ -128,30 +129,60 @@ def _detect_tree_tops(
     return tops
 
 
-def _assign_points_to_trees(
+def _watershed_crowns(
+    chm: np.ndarray,
+    x_min: float,
+    y_min: float,
+    resolution: float,
+    tree_tops: list[dict],
+    hmin: float,
+    compactness: float = 0.0,
+) -> np.ndarray:
+    """Run marker-controlled watershed on the CHM (Meyer & Beucher 1990).
+
+    VWF apices are used as markers. Boundaries follow CHM valleys instead of
+    a fixed radius, producing crown shapes that match canopy topography.
+
+    Returns a 2-D label array (same shape as chm):
+        label > 0  → treeID owning this pixel
+        label == 0 → unassigned (below hmin or unreachable)
+    """
+    chm_filled = np.where(~np.isnan(chm) & (chm >= hmin), chm, 0.0)
+
+    markers = np.zeros(chm.shape, dtype=np.int64)
+    for t in tree_tops:
+        ix = int(np.clip(round((t["x"] - x_min) / resolution), 0, chm.shape[1] - 1))
+        iy = int(np.clip(round((t["y"] - y_min) / resolution), 0, chm.shape[0] - 1))
+        markers[iy, ix] = t["treeID"]
+
+    mask = chm_filled >= hmin
+    labels = watershed(-chm_filled, markers=markers, mask=mask, compactness=compactness)
+    return labels.astype(np.int64)
+
+
+def _assign_points_watershed(
     x: np.ndarray,
     y: np.ndarray,
-    tree_tops: list[dict],
-    max_crown_radius: float,
+    labels: np.ndarray,
+    x_min: float,
+    y_min: float,
+    resolution: float,
 ) -> np.ndarray:
-    """Assign each point to the nearest tree top within max_crown_radius.
+    """Map LiDAR (x, y) coordinates to watershed crown labels.
 
-    Returns array of treeID (int64), -1 when no tree is within radius.
+    Returns array of treeID (int64), -1 when the pixel is unassigned.
     """
     n = len(x)
     tree_ids = np.full(n, -1, dtype=np.int64)
-    if n == 0 or len(tree_tops) == 0:
+    if n == 0:
         return tree_ids
 
-    top_coords = np.array([[t["x"], t["y"]] for t in tree_tops])
-    id_map = np.array([t["treeID"] for t in tree_tops], dtype=np.int64)
+    ix = np.clip(((x - x_min) / resolution).astype(int), 0, labels.shape[1] - 1)
+    iy = np.clip(((y - y_min) / resolution).astype(int), 0, labels.shape[0] - 1)
 
-    kdtree = cKDTree(top_coords)
-    points_xy = np.column_stack((x, y))
-    distances, indices = kdtree.query(points_xy, workers=-1)
-
-    within = distances <= max_crown_radius
-    tree_ids[within] = id_map[indices[within]]
+    pixel_labels = labels[iy, ix]
+    assigned = pixel_labels > 0
+    tree_ids[assigned] = pixel_labels[assigned]
     return tree_ids
 
 
@@ -166,8 +197,8 @@ def segment_tile(
     hmin = params["hmin"]
     window_size_a = params["window_size_a"]
     window_size_b = params["window_size_b"]
-    max_crown_radius = params["max_crown_radius"]
     min_veg_height = params["min_veg_height"]
+    compactness = params.get("watershed_compactness", 0.0)
 
     with laspy.open(input_path) as f:
         las = f.read()
@@ -221,8 +252,11 @@ def segment_tile(
 
     tree_ids = np.full(len(x), -1, dtype=np.int64)
     if veg_mask.any() and tree_tops:
-        tree_ids[veg_mask] = _assign_points_to_trees(
-            x[veg_mask], y[veg_mask], tree_tops, max_crown_radius
+        labels = _watershed_crowns(
+            chm, x_min, y_min, chm_resolution, tree_tops, hmin, compactness
+        )
+        tree_ids[veg_mask] = _assign_points_watershed(
+            x[veg_mask], y[veg_mask], labels, x_min, y_min, chm_resolution
         )
 
     _write_output(tree_ids)

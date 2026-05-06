@@ -16,7 +16,8 @@ sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 _mod = importlib.import_module("steps.05_segmentation.segment_trees")
 _build_chm = _mod._build_chm
 _detect_tree_tops = _mod._detect_tree_tops
-_assign_points_to_trees = _mod._assign_points_to_trees
+_watershed_crowns = _mod._watershed_crowns
+_assign_points_watershed = _mod._assign_points_watershed
 load_params = _mod.load_params
 segment_tile = _mod.segment_tile
 
@@ -167,41 +168,69 @@ class TestDetectTreeTops:
 
 
 # ---------------------------------------------------------------------------
-# _assign_points_to_trees
+# _watershed_crowns + _assign_points_watershed
 # ---------------------------------------------------------------------------
 
-class TestAssignPointsToTrees:
-    def _make_tops(self):
-        return [{"treeID": 1, "x": 0.0, "y": 0.0, "z": 10.0},
-                {"treeID": 2, "x": 10.0, "y": 0.0, "z": 8.0}]
+class TestWatershedCrowns:
+    def test_two_apices_produce_two_labels(self):
+        chm = np.zeros((20, 40))
+        chm[10, 5] = 15.0
+        chm[10, 35] = 15.0
+        for col in range(40):
+            chm[10, col] = max(chm[10, col],
+                               max(0, 15.0 - abs(col - 5) * 0.8),
+                               max(0, 15.0 - abs(col - 35) * 0.8))
+        tops = [
+            {"treeID": 1, "x": 5 * 0.5, "y": 10 * 0.5, "z": 15.0},
+            {"treeID": 2, "x": 35 * 0.5, "y": 10 * 0.5, "z": 15.0},
+        ]
+        labels = _watershed_crowns(chm, 0.0, 0.0, 0.5, tops, hmin=3.0)
+        assert set(labels.flatten()) - {0} == {1, 2}
 
-    def test_assigns_point_within_radius(self):
-        tops = self._make_tops()
-        ids = _assign_points_to_trees(np.array([0.5]), np.array([0.5]),
-                                      tops, max_crown_radius=5.0)
-        assert ids[0] == 1
+    def test_no_tree_tops_returns_all_zeros(self):
+        chm = np.full((10, 10), 5.0)
+        labels = _watershed_crowns(chm, 0.0, 0.0, 0.5, [], hmin=3.0)
+        assert np.all(labels == 0)
 
-    def test_assigns_to_nearest_tree(self):
-        tops = self._make_tops()
-        ids = _assign_points_to_trees(np.array([9.0]), np.array([0.0]),
-                                      tops, max_crown_radius=5.0)
-        assert ids[0] == 2
+    def test_below_hmin_pixels_are_unassigned(self):
+        chm = np.zeros((10, 10))
+        chm[5, 5] = 12.0
+        tops = [{"treeID": 1, "x": 5 * 0.5, "y": 5 * 0.5, "z": 12.0}]
+        labels = _watershed_crowns(chm, 0.0, 0.0, 0.5, tops, hmin=3.0)
+        assert labels[0, 0] == 0
+        assert labels[5, 5] == 1
 
-    def test_returns_minus_one_beyond_radius(self):
-        tops = self._make_tops()
-        ids = _assign_points_to_trees(np.array([100.0]), np.array([100.0]),
-                                      tops, max_crown_radius=5.0)
+    def test_single_apex_labels_all_veg_pixels(self):
+        chm = np.full((10, 10), 8.0)
+        tops = [{"treeID": 1, "x": 5 * 0.5, "y": 5 * 0.5, "z": 8.0}]
+        labels = _watershed_crowns(chm, 0.0, 0.0, 0.5, tops, hmin=3.0)
+        assert np.all(labels == 1)
+
+
+class TestAssignPointsWatershed:
+    def test_point_in_labelled_pixel_gets_correct_id(self):
+        labels = np.zeros((10, 10), dtype=np.int64)
+        labels[5, 5] = 42
+        ids = _assign_points_watershed(np.array([5 * 0.5]), np.array([5 * 0.5]),
+                                       labels, 0.0, 0.0, 0.5)
+        assert ids[0] == 42
+
+    def test_point_in_unlabelled_pixel_returns_minus_one(self):
+        labels = np.zeros((10, 10), dtype=np.int64)
+        ids = _assign_points_watershed(np.array([3.0]), np.array([3.0]),
+                                       labels, 0.0, 0.0, 0.5)
         assert ids[0] == -1
 
-    def test_empty_points(self):
-        tops = self._make_tops()
-        ids = _assign_points_to_trees(np.array([]), np.array([]),
-                                      tops, max_crown_radius=5.0)
+    def test_empty_points_returns_empty(self):
+        labels = np.zeros((10, 10), dtype=np.int64)
+        ids = _assign_points_watershed(np.array([]), np.array([]),
+                                       labels, 0.0, 0.0, 0.5)
         assert len(ids) == 0
 
     def test_no_trees_all_unassigned(self):
-        ids = _assign_points_to_trees(np.array([1.0, 2.0]), np.array([1.0, 2.0]),
-                                      [], max_crown_radius=5.0)
+        labels = np.zeros((10, 10), dtype=np.int64)
+        ids = _assign_points_watershed(np.array([1.0, 2.0]), np.array([1.0, 2.0]),
+                                       labels, 0.0, 0.0, 0.5)
         assert list(ids) == [-1, -1]
 
 
@@ -298,7 +327,8 @@ class TestSegmentTile:
         output_path = tmp_path / "out.laz"
         _write_minimal_laz(input_path)
         params = {"chm_resolution": 0.5, "hmin": 1.0, "window_size_a": 1.0,
-                  "window_size_b": 0.0, "max_crown_radius": 50.0, "min_veg_height": 0.5}
+                  "window_size_b": 0.0, "max_crown_radius": 50.0,
+                  "min_veg_height": 0.5, "watershed_compactness": 0.0}
         segment_tile(input_path, output_path, params, id_offset=100)
         las = laspy.read(output_path)
         assigned = las["treeID"][las["treeID"] != -1]
@@ -309,7 +339,8 @@ class TestSegmentTile:
         output_path = tmp_path / "out.laz"
         _write_minimal_laz(input_path)
         params = {"chm_resolution": 0.5, "hmin": 1.0, "window_size_a": 1.0,
-                  "window_size_b": 0.0, "max_crown_radius": 50.0, "min_veg_height": 0.5}
+                  "window_size_b": 0.0, "max_crown_radius": 50.0,
+                  "min_veg_height": 0.5, "watershed_compactness": 0.0}
         result = segment_tile(input_path, output_path, params, id_offset=0)
         assert "id_range" in result
         first, last = result["id_range"]
