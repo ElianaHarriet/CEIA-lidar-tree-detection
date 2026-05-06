@@ -142,8 +142,8 @@ stages:
       size: 27415
     - path: steps/03_normalization/normalize_heights.py
       hash: md5
-      md5: aead6adf20b456ce6f072baf5a9394b3
-      size: 11804
+      md5: 88223402b27c59489313852db2fd1b82
+      size: 12016
     params:
       params.yaml:
         classification.ground_class: 2
@@ -289,3 +289,59 @@ stages:
       hash: md5
       md5: e6c004234ad6e9aa078166d4a1e9f86f
       size: 27415
+  segment_trees:
+    cmd: uv run python steps/05_segmentation/segment_trees.py
+    deps:
+    - path: data/06_reporting/normalization_report.json
+      hash: md5
+      md5: 01107c5d2e21212877956efb60fc8444
+      size: 18996
+    - path: steps/05_segmentation/segment_trees.py
+      hash: md5
+      md5: a0080ea446e274ccee50d80737ab91ce
+      size: 9336
+    params:
+      params.yaml:
+        segmentation:
+          chm_resolution: 0.5
+          hmin: 3.0
+          window_size_a: 2.0
+          window_size_b: 0.35
+          max_crown_radius: 5.0
+          min_veg_height: 2.0
+    outs:
+    - path: data/04_features/segmented_tiles/
+      hash: md5
+      md5: 3aea09a825636703d079d20756f3ce7c.dir
+      size: 2540441706
+      nfiles: 54
+    - path: data/06_reporting/segmentation_report.json
+      hash: md5
+      md5: ca6ccd6f66b78e85df50f64830e6027a
+      size: 11459
+  validate_segmentation:
+    cmd: uv run python steps/05_segmentation/validate_segmentation.py
+    deps:
+    - path: data/02_external/Copa/
+      hash: md5
+      md5: a997f965d4efeae03feea317fa625b3a.dir
+      size: 23191
+      nfiles: 6
+    - path: data/04_features/segmented_tiles/
+      hash: md5
+      md5: 3aea09a825636703d079d20756f3ce7c.dir
+      size: 2540441706
+      nfiles: 54
+    - path: data/06_reporting/segmentation_report.json
+      hash: md5
+      md5: ca6ccd6f66b78e85df50f64830e6027a
+      size: 11459
+    - path: steps/05_segmentation/validate_segmentation.py
+      hash: md5
+      md5: fb25af0fca859d7f2e003a3462b2caf1
+      size: 7113
+    outs:
+    - path: data/06_reporting/segmentation_validation_report.json
+      hash: md5
+      md5: db34ec6769e56d9fac954efd26e403a6
+      size: 4343
