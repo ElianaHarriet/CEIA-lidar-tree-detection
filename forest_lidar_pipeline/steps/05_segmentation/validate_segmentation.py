@@ -36,6 +36,7 @@ COPA_SHP = Path("data/02_external/Copa/Copa.shp")
 OUTPUT_REPORT = Path("data/06_reporting/segmentation_validation_report.json")
 
 RECALL_THRESHOLD = 0.90
+F1_THRESHOLD = 0.75
 
 
 def _extract_apices(segmented_dir: Path) -> gpd.GeoDataFrame:
@@ -166,6 +167,7 @@ def _compute_summary(per_crown: list[dict], n_total_apices: int) -> dict:
         "precision": round(precision, 4),
         "f1": round(f1, 4),
         "meets_recall_threshold": recall >= RECALL_THRESHOLD,
+        "meets_f1_threshold": f1 >= F1_THRESHOLD,
     }
 
 
@@ -185,7 +187,7 @@ def main(
     per_crown = _compute_per_crown_metrics(apices_gdf, crowns_gdf)
     summary = _compute_summary(per_crown, n_total_apices=len(apices_gdf))
 
-    overall = "OK" if summary["meets_recall_threshold"] else "WARNING"
+    overall = "OK" if (summary["meets_recall_threshold"] and summary["meets_f1_threshold"]) else "WARNING"
     logger.info(
         "Validation: recall=%.4f  precision=%.4f  F1=%.4f  → %s",
         summary["recall"], summary["precision"], summary["f1"], overall,
@@ -196,6 +198,7 @@ def main(
             "overall": overall,
             "criteria": {
                 f"recall_ge_{int(RECALL_THRESHOLD * 100)}pct": summary["meets_recall_threshold"],
+                f"f1_ge_{int(F1_THRESHOLD * 100)}pct": summary["meets_f1_threshold"],
             },
         },
         "summary": summary,

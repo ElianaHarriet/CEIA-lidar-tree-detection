@@ -274,6 +274,18 @@ class TestComputeSummary:
         summary = _compute_summary(per_crown, n_total_apices=8)
         assert summary["meets_recall_threshold"] is False
 
+    def test_f1_threshold_ok(self):
+        # recall=1.0, precision=1.0 (9 apices inside 9 crowns, no spurious) → f1=1.0
+        per_crown = self._make_per_crown(["TP"] * 9)
+        summary = _compute_summary(per_crown, n_total_apices=9)
+        assert summary["meets_f1_threshold"] is True
+
+    def test_f1_threshold_warning(self):
+        # recall=1.0 but precision=0.1 (9 apices inside, 81 spurious) → f1≈0.18 < 0.75
+        per_crown = self._make_per_crown(["TP"] * 9)
+        summary = _compute_summary(per_crown, n_total_apices=90)
+        assert summary["meets_f1_threshold"] is False
+
     def test_zero_apices(self):
         per_crown = self._make_per_crown(["FN", "FN"])
         summary = _compute_summary(per_crown, n_total_apices=0)
@@ -310,7 +322,7 @@ class TestMain:
         assert data["status"]["overall"] in ("OK", "WARNING")
 
     def test_status_ok_when_recall_above_threshold(self, tmp_path):
-        # 10 crowns, 1 apex each → recall = 1.0 → OK
+        # 10 crowns, 1 apex each → recall = 1.0, precision = 1.0, f1 = 1.0 → OK
         seg = tmp_path / "seg"
         copa = tmp_path / "copa" / "Copa.shp"
         report = tmp_path / "report.json"
@@ -324,6 +336,8 @@ class TestMain:
         main(segmented_dir=seg, copa_shp=copa, output_report=report)
         data = json.loads(report.read_text())
         assert data["status"]["overall"] == "OK"
+        assert data["status"]["criteria"]["recall_ge_90pct"] is True
+        assert data["status"]["criteria"]["f1_ge_75pct"] is True
 
     def test_status_warning_when_recall_below_threshold(self, tmp_path):
         # apex far outside the only crown → recall = 0 → WARNING
