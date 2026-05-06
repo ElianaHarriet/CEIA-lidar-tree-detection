@@ -271,7 +271,7 @@ Estado esperado tras la ejecución:
 - 54 tiles LAZ en `data/04_features/segmented_tiles/` con dims `HeightAboveGround` + `treeID`
 - `data/06_reporting/segmentation_validation_report.json` → `"overall": "WARNING"` (recall ✅, precision ⚠️ por oversegmentación)
 
-**Estado de tests:** 233 passed, 1 skipped — 44 tests para el step de segmentación (23 segment_trees + 21 validate_segmentation).
+**Estado de tests:** 233 passed, 1 skipped — 67 tests para el step de segmentación (23 segment_trees + 44 validate_segmentation).
 
 ---
 

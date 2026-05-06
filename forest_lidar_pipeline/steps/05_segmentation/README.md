@@ -93,7 +93,7 @@ uv run python steps/05_segmentation/validate_segmentation.py
   },
   "summary": {
     "n_crowns": 47, "n_apices_in_labeled_zone": 1111, "n_total_apices": 8580,
-    "tp": 12, "fn": 2, "fp_overseg": 33, "fp_spurious": 666,
+    "tp": 12, "fn": 2, "fp_overseg": 33, "fp_spurious": 969,
     "recall": 0.9574, "precision": 0.3169, "f1": 0.4762
   },
   "per_crown": [{"crown_id": 0, "n_apices_inside": 1, "status": "TP"}]
