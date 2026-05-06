@@ -46,6 +46,6 @@ La documentación consolidada hasta ahora cubre de forma estable:
 - pipeline de ingesta y consistencia en `main`
 - clasificación suelo/no-suelo de HU2 y su reporte reproducible
 - normalización HAG (HU3) y rasterización DTM/DSM (HU4)
-- segmentación individual de árboles (HU5): CHM, local maxima, KD-tree, validación contra 48 etiquetas de campo (recall 95.7% @ 5m)
+- segmentación individual de árboles (HU5): CHM, local maxima, KD-tree; validación formal contra Copa.shp (47 polígonos): recall=0.9574 ✅, precision=0.3169 ⚠️ (oversegmentación del modelo, ajuste pendiente en ticket [86adb570m](https://app.clickup.com/t/86adb570m))
 
 Las etapas de feature engineering, entrenamiento y evaluación del modelo todavía no están documentadas en esta bitácora.

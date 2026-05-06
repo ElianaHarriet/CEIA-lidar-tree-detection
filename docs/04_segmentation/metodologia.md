@@ -199,7 +199,9 @@ El 26% de puntos no asignados corresponde principalmente a vegetación en bordes
 
 ## Validación contra etiquetas de campo
 
-Se realizó una validación espacial cruzando los tree tops detectados contra `Arboles.shp` (48 árboles medidos in-situ por INTA). Para cada árbol de campo, se buscó el tree top detectado más cercano. Un árbol se considera "encontrado" si hay un tree top a menos de `d` metros.
+### Validación preliminar — Arboles.shp (48 puntos GPS)
+
+Se realizó una primera validación espacial cruzando los tree tops detectados contra `Arboles.shp` (48 árboles medidos in-situ por INTA). Para cada árbol de campo, se buscó el tree top detectado más cercano. Un árbol se considera "encontrado" si hay un tree top a menos de `d` metros.
 
 | Umbral | Árboles encontrados | Recall |
 |---|---|---|
@@ -209,7 +211,38 @@ Se realizó una validación espacial cruzando los tree tops detectados contra `A
 
 Los 2 árboles no encontrados a 5 m corresponden a individuos en el borde del área de vuelo donde la densidad de puntos es baja. El árbol 48 ya aparecía sin copa asociada en la consistencia (`Copa.shp`) y tenía geometría nula.
 
-El recall de 95.7% al umbral del radio de corona confirma que el algoritmo detecta correctamente la gran mayoría de los árboles presentes en el dataset de campo disponible para esta etapa.
+Esta validación confirma alta sensibilidad de detección. Su limitación es que usa un umbral de distancia fijo y no penaliza la oversegmentación (múltiples cimas dentro de la misma copa).
+
+### Validación formal — Copa.shp (47 polígonos, HU5)
+
+Implementada en `steps/05_segmentation/validate_segmentation.py` (ticket [86ah5nh5f](https://app.clickup.com/t/86ah5nh5f)). Cruza los apices detectados con los 47 polígonos de copa de `Copa.shp`.
+
+**Pipeline interno:**
+1. Extracción de apices — punto de mayor `HeightAboveGround` por `(treeID, tile)` de todos los tiles segmentados.
+2. Filtro al bbox del área etiquetada (`Copa.shp`).
+3. Deduplicación cross-tile — para apices que caen en la misma celda de 1 m de grilla y provienen de tiles distintos, se conserva el de mayor HAG. Los apices del mismo tile nunca se colapsan (árbol segmentado dos veces en tiles distintos ≠ dos árboles distintos en el mismo tile).
+4. Spatial join `within` — cada apex se une al polígono de copa que lo contiene.
+
+**Definición de métricas:**
+- **Recall** = coronas con al menos un apex / total de coronas
+- **Precision** = coronas con al menos un apex / total de apices dentro de alguna corona (excluye apices espurios fuera de toda corona)
+- **F1** = media armónica de recall y precision
+
+**Umbrales:** recall ≥ 0.80, precision ≥ 0.80, F1 ≥ 0.75.
+
+**Resultados (dataset Yungas Jujuy, 54 tiles):**
+
+| Métrica | Valor | Umbral | Estado |
+|---|---|---|---|
+| Recall | 0.9574 | ≥ 0.80 | ✅ |
+| Precision | 0.3169 | ≥ 0.80 | ⚠️ |
+| F1 | 0.4762 | ≥ 0.75 | ⚠️ |
+
+Estado general: **WARNING**
+
+Detalle: 8580 apices en 54 tiles → 1111 en zona etiquetada (tras dedup cross-tile) → 12 coronas con 1 apex (TP), 33 coronas con ≥2 apices (overseg), 2 coronas sin apex (FN).
+
+**Interpretación:** El WARNING refleja oversegmentación del modelo, no un defecto del validador. Con los parámetros actuales (`hmin=3.0`, ventana adaptativa `2.0 + 0.35×h`), el CHM de 0.5 m resuelve múltiples cimas por copa en doseles densos. El ajuste de parámetros está cubierto en el ticket [86adb570m](https://app.clickup.com/t/86adb570m).
 
 ---
 
@@ -218,6 +251,9 @@ El recall de 95.7% al umbral del radio de corona confirma que el algoritmo detec
 ```bash
 # Ejecutar el stage de segmentación
 uv run dvc repro segment_trees
+
+# Validación contra Copa.shp
+uv run dvc repro validate_segmentation
 
 # O todo el pipeline desde cero
 uv run dvc repro
@@ -233,8 +269,9 @@ Estado esperado tras la ejecución:
 - `dvc status` → `Data and pipelines are up to date`
 - `data/06_reporting/segmentation_report.json` → `"overall": "OK"`, `"total": 54`, `"error": 0`
 - 54 tiles LAZ en `data/04_features/segmented_tiles/` con dims `HeightAboveGround` + `treeID`
+- `data/06_reporting/segmentation_validation_report.json` → `"overall": "WARNING"` (recall ✅, precision ⚠️ por oversegmentación)
 
-**Estado de tests:** 233 passed, 1 skipped — 23 tests específicos del step de segmentación.
+**Estado de tests:** 233 passed, 1 skipped — 44 tests para el step de segmentación (23 segment_trees + 21 validate_segmentation).
 
 ---
 
@@ -244,13 +281,13 @@ Incluido en este bloque:
 - Detección de cimas individuales por CHM + local maxima
 - Asignación de puntos de vegetación a árboles por KD-tree
 - Reporte reproducible con métricas por tile
-- Validación preliminar contra 48 árboles de campo
+- Validación preliminar contra 48 árboles de campo (Arboles.shp)
+- Validación formal contra 47 polígonos de copa (Copa.shp, ticket [86ah5nh5f](https://app.clickup.com/t/86ah5nh5f))
 
 Fuera de alcance (etapas siguientes):
 - Clasificación de especie por árbol individual
 - Feature engineering por árbol (percentiles HAG, densidad, intensidad)
-- Refinamiento paramétrico sistemático con más etiquetas de campo (~300 árboles previstos para mayo)
-- Validación formal con test set separado (ticket [86ah5nh5f](https://app.clickup.com/t/86ah5nh5f))
+- Refinamiento paramétrico sistemático (ajuste de parámetros para reducir oversegmentación, ticket [86adb570m](https://app.clickup.com/t/86adb570m))
 
 ---
 
@@ -259,5 +296,5 @@ Fuera de alcance (etapas siguientes):
 | Sprint | Ticket | Nombre | Estado |
 |---|---|---|---|
 | Sprint 4 | [86adb5707](https://app.clickup.com/t/86adb5707) | Implementar segmentación de árboles (HU5) | ✅ Closed |
-| Sprint 4 | [86ah5nh5f](https://app.clickup.com/t/86ah5nh5f) | Validar segmentación contra etiquetas de campo (HU5) | 🔜 Pendiente |
+| Sprint 4 | [86ah5nh5f](https://app.clickup.com/t/86ah5nh5f) | Validar segmentación contra etiquetas de campo (HU5) | ✅ Closed |
 | Sprint 4 | [86adb571x](https://app.clickup.com/t/86adb571x) | Redacción: metodología (segmentación) | ✅ En curso |

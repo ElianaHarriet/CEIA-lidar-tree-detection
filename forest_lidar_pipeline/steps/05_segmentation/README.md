@@ -55,3 +55,65 @@ uv run pytest tests/test_segmentation/ -v
 ```
 
 23 tests. Cobertura: 94%.
+
+---
+
+## validate_segmentation.py — Validación contra Copa.shp (Step 12)
+
+Valida la segmentación cruzando los apices detectados (punto de mayor HAG por treeID) con los polígonos de copa de `Copa.shp` (47 árboles etiquetados in-situ).
+
+**Pipeline interno:** extracción de apices → filtro al bbox de Copa.shp → dedup cross-tile (celda 1 m, solo colapsa copias de distintos tiles) → spatial join `within`.
+
+### Cómo correr
+
+```bash
+# Via DVC (recomendado)
+uv run dvc repro validate_segmentation
+
+# Directo
+uv run python steps/05_segmentation/validate_segmentation.py
+```
+
+### Contrato de entrada
+
+- `data/04_features/segmented_tiles/*.laz` — tiles segmentados con dims `HeightAboveGround` + `treeID`
+- `data/02_external/Copa/Copa.shp` — 47 polígonos de copa (EPSG:5346)
+- Depende del sentinel: `data/06_reporting/segmentation_report.json`
+
+### Contrato de salida
+
+`data/06_reporting/segmentation_validation_report.json`:
+
+```json
+{
+  "status": {
+    "overall": "OK|WARNING",
+    "criteria": {"recall_ok": true, "precision_ok": false, "f1_ok": false},
+    "thresholds": {"recall": 0.80, "precision": 0.80, "f1": 0.75}
+  },
+  "summary": {
+    "n_crowns": 47, "n_apices_in_labeled_zone": 1111, "n_total_apices": 8580,
+    "tp": 12, "fn": 2, "fp_overseg": 33, "fp_spurious": 666,
+    "recall": 0.9574, "precision": 0.3169, "f1": 0.4762
+  },
+  "per_crown": [{"crown_id": 0, "n_apices_inside": 1, "status": "TP"}]
+}
+```
+
+### Resultado observado (dataset Yungas Jujuy, 54 tiles)
+
+| Métrica | Valor | Umbral | Estado |
+|---|---|---|---|
+| Recall | 0.9574 | ≥ 0.80 | ✅ |
+| Precision | 0.3169 | ≥ 0.80 | ⚠️ |
+| F1 | 0.4762 | ≥ 0.75 | ⚠️ |
+
+WARNING por oversegmentación del modelo (33/47 coronas con ≥2 apices). Ajuste de parámetros en ticket [86adb570m](https://app.clickup.com/t/86adb570m).
+
+### Tests
+
+```bash
+uv run pytest tests/test_segmentation/test_validate_segmentation.py -v
+```
+
+44 tests. Cobertura: ~90%.
