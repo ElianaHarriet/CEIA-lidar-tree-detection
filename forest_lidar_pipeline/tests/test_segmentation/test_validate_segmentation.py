@@ -17,6 +17,7 @@ sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 _mod = importlib.import_module("steps.05_segmentation.validate_segmentation")
 _extract_apices = _mod._extract_apices
 _load_crown_polygons = _mod._load_crown_polygons
+_filter_apices_to_labeled_zone = _mod._filter_apices_to_labeled_zone
 _compute_per_crown_metrics = _mod._compute_per_crown_metrics
 _compute_summary = _mod._compute_summary
 main = _mod.main
@@ -151,6 +152,52 @@ class TestLoadCrownPolygons:
 
 
 # ---------------------------------------------------------------------------
+# _filter_apices_to_labeled_zone
+# ---------------------------------------------------------------------------
+
+class TestFilterApicesToLabeledZone:
+    def _apices(self, points: list[tuple[float, float]]) -> gpd.GeoDataFrame:
+        records = [
+            {"treeID": i + 1, "hag": 10.0, "geometry": Point(x, y)}
+            for i, (x, y) in enumerate(points)
+        ]
+        return gpd.GeoDataFrame(records, crs="EPSG:5346")
+
+    def _crowns(self, polygons: list) -> gpd.GeoDataFrame:
+        gdf = gpd.GeoDataFrame(geometry=polygons, crs="EPSG:5346")
+        gdf["crown_id"] = gdf.index
+        return gdf
+
+    def test_apex_inside_bbox_kept(self):
+        apices = self._apices([(5.0, 5.0)])
+        crowns = self._crowns([Polygon([(0, 0), (10, 0), (10, 10), (0, 10)])])
+        result = _filter_apices_to_labeled_zone(apices, crowns)
+        assert len(result) == 1
+
+    def test_apex_outside_bbox_removed(self):
+        apices = self._apices([(50.0, 50.0)])
+        crowns = self._crowns([Polygon([(0, 0), (10, 0), (10, 10), (0, 10)])])
+        result = _filter_apices_to_labeled_zone(apices, crowns)
+        assert len(result) == 0
+
+    def test_mixed_keeps_only_inside(self):
+        apices = self._apices([(5.0, 5.0), (50.0, 50.0)])
+        crowns = self._crowns([Polygon([(0, 0), (10, 0), (10, 10), (0, 10)])])
+        result = _filter_apices_to_labeled_zone(apices, crowns)
+        assert len(result) == 1
+
+    def test_empty_apices_returns_empty(self):
+        apices = gpd.GeoDataFrame(
+            columns=["treeID", "hag"],
+            geometry=gpd.GeoSeries([], dtype="geometry"),
+            crs="EPSG:5346",
+        )
+        crowns = self._crowns([Polygon([(0, 0), (10, 0), (10, 10), (0, 10)])])
+        result = _filter_apices_to_labeled_zone(apices, crowns)
+        assert len(result) == 0
+
+
+# ---------------------------------------------------------------------------
 # _compute_per_crown_metrics
 # ---------------------------------------------------------------------------
 
@@ -248,11 +295,13 @@ class TestComputeSummary:
         assert summary["fn"] == 1
 
     def test_precision_with_spurious(self):
-        # 2 crowns TP (2 apices inside), 1 spurious apex outside
+        # 2 crowns TP (1 apex each = 2 apices inside), 1 spurious apex outside
+        # New precision = crowns_with_apex / apices_inside = 2/2 = 1.0
+        # fp_spurious is still tracked as informational
         per_crown = self._make_per_crown(["TP", "TP"])
         summary = _compute_summary(per_crown, n_total_apices=3)
         assert summary["fp_spurious"] == 1
-        assert summary["precision"] == pytest.approx(2 / 3, abs=1e-4)
+        assert summary["precision"] == pytest.approx(1.0)
 
     def test_overseg_counted(self):
         per_crown = [
@@ -270,8 +319,9 @@ class TestComputeSummary:
         assert summary["meets_recall_threshold"] is True
 
     def test_recall_threshold_warning(self):
-        per_crown = self._make_per_crown(["TP"] * 8 + ["FN", "FN"])
-        summary = _compute_summary(per_crown, n_total_apices=8)
+        # 7 TPs + 3 FNs → recall = 0.7 < 0.80 threshold
+        per_crown = self._make_per_crown(["TP"] * 7 + ["FN"] * 3)
+        summary = _compute_summary(per_crown, n_total_apices=7)
         assert summary["meets_recall_threshold"] is False
 
     def test_f1_threshold_ok(self):
@@ -281,10 +331,29 @@ class TestComputeSummary:
         assert summary["meets_f1_threshold"] is True
 
     def test_f1_threshold_warning(self):
-        # recall=1.0 but precision=0.1 (9 apices inside, 81 spurious) → f1≈0.18 < 0.75
-        per_crown = self._make_per_crown(["TP"] * 9)
-        summary = _compute_summary(per_crown, n_total_apices=90)
+        # 3 overseg crowns with 3 apices each:
+        # recall=1.0, precision=3/9=0.33 → f1≈0.5 < 0.75
+        per_crown = [
+            {"crown_id": i, "n_apices_inside": 3, "status": "overseg"}
+            for i in range(3)
+        ]
+        summary = _compute_summary(per_crown, n_total_apices=9)
         assert summary["meets_f1_threshold"] is False
+
+    def test_precision_threshold_ok(self):
+        # 1 TP crown, 1 apex inside, no overseg → precision = 1.0 ≥ 0.80
+        per_crown = self._make_per_crown(["TP"])
+        summary = _compute_summary(per_crown, n_total_apices=1)
+        assert summary["meets_precision_threshold"] is True
+
+    def test_precision_threshold_warning(self):
+        # 2 overseg crowns, 4 apices each → precision = 2/8 = 0.25 < 0.80
+        per_crown = [
+            {"crown_id": i, "n_apices_inside": 4, "status": "overseg"}
+            for i in range(2)
+        ]
+        summary = _compute_summary(per_crown, n_total_apices=8)
+        assert summary["meets_precision_threshold"] is False
 
     def test_zero_apices(self):
         per_crown = self._make_per_crown(["FN", "FN"])
@@ -336,7 +405,8 @@ class TestMain:
         main(segmented_dir=seg, copa_shp=copa, output_report=report)
         data = json.loads(report.read_text())
         assert data["status"]["overall"] == "OK"
-        assert data["status"]["criteria"]["recall_ge_90pct"] is True
+        assert data["status"]["criteria"]["recall_ge_80pct"] is True
+        assert data["status"]["criteria"]["precision_ge_80pct"] is True
         assert data["status"]["criteria"]["f1_ge_75pct"] is True
 
     def test_status_warning_when_recall_below_threshold(self, tmp_path):
@@ -349,3 +419,21 @@ class TestMain:
         main(segmented_dir=seg, copa_shp=copa, output_report=report)
         data = json.loads(report.read_text())
         assert data["status"]["overall"] == "WARNING"
+
+    def test_apices_outside_labeled_zone_excluded_from_precision(self, tmp_path):
+        # Crown at (0,0)-(1,1); apex_1 inside (TP), apex_2 far outside labeled zone.
+        # Without filtering, precision = 1/2 = 0.5.
+        # With filtering, only apex_1 is in the labeled zone → precision = 1/1 = 1.0.
+        seg = tmp_path / "seg"
+        copa = tmp_path / "copa" / "Copa.shp"
+        report = tmp_path / "report.json"
+        _write_segmented_laz(seg / "t.laz", [
+            (0.5, 0.5, 10.0, 1),     # inside crown
+            (999.0, 999.0, 10.0, 2), # far outside labeled zone
+        ])
+        _make_crown_shp(copa, [Polygon([(0, 0), (1, 0), (1, 1), (0, 1)])])
+        main(segmented_dir=seg, copa_shp=copa, output_report=report)
+        data = json.loads(report.read_text())
+        assert data["summary"]["n_apices_in_labeled_zone"] == 1
+        assert data["summary"]["n_total_apices"] == 2
+        assert data["summary"]["precision"] == pytest.approx(1.0)
