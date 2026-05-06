@@ -95,6 +95,23 @@ def _extract_apices(segmented_dir: Path) -> gpd.GeoDataFrame:
     return gpd.GeoDataFrame(records, crs="EPSG:5346")
 
 
+def _deduplicate_apices(apices_gdf: gpd.GeoDataFrame, cell_m: float = 1.0) -> gpd.GeoDataFrame:
+    """Remove duplicate apices introduced by tile overlap.
+
+    Tiles are generated with a spatial overlap (default 15 m) so the same
+    physical tree can appear in multiple adjacent tiles with different treeIDs.
+    Apices whose XY coordinates round to the same 1-m grid cell are treated as
+    the same tree; only the one with the highest HAG is kept.
+    """
+    if len(apices_gdf) == 0:
+        return apices_gdf
+    df = apices_gdf.copy()
+    df["_gx"] = (df.geometry.x / cell_m).apply(np.floor).astype(int)
+    df["_gy"] = (df.geometry.y / cell_m).apply(np.floor).astype(int)
+    idx_keep = df.groupby(["_gx", "_gy"])["hag"].idxmax()
+    return df.loc[idx_keep].drop(columns=["_gx", "_gy"]).reset_index(drop=True)
+
+
 def _load_crown_polygons(shp_path: Path) -> gpd.GeoDataFrame:
     """Load Copa.shp crown polygons, filter null geometries, assign crown_id column."""
     gdf = gpd.read_file(shp_path)
@@ -203,8 +220,10 @@ def main(
 ) -> None:
     logger.info("Extracting apices from %s", segmented_dir)
     apices_gdf = _extract_apices(segmented_dir)
+    logger.info("Extracted %d apices (before dedup)", len(apices_gdf))
+    apices_gdf = _deduplicate_apices(apices_gdf)
     n_total_apices = len(apices_gdf)
-    logger.info("Loaded %d unique tree apices (total)", n_total_apices)
+    logger.info("Loaded %d unique tree apices (after tile-overlap dedup)", n_total_apices)
 
     logger.info("Loading crown polygons from %s", copa_shp)
     crowns_gdf = _load_crown_polygons(copa_shp)

@@ -16,6 +16,7 @@ from shapely.geometry import Point, Polygon
 sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 _mod = importlib.import_module("steps.05_segmentation.validate_segmentation")
 _extract_apices = _mod._extract_apices
+_deduplicate_apices = _mod._deduplicate_apices
 _load_crown_polygons = _mod._load_crown_polygons
 _filter_apices_to_labeled_zone = _mod._filter_apices_to_labeled_zone
 _compute_per_crown_metrics = _mod._compute_per_crown_metrics
@@ -101,6 +102,15 @@ class TestExtractApices:
         apices = _extract_apices(seg)
         assert len(apices) == 2
 
+    def test_same_treeID_in_different_tiles_not_collapsed(self, tmp_path):
+        # Both tiles use treeID=1 for different trees (IDs restart per tile).
+        # A plain-int key would collapse them to 1 apex; composite key must keep 2.
+        seg = tmp_path / "seg"
+        _write_segmented_laz(seg / "a.laz", [(0.0, 0.0, 5.0, 1)])
+        _write_segmented_laz(seg / "b.laz", [(50.0, 50.0, 8.0, 1)])
+        apices = _extract_apices(seg)
+        assert len(apices) == 2
+
     def test_empty_directory_returns_empty_gdf(self, tmp_path):
         seg = tmp_path / "seg"
         seg.mkdir()
@@ -138,10 +148,16 @@ class TestLoadCrownPolygons:
         assert len(crowns) == 2
 
     def test_null_geometries_removed(self, tmp_path):
-        shp = tmp_path / "Copa" / "Copa.shp"
-        # Write only valid polygon; loader must filter nulls defensively
-        _make_crown_shp(shp, [Polygon([(0, 0), (1, 0), (1, 1), (0, 1)])])
-        crowns = _load_crown_polygons(shp)
+        # Write to GeoPackage (which supports null geometry) with 1 valid + 1 null.
+        gpkg = tmp_path / "Copa" / "Copa.gpkg"
+        gpkg.parent.mkdir(parents=True, exist_ok=True)
+        gdf = gpd.GeoDataFrame(
+            geometry=[Polygon([(0, 0), (1, 0), (1, 1), (0, 1)]), None],
+            crs="EPSG:5346",
+        )
+        gdf.to_file(gpkg)
+        crowns = _load_crown_polygons(gpkg)
+        assert len(crowns) == 1
         assert crowns.geometry.notna().all()
 
     def test_has_crown_id_column(self, tmp_path):
@@ -149,6 +165,47 @@ class TestLoadCrownPolygons:
         _make_crown_shp(shp, [Polygon([(0, 0), (1, 0), (1, 1), (0, 1)])])
         crowns = _load_crown_polygons(shp)
         assert "crown_id" in crowns.columns
+
+
+# ---------------------------------------------------------------------------
+# _deduplicate_apices
+# ---------------------------------------------------------------------------
+
+class TestDeduplicateApices:
+    def _apices(self, points: list[tuple[float, float, float]]) -> gpd.GeoDataFrame:
+        records = [
+            {"treeID": i + 1, "hag": h, "geometry": Point(x, y)}
+            for i, (x, y, h) in enumerate(points)
+        ]
+        return gpd.GeoDataFrame(records, crs="EPSG:5346")
+
+    def test_distinct_trees_unchanged(self):
+        # Two trees far apart → both kept
+        apices = self._apices([(0.0, 0.0, 5.0), (50.0, 50.0, 8.0)])
+        result = _deduplicate_apices(apices)
+        assert len(result) == 2
+
+    def test_duplicate_at_same_location_collapsed(self):
+        # Same XY (same 1-m cell) → keep the one with higher HAG
+        apices = self._apices([(0.2, 0.3, 6.0), (0.4, 0.3, 10.0)])
+        result = _deduplicate_apices(apices)
+        assert len(result) == 1
+        assert result.iloc[0]["hag"] == pytest.approx(10.0)
+
+    def test_three_in_same_cell_keeps_highest(self):
+        apices = self._apices([(0.1, 0.1, 4.0), (0.2, 0.2, 9.0), (0.3, 0.1, 7.0)])
+        result = _deduplicate_apices(apices)
+        assert len(result) == 1
+        assert result.iloc[0]["hag"] == pytest.approx(9.0)
+
+    def test_empty_returns_empty(self):
+        apices = gpd.GeoDataFrame(
+            columns=["treeID", "hag"],
+            geometry=gpd.GeoSeries([], dtype="geometry"),
+            crs="EPSG:5346",
+        )
+        result = _deduplicate_apices(apices)
+        assert len(result) == 0
 
 
 # ---------------------------------------------------------------------------
