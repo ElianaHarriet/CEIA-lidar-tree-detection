@@ -146,6 +146,25 @@ class TestDetectTreeTops:
                                  id_offset=0)
         assert tops[0]["treeID"] == 1
 
+    def test_vwf_suppresses_secondary_peak_of_tall_crown_in_low_veg_tile(self):
+        # Tile dominado por vegetación baja (3.5m) → mean ≈ 3.56m
+        # → LMF-media: window=9px (radio=4px). Pico secundario a 6px > 4px → overseg.
+        # → VWF: píxel 15m → window=19px (radio=9px). 6px < 9px → suprimido. ✓
+        chm = np.zeros((60, 60))
+        chm[30, 10] = 15.0   # ápice real
+        chm[30, 16] = 13.0   # pico secundario a 6 píxeles (3m)
+        chm[40:58, 40:58] = 3.5  # vegetación baja que baja la media global del tile
+
+        tops = _detect_tree_tops(
+            chm, x_min=0.0, y_min=0.0, resolution=0.5,
+            hmin=3.0, window_size_a=2.5, window_size_b=0.45,
+        )
+        tall_tops = [t for t in tops if t["z"] >= 10.0]
+        assert len(tall_tops) == 1, (
+            f"Esperado 1 ápice de árbol alto, detectados {len(tall_tops)}: {tall_tops}"
+        )
+        assert tall_tops[0]["z"] == pytest.approx(15.0)
+
 
 # ---------------------------------------------------------------------------
 # _assign_points_to_trees
