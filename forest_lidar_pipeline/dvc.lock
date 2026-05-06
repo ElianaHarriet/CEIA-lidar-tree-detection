@@ -338,10 +338,10 @@ stages:
       size: 11459
     - path: steps/05_segmentation/validate_segmentation.py
       hash: md5
-      md5: fb25af0fca859d7f2e003a3462b2caf1
-      size: 7113
+      md5: 548395b15015ed3b0d1eec2998527d3b
+      size: 11222
     outs:
     - path: data/06_reporting/segmentation_validation_report.json
       hash: md5
-      md5: db34ec6769e56d9fac954efd26e403a6
-      size: 4343
+      md5: c69ce891b3b2eb99d4e4049b006815f4
+      size: 4711

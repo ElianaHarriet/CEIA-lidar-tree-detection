@@ -125,10 +125,10 @@ def _deduplicate_apices(apices_gdf: gpd.GeoDataFrame, cell_m: float = 1.0) -> gp
         # All from the same tile — distinct trees, keep all
         return group
 
-    result = df.groupby(["_gx", "_gy"], group_keys=False).apply(_keep_cross_tile_best)
+    result = df.groupby(["_gx", "_gy"], group_keys=False).apply(_keep_cross_tile_best, include_groups=False)
     return (
         gpd.GeoDataFrame(result, crs=apices_gdf.crs, geometry="geometry")
-        .drop(columns=["_gx", "_gy", "tile"])
+        .drop(columns=["tile"])
         .reset_index(drop=True)
     )
 
