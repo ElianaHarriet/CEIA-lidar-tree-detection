@@ -16,6 +16,7 @@ import laspy
 import numpy as np
 import yaml
 from scipy.ndimage import gaussian_filter, maximum_filter
+from scipy.spatial import cKDTree
 from skimage.segmentation import watershed
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(message)s")
@@ -39,6 +40,7 @@ _DEFAULTS: dict = {
     "min_veg_height": 2.0,
     "watershed_compactness": 0.0,  # 0.0 = topographic; >0 = more circular crowns
     "chm_smooth_sigma": 0.0,       # Gaussian sigma (pixels) applied to CHM before VWF; 0 = disabled
+    "apex_nms_dist": 0.0,          # min distance (m) between apices; 0 = disabled
 }
 
 
@@ -128,6 +130,46 @@ def _detect_tree_tops(
             "z": float(chm[iy, ix]),
         })
     return tops
+
+
+def _suppress_nearby_apices(
+    tree_tops: list[dict],
+    min_dist: float,
+) -> list[dict]:
+    """Greedy height-ranked NMS: keep the tallest apex; suppress any other
+    apex within `min_dist` metres of a kept apex.
+
+    Operates in 2-D (x, y). Returns a new list with treeIDs renumbered
+    consecutively from the same id_offset as the input.
+    """
+    if min_dist <= 0 or len(tree_tops) <= 1:
+        return tree_tops
+
+    # Sort tallest first so dominance is height-based
+    sorted_tops = sorted(tree_tops, key=lambda t: t["z"], reverse=True)
+    coords = np.array([[t["x"], t["y"]] for t in sorted_tops])
+
+    kept_idx: list[int] = []
+    suppressed = np.zeros(len(sorted_tops), dtype=bool)
+
+    for i in range(len(sorted_tops)):
+        if suppressed[i]:
+            continue
+        kept_idx.append(i)
+        # Suppress all remaining apices within min_dist
+        dists = np.hypot(coords[i + 1:, 0] - coords[i, 0],
+                         coords[i + 1:, 1] - coords[i, 1])
+        suppressed[i + 1:] |= (dists < min_dist)
+
+    kept = [sorted_tops[i] for i in kept_idx]
+
+    # Re-use original id_offset: first kept treeID anchors the sequence
+    id_offset = kept[0]["treeID"] - 1 if kept else 0
+    for new_id, t in enumerate(kept, start=id_offset + 1):
+        t = dict(t)
+        t["treeID"] = new_id
+        kept[new_id - id_offset - 1] = t
+    return kept
 
 
 def _watershed_crowns(
@@ -259,6 +301,10 @@ def segment_tile(
         hmin, window_size_a, window_size_b,
         id_offset=id_offset,
     )
+
+    nms_dist = params.get("apex_nms_dist", 0.0)
+    if nms_dist > 0:
+        tree_tops = _suppress_nearby_apices(tree_tops, nms_dist)
 
     tree_ids = np.full(len(x), -1, dtype=np.int64)
     if veg_mask.any() and tree_tops:

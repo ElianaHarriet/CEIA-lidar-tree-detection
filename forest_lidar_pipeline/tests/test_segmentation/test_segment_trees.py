@@ -16,6 +16,7 @@ sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 _mod = importlib.import_module("steps.05_segmentation.segment_trees")
 _build_chm = _mod._build_chm
 _detect_tree_tops = _mod._detect_tree_tops
+_suppress_nearby_apices = _mod._suppress_nearby_apices
 _watershed_crowns = _mod._watershed_crowns
 _assign_points_watershed = _mod._assign_points_watershed
 load_params = _mod.load_params
@@ -165,6 +166,56 @@ class TestDetectTreeTops:
             f"Esperado 1 ápice de árbol alto, detectados {len(tall_tops)}: {tall_tops}"
         )
         assert tall_tops[0]["z"] == pytest.approx(15.0)
+
+
+# ---------------------------------------------------------------------------
+# _suppress_nearby_apices
+# ---------------------------------------------------------------------------
+
+class TestSuppressNearbyApices:
+    def _tops(self, coords_z):
+        """Build minimal tree_tops list from [(x, y, z), ...]"""
+        return [{"treeID": i+1, "x": x, "y": y, "z": z}
+                for i, (x, y, z) in enumerate(coords_z)]
+
+    def test_zero_dist_returns_all(self):
+        tops = self._tops([(0, 0, 10), (1, 0, 8), (2, 0, 6)])
+        result = _suppress_nearby_apices(tops, min_dist=0.0)
+        assert len(result) == 3
+
+    def test_suppresses_close_shorter_apex(self):
+        # Two apices 1 m apart; min_dist=2 → only taller kept
+        tops = self._tops([(0, 0, 15), (1, 0, 8)])
+        result = _suppress_nearby_apices(tops, min_dist=2.0)
+        assert len(result) == 1
+        assert result[0]["z"] == 15
+
+    def test_keeps_far_apices(self):
+        # Two apices 10 m apart; min_dist=5 → both kept
+        tops = self._tops([(0, 0, 15), (10, 0, 12)])
+        result = _suppress_nearby_apices(tops, min_dist=5.0)
+        assert len(result) == 2
+
+    def test_three_in_cluster_keeps_tallest(self):
+        tops = self._tops([(0, 0, 10), (0.5, 0, 9), (1, 0, 8)])
+        result = _suppress_nearby_apices(tops, min_dist=2.0)
+        assert len(result) == 1
+        assert result[0]["z"] == 10
+
+    def test_empty_returns_empty(self):
+        result = _suppress_nearby_apices([], min_dist=3.0)
+        assert result == []
+
+    def test_single_apex_unchanged(self):
+        tops = self._tops([(5, 5, 12)])
+        result = _suppress_nearby_apices(tops, min_dist=3.0)
+        assert len(result) == 1
+
+    def test_treeids_renumbered_consecutively(self):
+        tops = self._tops([(0, 0, 15), (0.5, 0, 8), (10, 0, 12)])
+        result = _suppress_nearby_apices(tops, min_dist=2.0)
+        ids = [t["treeID"] for t in result]
+        assert ids == list(range(ids[0], ids[0] + len(ids)))
 
 
 # ---------------------------------------------------------------------------

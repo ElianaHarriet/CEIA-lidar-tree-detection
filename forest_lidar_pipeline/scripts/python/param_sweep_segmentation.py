@@ -50,11 +50,12 @@ logging.basicConfig(level=logging.WARNING)
 
 # ── parameter grid ───────────────────────────────────────────────────────────
 GRID = {
-    "hmin": [2.0, 3.0],                     # 4.0 never beat 2.0/3.0
-    "window_size_a": [2.0, 2.5, 3.0],       # 1.5 always produced 4000+ trees
-    "window_size_b": [0.45, 0.55, 0.65, 0.75],  # 0.25/0.35 precision ≤0.41 → dropped
-    "max_crown_radius": [3.0, 4.0],          # 5.0/6.0 never helped precision
-    "chm_smooth_sigma": [0.0, 0.5, 1.0, 1.5, 2.0],  # Gaussian blur before VWF
+    "hmin": [2.0, 3.0],
+    "window_size_a": [2.0, 2.5, 3.0],
+    "window_size_b": [0.45, 0.55, 0.65, 0.75],
+    "max_crown_radius": [3.0, 4.0],
+    "chm_smooth_sigma": [0.0, 0.5, 1.0, 1.5, 2.0],
+    "apex_nms_dist": [0.0, 1.5, 2.0, 2.5, 3.0],  # metres between apices
 }
 
 # Fixed params (not swept)
@@ -66,15 +67,16 @@ FIXED = {
 
 # Random sweep: sample this many combos from the full grid.
 # Set to None to run all combos exhaustively.
-N_RANDOM = 20
+N_RANDOM = 25
 
 # Previous best — always included so we have a known baseline for comparison.
 PREV_BEST = {
-    "hmin": 2.0,
+    "hmin": 3.0,
     "window_size_a": 2.5,
-    "window_size_b": 0.45,
+    "window_size_b": 0.75,
     "max_crown_radius": 4.0,
-    "chm_smooth_sigma": 0.0,
+    "chm_smooth_sigma": 1.5,
+    "apex_nms_dist": 0.0,
 }
 
 
@@ -156,6 +158,7 @@ def _update_params_yaml(params_path: Path, best: dict) -> None:
     data["segmentation"]["window_size_b"] = best["window_size_b"]
     data["segmentation"]["max_crown_radius"] = best["max_crown_radius"]
     data["segmentation"]["chm_smooth_sigma"] = best["chm_smooth_sigma"]
+    data["segmentation"]["apex_nms_dist"] = best["apex_nms_dist"]
 
     with params_path.open("w", encoding="utf-8") as f:
         yaml.dump(data, f, default_flow_style=False, allow_unicode=True, sort_keys=False)
