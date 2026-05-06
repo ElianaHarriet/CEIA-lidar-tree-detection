@@ -45,7 +45,8 @@ def _extract_apices(segmented_dir: Path) -> gpd.GeoDataFrame:
     CRS is EPSG:5346 (POSGAR 2007 Zone 4 — project standard).
     Returns empty GeoDataFrame if no valid tiles found.
     """
-    apex_map: dict[int, tuple[float, float, float]] = {}  # treeID → (x, y, hag)
+    # Key is (tile_name, treeID) to handle per-tile IDs that restart from 1 each tile.
+    apex_map: dict[tuple[str, int], tuple[int, float, float, float]] = {}  # (tile, treeID) → (treeID, x, y, hag)
 
     for tile_path in sorted(segmented_dir.glob("*.laz")):
         las = laspy.read(tile_path)
@@ -64,12 +65,13 @@ def _extract_apices(segmented_dir: Path) -> gpd.GeoDataFrame:
             continue
 
         for tid in np.unique(tree_ids[mask]):
+            key = (tile_path.name, int(tid))
             tid_mask = mask & (tree_ids == tid)
             h_arr = hag[tid_mask]
             best = int(np.argmax(h_arr))
             h = float(h_arr[best])
-            if tid not in apex_map or h > apex_map[tid][2]:
-                apex_map[tid] = (float(xs[tid_mask][best]), float(ys[tid_mask][best]), h)
+            if key not in apex_map or h > apex_map[key][3]:
+                apex_map[key] = (int(tid), float(xs[tid_mask][best]), float(ys[tid_mask][best]), h)
 
     if not apex_map:
         return gpd.GeoDataFrame(
@@ -79,8 +81,8 @@ def _extract_apices(segmented_dir: Path) -> gpd.GeoDataFrame:
         )
 
     records = [
-        {"treeID": int(tid), "hag": v[2], "geometry": Point(v[0], v[1])}
-        for tid, v in apex_map.items()
+        {"treeID": v[0], "hag": v[3], "geometry": Point(v[1], v[2])}
+        for v in apex_map.values()
     ]
     return gpd.GeoDataFrame(records, crs="EPSG:5346")
 
