@@ -319,3 +319,29 @@ stages:
       hash: md5
       md5: 435ed7262f5a005b90a98010ea2e0178
       size: 14574
+  validate_segmentation:
+    cmd: uv run python steps/05_segmentation/validate_segmentation.py
+    deps:
+    - path: data/02_external/Copa/
+      hash: md5
+      md5: a997f965d4efeae03feea317fa625b3a.dir
+      size: 23191
+      nfiles: 6
+    - path: data/04_features/segmented_tiles/
+      hash: md5
+      md5: 0059c985159e3b3f871ad49ae970ea2a.dir
+      size: 2555652926
+      nfiles: 54
+    - path: data/06_reporting/segmentation_report.json
+      hash: md5
+      md5: 435ed7262f5a005b90a98010ea2e0178
+      size: 14574
+    - path: steps/05_segmentation/validate_segmentation.py
+      hash: md5
+      md5: 548395b15015ed3b0d1eec2998527d3b
+      size: 11222
+    outs:
+    - path: data/06_reporting/segmentation_validation_report.json
+      hash: md5
+      md5: c69ce891b3b2eb99d4e4049b006815f4
+      size: 4711

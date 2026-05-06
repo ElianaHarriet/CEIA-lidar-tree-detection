@@ -138,3 +138,15 @@ stages:
     outs:
       - data/04_features/segmented_tiles/
       - data/06_reporting/segmentation_report.json
+
+  validate_segmentation:
+    desc: "Step 12 (HU5): Validate tree segmentation against Copa.shp crown polygons"
+    cmd: uv run python steps/05_segmentation/validate_segmentation.py
+    deps:
+      - data/06_reporting/segmentation_report.json
+      - data/04_features/segmented_tiles/
+      - data/02_external/Copa/
+      - steps/05_segmentation/validate_segmentation.py
+    outs:
+      - data/06_reporting/segmentation_validation_report.json:
+          cache: false
