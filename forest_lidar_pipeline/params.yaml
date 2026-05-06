@@ -38,8 +38,8 @@ consistency:
 segmentation:
   chm_resolution: 0.5
   hmin: 2.0
-  window_size_a: 2.5
-  window_size_b: 0.45
+  window_size_a: 3.0
+  window_size_b: 0.75
   max_crown_radius: 4.0
   min_veg_height: 2.0
 pipeline:

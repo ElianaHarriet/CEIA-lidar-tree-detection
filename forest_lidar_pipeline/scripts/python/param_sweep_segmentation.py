@@ -29,6 +29,8 @@ import sys
 import tempfile
 from pathlib import Path
 
+import random
+
 import laspy
 import yaml
 
@@ -48,16 +50,28 @@ logging.basicConfig(level=logging.WARNING)
 
 # ── parameter grid ───────────────────────────────────────────────────────────
 GRID = {
-    "hmin": [2.0, 3.0, 4.0],
-    "window_size_a": [1.5, 2.0, 2.5],
-    "window_size_b": [0.25, 0.35, 0.45],
-    "max_crown_radius": [4.0, 5.0, 6.0],
+    "hmin": [2.0, 3.0],                     # 4.0 never beat 2.0/3.0
+    "window_size_a": [2.0, 2.5, 3.0],       # 1.5 always produced 4000+ trees
+    "window_size_b": [0.45, 0.55, 0.65, 0.75],  # 0.25/0.35 precision ≤0.41 → dropped
+    "max_crown_radius": [3.0, 4.0],          # 5.0/6.0 never helped precision
 }
 
 # Fixed params (not swept)
 FIXED = {
     "chm_resolution": 0.5,
     "min_veg_height": 2.0,
+}
+
+# Random sweep: sample this many combos from the full grid.
+# Set to None to run all combos exhaustively.
+N_RANDOM = 15
+
+# Previous best — always included so we have a known baseline for comparison.
+PREV_BEST = {
+    "hmin": 2.0,
+    "window_size_a": 2.5,
+    "window_size_b": 0.45,
+    "max_crown_radius": 4.0,
 }
 
 
@@ -165,8 +179,17 @@ def main() -> None:
     print(f"Tiles overlapping Copa.shp bbox: {len(tiles)}")
 
     keys = list(GRID.keys())
-    combos = list(itertools.product(*[GRID[k] for k in keys]))
-    print(f"Parameter combinations: {len(combos)}\n")
+    all_combos = list(itertools.product(*[GRID[k] for k in keys]))
+
+    if N_RANDOM is not None and N_RANDOM < len(all_combos):
+        prev_best_values = tuple(PREV_BEST[k] for k in keys)
+        pool = [c for c in all_combos if c != prev_best_values]
+        sample = random.sample(pool, min(N_RANDOM - 1, len(pool)))
+        combos = [prev_best_values] + sample
+        print(f"Random sweep: {len(combos)} combos (1 baseline + {len(combos)-1} random from {len(all_combos)} total)\n")
+    else:
+        combos = all_combos
+        print(f"Parameter combinations: {len(combos)}\n")
 
     rows: list[dict] = []
     for i, values in enumerate(combos, 1):
@@ -175,7 +198,7 @@ def main() -> None:
         row = run_combination(tiles, params, crowns_gdf)
         rows.append(row)
         print(
-            f"[{i:3d}/{len(combos)}] "
+            f"[{i:3d}/{len(combos)}]{'*' if dict(zip(keys, values)) == PREV_BEST else ' '} "
             f"hmin={combo['hmin']:.1f} "
             f"win_a={combo['window_size_a']:.2f} "
             f"win_b={combo['window_size_b']:.2f} "
