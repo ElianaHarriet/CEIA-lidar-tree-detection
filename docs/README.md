@@ -12,7 +12,7 @@ Estos documentos sirven como base de redacción para la tesis y como referencia 
 | [`01_ingestion/`](01_ingestion/) | incorporación del dataset, validaciones, pipeline DVC y resultados del bloque de ingesta | ✅ Completo |
 | [`02_classification/`](02_classification/) | clasificación suelo/no-suelo de HU2, decisiones metodológicas y contrato de salida | ✅ Completo |
 | [`03_preprocessing/`](03_preprocessing/) | normalización HAG (HU3) y rasterización DTM/DSM (HU4): algoritmos, parámetros y resultados | ✅ Completo |
-| [`04_segmentation/`](04_segmentation/) | segmentación individual de árboles (HU5): CHM, local maxima, KD-tree, validación campo | ✅ Completo |
+| [`04_segmentation/`](04_segmentation/) | segmentación individual de árboles (HU5): VWF pixel-level + watershed marker-controlled, F1=0.8317, validación campo | ✅ Completo |
 | `05_features/` | feature engineering por árbol individual | 🔜 Pendiente |
 | `06_model/` | entrenamiento y experimentación | 🔜 Pendiente |
 | `07_evaluation/` | evaluación y validación final | 🔜 Pendiente |
@@ -46,6 +46,6 @@ La documentación consolidada hasta ahora cubre de forma estable:
 - pipeline de ingesta y consistencia en `main`
 - clasificación suelo/no-suelo de HU2 y su reporte reproducible
 - normalización HAG (HU3) y rasterización DTM/DSM (HU4)
-- segmentación individual de árboles (HU5): CHM, local maxima, KD-tree; validación formal contra Copa.shp (47 polígonos): recall=0.9574 ✅, precision=0.3169 ⚠️ (oversegmentación del modelo, ajuste pendiente en ticket [86adb570m](https://app.clickup.com/t/86adb570m))
+- segmentación individual de árboles (HU5) — **v2: VWF pixel-level + Watershed marker-controlled** (ticket [86ahb3acr](https://app.clickup.com/t/86ahb3acr)): recall=0.8936 ✅, precision=0.7778 ⚠️, F1=**0.8317** ✅ — mejora desde F1=0.4762 de v1 (LMF tile-mean + KD-tree)
 
 Las etapas de feature engineering, entrenamiento y evaluación del modelo todavía no están documentadas en esta bitácora.
