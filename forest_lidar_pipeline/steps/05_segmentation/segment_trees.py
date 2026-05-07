@@ -16,6 +16,7 @@ import laspy
 import numpy as np
 import yaml
 from scipy.ndimage import gaussian_filter, maximum_filter
+from scipy.spatial import cKDTree
 from skimage.segmentation import watershed
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(message)s")
@@ -150,6 +151,8 @@ def _suppress_nearby_apices(
     sorted_tops = sorted(tree_tops, key=lambda t: t["z"], reverse=True)
     coords = np.array([[t["x"], t["y"]] for t in sorted_tops])
 
+    # Build a spatial index for O(n log n) radius queries instead of O(n²)
+    spatial_idx = cKDTree(coords)
     kept_idx: list[int] = []
     suppressed = np.zeros(len(sorted_tops), dtype=bool)
 
@@ -157,10 +160,10 @@ def _suppress_nearby_apices(
         if suppressed[i]:
             continue
         kept_idx.append(i)
-        # Suppress all remaining apices within min_dist
-        dists = np.hypot(coords[i + 1:, 0] - coords[i, 0],
-                         coords[i + 1:, 1] - coords[i, 1])
-        suppressed[i + 1:] |= (dists < min_dist)
+        # Suppress all taller-indexed (i.e. shorter) apices within min_dist
+        for j in spatial_idx.query_ball_point(coords[i], min_dist):
+            if j > i:
+                suppressed[j] = True
 
     kept = [sorted_tops[i] for i in kept_idx]
 
@@ -338,9 +341,18 @@ def segment_tile(
         if min_area_m2 > 0:
             min_pixels = int(np.ceil(min_area_m2 / chm_resolution ** 2))
             labels = _filter_small_crowns(labels, min_pixels)
-            active_ids = set(np.unique(labels))
-            active_ids.discard(0)
-            tree_tops = [t for t in tree_tops if t["treeID"] in active_ids]
+            active_ids = sorted(int(v) for v in np.unique(labels) if v > 0)
+            if active_ids:
+                # Renumber to a contiguous range [id_offset+1, id_offset+n_kept] so
+                # ID gaps from removed crowns don't break the cross-tile offset contract.
+                remap = np.zeros(max(active_ids) + 1, dtype=np.int64)
+                for new_i, old_id in enumerate(active_ids, start=id_offset + 1):
+                    remap[old_id] = new_i
+                labels = remap[labels]
+                tree_tops = [dict(t, treeID=int(remap[t["treeID"]]))
+                             for t in tree_tops if t["treeID"] in set(active_ids)]
+            else:
+                tree_tops = []
         tree_ids[veg_mask] = _assign_points_watershed(
             x[veg_mask], y[veg_mask], labels, x_min, y_min, chm_resolution
         )
