@@ -29,6 +29,8 @@ import sys
 import tempfile
 from pathlib import Path
 
+import random
+
 import laspy
 import yaml
 
@@ -48,16 +50,37 @@ logging.basicConfig(level=logging.WARNING)
 
 # ── parameter grid ───────────────────────────────────────────────────────────
 GRID = {
-    "hmin": [2.0, 3.0, 4.0],
-    "window_size_a": [1.5, 2.0, 2.5],
-    "window_size_b": [0.25, 0.35, 0.45],
-    "max_crown_radius": [4.0, 5.0, 6.0],
+    "hmin": [2.0, 3.0],
+    "window_size_a": [2.0, 2.5, 3.0],
+    "window_size_b": [0.45, 0.55, 0.65, 0.75],
+    "chm_smooth_sigma": [0.0, 0.5, 1.0, 1.5, 2.0],
+    "apex_nms_dist": [0.0, 1.5, 2.0, 2.5, 3.0],  # metres between apices
+    "min_crown_area_m2": [0.0, 5.0, 10.0, 15.0, 20.0],  # m²; removes fragment crowns
 }
 
 # Fixed params (not swept)
 FIXED = {
     "chm_resolution": 0.5,
     "min_veg_height": 2.0,
+    "watershed_compactness": 0.0,
+}
+
+# Random sweep: sample this many combos from the full grid.
+# Set to None to run all combos exhaustively.
+N_RANDOM = 25
+
+# Seed for reproducible random sampling. The same seed guarantees the same
+# parameter subset is evaluated on every run, making results comparable.
+RANDOM_SEED = 42
+
+# Previous best — always included so we have a known baseline for comparison.
+PREV_BEST = {
+    "hmin": 3.0,
+    "window_size_a": 2.5,
+    "window_size_b": 0.75,
+    "chm_smooth_sigma": 2.0,
+    "apex_nms_dist": 2.0,
+    "min_crown_area_m2": 0.0,
 }
 
 
@@ -137,7 +160,9 @@ def _update_params_yaml(params_path: Path, best: dict) -> None:
     data["segmentation"]["hmin"] = best["hmin"]
     data["segmentation"]["window_size_a"] = best["window_size_a"]
     data["segmentation"]["window_size_b"] = best["window_size_b"]
-    data["segmentation"]["max_crown_radius"] = best["max_crown_radius"]
+    data["segmentation"]["chm_smooth_sigma"] = best["chm_smooth_sigma"]
+    data["segmentation"]["apex_nms_dist"] = best["apex_nms_dist"]
+    data["segmentation"]["min_crown_area_m2"] = best["min_crown_area_m2"]
 
     with params_path.open("w", encoding="utf-8") as f:
         yaml.dump(data, f, default_flow_style=False, allow_unicode=True, sort_keys=False)
@@ -165,8 +190,18 @@ def main() -> None:
     print(f"Tiles overlapping Copa.shp bbox: {len(tiles)}")
 
     keys = list(GRID.keys())
-    combos = list(itertools.product(*[GRID[k] for k in keys]))
-    print(f"Parameter combinations: {len(combos)}\n")
+    all_combos = list(itertools.product(*[GRID[k] for k in keys]))
+
+    if N_RANDOM is not None and N_RANDOM < len(all_combos):
+        prev_best_values = tuple(PREV_BEST[k] for k in keys)
+        pool = [c for c in all_combos if c != prev_best_values]
+        random.seed(RANDOM_SEED)
+        sample = random.sample(pool, min(N_RANDOM - 1, len(pool)))
+        combos = [prev_best_values] + sample
+        print(f"Random sweep: {len(combos)} combos (1 baseline + {len(combos)-1} random from {len(all_combos)} total, seed={RANDOM_SEED})\n")
+    else:
+        combos = all_combos
+        print(f"Parameter combinations: {len(combos)}\n")
 
     rows: list[dict] = []
     for i, values in enumerate(combos, 1):
@@ -175,11 +210,10 @@ def main() -> None:
         row = run_combination(tiles, params, crowns_gdf)
         rows.append(row)
         print(
-            f"[{i:3d}/{len(combos)}] "
+            f"[{i:3d}/{len(combos)}]{'*' if dict(zip(keys, values)) == PREV_BEST else ' '} "
             f"hmin={combo['hmin']:.1f} "
             f"win_a={combo['window_size_a']:.2f} "
             f"win_b={combo['window_size_b']:.2f} "
-            f"crown_r={combo['max_crown_radius']:.1f} "
             f"→ trees={row['n_trees']:5d}  "
             f"recall={row['recall']:.4f}  "
             f"prec={row['precision']:.4f}  "
@@ -191,13 +225,13 @@ def main() -> None:
     print("\n" + "=" * 80)
     print("TOP 10 parameter combinations by F1 (polygon-based):")
     print("=" * 80)
-    hdr = f"{'hmin':>5} {'win_a':>6} {'win_b':>6} {'crown_r':>8} {'trees':>7} {'recall':>7} {'prec':>7} {'F1':>7}"
+    hdr = f"{'hmin':>5} {'win_a':>6} {'win_b':>6} {'trees':>7} {'recall':>7} {'prec':>7} {'F1':>7}"
     print(hdr)
     print("-" * len(hdr))
     for r in rows_sorted[:10]:
         print(
             f"{r['hmin']:>5.1f} {r['window_size_a']:>6.2f} {r['window_size_b']:>6.2f} "
-            f"{r['max_crown_radius']:>8.1f} {r['n_trees']:>7d} "
+            f"{r['n_trees']:>7d} "
             f"{r['recall']:>7.4f} {r['precision']:>7.4f} {r['f1']:>7.4f}"
         )
 
@@ -205,12 +239,12 @@ def main() -> None:
     baseline = next(
         (r for r in rows
          if r["hmin"] == 3.0 and r["window_size_a"] == 2.0
-         and r["window_size_b"] == 0.35 and r["max_crown_radius"] == 5.0),
+         and r["window_size_b"] == 0.35),
         None,
     )
     if baseline:
         print(
-            f"\nBaseline (hmin=3.0, win_a=2.0, win_b=0.35, crown_r=5.0): "
+            f"\nBaseline (hmin=3.0, win_a=2.0, win_b=0.35): "
             f"recall={baseline['recall']:.4f}  prec={baseline['precision']:.4f}  "
             f"F1={baseline['f1']:.4f}"
         )
@@ -222,6 +256,7 @@ def main() -> None:
                 "n_crowns": len(crowns_gdf),
                 "n_tiles": len(tiles),
                 "fixed_params": FIXED,
+                "random_seed": RANDOM_SEED,
                 "results": rows_sorted,
             },
             f,
@@ -232,7 +267,7 @@ def main() -> None:
     best = rows_sorted[0]
     print(
         f"\nBest combo: hmin={best['hmin']}  win_a={best['window_size_a']}  "
-        f"win_b={best['window_size_b']}  crown_r={best['max_crown_radius']}"
+        f"win_b={best['window_size_b']}"
     )
     print(f"  recall={best['recall']:.4f}  precision={best['precision']:.4f}  F1={best['f1']:.4f}")
 
