@@ -90,6 +90,25 @@ def _f_beta(precision: float, recall: float, beta: float = 0.5) -> float:
     return (1 + beta**2) * precision * recall / denom if denom > 0 else 0.0
 
 
+def _build_focused_grid(best: dict, grid: dict) -> list[dict]:
+    """Return one-hot neighbors of *best* within *grid*.
+
+    For each parameter, generates one combo per alternative value in that
+    parameter's grid list while keeping all other parameters fixed at *best*.
+    The best combo itself is not included (it will be evaluated in the random
+    phase as PREV_BEST).
+    """
+    neighbors: list[dict] = []
+    for key, values in grid.items():
+        for v in values:
+            if v == best[key]:
+                continue
+            neighbor = dict(best)
+            neighbor[key] = v
+            neighbors.append(neighbor)
+    return neighbors
+
+
 def _build_params(**overrides) -> dict:
     p = dict(FIXED)
     p.update(overrides)
@@ -211,6 +230,8 @@ def main() -> None:
         print(f"Parameter combinations: {len(combos)}\n")
 
     rows: list[dict] = []
+
+    # ── Phase 1: random sweep ─────────────────────────────────────────────────
     for i, values in enumerate(combos, 1):
         combo = dict(zip(keys, values))
         params = _build_params(**combo)
@@ -224,8 +245,33 @@ def main() -> None:
             f"→ trees={row['n_trees']:5d}  "
             f"recall={row['recall']:.4f}  "
             f"prec={row['precision']:.4f}  "
-            f"F1={row['f1']:.4f}"
+            f"F\u03b2={row['f_beta']:.4f}"
         )
+
+    # ── Phase 2: focused local search around best found so far ───────────────
+    best_so_far = max(rows, key=lambda r: (r["f_beta"], r["precision"], r["recall"]))
+    best_params = {k: best_so_far[k] for k in keys}
+    focused_combos = _build_focused_grid(best_params, GRID)
+    # De-duplicate: skip combos already evaluated in phase 1
+    evaluated_tuples = {tuple(r[k] for k in keys) for r in rows}
+    focused_combos = [c for c in focused_combos if tuple(c[k] for k in keys) not in evaluated_tuples]
+
+    if focused_combos:
+        print(f"\nFocused search: {len(focused_combos)} one-hot neighbors of best combo")
+        for j, combo in enumerate(focused_combos, 1):
+            params = _build_params(**combo)
+            row = run_combination(tiles, params, crowns_gdf)
+            rows.append(row)
+            print(
+                f"[F{j:2d}/{len(focused_combos)}] "
+                f"hmin={combo['hmin']:.1f} "
+                f"win_a={combo['window_size_a']:.2f} "
+                f"win_b={combo['window_size_b']:.2f} "
+                f"→ trees={row['n_trees']:5d}  "
+                f"recall={row['recall']:.4f}  "
+                f"prec={row['precision']:.4f}  "
+                f"Fβ={row['f_beta']:.4f}"
+            )
 
     rows_sorted = sorted(rows, key=lambda r: (r["f_beta"], r["precision"], r["recall"]), reverse=True)
 
