@@ -37,14 +37,14 @@ consistency:
   min_density_per_crown: 10.0
 segmentation:
   chm_resolution: 0.5
-  hmin: 2.0
-  window_size_a: 2.5
+  hmin: 3.0
+  window_size_a: 3.0
   window_size_b: 0.75
   max_crown_radius: 4.0
   min_veg_height: 2.0
-  watershed_compactness: 0.0
-  chm_smooth_sigma: 1.5
-  apex_nms_dist: 0.0
+  watershed_compactness: 0.1
+  chm_smooth_sigma: 3.0
+  apex_nms_dist: 0.8
   min_crown_area_m2: 10.0
 pipeline:
   cleanup_intermediate: true

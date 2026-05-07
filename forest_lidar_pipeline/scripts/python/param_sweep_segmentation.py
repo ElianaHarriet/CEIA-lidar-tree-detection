@@ -54,16 +54,16 @@ GRID = {
     "hmin": [2.0, 3.0],
     "window_size_a": [2.0, 2.5, 3.0],
     "window_size_b": [0.45, 0.55, 0.65, 0.75],
-    "chm_smooth_sigma": [0.0, 0.5, 1.0, 1.5, 2.0],
-    "apex_nms_dist": [0.0, 1.5, 2.0, 2.5, 3.0],  # metres between apices
+    "chm_smooth_sigma": [0.0, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0],
+    "apex_nms_dist": [0.0, 0.5, 0.8, 1.0, 1.2, 1.5, 2.0],  # metres between apices; finer near 0
     "min_crown_area_m2": [0.0, 5.0, 10.0, 15.0, 20.0],  # m²; removes fragment crowns
+    "watershed_compactness": [0.0, 0.1, 0.2],  # 0=topographic; >0=more circular crowns
 }
 
 # Fixed params (not swept)
 FIXED = {
     "chm_resolution": 0.5,
     "min_veg_height": 2.0,
-    "watershed_compactness": 0.0,
 }
 
 # Random sweep: sample this many combos from the full grid.
@@ -77,11 +77,12 @@ RANDOM_SEED = 42
 # Previous best — always included so we have a known baseline for comparison.
 PREV_BEST = {
     "hmin": 3.0,
-    "window_size_a": 2.5,
+    "window_size_a": 3.0,
     "window_size_b": 0.75,
-    "chm_smooth_sigma": 2.0,
-    "apex_nms_dist": 2.0,
-    "min_crown_area_m2": 0.0,
+    "chm_smooth_sigma": 3.0,
+    "apex_nms_dist": 0.8,
+    "min_crown_area_m2": 10.0,
+    "watershed_compactness": 0.1,
 }
 
 
@@ -190,6 +191,7 @@ def _update_params_yaml(params_path: Path, best: dict) -> None:
     data["segmentation"]["chm_smooth_sigma"] = best["chm_smooth_sigma"]
     data["segmentation"]["apex_nms_dist"] = best["apex_nms_dist"]
     data["segmentation"]["min_crown_area_m2"] = best["min_crown_area_m2"]
+    data["segmentation"]["watershed_compactness"] = best["watershed_compactness"]
 
     with params_path.open("w", encoding="utf-8") as f:
         yaml.dump(data, f, default_flow_style=False, allow_unicode=True, sort_keys=False)

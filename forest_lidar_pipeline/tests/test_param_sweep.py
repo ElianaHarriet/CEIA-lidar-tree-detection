@@ -57,6 +57,7 @@ class TestBuildFocusedGrid:
         "chm_smooth_sigma": 2.0,
         "apex_nms_dist": 2.0,
         "min_crown_area_m2": 0.0,
+        "watershed_compactness": 0.0,
     }
 
     def test_returns_list_of_dicts(self):
