@@ -17,6 +17,7 @@ _mod = importlib.import_module("steps.05_segmentation.segment_trees")
 _build_chm = _mod._build_chm
 _detect_tree_tops = _mod._detect_tree_tops
 _suppress_nearby_apices = _mod._suppress_nearby_apices
+_filter_small_crowns = _mod._filter_small_crowns
 _watershed_crowns = _mod._watershed_crowns
 _assign_points_watershed = _mod._assign_points_watershed
 load_params = _mod.load_params
@@ -216,6 +217,56 @@ class TestSuppressNearbyApices:
         result = _suppress_nearby_apices(tops, min_dist=2.0)
         ids = [t["treeID"] for t in result]
         assert ids == list(range(ids[0], ids[0] + len(ids)))
+
+
+# ---------------------------------------------------------------------------
+# _filter_small_crowns
+# ---------------------------------------------------------------------------
+
+class TestFilterSmallCrowns:
+    def _labels(self, shape=(10, 10)):
+        """3x3 label grid: label 1 = 4 pixels, label 2 = 1 pixel, label 3 = 9 pixels."""
+        arr = np.zeros(shape, dtype=np.int64)
+        arr[0:2, 0:2] = 1   # 4 pixels
+        arr[5, 5] = 2        # 1 pixel
+        arr[7:10, 7:10] = 3  # 9 pixels
+        return arr
+
+    def test_zero_threshold_returns_unchanged(self):
+        arr = self._labels()
+        result = _filter_small_crowns(arr, 0)
+        np.testing.assert_array_equal(result, arr)
+
+    def test_removes_label_below_threshold(self):
+        arr = self._labels()
+        result = _filter_small_crowns(arr, 3)  # label 2 (1px) removed
+        assert 2 not in result
+        assert 1 in result  # 4px survives
+        assert 3 in result  # 9px survives
+
+    def test_removes_multiple_small_labels(self):
+        arr = self._labels()
+        result = _filter_small_crowns(arr, 5)  # labels 1 (4px) and 2 (1px) removed
+        assert 1 not in result
+        assert 2 not in result
+        assert 3 in result
+
+    def test_zeros_replace_removed_pixels(self):
+        arr = self._labels()
+        result = _filter_small_crowns(arr, 2)
+        # label 2 was 1px at (5,5) → should be 0 now
+        assert result[5, 5] == 0
+
+    def test_all_zeros_input(self):
+        arr = np.zeros((5, 5), dtype=np.int64)
+        result = _filter_small_crowns(arr, 10)
+        np.testing.assert_array_equal(result, arr)
+
+    def test_does_not_modify_input(self):
+        arr = self._labels()
+        original = arr.copy()
+        _filter_small_crowns(arr, 3)
+        np.testing.assert_array_equal(arr, original)
 
 
 # ---------------------------------------------------------------------------

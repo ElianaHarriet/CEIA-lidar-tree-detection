@@ -56,6 +56,7 @@ GRID = {
     "max_crown_radius": [3.0, 4.0],
     "chm_smooth_sigma": [0.0, 0.5, 1.0, 1.5, 2.0],
     "apex_nms_dist": [0.0, 1.5, 2.0, 2.5, 3.0],  # metres between apices
+    "min_crown_area_m2": [0.0, 5.0, 10.0, 15.0, 20.0],  # m²; removes fragment crowns
 }
 
 # Fixed params (not swept)
@@ -74,9 +75,10 @@ PREV_BEST = {
     "hmin": 3.0,
     "window_size_a": 2.5,
     "window_size_b": 0.75,
-    "max_crown_radius": 4.0,
-    "chm_smooth_sigma": 1.5,
-    "apex_nms_dist": 0.0,
+    "max_crown_radius": 3.0,
+    "chm_smooth_sigma": 2.0,
+    "apex_nms_dist": 2.0,
+    "min_crown_area_m2": 0.0,
 }
 
 
@@ -159,6 +161,7 @@ def _update_params_yaml(params_path: Path, best: dict) -> None:
     data["segmentation"]["max_crown_radius"] = best["max_crown_radius"]
     data["segmentation"]["chm_smooth_sigma"] = best["chm_smooth_sigma"]
     data["segmentation"]["apex_nms_dist"] = best["apex_nms_dist"]
+    data["segmentation"]["min_crown_area_m2"] = best["min_crown_area_m2"]
 
     with params_path.open("w", encoding="utf-8") as f:
         yaml.dump(data, f, default_flow_style=False, allow_unicode=True, sort_keys=False)

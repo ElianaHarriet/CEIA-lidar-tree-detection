@@ -41,6 +41,7 @@ _DEFAULTS: dict = {
     "watershed_compactness": 0.0,  # 0.0 = topographic; >0 = more circular crowns
     "chm_smooth_sigma": 0.0,       # Gaussian sigma (pixels) applied to CHM before VWF; 0 = disabled
     "apex_nms_dist": 0.0,          # min distance (m) between apices; 0 = disabled
+    "min_crown_area_m2": 0.0,      # discard crowns smaller than this area (m²); 0 = disabled
 }
 
 
@@ -170,6 +171,25 @@ def _suppress_nearby_apices(
         t["treeID"] = new_id
         kept[new_id - id_offset - 1] = t
     return kept
+
+
+def _filter_small_crowns(labels: np.ndarray, min_area_pixels: int) -> np.ndarray:
+    """Zero out watershed labels whose pixel count is below min_area_pixels.
+
+    Removes fragment crowns caused by canopy surface noise that survive
+    both Gaussian smoothing and NMS.  Returns a modified copy of labels.
+    """
+    if min_area_pixels <= 0:
+        return labels
+    out = labels.copy()
+    pos = out[out > 0]
+    if pos.size == 0:
+        return out
+    unique, counts = np.unique(pos, return_counts=True)
+    small_ids = unique[counts < min_area_pixels]
+    if small_ids.size > 0:
+        out[np.isin(out, small_ids)] = 0
+    return out
 
 
 def _watershed_crowns(
@@ -311,6 +331,13 @@ def segment_tile(
         labels = _watershed_crowns(
             chm, x_min, y_min, chm_resolution, tree_tops, hmin, compactness
         )
+        min_area_m2 = params.get("min_crown_area_m2", 0.0)
+        if min_area_m2 > 0:
+            min_pixels = int(np.ceil(min_area_m2 / chm_resolution ** 2))
+            labels = _filter_small_crowns(labels, min_pixels)
+            active_ids = set(np.unique(labels))
+            active_ids.discard(0)
+            tree_tops = [t for t in tree_tops if t["treeID"] in active_ids]
         tree_ids[veg_mask] = _assign_points_watershed(
             x[veg_mask], y[veg_mask], labels, x_min, y_min, chm_resolution
         )
