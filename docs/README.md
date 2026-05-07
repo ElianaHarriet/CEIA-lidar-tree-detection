@@ -12,7 +12,7 @@ Estos documentos sirven como base de redacción para la tesis y como referencia 
 | [`01_ingestion/`](01_ingestion/) | incorporación del dataset, validaciones, pipeline DVC y resultados del bloque de ingesta | ✅ Completo |
 | [`02_classification/`](02_classification/) | clasificación suelo/no-suelo de HU2, decisiones metodológicas y contrato de salida | ✅ Completo |
 | [`03_preprocessing/`](03_preprocessing/) | normalización HAG (HU3) y rasterización DTM/DSM (HU4): algoritmos, parámetros y resultados | ✅ Completo |
-| [`04_segmentation/`](04_segmentation/) | segmentación individual de árboles (HU5): CHM, local maxima, KD-tree, validación campo | ✅ Completo |
+| [`04_segmentation/`](04_segmentation/) | segmentación individual de árboles (HU5): VWF pixel-level + watershed marker-controlled, F1=0.8317, validación campo | ✅ Completo |
 | `05_features/` | feature engineering por árbol individual | 🔜 Pendiente |
 | `06_model/` | entrenamiento y experimentación | 🔜 Pendiente |
 | `07_evaluation/` | evaluación y validación final | 🔜 Pendiente |
