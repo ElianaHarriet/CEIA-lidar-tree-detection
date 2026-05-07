@@ -150,3 +150,14 @@ stages:
     outs:
       - data/06_reporting/segmentation_validation_report.json:
           cache: false
+
+  consolidate_global_ids:
+    desc: "Step 13 (HU5): Verify and consolidate global treeIDs across all segmented tiles"
+    cmd: uv run python steps/05_segmentation/consolidate_global_ids.py
+    deps:
+      - data/06_reporting/segmentation_report.json
+      - data/04_features/segmented_tiles/
+      - steps/05_segmentation/consolidate_global_ids.py
+    outs:
+      - data/06_reporting/global_ids_report.json:
+          cache: false
