@@ -84,6 +84,12 @@ PREV_BEST = {
 }
 
 
+def _f_beta(precision: float, recall: float, beta: float = 0.5) -> float:
+    """F-beta score. beta=0.5 weights precision 2x over recall."""
+    denom = beta**2 * precision + recall
+    return (1 + beta**2) * precision * recall / denom if denom > 0 else 0.0
+
+
 def _build_params(**overrides) -> dict:
     p = dict(FIXED)
     p.update(overrides)
@@ -149,6 +155,7 @@ def run_combination(
         "recall": summary["recall"],
         "precision": summary["precision"],
         "f1": summary["f1"],
+        "f_beta": _f_beta(summary["precision"], summary["recall"]),
     }
 
 
@@ -220,19 +227,19 @@ def main() -> None:
             f"F1={row['f1']:.4f}"
         )
 
-    rows_sorted = sorted(rows, key=lambda r: (r["precision"], r["f1"], r["recall"]), reverse=True)
+    rows_sorted = sorted(rows, key=lambda r: (r["f_beta"], r["precision"], r["recall"]), reverse=True)
 
     print("\n" + "=" * 80)
-    print("TOP 10 parameter combinations by F1 (polygon-based):")
+    print("TOP 10 parameter combinations by F-beta(0.5) — precision-weighted (polygon-based):")
     print("=" * 80)
-    hdr = f"{'hmin':>5} {'win_a':>6} {'win_b':>6} {'trees':>7} {'recall':>7} {'prec':>7} {'F1':>7}"
+    hdr = f"{'hmin':>5} {'win_a':>6} {'win_b':>6} {'trees':>7} {'recall':>7} {'prec':>7} {'F1':>7} {'Fb0.5':>7}"
     print(hdr)
     print("-" * len(hdr))
     for r in rows_sorted[:10]:
         print(
             f"{r['hmin']:>5.1f} {r['window_size_a']:>6.2f} {r['window_size_b']:>6.2f} "
             f"{r['n_trees']:>7d} "
-            f"{r['recall']:>7.4f} {r['precision']:>7.4f} {r['f1']:>7.4f}"
+            f"{r['recall']:>7.4f} {r['precision']:>7.4f} {r['f1']:>7.4f} {r['f_beta']:>7.4f}"
         )
 
     # Baseline for comparison
@@ -269,7 +276,7 @@ def main() -> None:
         f"\nBest combo: hmin={best['hmin']}  win_a={best['window_size_a']}  "
         f"win_b={best['window_size_b']}"
     )
-    print(f"  recall={best['recall']:.4f}  precision={best['precision']:.4f}  F1={best['f1']:.4f}")
+    print(f"  recall={best['recall']:.4f}  precision={best['precision']:.4f}  F1={best['f1']:.4f}  F-beta(0.5)={best['f_beta']:.4f}")
 
     print("\nUpdating params.yaml...")
     _update_params_yaml(PARAMS_YAML, best)
