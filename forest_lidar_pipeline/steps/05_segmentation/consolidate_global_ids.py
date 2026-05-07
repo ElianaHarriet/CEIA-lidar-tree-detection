@@ -87,6 +87,7 @@ def consolidate_tile_ids(tile_dir: Path) -> dict:
 
     ok, overlapping = _verify_no_overlaps(tile_ids)
     gaps = _find_gaps(all_ids)
+    starts_at_one = (min(all_ids) == 1) if all_ids else True
     n_trees = len(all_ids)
     renumbered = False
 
@@ -106,13 +107,18 @@ def consolidate_tile_ids(tile_dir: Path) -> dict:
                 new_ids[raw_ids == old_id] = remap[old_id]
 
             las["treeID"] = new_ids
-            las.write(laz_file)
+            # Write to a temp file first, then rename atomically so an
+            # interrupted run never leaves tiles in a partially-renumbered state.
+            tmp_file = laz_file.with_suffix(".tmp.laz")
+            las.write(tmp_file)
+            tmp_file.replace(laz_file)
 
         renumbered = True
         gaps = []  # gaps are resolved after renumbering
 
     return {
         "renumbered": renumbered,
+        "starts_at_one": starts_at_one,
         "gaps": sorted(gaps),
         "overlaps": sorted(overlapping),
         "n_tiles": len(tile_ids),

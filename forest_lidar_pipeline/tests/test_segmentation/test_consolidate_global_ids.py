@@ -172,7 +172,7 @@ class TestConsolidateTileIds:
     def test_report_has_required_keys(self, tmp_path):
         _write_laz_with_tree_ids(tmp_path / "t1.laz", [1, 2, 3])
         report = consolidate_tile_ids(tmp_path)
-        for key in ("renumbered", "gaps", "overlaps", "n_tiles", "n_trees_total"):
+        for key in ("renumbered", "starts_at_one", "gaps", "overlaps", "n_tiles", "n_trees_total"):
             assert key in report, f"Missing key: {key}"
 
     def test_n_trees_total_correct(self, tmp_path):
@@ -180,3 +180,21 @@ class TestConsolidateTileIds:
         _write_laz_with_tree_ids(tmp_path / "t2.laz", [3])
         report = consolidate_tile_ids(tmp_path)
         assert report["n_trees_total"] == 3
+
+    def test_starts_at_one_true_when_min_is_one(self, tmp_path):
+        _write_laz_with_tree_ids(tmp_path / "t1.laz", [1, 2, 3])
+        report = consolidate_tile_ids(tmp_path)
+        assert report["starts_at_one"] is True
+
+    def test_starts_at_one_false_when_min_is_not_one(self, tmp_path):
+        _write_laz_with_tree_ids(tmp_path / "t1.laz", [2, 3, 4])
+        report = consolidate_tile_ids(tmp_path)
+        assert report["starts_at_one"] is False
+
+    def test_renumbering_uses_atomic_write(self, tmp_path):
+        """After renumbering, no .tmp.laz files should remain on disk."""
+        _write_laz_with_tree_ids(tmp_path / "t1.laz", [1, 2])
+        _write_laz_with_tree_ids(tmp_path / "t2.laz", [4, 5])  # gap at 3
+        consolidate_tile_ids(tmp_path)
+        tmp_files = list(tmp_path.glob("*.tmp.laz"))
+        assert tmp_files == [], f"Leftover temp files: {tmp_files}"
