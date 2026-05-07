@@ -16,7 +16,6 @@ import laspy
 import numpy as np
 import yaml
 from scipy.ndimage import gaussian_filter, maximum_filter
-from scipy.spatial import cKDTree
 from skimage.segmentation import watershed
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(message)s")
@@ -108,9 +107,10 @@ def _detect_tree_tops(
 
     # VWF: window size per pixel ∝ local height. Pixels below hmin get window=3
     # (irrelevant since they are masked out of peak detection anyway).
+    # Quantize to multiples of 4 px to limit the number of maximum_filter calls
+    # while keeping window-size error ≤ 3 px (1.5 m at 0.5 m resolution).
     raw_windows = (window_size_a + window_size_b * chm_filtered) / resolution
-    window_pixels = np.maximum(raw_windows.astype(int), 3)
-    window_pixels += (window_pixels % 2 == 0).astype(int)  # force odd
+    window_pixels = np.maximum((raw_windows.astype(int) // 4) * 4 + 1, 3)
 
     peak_mask = np.zeros(chm_filtered.shape, dtype=bool)
     for w in np.unique(window_pixels[chm_filtered >= hmin]):
@@ -164,8 +164,10 @@ def _suppress_nearby_apices(
 
     kept = [sorted_tops[i] for i in kept_idx]
 
-    # Re-use original id_offset: first kept treeID anchors the sequence
-    id_offset = kept[0]["treeID"] - 1 if kept else 0
+    # Anchor renumbering to the minimum treeID in the original input so the
+    # kept IDs stay within [original_id_offset+1, original_id_offset+n_kept]
+    # and never collide with the next tile's range.
+    id_offset = min(t["treeID"] for t in tree_tops) - 1 if tree_tops else 0
     for new_id, t in enumerate(kept, start=id_offset + 1):
         t = dict(t)
         t["treeID"] = new_id
@@ -177,7 +179,8 @@ def _filter_small_crowns(labels: np.ndarray, min_area_pixels: int) -> np.ndarray
     """Zero out watershed labels whose pixel count is below min_area_pixels.
 
     Removes fragment crowns caused by canopy surface noise that survive
-    both Gaussian smoothing and NMS.  Returns a modified copy of labels.
+    both Gaussian smoothing and NMS.  Returns the original array unchanged
+    when min_area_pixels <= 0; otherwise returns a modified copy.
     """
     if min_area_pixels <= 0:
         return labels
