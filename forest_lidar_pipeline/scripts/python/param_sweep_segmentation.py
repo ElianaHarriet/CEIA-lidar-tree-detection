@@ -29,6 +29,7 @@ import sys
 import tempfile
 from pathlib import Path
 
+import argparse
 import random
 
 import laspy
@@ -67,7 +68,7 @@ FIXED = {
 
 # Random sweep: sample this many combos from the full grid.
 # Set to None to run all combos exhaustively.
-N_RANDOM = 25
+N_RANDOM = 50
 
 # Seed for reproducible random sampling. The same seed guarantees the same
 # parameter subset is evaluated on every run, making results comparable.
@@ -197,6 +198,22 @@ def _update_params_yaml(params_path: Path, best: dict) -> None:
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser(description="Parameter sweep for tree segmentation.")
+    parser.add_argument(
+        "--n-random",
+        type=int,
+        default=None,
+        help=(
+            "Number of random combos to evaluate (default: N_RANDOM module constant). "
+            "Pass 0 or a negative value to run all combos exhaustively."
+        ),
+    )
+    args = parser.parse_args()
+
+    n_random = N_RANDOM
+    if args.n_random is not None:
+        n_random = args.n_random if args.n_random > 0 else None
+
     print(f"Loading crown polygons from {COPA_SHP}")
     crowns_gdf = validate_seg._load_crown_polygons(COPA_SHP)
     print(f"Crown polygons: {len(crowns_gdf)}")
@@ -218,11 +235,11 @@ def main() -> None:
     keys = list(GRID.keys())
     all_combos = list(itertools.product(*[GRID[k] for k in keys]))
 
-    if N_RANDOM is not None and N_RANDOM < len(all_combos):
+    if n_random is not None and n_random < len(all_combos):
         prev_best_values = tuple(PREV_BEST[k] for k in keys)
         pool = [c for c in all_combos if c != prev_best_values]
         random.seed(RANDOM_SEED)
-        sample = random.sample(pool, min(N_RANDOM - 1, len(pool)))
+        sample = random.sample(pool, min(n_random - 1, len(pool)))
         combos = [prev_best_values] + sample
         print(f"Random sweep: {len(combos)} combos (1 baseline + {len(combos)-1} random from {len(all_combos)} total, seed={RANDOM_SEED})\n")
     else:
