@@ -94,14 +94,14 @@ uv run python steps/05_segmentation/validate_segmentation.py
 ```json
 {
   "status": {
-    "overall": "OK",
+    "overall": "WARNING",
     "criteria": {"recall_ok": true, "precision_ok": false, "f1_ok": true},
     "thresholds": {"recall": 0.80, "precision": 0.80, "f1": 0.75}
   },
   "summary": {
     "n_crowns": 47, "n_apices_in_labeled_zone": ..., "n_total_apices": ...,
     "tp": ..., "fn": ..., "fp_overseg": ..., "fp_spurious": ...,
-    "recall": 0.8936, "precision": 0.7778, "f1": 0.8317
+    "recall": 0.8511, "precision": 0.7843, "f1": 0.8163
   },
   "per_crown": [{"crown_id": 0, "n_apices_inside": 1, "status": "TP"}]
 }

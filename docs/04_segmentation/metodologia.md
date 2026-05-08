@@ -28,7 +28,7 @@ Se optó por **VWF pixel-level + Watershed marker-controlled** (Popescu & Wynne 
 | Versión | Algoritmo detección | Algoritmo asignación | F1 |
 |---|---|---|---|
 | v1 (HU5 inicial) | LMF tile-mean + `maximum_filter` | KD-tree radio fijo | 0.4762 |
-| v2 (PR #21, ticket [86ahb3acr](https://app.clickup.com/t/86ahb3acr)) | VWF pixel-level + suavizado Gaussiano + NMS | Watershed marker-controlled + filtro área corona | **0.8317** |
+| v2 (PR #21, ticket [86ahb3acr](https://app.clickup.com/t/86ahb3acr)) | VWF pixel-level + suavizado Gaussiano + NMS | Watershed marker-controlled + filtro área corona | **0.8163** |
 
 ---
 
@@ -61,7 +61,7 @@ if sigma > 0:
     chm_for_detection = np.where(nan_mask, np.nan, chm_smoothed)
 ```
 
-Con `chm_smooth_sigma=2.0` (configuración actual), el filtro equivale a un radio de ~1 m a 0.5 m/píxel.
+Con `chm_smooth_sigma=3.0` (configuración actual), el filtro equivale a un radio de ~1.5 m a 0.5 m/píxel.
 
 ### Paso 2 — Detección de cimas VWF pixel-level (Popescu & Wynne 2004)
 
@@ -188,8 +188,8 @@ El step maneja ambos casos: si `HeightAboveGround` está en las dimensiones extr
     "tiles": {"total": 54, "ok": 54, "warning": 0, "error": 0}
   },
   "summary": {
-    "total_trees": 16668,
-    "total_id_range": [1, 16668],
+    "total_trees": 2671,
+    "total_id_range": [1, 2671],
     "total_veg_points": 148032361,
     "total_assigned_points": 137077971,
     "pct_assigned": 92.6,
@@ -299,7 +299,6 @@ Corrida de referencia con los parámetros óptimos del param sweep (`hmin=3.0`, 
 | Precision | 0.7843 |
 | F1 | **0.8163** |
 | Estado | ⚠️ WARNING (precisión < 0.80) |
-| Estado | ✅ OK |
 
 ### v1 — LMF tile-mean (referencia histórica)
 
