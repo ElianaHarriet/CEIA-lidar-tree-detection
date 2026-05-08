@@ -134,12 +134,16 @@ stages:
       - data/04_features/normalized_tiles/
       - data/02_external/Copa/
       - scripts/python/param_sweep_segmentation.py
+      - steps/05_segmentation/segment_trees.py
+      - steps/05_segmentation/validate_segmentation.py
     outs:
       - outputs/figures/param_sweep_results.json:
           cache: false
+      - params.yaml:
+          cache: false
 
   segment_trees:
-    desc: "Step 11 (HU5): Individual tree segmentation via local maxima + KD-tree"
+    desc: "Step 11 (HU5): Individual tree segmentation via VWF pixel-level + NMS + watershed marker-controlled"
     cmd: uv run python steps/05_segmentation/segment_trees.py
     deps:
       - outputs/figures/param_sweep_results.json

@@ -124,8 +124,12 @@ class TestFindGaps:
         assert _find_gaps({1, 2, 3}) == []
 
     def test_does_not_require_start_at_one(self):
-        # If IDs do not start at 1, gaps are within [min..max] only
-        assert _find_gaps({3, 4, 6}) == [5]
+        # IDs not starting at 1 have gaps from 1 to min-1 as well
+        assert _find_gaps({3, 4, 6}) == [1, 2, 5]
+
+    def test_gap_at_start(self):
+        # Missing ID 1 is detected as a gap
+        assert _find_gaps({2, 3, 4}) == [1]
 
 
 # ── consolidate_tile_ids ──────────────────────────────────────────────────────
@@ -172,7 +176,7 @@ class TestConsolidateTileIds:
     def test_report_has_required_keys(self, tmp_path):
         _write_laz_with_tree_ids(tmp_path / "t1.laz", [1, 2, 3])
         report = consolidate_tile_ids(tmp_path)
-        for key in ("renumbered", "starts_at_one", "gaps", "overlaps", "n_tiles", "n_trees_total"):
+        for key in ("renumbered", "n_gaps_filled", "starts_at_one", "gaps", "overlaps", "n_tiles", "n_trees_total"):
             assert key in report, f"Missing key: {key}"
 
     def test_n_trees_total_correct(self, tmp_path):

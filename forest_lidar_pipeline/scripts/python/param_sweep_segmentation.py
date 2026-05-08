@@ -11,8 +11,8 @@ For each parameter combination:
        precision = crowns with ≥1 apex inside / apices inside any crown
        F1        = harmonic mean — penalises both missed crowns and over-segmentation
 
-At the end, the best combo by F1 is written to params.yaml and
-dvc repro segment_trees + validate_segmentation are run automatically.
+At the end, the best combo by F-beta(0.5) is written to params.yaml.
+Run 'dvc repro' afterwards to apply the new params through the full pipeline.
 
 Usage:
     uv run python scripts/python/param_sweep_segmentation.py
@@ -146,6 +146,7 @@ def run_combination(
 
         id_offset = 0
         n_trees_total = 0
+        n_failed = 0
         for tile_path in tiles:
             out_path = out_dir / tile_path.name
             try:
@@ -154,8 +155,15 @@ def run_combination(
                 )
                 id_offset += result["n_trees"]
                 n_trees_total += result["n_trees"]
-            except Exception:
+            except Exception as exc:
+                logger.warning("Tile %s failed during segmentation: %s", tile_path.name, exc)
+                n_failed += 1
                 continue
+        if n_failed > len(tiles) // 2:
+            logger.error(
+                "Too many tiles failed (%d/%d) — combo results may be unreliable.",
+                n_failed, len(tiles),
+            )
 
         # Polygon-based validation (same pipeline as validate_segmentation.py)
         apices_gdf = validate_seg._extract_apices(out_dir)

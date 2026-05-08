@@ -349,8 +349,9 @@ def segment_tile(
                 for new_i, old_id in enumerate(active_ids, start=id_offset + 1):
                     remap[old_id] = new_i
                 labels = remap[labels]
+                active_id_set = set(active_ids)
                 tree_tops = [dict(t, treeID=int(remap[t["treeID"]]))
-                             for t in tree_tops if t["treeID"] in set(active_ids)]
+                             for t in tree_tops if t["treeID"] in active_id_set]
             else:
                 tree_tops = []
         tree_ids[veg_mask] = _assign_points_watershed(
