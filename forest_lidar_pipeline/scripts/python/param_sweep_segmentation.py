@@ -24,7 +24,6 @@ import importlib
 import itertools
 import json
 import logging
-import subprocess
 import sys
 import tempfile
 from pathlib import Path
@@ -32,7 +31,7 @@ from pathlib import Path
 import argparse
 import random
 
-import laspy
+import laspy  # noqa: E402
 import yaml
 
 # ── paths ────────────────────────────────────────────────────────────────────
@@ -346,27 +345,7 @@ def main() -> None:
     print("\nUpdating params.yaml...")
     _update_params_yaml(PARAMS_YAML, best)
 
-    print("\nRunning dvc repro segment_trees...")
-    result = subprocess.run(
-        ["uv", "run", "dvc", "repro", "segment_trees"],
-        cwd=REPO_ROOT,
-        check=False,
-    )
-    if result.returncode != 0:
-        print("ERROR: dvc repro segment_trees failed", file=sys.stderr)
-        sys.exit(1)
-
-    print("\nRunning dvc repro validate_segmentation...")
-    result = subprocess.run(
-        ["uv", "run", "dvc", "repro", "validate_segmentation"],
-        cwd=REPO_ROOT,
-        check=False,
-    )
-    if result.returncode != 0:
-        print("ERROR: dvc repro validate_segmentation failed", file=sys.stderr)
-        sys.exit(1)
-
-    print("\nDone.")
+    print("\nDone. Run 'dvc repro' to execute the full pipeline with the new params.")
 
 
 if __name__ == "__main__":
