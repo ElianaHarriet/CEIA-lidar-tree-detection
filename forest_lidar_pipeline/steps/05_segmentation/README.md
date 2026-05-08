@@ -1,6 +1,6 @@
 # 05_segmentation — Segmentación Individual de Árboles (HU5)
 
-Step 11 del pipeline. Detecta árboles individuales a partir de tiles LiDAR normalizados y asigna cada punto de vegetación a un árbol.
+Step 11 del pipeline. Detecta árboles individuales a partir de tiles LiDAR normalizados y asigna cada punto de vegetación a un árbol. El step **11a (`param_sweep`)** busca automáticamente los hiperparámetros óptimos y actualiza `params.yaml` antes de que este script se ejecute.
 
 ## Algoritmo
 
@@ -46,14 +46,14 @@ Depende del sentinel: `data/06_reporting/normalization_report.json`
 |---|---|---|
 | `chm_resolution` | `0.5` | Resolución del CHM (m) |
 | `hmin` | `3.0` | Altura mínima para detectar cima (m) |
-| `window_size_a` | `2.5` | Término independiente ventana VWF (m) |
+| `window_size_a` | `3.0` | Término independiente ventana VWF (m) |
 | `window_size_b` | `0.75` | Pendiente ventana VWF (m/m) |
 | `max_crown_radius` | `4.0` | Conservado por compatibilidad; no usado por watershed |
 | `min_veg_height` | `2.0` | Altura mínima para considerar un punto vegetación (m) |
-| `watershed_compactness` | `0.0` | Compacidad del watershed (0 = topográfico; >0 = coronas más circulares) |
-| `chm_smooth_sigma` | `2.0` | Sigma Gaussiano sobre CHM antes de VWF (px; 0 = desactivado) |
-| `apex_nms_dist` | `2.5` | Distancia mínima entre apices NMS (m; 0 = desactivado) |
-| `min_crown_area_m2` | `15.0` | Área mínima de copa watershed (m²; 0 = desactivado) |
+| `watershed_compactness` | `0.1` | Compacidad del watershed (0 = topográfico; >0 = coronas más circulares) |
+| `chm_smooth_sigma` | `3.0` | Sigma Gaussiano sobre CHM antes de VWF (px; 0 = desactivado) |
+| `apex_nms_dist` | `0.8` | Distancia mínima entre apices NMS (m; 0 = desactivado) |
+| `min_crown_area_m2` | `10.0` | Área mínima de copa watershed (m²; 0 = desactivado) |
 
 ## Tests
 
@@ -111,11 +111,13 @@ uv run python steps/05_segmentation/validate_segmentation.py
 
 | Métrica | Valor | Umbral | Estado |
 |---|---|---|---|
-| Recall | 0.8936 | ≥ 0.80 | ✅ |
-| Precision | 0.7778 | ≥ 0.80 | ⚠️ (~0.78) |
-| F1 | **0.8317** | ≥ 0.75 | ✅ |
+| Recall | 0.8511 | ≥ 0.80 | ✅ |
+| Precision | 0.7843 | ≥ 0.80 | ⚠️ (~0.78) |
+| F1 | **0.8163** | ≥ 0.75 | ✅ |
 
-Mejora respecto a v1 (LMF tile-mean): F1 0.4762 → **0.8317** (+75%).
+Estado general: **WARNING** (precisión < 0.80). La precisión techo del algoritmo VWF+watershed en este dataset se estabiliza alrededor de ~0.78 (múltiples combinaciones del sweep convergen al mismo F-beta=0.7968).
+
+Mejora respecto a v1 (LMF tile-mean): F1 0.4762 → **0.8163** (+71%).
 
 ### Tests
 
@@ -124,4 +126,57 @@ uv run pytest tests/test_segmentation/test_validate_segmentation.py -v
 ```
 
 44 tests. Cobertura: ~90%.
+
+---
+
+## consolidate_global_ids.py — Consolidación de IDs Globales (Step 13)
+
+Verifica que los `treeID` sean globalmente únicos y contiguos `[1..N]` a través de todos los tiles. Si hay huecos o duplicados, renumera con escritura atómica para evitar estados inconsistentes.
+
+### Cómo correr
+
+```bash
+# Via DVC (recomendado)
+uv run dvc repro consolidate_global_ids
+
+# Directo
+uv run python steps/05_segmentation/consolidate_global_ids.py
+```
+
+### Contrato de entrada
+
+- `data/04_features/segmented_tiles/*.laz` — tiles segmentados con dim `treeID`
+- Depende del sentinel: `data/06_reporting/segmentation_report.json`
+
+### Contrato de salida
+
+`data/06_reporting/global_ids_report.json`:
+
+```json
+{
+  "renumbered": false,
+  "starts_at_one": true,
+  "gaps": [],
+  "overlaps": [],
+  "n_tiles": 54,
+  "n_trees_total": 2671
+}
+```
+
+| Campo | Descripción |
+|---|---|
+| `renumbered` | `true` si se aplicaron cambios a alguna tile |
+| `starts_at_one` | `true` si el mínimo ID válido es 1 |
+| `gaps` | Lista de IDs faltantes en el rango `[1..N]` |
+| `overlaps` | Lista de IDs que aparecen en más de un tile |
+| `n_tiles` | Número de tiles procesados |
+| `n_trees_total` | Total de árboles con `treeID > 0` |
+
+### Tests
+
+```bash
+uv run pytest tests/test_segmentation/test_consolidate_global_ids.py -v
+```
+
+26 tests. Cubre escritura atómica (`.tmp.laz` no deja residuos), flag `starts_at_one`, renumeración con huecos y solapamientos.
 

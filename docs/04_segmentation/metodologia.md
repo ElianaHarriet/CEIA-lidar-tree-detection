@@ -144,16 +144,16 @@ Puntos con etiqueta 0 (debajo de `hmin` o fuera de cualquier copa) quedan con `t
 |---|---|---|
 | `chm_resolution` | `0.5` | Resolución del CHM en metros |
 | `hmin` | `3.0` | Altura mínima para detectar una cima (m) |
-| `window_size_a` | `2.5` | Término independiente de la ventana VWF (m) — param sweep ticket [86ahb3acr](https://app.clickup.com/t/86ahb3acr) |
+| `window_size_a` | `3.0` | Término independiente de la ventana VWF (m) — param sweep ticket [86ahb3acr](https://app.clickup.com/t/86ahb3acr) |
 | `window_size_b` | `0.75` | Pendiente de la ventana VWF (m/m) — param sweep ticket [86ahb3acr](https://app.clickup.com/t/86ahb3acr) |
 | `max_crown_radius` | `4.0` | Solo conservado por compatibilidad; no usado por watershed |
 | `min_veg_height` | `2.0` | Altura mínima para considerar un punto como vegetación (m) |
-| `watershed_compactness` | `0.0` | Compacidad del watershed (0 = topográfico; >0 = coronas más circulares) |
-| `chm_smooth_sigma` | `2.0` | Sigma del filtro Gaussiano sobre el CHM antes de VWF (píxeles; 0 = desactivado) |
-| `apex_nms_dist` | `2.5` | Distancia mínima entre apices en NMS (m; 0 = desactivado) |
-| `min_crown_area_m2` | `15.0` | Área mínima de copa watershed para conservarla (m²; 0 = desactivado) |
+| `watershed_compactness` | `0.1` | Compacidad del watershed (0 = topográfico; >0 = coronas más circulares) |
+| `chm_smooth_sigma` | `3.0` | Sigma del filtro Gaussiano sobre el CHM antes de VWF (píxeles; 0 = desactivado) |
+| `apex_nms_dist` | `0.8` | Distancia mínima entre apices en NMS (m; 0 = desactivado) |
+| `min_crown_area_m2` | `10.0` | Área mínima de copa watershed para conservarla (m²; 0 = desactivado) |
 
-**Selección de parámetros:** todos los parámetros variables fueron optimizados mediante param sweep aleatorio con semilla fija (seed=42) sobre 25 combinaciones del espacio de búsqueda (`scripts/python/param_sweep_segmentation.py`). El criterio de selección fue F1 máximo sobre los 47 polígonos de `Copa.shp`.
+**Selección de parámetros:** todos los parámetros variables fueron optimizados mediante param sweep aleatorio con semilla fija (seed=42) sobre 50 combinaciones del espacio de búsqueda más una búsqueda local enfocada alrededor del mejor resultado (`scripts/python/param_sweep_segmentation.py`, stage DVC `param_sweep`). El criterio de selección fue F-beta(0.5) máximo (pondera precisión 2x sobre recall) sobre los 47 polígonos de `Copa.shp`.
 
 ---
 
@@ -291,13 +291,14 @@ for i in range(len(sorted_tops)):
 
 ### v2 — VWF + Watershed (ticket [86ahb3acr](https://app.clickup.com/t/86ahb3acr))
 
-Corrida de referencia con los parámetros óptimos del param sweep (`hmin=3.0`, `win_a=2.5`, `win_b=0.75`, `sigma=2.0`, `nms_dist=2.5`, `min_crown_area=15.0 m²`):
+Corrida de referencia con los parámetros óptimos del param sweep (`hmin=3.0`, `win_a=3.0`, `win_b=0.75`, `sigma=3.0`, `nms_dist=0.8`, `min_crown_area=10.0 m²`, `watershed_compactness=0.1`):
 
 | Métrica | Valor |
 |---|---|
-| Recall | 0.8936 |
-| Precision | 0.7778 |
-| F1 | **0.8317** |
+| Recall | 0.8511 |
+| Precision | 0.7843 |
+| F1 | **0.8163** |
+| Estado | ⚠️ WARNING (precisión < 0.80) |
 | Estado | ✅ OK |
 
 ### v1 — LMF tile-mean (referencia histórica)
@@ -346,13 +347,13 @@ Implementada en `steps/05_segmentation/validate_segmentation.py`. Cruza los apic
 
 | Métrica | Valor | Umbral | Estado |
 |---|---|---|---|
-| Recall | 0.8936 | ≥ 0.80 | ✅ |
-| Precision | 0.7778 | ≥ 0.80 | ⚠️ (~0.78) |
-| F1 | 0.8317 | ≥ 0.75 | ✅ |
+| Recall | 0.8511 | ≥ 0.80 | ✅ |
+| Precision | 0.7843 | ≥ 0.80 | ⚠️ (~0.78) |
+| F1 | 0.8163 | ≥ 0.75 | ✅ |
 
-Estado general: **OK** (mejora desde WARNING con F1=0.4762 de v1).
+Estado general: **WARNING** por precisión < 0.80. La precisión techo del algoritmo VWF+watershed en este dataset se estabiliza alrededor de ~0.78 (múltiples combinaciones del sweep convergen al mismo F-beta=0.7968); la over-segmentación residual se origina en 9 de los 47 polígonos que contienen 2+ apices. Mejora desde WARNING con F1=0.4762 de v1.
 
-**Resultados v1 — LMF tile-mean (referencia):**
+**Resultados v1 — LMF tile-mean (referencia histórica):**
 
 | Métrica | Valor | Umbral | Estado |
 |---|---|---|---|
