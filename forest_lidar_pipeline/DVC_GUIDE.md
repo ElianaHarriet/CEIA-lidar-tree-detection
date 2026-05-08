@@ -16,10 +16,32 @@ En este repositorio:
 
 ## DAG Actual
 
-El pipeline vigente es:
+El pipeline vigente tiene 15 stages (ver `dvc.yaml` para detalles completos):
 
 ```text
-tiling → eda → denoise → ingest_labels → consistency_check
+tiling
+  └─ eda
+       └─ denoise
+            └─ ingest_labels
+                 └─ consistency_check
+                      └─ classify_ground_vegetation
+                           └─ cleanup_classified
+                                └─ check_ground_baseline
+                                     └─ normalize_heights
+                                          ├─ generate_dtm
+                                          ├─ generate_dsm
+                                          └─ param_sweep   ← Step 11a: optimiza hiperparáms
+                                               └─ segment_trees  ← Step 11: segmentación
+                                                    ├─ validate_segmentation  ← Step 12
+                                                    └─ consolidate_global_ids  ← Step 13
+```
+
+Para visualizar el DAG en la terminal:
+
+```bash
+uv run dvc dag
+# o con formato mermaid:
+uv run dvc dag --mermaid
 ```
 
 ---
@@ -60,6 +82,16 @@ uv run python -m dvc repro eda
 uv run python -m dvc repro denoise
 uv run python -m dvc repro ingest_labels
 uv run python -m dvc repro consistency_check
+uv run python -m dvc repro classify_ground_vegetation
+uv run python -m dvc repro cleanup_classified
+uv run python -m dvc repro check_ground_baseline
+uv run python -m dvc repro normalize_heights
+uv run python -m dvc repro generate_dtm
+uv run python -m dvc repro generate_dsm
+uv run python -m dvc repro param_sweep
+uv run python -m dvc repro segment_trees
+uv run python -m dvc repro validate_segmentation
+uv run python -m dvc repro consolidate_global_ids
 ```
 
 Nota: reproducir un stage ejecuta también las dependencias necesarias si están desactualizadas.

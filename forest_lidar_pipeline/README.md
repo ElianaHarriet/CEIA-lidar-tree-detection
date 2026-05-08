@@ -48,7 +48,10 @@ OUTPUT: data/04_features/normalized_tiles/   (tiles HAG, listos para feature eng
         ├─ dtm_report.json                   (cobertura DTM por tile)
         ├─ dsm_report.json                   (cobertura DSM por tile)
         ├─ cleanup_classified_report.json    (archivos intermedios eliminados)
-        └─ segmentation_report.json          (árboles detectados por tile)
+        ├─ param_sweep_results.json         (mejor combo de hiperparámetros)
+        ├─ segmentation_report.json         (árboles detectados por tile)
+        ├─ segmentation_validation_report.json (recall/precisión/F1 contra Copa.shp)
+        └─ global_ids_report.json           (verificación de IDs globales únicos)
 ```
 
 ---
@@ -129,15 +132,16 @@ Para detalles técnicos: ver [docs/03_preprocessing/metodologia.md](../docs/03_p
 
 ### **05 — Segmentación de Árboles Individuales (HU5)**
 
-Detecta árboles individuales a partir de los tiles normalizados y asigna cada punto de vegetación a un árbol.
+Detecta árboles individuales, optimiza hiperparámetros automáticamente, valida contra etiquetas de campo y consolida IDs globales.
 
 | Step | Descripción | Input | Output |
 |------|-------------|-------|--------|
-| **Segment Trees** | CHM + local maxima (ventana adaptativa) + KD-tree assignment | `data/04_features/normalized_tiles/` + `normalization_report.json` | `data/04_features/segmented_tiles/` + `data/06_reporting/segmentation_report.json` |
+| **Param Sweep** | Búsqueda de hiperparámetros óptimos (seed=42, 50 combos + búsqueda local); escribe `params.yaml` | `normalized_tiles/` + `Copa.shp` | `outputs/figures/param_sweep_results.json` |
+| **Segment Trees** | CHM (0.5 m) + VWF pixel-level + NMS greedy + Watershed marker-controlled + filtro de área de copa | `normalized_tiles/` + `param_sweep_results.json` | `segmented_tiles/` + `segmentation_report.json` |
+| **Validate Segmentation** | Cruza apices detectados con 47 polígonos Copa.shp; calcula recall/precision/F1 | `segmented_tiles/` + `Copa.shp` | `segmentation_validation_report.json` |
+| **Consolidate Global IDs** | Verifica que treeIDs sean globalmente únicos y contiguos [1..N] en todos los tiles; renumera si hay huecos | `segmented_tiles/` | `global_ids_report.json` |
 
-Algoritmo: CHM a 0.5 m de resolución → cimas por `maximum_filter` con ventana adaptativa → asignación de puntos por KD-tree dentro de radio de corona.
-
-Resultado de referencia: 8.580 árboles detectados en 54 tiles; recall 95.7% contra 48 árboles medidos in-situ (umbral 5 m).
+Resultado de referencia: 2.671 árboles en 54 tiles, IDs únicos [1..2671]; recall=0.8511, precision=0.7843, F1=0.8163 contra Copa.shp.
 
 Para detalles técnicos: ver [docs/04_segmentation/metodologia.md](../docs/04_segmentation/metodologia.md)
 
@@ -177,8 +181,17 @@ uv run dvc repro ingest_labels
 # Ejecutar SOLO controles de consistencia
 uv run dvc repro consistency_check
 
+# Ejecutar SOLO param sweep (y sus deps si cambiaron)
+uv run dvc repro param_sweep
+
 # Ejecutar SOLO segmentación de árboles
 uv run dvc repro segment_trees
+
+# Ejecutar SOLO validación
+uv run dvc repro validate_segmentation
+
+# Ejecutar SOLO consolidación de IDs
+uv run dvc repro consolidate_global_ids
 
 # O correr scripts directamente sin DVC:
 uv run python steps/01_ingestion/tiling.py
@@ -203,7 +216,7 @@ uv run python steps/05_segmentation/segment_trees.py
 | `data/04_features/normalized_tiles/` | Tiles HAG | ~2.5GB | Generado por HU3 (Z = HeightAboveGround) |
 | `data/04_features/dtm/` | GeoTIFF DTM | ~50MB | Generado por HU4 (2m res., TIN interpolation) |
 | `data/04_features/dsm/` | GeoTIFF DSM | ~50MB | Generado por HU4 (2m res., max-Z binning) |
-| `data/04_features/segmented_tiles/` | Tiles LAZ segmentados | ~2.5GB | Generado por HU5 (dims: HeightAboveGround + treeID; 8.580 árboles) |
+| `data/04_features/segmented_tiles/` | Tiles LAZ segmentados | ~2.5GB | Generado por HU5 (dims: HeightAboveGround + treeID; 2.671 árboles, IDs globales únicos [1..2671]) |
 | `data/06_reporting/` | Reports JSON | ~2MB | Reportes de todos los stages del pipeline |
 
 ---

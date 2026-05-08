@@ -298,27 +298,31 @@ stages:
       size: 18996
     - path: steps/05_segmentation/segment_trees.py
       hash: md5
-      md5: a0080ea446e274ccee50d80737ab91ce
-      size: 9336
+      md5: 2a0d8f316dcf6bc4e983499a255fb6b0
+      size: 15733
     params:
       params.yaml:
         segmentation:
           chm_resolution: 0.5
           hmin: 3.0
-          window_size_a: 2.0
-          window_size_b: 0.35
-          max_crown_radius: 5.0
+          window_size_a: 3.0
+          window_size_b: 0.75
+          max_crown_radius: 4.0
           min_veg_height: 2.0
+          watershed_compactness: 0.1
+          chm_smooth_sigma: 3.0
+          apex_nms_dist: 0.8
+          min_crown_area_m2: 10.0
     outs:
     - path: data/04_features/segmented_tiles/
       hash: md5
-      md5: 3aea09a825636703d079d20756f3ce7c.dir
-      size: 2540441706
+      md5: ed592f28ed2660aedcd5e24d636cc4d7.dir
+      size: 2512998128
       nfiles: 54
     - path: data/06_reporting/segmentation_report.json
       hash: md5
-      md5: ca6ccd6f66b78e85df50f64830e6027a
-      size: 11459
+      md5: 834837220961e975fb48cfd21b759b9e
+      size: 14565
   validate_segmentation:
     cmd: uv run python steps/05_segmentation/validate_segmentation.py
     deps:
@@ -329,13 +333,13 @@ stages:
       nfiles: 6
     - path: data/04_features/segmented_tiles/
       hash: md5
-      md5: 3aea09a825636703d079d20756f3ce7c.dir
-      size: 2540441706
+      md5: ed592f28ed2660aedcd5e24d636cc4d7.dir
+      size: 2512998128
       nfiles: 54
     - path: data/06_reporting/segmentation_report.json
       hash: md5
-      md5: ca6ccd6f66b78e85df50f64830e6027a
-      size: 11459
+      md5: 834837220961e975fb48cfd21b759b9e
+      size: 14565
     - path: steps/05_segmentation/validate_segmentation.py
       hash: md5
       md5: 548395b15015ed3b0d1eec2998527d3b
@@ -343,5 +347,26 @@ stages:
     outs:
     - path: data/06_reporting/segmentation_validation_report.json
       hash: md5
-      md5: c69ce891b3b2eb99d4e4049b006815f4
-      size: 4711
+      md5: 508797711cd2c850c509c58267a0e24e
+      size: 4587
+  consolidate_global_ids:
+    cmd: uv run python steps/05_segmentation/consolidate_global_ids.py
+    deps:
+    - path: data/04_features/segmented_tiles/
+      hash: md5
+      md5: ed592f28ed2660aedcd5e24d636cc4d7.dir
+      size: 2512998128
+      nfiles: 54
+    - path: data/06_reporting/segmentation_report.json
+      hash: md5
+      md5: 834837220961e975fb48cfd21b759b9e
+      size: 14565
+    - path: steps/05_segmentation/consolidate_global_ids.py
+      hash: md5
+      md5: bb59ba2cd8d675952d2c69f1e18322e8
+      size: 5524
+    outs:
+    - path: data/06_reporting/global_ids_report.json
+      hash: md5
+      md5: 041e518bdb7b2bcd45b6813e8da9a9a5
+      size: 99

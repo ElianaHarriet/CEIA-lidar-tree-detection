@@ -16,7 +16,10 @@ sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 _mod = importlib.import_module("steps.05_segmentation.segment_trees")
 _build_chm = _mod._build_chm
 _detect_tree_tops = _mod._detect_tree_tops
-_assign_points_to_trees = _mod._assign_points_to_trees
+_suppress_nearby_apices = _mod._suppress_nearby_apices
+_filter_small_crowns = _mod._filter_small_crowns
+_watershed_crowns = _mod._watershed_crowns
+_assign_points_watershed = _mod._assign_points_watershed
 load_params = _mod.load_params
 segment_tile = _mod.segment_tile
 
@@ -127,43 +130,209 @@ class TestDetectTreeTops:
         assert tops[0]["x"] == pytest.approx(100.0 + 6 * 0.5)
         assert tops[0]["y"] == pytest.approx(200.0 + 4 * 0.5)
 
+    def test_id_offset_shifts_treeids(self):
+        chm = np.array([[0.0, 0.0, 10.0, 0.0, 0.0],
+                        [0.0, 0.0,  0.0, 0.0, 0.0],
+                        [0.0, 0.0,  0.0, 0.0, 0.0]])
+        tops = _detect_tree_tops(chm, x_min=0.0, y_min=0.0,
+                                 resolution=1.0, hmin=3.0,
+                                 window_size_a=1.0, window_size_b=0.0,
+                                 id_offset=10)
+        assert len(tops) == 1
+        assert tops[0]["treeID"] == 11
+
+    def test_id_offset_zero_keeps_backward_compat(self):
+        chm = np.array([[0.0, 5.0, 0.0]])
+        tops = _detect_tree_tops(chm, x_min=0.0, y_min=0.0,
+                                 resolution=1.0, hmin=3.0,
+                                 window_size_a=1.0, window_size_b=0.0,
+                                 id_offset=0)
+        assert tops[0]["treeID"] == 1
+
+    def test_vwf_suppresses_secondary_peak_of_tall_crown_in_low_veg_tile(self):
+        # Tile dominado por vegetación baja (3.5m) → mean ≈ 3.56m
+        # → LMF-media: window=9px (radio=4px). Pico secundario a 6px > 4px → overseg.
+        # → VWF: píxel 15m → window=19px (radio=9px). 6px < 9px → suprimido. ✓
+        chm = np.zeros((60, 60))
+        chm[30, 10] = 15.0   # ápice real
+        chm[30, 16] = 13.0   # pico secundario a 6 píxeles (3m)
+        chm[40:58, 40:58] = 3.5  # vegetación baja que baja la media global del tile
+
+        tops = _detect_tree_tops(
+            chm, x_min=0.0, y_min=0.0, resolution=0.5,
+            hmin=3.0, window_size_a=2.5, window_size_b=0.45,
+        )
+        tall_tops = [t for t in tops if t["z"] >= 10.0]
+        assert len(tall_tops) == 1, (
+            f"Esperado 1 ápice de árbol alto, detectados {len(tall_tops)}: {tall_tops}"
+        )
+        assert tall_tops[0]["z"] == pytest.approx(15.0)
+
 
 # ---------------------------------------------------------------------------
-# _assign_points_to_trees
+# _suppress_nearby_apices
 # ---------------------------------------------------------------------------
 
-class TestAssignPointsToTrees:
-    def _make_tops(self):
-        return [{"treeID": 1, "x": 0.0, "y": 0.0, "z": 10.0},
-                {"treeID": 2, "x": 10.0, "y": 0.0, "z": 8.0}]
+class TestSuppressNearbyApices:
+    def _tops(self, coords_z):
+        """Build minimal tree_tops list from [(x, y, z), ...]"""
+        return [{"treeID": i+1, "x": x, "y": y, "z": z}
+                for i, (x, y, z) in enumerate(coords_z)]
 
-    def test_assigns_point_within_radius(self):
-        tops = self._make_tops()
-        ids = _assign_points_to_trees(np.array([0.5]), np.array([0.5]),
-                                      tops, max_crown_radius=5.0)
-        assert ids[0] == 1
+    def test_zero_dist_returns_all(self):
+        tops = self._tops([(0, 0, 10), (1, 0, 8), (2, 0, 6)])
+        result = _suppress_nearby_apices(tops, min_dist=0.0)
+        assert len(result) == 3
 
-    def test_assigns_to_nearest_tree(self):
-        tops = self._make_tops()
-        ids = _assign_points_to_trees(np.array([9.0]), np.array([0.0]),
-                                      tops, max_crown_radius=5.0)
-        assert ids[0] == 2
+    def test_suppresses_close_shorter_apex(self):
+        # Two apices 1 m apart; min_dist=2 → only taller kept
+        tops = self._tops([(0, 0, 15), (1, 0, 8)])
+        result = _suppress_nearby_apices(tops, min_dist=2.0)
+        assert len(result) == 1
+        assert result[0]["z"] == 15
 
-    def test_returns_minus_one_beyond_radius(self):
-        tops = self._make_tops()
-        ids = _assign_points_to_trees(np.array([100.0]), np.array([100.0]),
-                                      tops, max_crown_radius=5.0)
+    def test_keeps_far_apices(self):
+        # Two apices 10 m apart; min_dist=5 → both kept
+        tops = self._tops([(0, 0, 15), (10, 0, 12)])
+        result = _suppress_nearby_apices(tops, min_dist=5.0)
+        assert len(result) == 2
+
+    def test_three_in_cluster_keeps_tallest(self):
+        tops = self._tops([(0, 0, 10), (0.5, 0, 9), (1, 0, 8)])
+        result = _suppress_nearby_apices(tops, min_dist=2.0)
+        assert len(result) == 1
+        assert result[0]["z"] == 10
+
+    def test_empty_returns_empty(self):
+        result = _suppress_nearby_apices([], min_dist=3.0)
+        assert result == []
+
+    def test_single_apex_unchanged(self):
+        tops = self._tops([(5, 5, 12)])
+        result = _suppress_nearby_apices(tops, min_dist=3.0)
+        assert len(result) == 1
+
+    def test_treeids_renumbered_consecutively(self):
+        tops = self._tops([(0, 0, 15), (0.5, 0, 8), (10, 0, 12)])
+        result = _suppress_nearby_apices(tops, min_dist=2.0)
+        ids = [t["treeID"] for t in result]
+        assert ids == list(range(ids[0], ids[0] + len(ids)))
+
+
+# ---------------------------------------------------------------------------
+# _filter_small_crowns
+# ---------------------------------------------------------------------------
+
+class TestFilterSmallCrowns:
+    def _labels(self, shape=(10, 10)):
+        """3x3 label grid: label 1 = 4 pixels, label 2 = 1 pixel, label 3 = 9 pixels."""
+        arr = np.zeros(shape, dtype=np.int64)
+        arr[0:2, 0:2] = 1   # 4 pixels
+        arr[5, 5] = 2        # 1 pixel
+        arr[7:10, 7:10] = 3  # 9 pixels
+        return arr
+
+    def test_zero_threshold_returns_unchanged(self):
+        arr = self._labels()
+        result = _filter_small_crowns(arr, 0)
+        np.testing.assert_array_equal(result, arr)
+
+    def test_removes_label_below_threshold(self):
+        arr = self._labels()
+        result = _filter_small_crowns(arr, 3)  # label 2 (1px) removed
+        assert 2 not in result
+        assert 1 in result  # 4px survives
+        assert 3 in result  # 9px survives
+
+    def test_removes_multiple_small_labels(self):
+        arr = self._labels()
+        result = _filter_small_crowns(arr, 5)  # labels 1 (4px) and 2 (1px) removed
+        assert 1 not in result
+        assert 2 not in result
+        assert 3 in result
+
+    def test_zeros_replace_removed_pixels(self):
+        arr = self._labels()
+        result = _filter_small_crowns(arr, 2)
+        # label 2 was 1px at (5,5) → should be 0 now
+        assert result[5, 5] == 0
+
+    def test_all_zeros_input(self):
+        arr = np.zeros((5, 5), dtype=np.int64)
+        result = _filter_small_crowns(arr, 10)
+        np.testing.assert_array_equal(result, arr)
+
+    def test_does_not_modify_input(self):
+        arr = self._labels()
+        original = arr.copy()
+        _filter_small_crowns(arr, 3)
+        np.testing.assert_array_equal(arr, original)
+
+
+# ---------------------------------------------------------------------------
+# _watershed_crowns + _assign_points_watershed
+# ---------------------------------------------------------------------------
+
+class TestWatershedCrowns:
+    def test_two_apices_produce_two_labels(self):
+        chm = np.zeros((20, 40))
+        chm[10, 5] = 15.0
+        chm[10, 35] = 15.0
+        for col in range(40):
+            chm[10, col] = max(chm[10, col],
+                               max(0, 15.0 - abs(col - 5) * 0.8),
+                               max(0, 15.0 - abs(col - 35) * 0.8))
+        tops = [
+            {"treeID": 1, "x": 5 * 0.5, "y": 10 * 0.5, "z": 15.0},
+            {"treeID": 2, "x": 35 * 0.5, "y": 10 * 0.5, "z": 15.0},
+        ]
+        labels = _watershed_crowns(chm, 0.0, 0.0, 0.5, tops, hmin=3.0)
+        assert set(labels.flatten()) - {0} == {1, 2}
+
+    def test_no_tree_tops_returns_all_zeros(self):
+        chm = np.full((10, 10), 5.0)
+        labels = _watershed_crowns(chm, 0.0, 0.0, 0.5, [], hmin=3.0)
+        assert np.all(labels == 0)
+
+    def test_below_hmin_pixels_are_unassigned(self):
+        chm = np.zeros((10, 10))
+        chm[5, 5] = 12.0
+        tops = [{"treeID": 1, "x": 5 * 0.5, "y": 5 * 0.5, "z": 12.0}]
+        labels = _watershed_crowns(chm, 0.0, 0.0, 0.5, tops, hmin=3.0)
+        assert labels[0, 0] == 0
+        assert labels[5, 5] == 1
+
+    def test_single_apex_labels_all_veg_pixels(self):
+        chm = np.full((10, 10), 8.0)
+        tops = [{"treeID": 1, "x": 5 * 0.5, "y": 5 * 0.5, "z": 8.0}]
+        labels = _watershed_crowns(chm, 0.0, 0.0, 0.5, tops, hmin=3.0)
+        assert np.all(labels == 1)
+
+
+class TestAssignPointsWatershed:
+    def test_point_in_labelled_pixel_gets_correct_id(self):
+        labels = np.zeros((10, 10), dtype=np.int64)
+        labels[5, 5] = 42
+        ids = _assign_points_watershed(np.array([5 * 0.5]), np.array([5 * 0.5]),
+                                       labels, 0.0, 0.0, 0.5)
+        assert ids[0] == 42
+
+    def test_point_in_unlabelled_pixel_returns_minus_one(self):
+        labels = np.zeros((10, 10), dtype=np.int64)
+        ids = _assign_points_watershed(np.array([3.0]), np.array([3.0]),
+                                       labels, 0.0, 0.0, 0.5)
         assert ids[0] == -1
 
-    def test_empty_points(self):
-        tops = self._make_tops()
-        ids = _assign_points_to_trees(np.array([]), np.array([]),
-                                      tops, max_crown_radius=5.0)
+    def test_empty_points_returns_empty(self):
+        labels = np.zeros((10, 10), dtype=np.int64)
+        ids = _assign_points_watershed(np.array([]), np.array([]),
+                                       labels, 0.0, 0.0, 0.5)
         assert len(ids) == 0
 
     def test_no_trees_all_unassigned(self):
-        ids = _assign_points_to_trees(np.array([1.0, 2.0]), np.array([1.0, 2.0]),
-                                      [], max_crown_radius=5.0)
+        labels = np.zeros((10, 10), dtype=np.int64)
+        ids = _assign_points_watershed(np.array([1.0, 2.0]), np.array([1.0, 2.0]),
+                                       labels, 0.0, 0.0, 0.5)
         assert list(ids) == [-1, -1]
 
 
@@ -255,6 +424,30 @@ class TestSegmentTile:
         result = segment_tile(input_file, tmp_path / "out.laz", params)
         assert result["status"] == "OK"
 
+    def test_id_offset_shifts_treeids_in_output(self, tmp_path):
+        input_path = tmp_path / "tile.laz"
+        output_path = tmp_path / "out.laz"
+        _write_minimal_laz(input_path)
+        params = {"chm_resolution": 0.5, "hmin": 1.0, "window_size_a": 1.0,
+                  "window_size_b": 0.0, "max_crown_radius": 50.0,
+                  "min_veg_height": 0.5, "watershed_compactness": 0.0}
+        segment_tile(input_path, output_path, params, id_offset=100)
+        las = laspy.read(output_path)
+        assigned = las["treeID"][las["treeID"] != -1]
+        assert len(assigned) == 0 or int(assigned.min()) > 100
+
+    def test_result_contains_id_range(self, tmp_path):
+        input_path = tmp_path / "tile.laz"
+        output_path = tmp_path / "out.laz"
+        _write_minimal_laz(input_path)
+        params = {"chm_resolution": 0.5, "hmin": 1.0, "window_size_a": 1.0,
+                  "window_size_b": 0.0, "max_crown_radius": 50.0,
+                  "min_veg_height": 0.5, "watershed_compactness": 0.0}
+        result = segment_tile(input_path, output_path, params, id_offset=0)
+        assert "id_range" in result
+        first, last = result["id_range"]
+        assert (last - first + 1 == result["n_trees"]) or result["n_trees"] == 0
+
 
 # ---------------------------------------------------------------------------
 # main
@@ -284,3 +477,37 @@ class TestMain:
         assert report["status"]["tiles"]["total"] == 1
         assert "summary" in report
         assert "total_trees" in report["summary"]
+
+    def test_global_ids_unique_across_two_tiles(self, tmp_path, monkeypatch):
+        import importlib
+        seg_mod = importlib.import_module("steps.05_segmentation.segment_trees")
+
+        input_dir = tmp_path / "normalized_tiles"
+        input_dir.mkdir()
+        _write_minimal_laz(input_dir / "tile_a.laz", seed=1)
+        _write_minimal_laz(input_dir / "tile_b.laz", seed=2)
+
+        output_dir = tmp_path / "segmented_tiles"
+        report_path = tmp_path / "segmentation_report.json"
+
+        monkeypatch.setattr(seg_mod, "INPUT_DIR", input_dir)
+        monkeypatch.setattr(seg_mod, "OUTPUT_DIR", output_dir)
+        monkeypatch.setattr(seg_mod, "OUTPUT_REPORT", report_path)
+        monkeypatch.setattr(seg_mod, "PARAMS_PATH", tmp_path / "none.yaml")
+
+        seg_mod.main()
+
+        # Collect unique treeIDs per tile (each tile has N points per tree — IDs repeat within a tile)
+        tile_id_sets = []
+        for f in sorted(output_dir.glob("*.laz")):
+            las = laspy.read(f)
+            ids = set(int(i) for i in las["treeID"] if i != -1)
+            tile_id_sets.append(ids)
+
+        # The two tiles must share NO treeIDs (globally unique namespacing)
+        assert len(tile_id_sets) == 2
+        assert tile_id_sets[0].isdisjoint(tile_id_sets[1]), \
+            f"treeIDs overlap between tiles: {tile_id_sets[0] & tile_id_sets[1]}"
+
+        report = json.loads(report_path.read_text())
+        assert "total_id_range" in report["summary"]
