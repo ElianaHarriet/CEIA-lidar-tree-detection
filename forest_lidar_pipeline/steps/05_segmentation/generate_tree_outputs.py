@@ -23,6 +23,7 @@ import geopandas as gpd
 import laspy
 import numpy as np
 import yaml
+from scipy.spatial import cKDTree
 from shapely import get_coordinates
 from shapely.geometry import MultiPoint, Point
 
@@ -45,6 +46,28 @@ def _load_crs(params_file: Path = PARAMS_FILE) -> str:
         params = yaml.safe_load(f) or {}
 
     return params.get("ingest", {}).get("crs_target", DEFAULT_CRS)
+
+
+def _load_dedup_apex_dist(params_file: Path = PARAMS_FILE) -> float:
+    """Read segmentation.dedup_apex_dist_m from params.yaml."""
+    if not params_file.exists():
+        return 10.0
+
+    with params_file.open("r", encoding="utf-8") as f:
+        params = yaml.safe_load(f) or {}
+
+    return float(params.get("segmentation", {}).get("dedup_apex_dist_m", 10.0))
+
+
+def _load_dedup_apex_dist(params_file: Path = PARAMS_FILE) -> float:
+    """Read segmentation.dedup_apex_dist_m from params.yaml."""
+    if not params_file.exists():
+        return 10.0
+
+    with params_file.open("r", encoding="utf-8") as f:
+        params = yaml.safe_load(f) or {}
+
+    return float(params.get("segmentation", {}).get("dedup_apex_dist_m", 10.0))
 
 
 def _collect_tree_data(tile_dir: Path) -> dict[int, dict]:
@@ -283,8 +306,6 @@ def _deduplicate_border_crowns(
     works correctly even when LAZ headers report actual-point extents that
     leave small gaps between adjacent tiles.
     """
-    from scipy.spatial import cKDTree  # already in the dep tree via segment_trees
-
     tile_bounds = _load_tile_bounds(tile_dir)
     if len(tile_bounds) < 2:
         return crowns_gdf, apices_gdf, {
@@ -355,6 +376,7 @@ def main(
         raise FileNotFoundError(f"Segmented tiles directory not found: {tile_dir}")
 
     final_crs = crs or _load_crs()
+    apex_dist_m = _load_dedup_apex_dist()
 
     logger.info("Collecting tree-level data from %s", tile_dir)
     tree_data = _collect_tree_data(tile_dir)
@@ -362,9 +384,9 @@ def main(
     apices_gdf = _build_apices_gdf(tree_data, final_crs)
     crowns_gdf = _build_crowns_gdf(tree_data, final_crs)
 
-    logger.info("Deduplicating border-split crowns…")
+    logger.info("Deduplicating border-split crowns (apex_dist_threshold=%.1fm)…", apex_dist_m)
     crowns_gdf, apices_gdf, dedup_info = _deduplicate_border_crowns(
-        crowns_gdf, apices_gdf, tile_dir
+        crowns_gdf, apices_gdf, tile_dir, apex_dist_threshold_m=apex_dist_m
     )
     if dedup_info["removed"] > 0:
         logger.info(

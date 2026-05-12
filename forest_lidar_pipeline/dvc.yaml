@@ -185,6 +185,7 @@ stages:
       - steps/05_segmentation/generate_tree_outputs.py
     params:
       - ingest
+      - segmentation.dedup_apex_dist_m
     outs:
       - data/06_reporting/trees.gpkg
       - data/06_reporting/tree_outputs_report.json:
