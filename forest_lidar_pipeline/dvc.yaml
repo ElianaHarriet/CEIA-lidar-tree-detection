@@ -177,3 +177,17 @@ stages:
     outs:
       - data/06_reporting/global_ids_report.json:
           cache: false
+
+  generate_tree_outputs:
+    desc: "Step 14 (HU3): Generate per-tree apex points and crown polygons"
+    cmd: uv run python steps/05_segmentation/generate_tree_outputs.py
+    deps:
+      - data/06_reporting/global_ids_report.json
+      - data/04_features/segmented_tiles/
+      - steps/05_segmentation/generate_tree_outputs.py
+    params:
+      - ingest
+    outs:
+      - data/06_reporting/trees.gpkg
+      - data/06_reporting/tree_outputs_report.json:
+          cache: false

@@ -359,3 +359,63 @@ Estado general: **WARNING** por precisión < 0.80. La precisión techo del algor
 | Recall | 0.9574 | ≥ 0.80 | ✅ |
 | Precision | 0.3169 | ≥ 0.80 | ⚠️ |
 | F1 | 0.4762 | ≥ 0.75 | ⚠️ |
+
+---
+
+## Salidas por árbol (HU3)
+
+### Objetivo
+
+Convertir los tiles LAZ segmentados (con `treeID` global consolidado por `consolidate_global_ids`) en capas vectoriales por árbol individual para análisis, visualización y trazabilidad en etapas posteriores.
+
+### Implementación
+
+El step `steps/05_segmentation/generate_tree_outputs.py` recorre todos los tiles en `data/04_features/segmented_tiles/` y, para cada `treeID`, calcula:
+
+| Atributo | Descripción |
+|---|---|
+| `height_m` | Altura del ápice (máximo `HeightAboveGround`) |
+| `n_points` | Cantidad total de puntos LiDAR asignados al árbol |
+| `area_m2` | Área de la envolvente convexa (convex hull) en coordenadas proyectadas |
+
+### Salida principal: `data/06_reporting/trees.gpkg`
+
+GeoPackage con dos capas:
+
+| Capa | Geometría | Columnas |
+|---|---|---|
+| `apices` | `Point` | `treeID`, `height_m`, `n_points` |
+| `crowns` | `Polygon` (o geometría degenerada para copas con ≤2 puntos) | `treeID`, `area_m2`, `n_points`, `height_m` |
+
+**CRS:** se hereda de `params.yaml` (`ingest.crs_target`, default `EPSG:5346`).
+
+### Reporte de control
+
+Además del GeoPackage, el step escribe `data/06_reporting/tree_outputs_report.json` con un resumen reproducible:
+
+```json
+{
+    "status": "OK",
+    "n_trees": 2671,
+    "crs": "EPSG:5346",
+    "height_stats": {"min": 3.12, "max": 22.41, "mean": 10.27},
+    "area_stats": {"min": 0.0, "max": 485.3, "mean": 87.6}
+}
+```
+
+### Integración DVC
+
+Stage agregado al pipeline:
+
+```yaml
+generate_tree_outputs:
+    cmd: uv run python steps/05_segmentation/generate_tree_outputs.py
+    deps:
+        - data/06_reporting/global_ids_report.json
+        - data/04_features/segmented_tiles/
+    outs:
+        - data/06_reporting/trees.gpkg
+        - data/06_reporting/tree_outputs_report.json
+```
+
+Esto fuerza que la exportación por árbol corra recién después de consolidar IDs globales, garantizando unicidad y consistencia cross-tile.
