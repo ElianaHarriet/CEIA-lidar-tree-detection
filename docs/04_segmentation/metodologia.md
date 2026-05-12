@@ -398,8 +398,42 @@ Además del GeoPackage, el step escribe `data/06_reporting/tree_outputs_report.j
     "status": "OK",
     "n_trees": 2671,
     "crs": "EPSG:5346",
-    "height_stats": {"min": 3.12, "max": 22.41, "mean": 10.27},
-    "area_stats": {"min": 0.0, "max": 485.3, "mean": 87.6}
+    "height_stats": {
+        "count": 2671, "min": 4.32, "max": 23.22, "mean": 13.523,
+        "median": 13.27, "std": 2.717, "sum": 36121.09,
+        "p05": 9.495, "p25": 11.87, "p75": 15.06, "p95": 18.335
+    },
+    "area_stats": {
+        "count": 2671, "min": 7.798, "max": 981.522, "mean": 245.239,
+        "median": 221.255, "std": 145.436, "sum": 655032.141,
+        "p05": 54.643, "p25": 142.124, "p75": 322.962, "p95": 521.328
+    },
+    "n_points_stats": {
+        "count": 2671, "min": 432.0, "max": 231968.0, "mean": 54651.556,
+        "median": 48679.0, "std": 34926.998, "sum": 145974307.0,
+        "p05": 9535.5, "p25": 29899.5, "p75": 73103.5, "p95": 121758.5
+    },
+    "distributions": {
+        "height_classes": {
+            "lt_5m": 2, "5_to_10m": 203, "10_to_15m": 1782,
+            "15_to_20m": 629, "gte_20m": 55
+        },
+        "point_count_classes": {"1_to_5": 0, "6_to_20": 0, "21_to_50": 0, "gt_50": 2671}
+    },
+    "quality_checks": {
+        "trees_with_zero_area": 0, "trees_with_single_point": 0,
+        "trees_below_5m": 2, "trees_at_or_above_20m": 55
+    },
+    "inputs": {
+        "segmented_tiles_dir": "data/04_features/segmented_tiles",
+        "tile_count": 54,
+        "total_tree_points": 145974307
+    },
+    "outputs": {
+        "gpkg": "data/06_reporting/trees.gpkg",
+        "layers": {"apices": 2671, "crowns": 2671},
+        "report_json": "data/06_reporting/tree_outputs_report.json"
+    }
 }
 ```
 

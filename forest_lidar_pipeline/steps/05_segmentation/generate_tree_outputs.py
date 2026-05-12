@@ -244,6 +244,14 @@ def _compute_point_count_classes(point_counts: np.ndarray) -> dict[str, int]:
     }
 
 
+def _relative_or_str(path: Path, base: Path) -> str:
+    """Return path relative to base if possible, otherwise absolute string."""
+    try:
+        return str(path.relative_to(base))
+    except ValueError:
+        return str(path)
+
+
 def main(
     tile_dir: Path = SEGMENTED_DIR,
     output_gpkg: Path = OUTPUT_GPKG,
@@ -291,14 +299,14 @@ def main(
             "trees_at_or_above_20m": int(np.sum(height_values >= 20.0)),
         },
         "inputs": {
-            "segmented_tiles_dir": str(tile_dir),
+            "segmented_tiles_dir": _relative_or_str(tile_dir, REPO_ROOT),
             "tile_count": int(len(list(tile_dir.glob("*.laz")))),
             "total_tree_points": int(np.sum(n_points_values)),
         },
         "outputs": {
-            "gpkg": str(output_gpkg),
+            "gpkg": _relative_or_str(output_gpkg, REPO_ROOT),
             "layers": {"apices": n_trees, "crowns": n_trees},
-            "report_json": str(output_report),
+            "report_json": _relative_or_str(output_report, REPO_ROOT),
         },
     }
 

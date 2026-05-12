@@ -409,8 +409,8 @@ stages:
       size: 146
     - path: steps/05_segmentation/generate_tree_outputs.py
       hash: md5
-      md5: 17f06189dde683452f88a07726bec0f8
-      size: 8006
+      md5: 739a71981aa78dfa1149b08bf8bdbd7b
+      size: 11323
     params:
       params.yaml:
         ingest:
@@ -420,9 +420,9 @@ stages:
     outs:
     - path: data/06_reporting/tree_outputs_report.json
       hash: md5
-      md5: 0982bd25c7d63aabc66cf97a0378e100
-      size: 221
+      md5: 1ff25eedaf813773c9ad226d207eaf66
+      size: 1557
     - path: data/06_reporting/trees.gpkg
       hash: md5
-      md5: 116be36d426f492dd5570bdc9e96ff27
+      md5: a414cd1a3c8ffbf43aaf5fc8ef650bac
       size: 1896448
