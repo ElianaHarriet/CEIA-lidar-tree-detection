@@ -311,6 +311,7 @@ def _deduplicate_border_crowns(
         return crowns_gdf, apices_gdf, {
             "removed": 0,
             "pairs_found": 0,
+            "dropped_ids": [],
             "tiles_checked": len(tile_bounds),
             "apex_dist_threshold_m": apex_dist_threshold_m,
         }
@@ -358,6 +359,7 @@ def _deduplicate_border_crowns(
     return crowns_gdf, apices_gdf, {
         "pairs_found": pairs_found,
         "removed": len(ids_to_drop),
+        "dropped_ids": sorted(ids_to_drop),
         "tiles_checked": len(tile_bounds),
         "apex_dist_threshold_m": apex_dist_threshold_m,
     }

@@ -409,20 +409,43 @@ stages:
       size: 146
     - path: steps/05_segmentation/generate_tree_outputs.py
       hash: md5
-      md5: e06e3c19b58341aae940035ddac0c096
-      size: 15355
+      md5: 3cb07a8f3bb42aa08c452ddb09ca67f7
+      size: 16230
     params:
       params.yaml:
         ingest:
           crop_buffer: 2.0
           output_format: laz
           crs_target: EPSG:5346
+        segmentation.dedup_apex_dist_m: 10.0
     outs:
     - path: data/06_reporting/tree_outputs_report.json
       hash: md5
-      md5: c593d7ea93510d9a062a63dc19ffbe37
-      size: 1742
+      md5: de7b7550a5244cfed3bd17ab528fe75b
+      size: 4416
     - path: data/06_reporting/trees.gpkg
       hash: md5
-      md5: f494c9c3e83252ce6d2b2e553dacbc3f
+      md5: 2dfcbd13bd4a384173d283ee2488d9ca
       size: 1761280
+  clean_border_tiles:
+    cmd: uv run python steps/05_segmentation/clean_border_tiles.py
+    deps:
+    - path: data/04_features/segmented_tiles/
+      hash: md5
+      md5: ed592f28ed2660aedcd5e24d636cc4d7.dir
+      size: 2512998128
+      nfiles: 54
+    - path: data/06_reporting/tree_outputs_report.json
+      hash: md5
+      md5: de7b7550a5244cfed3bd17ab528fe75b
+      size: 4416
+    - path: steps/05_segmentation/clean_border_tiles.py
+      hash: md5
+      md5: e4b4e7b3b1308252eedefe58a2801040
+      size: 3239
+    outs:
+    - path: data/04_features/segmented_tiles_dedup/
+      hash: md5
+      md5: 20e289563203836f4d3b84bef064e669.dir
+      size: 2509128521
+      nfiles: 54
