@@ -189,11 +189,27 @@ class TestBuildCrownsGdf:
 
 class TestComputeStats:
     def test_empty_array(self):
-        assert _compute_stats(np.array([])) == {"min": 0.0, "max": 0.0, "mean": 0.0}
+        stats = _compute_stats(np.array([]))
+        assert stats["count"] == 0
+        assert stats["min"] == 0.0
+        assert stats["max"] == 0.0
+        assert stats["mean"] == 0.0
+        assert stats["median"] == 0.0
+        assert stats["std"] == 0.0
+        assert stats["sum"] == 0.0
+        assert stats["p05"] == 0.0
+        assert stats["p25"] == 0.0
+        assert stats["p75"] == 0.0
+        assert stats["p95"] == 0.0
 
     def test_rounding(self):
         stats = _compute_stats(np.array([1.1114, 2.2225]))
-        assert stats == {"min": 1.111, "max": 2.223, "mean": 1.667}
+        assert stats["count"] == 2
+        assert stats["min"] == 1.111
+        assert stats["max"] == 2.223
+        assert stats["mean"] == 1.667
+        assert stats["median"] == 1.667
+        assert stats["sum"] == 3.334
 
 
 class TestMain:
@@ -247,8 +263,33 @@ class TestMain:
         main(tmp_path / "segmented_tiles", gpkg, report, "EPSG:5346")
         data = json.loads(report.read_text(encoding="utf-8"))
 
-        for key in ("status", "n_trees", "crs", "height_stats", "area_stats"):
+        for key in (
+            "status",
+            "n_trees",
+            "crs",
+            "height_stats",
+            "area_stats",
+            "n_points_stats",
+            "distributions",
+            "quality_checks",
+            "inputs",
+            "outputs",
+        ):
             assert key in data
+
+    def test_report_distributions_sum_to_n_trees(self, tmp_path):
+        self._write_tile(tmp_path)
+        gpkg = tmp_path / "trees.gpkg"
+        report = tmp_path / "tree_outputs_report.json"
+
+        main(tmp_path / "segmented_tiles", gpkg, report, "EPSG:5346")
+        data = json.loads(report.read_text(encoding="utf-8"))
+
+        h_classes = data["distributions"]["height_classes"]
+        p_classes = data["distributions"]["point_count_classes"]
+
+        assert sum(h_classes.values()) == data["n_trees"]
+        assert sum(p_classes.values()) == data["n_trees"]
 
     def test_report_n_trees_correct(self, tmp_path):
         self._write_tile(tmp_path)

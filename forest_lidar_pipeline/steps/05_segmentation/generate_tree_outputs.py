@@ -175,14 +175,72 @@ def _build_crowns_gdf(tree_data: dict[int, dict], crs: str) -> gpd.GeoDataFrame:
 
 
 def _compute_stats(values: np.ndarray) -> dict[str, float]:
-    """Return min/max/mean stats rounded to 3 decimals."""
+    """Return descriptive stats rounded to 3 decimals."""
     if values.size == 0:
-        return {"min": 0.0, "max": 0.0, "mean": 0.0}
+        return {
+            "count": 0,
+            "min": 0.0,
+            "max": 0.0,
+            "mean": 0.0,
+            "median": 0.0,
+            "std": 0.0,
+            "sum": 0.0,
+            "p05": 0.0,
+            "p25": 0.0,
+            "p75": 0.0,
+            "p95": 0.0,
+        }
 
     return {
+        "count": int(values.size),
         "min": round(float(np.min(values)), 3),
         "max": round(float(np.max(values)), 3),
         "mean": round(float(np.mean(values)), 3),
+        "median": round(float(np.median(values)), 3),
+        "std": round(float(np.std(values)), 3),
+        "sum": round(float(np.sum(values)), 3),
+        "p05": round(float(np.percentile(values, 5)), 3),
+        "p25": round(float(np.percentile(values, 25)), 3),
+        "p75": round(float(np.percentile(values, 75)), 3),
+        "p95": round(float(np.percentile(values, 95)), 3),
+    }
+
+
+def _compute_height_classes(heights: np.ndarray) -> dict[str, int]:
+    """Return tree counts by height classes in meters."""
+    if heights.size == 0:
+        return {
+            "lt_5m": 0,
+            "5_to_10m": 0,
+            "10_to_15m": 0,
+            "15_to_20m": 0,
+            "gte_20m": 0,
+        }
+
+    return {
+        "lt_5m": int(np.sum(heights < 5.0)),
+        "5_to_10m": int(np.sum((heights >= 5.0) & (heights < 10.0))),
+        "10_to_15m": int(np.sum((heights >= 10.0) & (heights < 15.0))),
+        "15_to_20m": int(np.sum((heights >= 15.0) & (heights < 20.0))),
+        "gte_20m": int(np.sum(heights >= 20.0)),
+    }
+
+
+def _compute_point_count_classes(point_counts: np.ndarray) -> dict[str, int]:
+    """Return tree counts by point-density classes."""
+    if point_counts.size == 0:
+        return {
+            "1_to_5": 0,
+            "6_to_20": 0,
+            "21_to_50": 0,
+            "gt_50": 0,
+        }
+
+    return {
+        "1_to_5": int(np.sum((point_counts >= 1) & (point_counts <= 5))),
+        "6_to_20": int(np.sum((point_counts >= 6) & (point_counts <= 20))),
+        "21_to_50": int(np.sum((point_counts >= 21) & (point_counts <= 50))),
+        "gt_50": int(np.sum(point_counts > 50)),
     }
 
 
@@ -210,12 +268,38 @@ def main(
     apices_gdf.to_file(output_gpkg, layer="apices", driver="GPKG", mode="w")
     crowns_gdf.to_file(output_gpkg, layer="crowns", driver="GPKG", mode="a")
 
+    height_values = apices_gdf["height_m"].to_numpy(dtype=np.float64)
+    area_values = crowns_gdf["area_m2"].to_numpy(dtype=np.float64)
+    n_points_values = apices_gdf["n_points"].to_numpy(dtype=np.float64)
+    n_trees = int(len(tree_data))
+
     report = {
         "status": "OK",
-        "n_trees": int(len(tree_data)),
+        "n_trees": n_trees,
         "crs": final_crs,
-        "height_stats": _compute_stats(apices_gdf["height_m"].to_numpy(dtype=np.float64)),
-        "area_stats": _compute_stats(crowns_gdf["area_m2"].to_numpy(dtype=np.float64)),
+        "height_stats": _compute_stats(height_values),
+        "area_stats": _compute_stats(area_values),
+        "n_points_stats": _compute_stats(n_points_values),
+        "distributions": {
+            "height_classes": _compute_height_classes(height_values),
+            "point_count_classes": _compute_point_count_classes(n_points_values),
+        },
+        "quality_checks": {
+            "trees_with_zero_area": int(np.sum(area_values == 0.0)),
+            "trees_with_single_point": int(np.sum(n_points_values <= 1)),
+            "trees_below_5m": int(np.sum(height_values < 5.0)),
+            "trees_at_or_above_20m": int(np.sum(height_values >= 20.0)),
+        },
+        "inputs": {
+            "segmented_tiles_dir": str(tile_dir),
+            "tile_count": int(len(list(tile_dir.glob("*.laz")))),
+            "total_tree_points": int(np.sum(n_points_values)),
+        },
+        "outputs": {
+            "gpkg": str(output_gpkg),
+            "layers": {"apices": n_trees, "crowns": n_trees},
+            "report_json": str(output_report),
+        },
     }
 
     output_report.parent.mkdir(parents=True, exist_ok=True)
