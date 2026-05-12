@@ -1,6 +1,6 @@
 # 05_segmentation — Segmentación Individual de Árboles (HU5)
 
-Step 11 del pipeline. Detecta árboles individuales a partir de tiles LiDAR normalizados y asigna cada punto de vegetación a un árbol. El step **11a (`param_sweep`)** busca automáticamente los hiperparámetros óptimos y actualiza `params.yaml` antes de que este script se ejecute.
+Step 11 del pipeline. Detecta árboles individuales a partir de tiles LiDAR normalizados y asigna cada punto de vegetación a un árbol. El step **11a (`param_sweep`)** busca automáticamente los hiperparámetros óptimos y escribe `data/06_reporting/segmentation_params.yaml` antes de que este script se ejecute.
 
 ## Algoritmo
 

@@ -136,8 +136,8 @@ Detecta árboles individuales, optimiza hiperparámetros automáticamente, valid
 
 | Step | Descripción | Input | Output |
 |------|-------------|-------|--------|
-| **Param Sweep** | Búsqueda de hiperparámetros óptimos (seed=42, 50 combos + búsqueda local); escribe `params.yaml` | `normalized_tiles/` + `Copa.shp` | `outputs/figures/param_sweep_results.json` |
-| **Segment Trees** | CHM (0.5 m) + VWF pixel-level + NMS greedy + Watershed marker-controlled + filtro de área de copa | `normalized_tiles/` + `param_sweep_results.json` | `segmented_tiles/` + `segmentation_report.json` |
+| **Param Sweep** | Búsqueda de hiperparámetros óptimos (seed=42, 50 combos + búsqueda local); escribe `data/06_reporting/segmentation_params.yaml` | `normalized_tiles/` + `Copa.shp` | `outputs/figures/param_sweep_results.json` |
+| **Segment Trees** | CHM (0.5 m) + VWF pixel-level + NMS greedy + Watershed marker-controlled + filtro de área de copa | `normalized_tiles/` + `segmentation_params.yaml` | `segmented_tiles/` + `segmentation_report.json` |
 | **Validate Segmentation** | Cruza apices detectados con 47 polígonos Copa.shp; calcula recall/precision/F1 | `segmented_tiles/` + `Copa.shp` | `segmentation_validation_report.json` |
 | **Consolidate Global IDs** | Verifica que treeIDs sean globalmente únicos y contiguos [1..N] en todos los tiles; renumera si hay huecos | `segmented_tiles/` | `global_ids_report.json` |
 

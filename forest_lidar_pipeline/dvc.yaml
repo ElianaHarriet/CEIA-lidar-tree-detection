@@ -139,7 +139,7 @@ stages:
     outs:
       - outputs/figures/param_sweep_results.json:
           cache: false
-      - params.yaml:
+      - data/06_reporting/segmentation_params.yaml:
           cache: false
 
   segment_trees:
@@ -147,10 +147,9 @@ stages:
     cmd: uv run python steps/05_segmentation/segment_trees.py
     deps:
       - outputs/figures/param_sweep_results.json
+      - data/06_reporting/segmentation_params.yaml
       - data/06_reporting/normalization_report.json
       - steps/05_segmentation/segment_trees.py
-    params:
-      - segmentation
     outs:
       - data/04_features/segmented_tiles/
       - data/06_reporting/segmentation_report.json
