@@ -146,7 +146,6 @@ stages:
     desc: "Step 11 (HU5): Individual tree segmentation via VWF pixel-level + NMS + watershed marker-controlled"
     cmd: uv run python steps/05_segmentation/segment_trees.py
     deps:
-      - outputs/figures/param_sweep_results.json
       - data/06_reporting/segmentation_params.yaml
       - data/06_reporting/normalization_report.json
       - steps/05_segmentation/segment_trees.py
