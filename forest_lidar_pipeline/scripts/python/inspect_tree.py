@@ -546,19 +546,20 @@ def _export_segmented_tree_figure(
     hag: np.ndarray,
     figure_path: Path,
 ) -> None:
-    """3-panel figure: top-down XY, radial elevation profile, HAG histogram."""
-    fig = plt.figure(figsize=(18, 6))
+    """4-panel figure (2×2): top-down XY, side XZ, side YZ, HAG histogram."""
+    fig = plt.figure(figsize=(16, 12))
     fig.suptitle(
         f"Árbol segmentado  ID={tree_id}  |  h={apex['height_m']:.1f} m  |  "
         f"A={crown['area_m2']:.0f} m²  |  {apex['n_points']:,} pts",
         fontsize=13,
     )
 
+    crown_geom = crown["geometry"]
+
     # ── Panel 1: top-down XY ────────────────────────────────────────────────
-    ax1 = fig.add_subplot(1, 3, 1)
+    ax1 = fig.add_subplot(2, 2, 1)
     sc1 = ax1.scatter(x, y, c=hag, cmap="YlGn", s=1, alpha=0.8, vmin=0, vmax=hag.max())
     plt.colorbar(sc1, ax=ax1, label="HAG (m)", shrink=0.8)
-    crown_geom = crown["geometry"]
     if crown_geom.geom_type == "Polygon":
         cx, cy = crown_geom.exterior.xy
         ax1.plot(cx, cy, color="#C1121F", linewidth=1.5, label="Copa (hull)")
@@ -573,35 +574,55 @@ def _export_segmented_tree_figure(
     ax1.legend(fontsize=8)
     ax1.ticklabel_format(useOffset=False, style="plain")
 
-    # ── Panel 2: radial elevation profile (dist from apex vs HAG) ───────────
-    ax2 = fig.add_subplot(1, 3, 2)
-    dist = np.sqrt((x - apex["apex_x"]) ** 2 + (y - apex["apex_y"]) ** 2)
-    sc2 = ax2.scatter(dist, hag, c=hag, cmap="YlGn", s=1, alpha=0.8, vmin=0, vmax=hag.max())
-    plt.colorbar(sc2, ax=ax2, label="HAG (m)", shrink=0.8)
+    # ── Panel 2: side view XZ ────────────────────────────────────────────────
+    ax2 = fig.add_subplot(2, 2, 2)
+    y_norm = (y - y.min()) / max(y.max() - y.min(), 1e-9)
+    sc2 = ax2.scatter(x, hag, c=y_norm, cmap="coolwarm", s=1, alpha=0.6)
+    cb2 = plt.colorbar(sc2, ax=ax2, shrink=0.8)
+    cb2.set_label("Profundidad Y (norm.)")
     ax2.axhline(
         apex["height_m"], color="#C1121F", linewidth=1.2, linestyle="--",
         label=f"Ápice {apex['height_m']:.1f} m",
     )
-    ax2.set_xlabel("Distancia al ápice (m)")
+    ax2.axvline(apex["apex_x"], color="#C1121F", linewidth=0.8, linestyle=":", alpha=0.6)
+    ax2.set_xlabel("X (m)")
     ax2.set_ylabel("HAG (m)")
-    ax2.set_title("Perfil radial (dist–HAG)")
+    ax2.set_title("Vista lateral (XZ)")
     ax2.legend(fontsize=8)
+    ax2.ticklabel_format(useOffset=False, style="plain")
 
-    # ── Panel 3: HAG histogram ───────────────────────────────────────────────
-    ax3 = fig.add_subplot(1, 3, 3)
-    ax3.hist(hag, bins=40, color="#52B788", edgecolor="white", linewidth=0.3)
-    ax3.axvline(
+    # ── Panel 3: side view YZ ────────────────────────────────────────────────
+    ax3 = fig.add_subplot(2, 2, 3)
+    x_norm = (x - x.min()) / max(x.max() - x.min(), 1e-9)
+    sc3 = ax3.scatter(y, hag, c=x_norm, cmap="coolwarm", s=1, alpha=0.6)
+    cb3 = plt.colorbar(sc3, ax=ax3, shrink=0.8)
+    cb3.set_label("Profundidad X (norm.)")
+    ax3.axhline(
+        apex["height_m"], color="#C1121F", linewidth=1.2, linestyle="--",
+        label=f"Ápice {apex['height_m']:.1f} m",
+    )
+    ax3.axvline(apex["apex_y"], color="#C1121F", linewidth=0.8, linestyle=":", alpha=0.6)
+    ax3.set_xlabel("Y (m)")
+    ax3.set_ylabel("HAG (m)")
+    ax3.set_title("Vista lateral (YZ)")
+    ax3.legend(fontsize=8)
+    ax3.ticklabel_format(useOffset=False, style="plain")
+
+    # ── Panel 4: HAG histogram ───────────────────────────────────────────────
+    ax4 = fig.add_subplot(2, 2, 4)
+    ax4.hist(hag, bins=40, color="#52B788", edgecolor="white", linewidth=0.3)
+    ax4.axvline(
         apex["height_m"], color="#C1121F", linewidth=1.5, linestyle="--",
         label=f"Ápice {apex['height_m']:.1f} m",
     )
-    ax3.axvline(
+    ax4.axvline(
         float(np.median(hag)), color="#6A4C93", linewidth=1.2, linestyle=":",
         label=f"Mediana {float(np.median(hag)):.1f} m",
     )
-    ax3.set_xlabel("HAG (m)")
-    ax3.set_ylabel("Cantidad de puntos")
-    ax3.set_title("Distribución de alturas (HAG)")
-    ax3.legend(fontsize=8)
+    ax4.set_xlabel("HAG (m)")
+    ax4.set_ylabel("Cantidad de puntos")
+    ax4.set_title("Distribución de alturas (HAG)")
+    ax4.legend(fontsize=8)
     stats_text = (
         f"min: {hag.min():.2f} m\n"
         f"max: {hag.max():.2f} m\n"
@@ -610,8 +631,8 @@ def _export_segmented_tree_figure(
         f"p25: {float(np.percentile(hag, 25)):.2f} m\n"
         f"p75: {float(np.percentile(hag, 75)):.2f} m"
     )
-    ax3.text(
-        0.97, 0.97, stats_text, transform=ax3.transAxes,
+    ax4.text(
+        0.97, 0.97, stats_text, transform=ax4.transAxes,
         fontsize=7.5, va="top", ha="right",
         bbox=dict(boxstyle="round,pad=0.3", facecolor="white", alpha=0.8),
     )
