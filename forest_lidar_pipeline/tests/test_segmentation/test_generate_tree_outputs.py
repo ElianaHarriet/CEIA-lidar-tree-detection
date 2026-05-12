@@ -19,6 +19,8 @@ _collect_tree_data = _mod._collect_tree_data
 _build_apices_gdf = _mod._build_apices_gdf
 _build_crowns_gdf = _mod._build_crowns_gdf
 _compute_stats = _mod._compute_stats
+_load_tile_bounds = _mod._load_tile_bounds
+_deduplicate_border_crowns = _mod._deduplicate_border_crowns
 main = _mod.main
 
 
@@ -300,3 +302,106 @@ class TestMain:
         data = json.loads(report.read_text(encoding="utf-8"))
 
         assert data["n_trees"] == 2
+
+
+class TestDeduplication:
+    """Tests for _load_tile_bounds and _deduplicate_border_crowns."""
+
+    def _write_laz_in_bbox(
+        self, path: Path, minx: float, miny: float, maxx: float, maxy: float,
+        points: list[tuple[float, float, float, int]]
+    ) -> None:
+        """Write a LAZ file whose header bbox matches the given extents."""
+        header = laspy.LasHeader(point_format=6, version="1.4")
+        las = laspy.LasData(header)
+        # Add boundary points to force the desired header extent
+        xs = [p[0] for p in points] + [minx, maxx]
+        ys = [p[1] for p in points] + [miny, maxy]
+        zs = [p[2] for p in points] + [0.0, 0.0]
+        tree_ids = [p[3] for p in points] + [-1, -1]
+        las.x = np.array(xs, dtype=np.float64)
+        las.y = np.array(ys, dtype=np.float64)
+        las.z = np.array(zs, dtype=np.float64)
+        las.add_extra_dim(laspy.ExtraBytesParams(name="HeightAboveGround", type=np.float64))
+        las.add_extra_dim(laspy.ExtraBytesParams(name="treeID", type=np.int64))
+        las["HeightAboveGround"] = np.array(zs, dtype=np.float64)
+        las["treeID"] = np.array(tree_ids, dtype=np.int64)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        las.write(path)
+
+    def test_load_tile_bounds_returns_one_per_laz(self, tmp_path):
+        _write_segmented_laz(tmp_path / "a.laz", [(0.0, 0.0, 5.0, 1)])
+        _write_segmented_laz(tmp_path / "b.laz", [(10.0, 0.0, 5.0, 2)])
+        bounds = _load_tile_bounds(tmp_path)
+        assert len(bounds) == 2
+
+    def test_load_tile_bounds_empty_dir(self, tmp_path):
+        assert _load_tile_bounds(tmp_path) == []
+
+    def test_no_dedup_when_single_tile(self, tmp_path):
+        _write_segmented_laz(tmp_path / "t.laz", [(0.0, 0.0, 8.0, 1)])
+        tree_data = _collect_tree_data(tmp_path)
+        apices = _build_apices_gdf(tree_data, "EPSG:5346")
+        crowns = _build_crowns_gdf(tree_data, "EPSG:5346")
+        crowns_out, apices_out, info = _deduplicate_border_crowns(crowns, apices, tmp_path)
+        assert len(crowns_out) == 1
+        assert info["removed"] == 0
+        assert info["pairs_found"] == 0
+
+    def test_dedup_removes_border_duplicate(self, tmp_path):
+        """Tree 1 (left tile, 5 pts) and Tree 2 (right tile, 50 pts) are the
+        same physical tree split at x=50. Expect Tree 1 to be dropped."""
+        # Left tile covers x=[0,50], y=[0,50]; tree apex at x=48, y=25
+        self._write_laz_in_bbox(
+            tmp_path / "left.laz", 0.0, 0.0, 50.0, 50.0,
+            [(48.0, 25.0, 12.0, 1)] * 5,
+        )
+        # Right tile covers x=[50,100], y=[0,50]; tree apex at x=52, y=25
+        self._write_laz_in_bbox(
+            tmp_path / "right.laz", 50.0, 0.0, 100.0, 50.0,
+            [(52.0, 25.0, 11.0, 2)] * 50,
+        )
+        tree_data = _collect_tree_data(tmp_path)
+        apices = _build_apices_gdf(tree_data, "EPSG:5346")
+        crowns = _build_crowns_gdf(tree_data, "EPSG:5346")
+        crowns_out, apices_out, info = _deduplicate_border_crowns(crowns, apices, tmp_path)
+
+        remaining_ids = set(apices_out["treeID"].tolist())
+        assert 1 not in remaining_ids, "Tree 1 (fewer pts) should be removed"
+        assert 2 in remaining_ids, "Tree 2 (more pts) should be kept"
+        assert len(crowns_out) == 1
+        assert info["removed"] == 1
+        assert info["pairs_found"] >= 1
+
+    def test_dedup_keeps_both_if_not_straddling_border(self, tmp_path):
+        """Two trees on opposite tiles but NOT near any shared edge — no dedup."""
+        # Left tile [0,50] x [0,50]; tree far from border at x=10
+        self._write_laz_in_bbox(
+            tmp_path / "left.laz", 0.0, 0.0, 50.0, 50.0,
+            [(10.0, 25.0, 8.0, 1)] * 10,
+        )
+        # Right tile [50,100] x [0,50]; tree far from border at x=90
+        self._write_laz_in_bbox(
+            tmp_path / "right.laz", 50.0, 0.0, 100.0, 50.0,
+            [(90.0, 25.0, 9.0, 2)] * 10,
+        )
+        tree_data = _collect_tree_data(tmp_path)
+        apices = _build_apices_gdf(tree_data, "EPSG:5346")
+        crowns = _build_crowns_gdf(tree_data, "EPSG:5346")
+        crowns_out, apices_out, info = _deduplicate_border_crowns(crowns, apices, tmp_path)
+
+        assert len(crowns_out) == 2
+        assert info["removed"] == 0
+
+    def test_report_contains_border_dedup_key(self, tmp_path):
+        """main() report must include the border_dedup section."""
+        tile_dir = tmp_path / "segmented_tiles"
+        _write_segmented_laz(tile_dir / "t.laz", [(0.0, 0.0, 8.0, 1), (10.0, 10.0, 6.0, 2)])
+        gpkg = tmp_path / "trees.gpkg"
+        report_path = tmp_path / "report.json"
+        main(tile_dir, gpkg, report_path, "EPSG:5346")
+        data = json.loads(report_path.read_text(encoding="utf-8"))
+        assert "border_dedup" in data
+        assert "removed" in data["border_dedup"]
+        assert "pairs_found" in data["border_dedup"]
+        assert "n_trees_before" in data["border_dedup"]

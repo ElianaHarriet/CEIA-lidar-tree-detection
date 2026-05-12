@@ -252,6 +252,96 @@ def _relative_or_str(path: Path, base: Path) -> str:
         return str(path)
 
 
+def _load_tile_bounds(tile_dir: Path) -> list[tuple[float, float, float, float]]:
+    """Return [(minx, miny, maxx, maxy), ...] for every LAZ tile in tile_dir."""
+    bounds = []
+    for laz_file in sorted(tile_dir.glob("*.laz")):
+        with laspy.open(laz_file) as reader:
+            h = reader.header
+            bounds.append(
+                (float(h.mins[0]), float(h.mins[1]), float(h.maxs[0]), float(h.maxs[1]))
+            )
+    return bounds
+
+
+def _deduplicate_border_crowns(
+    crowns_gdf: gpd.GeoDataFrame,
+    apices_gdf: gpd.GeoDataFrame,
+    tile_dir: Path,
+    apex_dist_threshold_m: float = 10.0,
+) -> tuple[gpd.GeoDataFrame, gpd.GeoDataFrame, dict]:
+    """Remove duplicate crowns caused by trees split across tile borders.
+
+    Strategy:
+      1. Assign each apex to the tile whose bbox contains it.
+      2. Use a KD-tree to find all pairs of apices within `apex_dist_threshold_m`.
+      3. For each close pair that belongs to *different* tiles, treat them as
+         the same physical tree split by the tile boundary. Keep the half with
+         more points; drop the other.
+
+    This approach does not require tiles to share exact edge coordinates — it
+    works correctly even when LAZ headers report actual-point extents that
+    leave small gaps between adjacent tiles.
+    """
+    from scipy.spatial import cKDTree  # already in the dep tree via segment_trees
+
+    tile_bounds = _load_tile_bounds(tile_dir)
+    if len(tile_bounds) < 2:
+        return crowns_gdf, apices_gdf, {
+            "removed": 0,
+            "pairs_found": 0,
+            "tiles_checked": len(tile_bounds),
+            "apex_dist_threshold_m": apex_dist_threshold_m,
+        }
+
+    apex_xy = np.column_stack([
+        apices_gdf.geometry.x.to_numpy(),
+        apices_gdf.geometry.y.to_numpy(),
+    ])
+    tree_ids = apices_gdf["treeID"].to_numpy()
+    n_points_arr = apices_gdf["n_points"].to_numpy()
+
+    # Assign each apex to the first tile whose bbox contains it (-1 = none)
+    apex_tile = np.full(len(apex_xy), -1, dtype=np.int64)
+    for tidx, (minx, miny, maxx, maxy) in enumerate(tile_bounds):
+        in_tile = (
+            (apex_xy[:, 0] >= minx) & (apex_xy[:, 0] <= maxx) &
+            (apex_xy[:, 1] >= miny) & (apex_xy[:, 1] <= maxy)
+        )
+        unassigned = apex_tile == -1
+        apex_tile[in_tile & unassigned] = tidx
+
+    # Find all apex pairs within the distance threshold
+    kd = cKDTree(apex_xy)
+    pairs = kd.query_pairs(apex_dist_threshold_m)
+
+    ids_to_drop: set[int] = set()
+    pairs_found = 0
+
+    for ia, ib in pairs:
+        tile_a = int(apex_tile[ia])
+        tile_b = int(apex_tile[ib])
+        # Skip if same tile or either apex unassigned
+        if tile_a == tile_b or tile_a == -1 or tile_b == -1:
+            continue
+        pairs_found += 1
+        if n_points_arr[ia] >= n_points_arr[ib]:
+            ids_to_drop.add(int(tree_ids[ib]))
+        else:
+            ids_to_drop.add(int(tree_ids[ia]))
+
+    if ids_to_drop:
+        crowns_gdf = crowns_gdf[~crowns_gdf["treeID"].isin(ids_to_drop)].reset_index(drop=True)
+        apices_gdf = apices_gdf[~apices_gdf["treeID"].isin(ids_to_drop)].reset_index(drop=True)
+
+    return crowns_gdf, apices_gdf, {
+        "pairs_found": pairs_found,
+        "removed": len(ids_to_drop),
+        "tiles_checked": len(tile_bounds),
+        "apex_dist_threshold_m": apex_dist_threshold_m,
+    }
+
+
 def main(
     tile_dir: Path = SEGMENTED_DIR,
     output_gpkg: Path = OUTPUT_GPKG,
@@ -272,6 +362,20 @@ def main(
     apices_gdf = _build_apices_gdf(tree_data, final_crs)
     crowns_gdf = _build_crowns_gdf(tree_data, final_crs)
 
+    logger.info("Deduplicating border-split crowns…")
+    crowns_gdf, apices_gdf, dedup_info = _deduplicate_border_crowns(
+        crowns_gdf, apices_gdf, tile_dir
+    )
+    if dedup_info["removed"] > 0:
+        logger.info(
+            "Removed %d duplicate border crowns (%d pairs found across %d tiles)",
+            dedup_info["removed"],
+            dedup_info["pairs_found"],
+            dedup_info["tiles_checked"],
+        )
+    else:
+        logger.info("No border duplicates found.")
+
     output_gpkg.parent.mkdir(parents=True, exist_ok=True)
     apices_gdf.to_file(output_gpkg, layer="apices", driver="GPKG", mode="w")
     crowns_gdf.to_file(output_gpkg, layer="crowns", driver="GPKG", mode="a")
@@ -279,7 +383,7 @@ def main(
     height_values = apices_gdf["height_m"].to_numpy(dtype=np.float64)
     area_values = crowns_gdf["area_m2"].to_numpy(dtype=np.float64)
     n_points_values = apices_gdf["n_points"].to_numpy(dtype=np.float64)
-    n_trees = int(len(tree_data))
+    n_trees = int(len(apices_gdf))
 
     report = {
         "status": "OK",
@@ -297,6 +401,11 @@ def main(
             "trees_with_single_point": int(np.sum(n_points_values <= 1)),
             "trees_below_5m": int(np.sum(height_values < 5.0)),
             "trees_at_or_above_20m": int(np.sum(height_values >= 20.0)),
+        },
+        "border_dedup": {
+            "n_trees_before": int(len(tree_data)),
+            "n_trees_after": n_trees,
+            **dedup_info,
         },
         "inputs": {
             "segmented_tiles_dir": _relative_or_str(tile_dir, REPO_ROOT),
