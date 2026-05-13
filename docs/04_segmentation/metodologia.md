@@ -396,46 +396,50 @@ Además del GeoPackage, el step escribe `data/06_reporting/tree_outputs_report.j
 ```json
 {
     "status": "OK",
-    "n_trees": 2671,
+    "n_trees": 2442,
     "crs": "EPSG:5346",
-    "height_stats": {
-        "count": 2671, "min": 4.32, "max": 23.22, "mean": 13.523,
-        "median": 13.27, "std": 2.717, "sum": 36121.09,
-        "p05": 9.495, "p25": 11.87, "p75": 15.06, "p95": 18.335
+    "border_dedup": {
+        "n_trees_before": 2671,
+        "n_trees_after": 2442,
+        "pairs_found": 356,
+        "removed": 229,
+        "dropped_ids": [14, 27, ...],
+        "tiles_checked": 54,
+        "apex_dist_threshold_m": 10.0
     },
-    "area_stats": {
-        "count": 2671, "min": 7.798, "max": 981.522, "mean": 245.239,
-        "median": 221.255, "std": 145.436, "sum": 655032.141,
-        "p05": 54.643, "p25": 142.124, "p75": 322.962, "p95": 521.328
-    },
-    "n_points_stats": {
-        "count": 2671, "min": 432.0, "max": 231968.0, "mean": 54651.556,
-        "median": 48679.0, "std": 34926.998, "sum": 145974307.0,
-        "p05": 9535.5, "p25": 29899.5, "p75": 73103.5, "p95": 121758.5
-    },
-    "distributions": {
-        "height_classes": {
-            "lt_5m": 2, "5_to_10m": 203, "10_to_15m": 1782,
-            "15_to_20m": 629, "gte_20m": 55
-        },
-        "point_count_classes": {"1_to_5": 0, "6_to_20": 0, "21_to_50": 0, "gt_50": 2671}
-    },
-    "quality_checks": {
-        "trees_with_zero_area": 0, "trees_with_single_point": 0,
-        "trees_below_5m": 2, "trees_at_or_above_20m": 55
-    },
-    "inputs": {
-        "segmented_tiles_dir": "data/04_features/segmented_tiles",
-        "tile_count": 54,
-        "total_tree_points": 145974307
-    },
+    "height_stats": { "count": 2442, "min": 4.32, "max": 23.22, "mean": 13.523, "..." },
+    "area_stats": { "count": 2442, "..." },
+    "n_points_stats": { "count": 2442, "..." },
     "outputs": {
         "gpkg": "data/06_reporting/trees.gpkg",
-        "layers": {"apices": 2671, "crowns": 2671},
+        "layers": {"apices": 2442, "crowns": 2442},
         "report_json": "data/06_reporting/tree_outputs_report.json"
     }
 }
 ```
+
+### Deduplicación de árboles de borde
+
+**Problema:** un árbol cuya copa cruza el límite entre dos tiles aparece en ambos tiles con `treeID` distintos. Si no se gestiona, el GeoPackage contendrá dos entradas para el mismo árbol físico, duplicando métricas de altura, número de puntos y área de copa.
+
+**Algoritmo:**
+
+1. Extrae el apex de cada `(treeID, tile)` — el punto con mayor `HeightAboveGround` por árbol en cada tile.
+2. Construye un `cKDTree` sobre las coordenadas XY de todos los apices.
+3. Llama a `cKDTree.query_pairs(r=apex_dist_threshold_m)` (default `segmentation.dedup_apex_dist_m = 10.0`) para encontrar todos los pares de apices a menos de 10 m.
+4. Para cada par de apices de **distinto tile**: descarta el de menor `n_points` (el menos informativo). Su `treeID` va a `dropped_ids`.
+5. Escribe `dropped_ids` en `border_dedup.dropped_ids` del reporte para consumo en el step siguiente.
+
+**Parámetro:** `segmentation.dedup_apex_dist_m: 10.0` en `params.yaml`.
+
+**Resultado de referencia:**
+
+| Paso | Número |
+|---|---|
+| Árboles antes de dedup | 2.671 |
+| Pares de borde encontrados | 356 |
+| Árboles descartados | 229 |
+| Árboles en salida (`trees.gpkg`) | **2.442** |
 
 ### Integración DVC
 
@@ -453,3 +457,42 @@ generate_tree_outputs:
 ```
 
 Esto fuerza que la exportación por árbol corra recién después de consolidar IDs globales, garantizando unicidad y consistencia cross-tile.
+
+---
+
+## Limpieza de tiles LAZ (clean_border_tiles, Step 15)
+
+**Objetivo:** los tiles originales en `data/04_features/segmented_tiles/` aún contienen ambos `treeID` para árboles de borde. Este step escribe versiones limpias en `data/04_features/segmented_tiles_dedup/` donde los puntos de `dropped_ids` tienen `treeID=-1`, haciendo los tiles LAZ consistentes con el GeoPackage.
+
+**Implementación:**
+
+1. Lee `border_dedup.dropped_ids` de `data/06_reporting/tree_outputs_report.json`.
+2. Para cada tile LAZ:
+   a. Lee el archivo con `laspy`.
+   b. Construye una máscara booleana sobre `treeID`.
+   c. Setea `treeID=-1` para los puntos cuyo `treeID ∈ dropped_ids`.
+   d. Escribe el tile resultante en `segmented_tiles_dedup/` (misma estructura de dims).
+3. Si ningún punto del tile está en `dropped_ids`, copia el tile sin modificaciones.
+
+**Resultado de referencia:**
+
+| Tiles parchados | 49/54 |
+|---|---|
+| Puntos reasignados a `treeID=-1` | 7.639.869 |
+| Tiles sin cambios | 5 |
+
+**Integración DVC:**
+
+```yaml
+clean_border_tiles:
+  desc: "Step 15 (HU3-fix): Remove border-duplicate treeIDs from segmented LAZ tiles"
+  cmd: uv run python steps/05_segmentation/clean_border_tiles.py
+  deps:
+    - data/04_features/segmented_tiles/
+    - data/06_reporting/tree_outputs_report.json
+    - steps/05_segmentation/clean_border_tiles.py
+  outs:
+    - data/04_features/segmented_tiles_dedup/
+```
+
+Este stage corre únicamente después de `generate_tree_outputs` (que produce `tree_outputs_report.json` con `dropped_ids`), garantizando que el directorio de salida sea siempre coherente con el GeoPackage.
