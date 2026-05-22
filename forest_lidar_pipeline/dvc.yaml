@@ -183,6 +183,9 @@ stages:
       - data/06_reporting/global_ids_report.json
       - data/04_features/segmented_tiles/
       - steps/05_segmentation/generate_tree_outputs.py
+      - steps/05_segmentation/border_dedup.py
+      - steps/05_segmentation/report_utils.py
+      - steps/05_segmentation/tree_data_collector.py
     params:
       - ingest
       - segmentation.dedup_apex_dist_m
