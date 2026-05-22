@@ -61,7 +61,7 @@ Depende del sentinel: `data/06_reporting/normalization_report.json`
 uv run pytest tests/test_segmentation/ -v
 ```
 
-162 tests de segmentación. Cobertura: ~90%.
+189 tests de segmentación. Cobertura: ~89%.
 
 ---
 
