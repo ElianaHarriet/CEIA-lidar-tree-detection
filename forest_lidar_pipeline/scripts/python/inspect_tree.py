@@ -35,17 +35,16 @@ REPORT_PATH = cc.OUTPUT_PATH
 ARBOLES_ID_COL = cc.ARBOLES_ID_COL
 _copa_id_col = cc._copa_id_col
 
-DEFAULT_BUFFER_M = 10.0
-DEFAULT_FIGURES_DIR = Path("data/06_reporting/figures/tree_inspection")
-
 from scripts.python.inspect_tree_helpers import (  # noqa: E402
-    _compute_lidar_stats,
+    DEFAULT_BUFFER_M,
+    DEFAULT_FIGURES_DIR,
     _empty_lidar_stats,
     _nearest_crown_info,
     _serialize_geometry,
     _serialize_properties,
     export_tree_figure as _export_tree_figure,
 )
+from scripts.python.inspect_tree_lidar import _compute_lidar_stats  # noqa: E402
 
 
 def _load_report(report_path: Path) -> dict | None:

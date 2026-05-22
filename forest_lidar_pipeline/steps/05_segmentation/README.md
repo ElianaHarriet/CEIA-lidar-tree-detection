@@ -258,7 +258,7 @@ Lee los `dropped_ids` del reporte de Step 14 y escribe copias de los tiles segme
 # Via DVC (recomendado)
 uv run dvc repro clean_border_tiles
 
-# Directo
+# Directo (imprime resumen JSON en stdout)
 uv run python steps/05_segmentation/clean_border_tiles.py
 ```
 

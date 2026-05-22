@@ -32,7 +32,12 @@ def _merge_hulls(existing_hull, new_hull):
 
 def _update_tree_record(tree: dict, local_apex_h: float, local_apex_x: float,
                         local_apex_y: float, local_n_points: int, local_hull) -> None:
-    """Update an existing tree record with data from a new chunk in-place."""
+    """Update an existing tree record with data from a new chunk in-place.
+
+    Mutation is intentional: this is a hot-path called millions of times during
+    LAZ chunk iteration. Copying 2000+ tree dicts per chunk would degrade
+    performance to an unacceptable degree with no correctness benefit.
+    """
     tree["n_points"] += local_n_points
     tree["hull"] = _merge_hulls(tree["hull"], local_hull)
     if local_apex_h > tree["height_m"]:

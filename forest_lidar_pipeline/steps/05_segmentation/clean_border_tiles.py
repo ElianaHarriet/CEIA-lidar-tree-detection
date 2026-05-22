@@ -104,4 +104,5 @@ def main(
 
 
 if __name__ == "__main__":
-    main()
+    import json as _json
+    print(_json.dumps(main(), indent=2))

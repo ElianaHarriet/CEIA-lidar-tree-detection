@@ -31,17 +31,16 @@ LAZ_CHUNK_SIZE = 100_000
 
 def _load_segmented_tree_attrs(tree_id: int) -> tuple[dict, dict]:
     """Return (apex_attrs, crown_attrs) from trees.gpkg for the given treeID."""
-    apices = gpd.read_file(TREES_GPKG, layer="apices")
-    crowns = gpd.read_file(TREES_GPKG, layer="crowns")
+    where_clause = f"treeID = {tree_id}"
+    apices = gpd.read_file(TREES_GPKG, layer="apices", where=where_clause)
+    crowns = gpd.read_file(TREES_GPKG, layer="crowns", where=where_clause)
 
-    apex_row = apices[apices["treeID"] == tree_id]
-    crown_row = crowns[crowns["treeID"] == tree_id]
+    if apices.empty:
+        total = len(gpd.read_file(TREES_GPKG, layer="apices", columns=["treeID"]))
+        raise ValueError(f"treeID {tree_id} not found in trees.gpkg (total: {total})")
 
-    if apex_row.empty:
-        raise ValueError(f"treeID {tree_id} not found in trees.gpkg (total: {len(apices)})")
-
-    apex = apex_row.iloc[0]
-    crown = crown_row.iloc[0]
+    apex = apices.iloc[0]
+    crown = crowns.iloc[0]
 
     return (
         {

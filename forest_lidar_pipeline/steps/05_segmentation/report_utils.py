@@ -6,9 +6,6 @@ from pathlib import Path
 
 import numpy as np
 
-HEIGHT_THRESHOLDS = (5.0, 10.0, 15.0, 20.0)
-POINT_COUNT_THRESHOLDS = (1, 5, 6, 20, 21, 50)
-
 
 def _compute_stats(values: np.ndarray) -> dict[str, float]:
     """Return descriptive stats rounded to 3 decimals."""

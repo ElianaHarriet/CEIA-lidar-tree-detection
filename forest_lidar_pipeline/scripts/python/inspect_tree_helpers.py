@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import importlib
 import sys
+from dataclasses import dataclass
 from pathlib import Path
 
 import geopandas as gpd
@@ -21,8 +22,6 @@ if str(PROJECT_ROOT) not in sys.path:
 cc = importlib.import_module("steps.01_ingestion.consistency_check")
 _copa_id_col = cc._copa_id_col
 ARBOLES_ID_COL = cc.ARBOLES_ID_COL
-
-from scripts.python.inspect_tree_lidar import _compute_lidar_stats  # noqa: E402,F401
 
 
 def _normalize_value(value):
@@ -115,30 +114,34 @@ DEFAULT_BUFFER_M = 10.0
 DEFAULT_FIGURES_DIR = Path("data/06_reporting/figures/tree_inspection")
 
 
+@dataclass(frozen=True)
+class TreePlotContext:
+    copa: gpd.GeoDataFrame
+    arboles: gpd.GeoDataFrame
+    copa_id_col: str
+    arbol_id: str
+    point_buffer_m: float = DEFAULT_BUFFER_M
+
+
 def _plot_tree_geometries(
     ax,
     crown_geom,
     tree_geom,
-    copa_crs,
-    arboles_crs,
-    copa: gpd.GeoDataFrame,
-    copa_id_col: str,
-    arbol_id: str,
-    point_buffer_m: float,
+    context: TreePlotContext,
 ) -> tuple[list, list]:
     """Plot all geometry layers onto ax; return (legend_handles, context_geometries)."""
     legend_handles = []
     context_geometries = []
 
     if crown_geom is not None:
-        gpd.GeoSeries([crown_geom], crs=copa_crs).plot(
+        gpd.GeoSeries([crown_geom], crs=context.copa.crs).plot(
             ax=ax, facecolor="#8FD694", edgecolor="#2D6A4F", linewidth=2, alpha=0.7,
         )
         legend_handles.append(Patch(facecolor="#8FD694", edgecolor="#2D6A4F", label="Copa"))
         context_geometries.append(crown_geom)
 
     if tree_geom is not None:
-        gpd.GeoSeries([tree_geom], crs=arboles_crs).plot(
+        gpd.GeoSeries([tree_geom], crs=context.arboles.crs).plot(
             ax=ax, color="#C1121F", markersize=60, marker="x",
         )
         legend_handles.append(
@@ -147,24 +150,24 @@ def _plot_tree_geometries(
         context_geometries.append(tree_geom)
 
     if crown_geom is None and tree_geom is not None:
-        buffer_geom = tree_geom.buffer(point_buffer_m)
-        gpd.GeoSeries([buffer_geom], crs=arboles_crs).plot(
+        buffer_geom = tree_geom.buffer(context.point_buffer_m)
+        gpd.GeoSeries([buffer_geom], crs=context.arboles.crs).plot(
             ax=ax, facecolor="none", edgecolor="#003049", linewidth=1.5, linestyle="--",
         )
         legend_handles.append(Line2D(
             [0], [0], color="#003049", linestyle="--", linewidth=1.5,
-            label=f"Buffer {point_buffer_m}m",
+            label=f"Buffer {context.point_buffer_m}m",
         ))
         context_geometries.append(buffer_geom)
 
-    if tree_geom is not None and not copa.empty:
-        nearest = _nearest_crown_info(tree_geom, copa, arbol_id)
+    if tree_geom is not None and not context.copa.empty:
+        nearest = _nearest_crown_info(tree_geom, context.copa, context.arbol_id)
         if nearest is not None:
             nearest_id = nearest["arbol_id"]
-            nearest_rows = copa[copa[copa_id_col].astype(str) == nearest_id]
+            nearest_rows = context.copa[context.copa[context.copa_id_col].astype(str) == nearest_id]
             if not nearest_rows.empty:
                 nearest_geom = nearest_rows.iloc[0].geometry
-                gpd.GeoSeries([nearest_geom], crs=copa_crs).plot(
+                gpd.GeoSeries([nearest_geom], crs=context.copa.crs).plot(
                     ax=ax, facecolor="none", edgecolor="#6A4C93", linewidth=1.5, linestyle=":",
                 )
                 legend_handles.append(Line2D(
@@ -205,9 +208,15 @@ def export_tree_figure(
     out_path.parent.mkdir(parents=True, exist_ok=True)
 
     fig, ax = plt.subplots(figsize=(7, 7))
+    context = TreePlotContext(
+        copa=copa,
+        arboles=arboles,
+        copa_id_col=copa_id_col,
+        arbol_id=arbol_id,
+        point_buffer_m=point_buffer_m,
+    )
     legend_handles, context_geometries = _plot_tree_geometries(
-        ax, crown_geom, tree_geom, copa.crs, arboles.crs, copa, copa_id_col,
-        arbol_id, point_buffer_m,
+        ax, crown_geom, tree_geom, context,
     )
 
     xmin, xmax, ymin, ymax = _compute_plot_limits(context_geometries)
