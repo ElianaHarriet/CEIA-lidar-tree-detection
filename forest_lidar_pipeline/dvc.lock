@@ -63,7 +63,7 @@ stages:
       nfiles: 1
     - path: data/02_external/
       hash: md5
-      md5: ea6a2c32a94bd55fc9cbba739eb74efc.dir
+      md5: 46fc0e36ddc4b8fe78c038fe6ffb683a.dir
       size: 49344
       nfiles: 13
     - path: steps/01_ingestion/ingest_labels.py
@@ -245,8 +245,8 @@ stages:
       size: 15156
     - path: data/06_reporting/normalization_report.json
       hash: md5
-      md5: c82b0320f4b59aa83c435b68c4759eef
-      size: 16376
+      md5: 01107c5d2e21212877956efb60fc8444
+      size: 18996
     - path: steps/cleanup_classified.py
       hash: md5
       md5: 2bb484ba8d27ee93c0c26fc4cb44ed55
@@ -296,23 +296,14 @@ stages:
       hash: md5
       md5: 01107c5d2e21212877956efb60fc8444
       size: 18996
+    - path: data/06_reporting/segmentation_params.yaml
+      hash: md5
+      md5: 4ec9c42ce7495bdde3c055fd9a55eaaf
+      size: 1192
     - path: steps/05_segmentation/segment_trees.py
       hash: md5
-      md5: 2a0d8f316dcf6bc4e983499a255fb6b0
-      size: 15733
-    params:
-      params.yaml:
-        segmentation:
-          chm_resolution: 0.5
-          hmin: 3.0
-          window_size_a: 3.0
-          window_size_b: 0.75
-          max_crown_radius: 4.0
-          min_veg_height: 2.0
-          watershed_compactness: 0.1
-          chm_smooth_sigma: 3.0
-          apex_nms_dist: 0.8
-          min_crown_area_m2: 10.0
+      md5: acbcb6784641ecd1578a97dc44fed0dd
+      size: 15810
     outs:
     - path: data/04_features/segmented_tiles/
       hash: md5
@@ -363,10 +354,98 @@ stages:
       size: 14565
     - path: steps/05_segmentation/consolidate_global_ids.py
       hash: md5
-      md5: bb59ba2cd8d675952d2c69f1e18322e8
-      size: 5524
+      md5: 68050dff0beb0fd624dbc6393020e2f6
+      size: 6601
     outs:
     - path: data/06_reporting/global_ids_report.json
       hash: md5
-      md5: 041e518bdb7b2bcd45b6813e8da9a9a5
-      size: 99
+      md5: 74205940c28fabd468c6814aa76dae08
+      size: 146
+  param_sweep:
+    cmd: uv run python scripts/python/param_sweep_segmentation.py
+    deps:
+    - path: data/02_external/Copa/
+      hash: md5
+      md5: a997f965d4efeae03feea317fa625b3a.dir
+      size: 23191
+      nfiles: 6
+    - path: data/04_features/normalized_tiles/
+      hash: md5
+      md5: 653151293e057822cee56c0b4cfe8058.dir
+      size: 1231625992
+      nfiles: 54
+    - path: scripts/python/param_sweep_segmentation.py
+      hash: md5
+      md5: 9475bb61ed0539ae6d2a8546166ad44c
+      size: 14233
+    - path: steps/05_segmentation/segment_trees.py
+      hash: md5
+      md5: acbcb6784641ecd1578a97dc44fed0dd
+      size: 15810
+    - path: steps/05_segmentation/validate_segmentation.py
+      hash: md5
+      md5: 548395b15015ed3b0d1eec2998527d3b
+      size: 11222
+    outs:
+    - path: data/06_reporting/segmentation_params.yaml
+      hash: md5
+      md5: 4ec9c42ce7495bdde3c055fd9a55eaaf
+      size: 1192
+    - path: outputs/figures/param_sweep_results.json
+      hash: md5
+      md5: 7479f9f4c602c74565265e33a172cfeb
+      size: 38330
+  generate_tree_outputs:
+    cmd: uv run python steps/05_segmentation/generate_tree_outputs.py
+    deps:
+    - path: data/04_features/segmented_tiles/
+      hash: md5
+      md5: ed592f28ed2660aedcd5e24d636cc4d7.dir
+      size: 2512998128
+      nfiles: 54
+    - path: data/06_reporting/global_ids_report.json
+      hash: md5
+      md5: 74205940c28fabd468c6814aa76dae08
+      size: 146
+    - path: steps/05_segmentation/generate_tree_outputs.py
+      hash: md5
+      md5: 3cb07a8f3bb42aa08c452ddb09ca67f7
+      size: 16230
+    params:
+      params.yaml:
+        ingest:
+          crop_buffer: 2.0
+          output_format: laz
+          crs_target: EPSG:5346
+        segmentation.dedup_apex_dist_m: 10.0
+    outs:
+    - path: data/06_reporting/tree_outputs_report.json
+      hash: md5
+      md5: de7b7550a5244cfed3bd17ab528fe75b
+      size: 4416
+    - path: data/06_reporting/trees.gpkg
+      hash: md5
+      md5: 2dfcbd13bd4a384173d283ee2488d9ca
+      size: 1761280
+  clean_border_tiles:
+    cmd: uv run python steps/05_segmentation/clean_border_tiles.py
+    deps:
+    - path: data/04_features/segmented_tiles/
+      hash: md5
+      md5: ed592f28ed2660aedcd5e24d636cc4d7.dir
+      size: 2512998128
+      nfiles: 54
+    - path: data/06_reporting/tree_outputs_report.json
+      hash: md5
+      md5: de7b7550a5244cfed3bd17ab528fe75b
+      size: 4416
+    - path: steps/05_segmentation/clean_border_tiles.py
+      hash: md5
+      md5: e4b4e7b3b1308252eedefe58a2801040
+      size: 3239
+    outs:
+    - path: data/04_features/segmented_tiles_dedup/
+      hash: md5
+      md5: 20e289563203836f4d3b84bef064e669.dir
+      size: 2509128521
+      nfiles: 54

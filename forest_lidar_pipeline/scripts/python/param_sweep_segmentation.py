@@ -11,7 +11,8 @@ For each parameter combination:
        precision = crowns with ≥1 apex inside / apices inside any crown
        F1        = harmonic mean — penalises both missed crowns and over-segmentation
 
-At the end, the best combo by F-beta(0.5) is written to params.yaml.
+At the end, the best combo by F-beta(0.5) is written to a dedicated
+segmentation params file.
 Run 'dvc repro' afterwards to apply the new params through the full pipeline.
 
 Usage:
@@ -43,7 +44,7 @@ validate_seg = importlib.import_module("steps.05_segmentation.validate_segmentat
 
 INPUT_DIR = REPO_ROOT / "data" / "04_features" / "normalized_tiles"
 COPA_SHP = REPO_ROOT / "data" / "02_external" / "Copa" / "Copa.shp"
-PARAMS_YAML = REPO_ROOT / "params.yaml"
+SEGMENTATION_PARAMS_YAML = REPO_ROOT / "data" / "06_reporting" / "segmentation_params.yaml"
 OUTPUT_REPORT = REPO_ROOT / "outputs" / "figures" / "param_sweep_results.json"
 
 logging.basicConfig(level=logging.WARNING)
@@ -187,9 +188,9 @@ def run_combination(
     }
 
 
-def _update_params_yaml(params_path: Path, best: dict) -> None:
-    """Update the segmentation block in params.yaml with the best combo."""
-    with params_path.open("r", encoding="utf-8") as f:
+def _write_segmentation_params(source_params_path: Path, output_params_path: Path, best: dict) -> None:
+    """Write the segmentation block to a dedicated generated params file."""
+    with source_params_path.open("r", encoding="utf-8") as f:
         data = yaml.safe_load(f)
 
     data["segmentation"]["hmin"] = best["hmin"]
@@ -200,10 +201,11 @@ def _update_params_yaml(params_path: Path, best: dict) -> None:
     data["segmentation"]["min_crown_area_m2"] = best["min_crown_area_m2"]
     data["segmentation"]["watershed_compactness"] = best["watershed_compactness"]
 
-    with params_path.open("w", encoding="utf-8") as f:
+    output_params_path.parent.mkdir(parents=True, exist_ok=True)
+    with output_params_path.open("w", encoding="utf-8") as f:
         yaml.dump(data, f, default_flow_style=False, allow_unicode=True, sort_keys=False)
 
-    print("params.yaml updated with best combo.")
+    print(f"Segmentation params written to {output_params_path}.")
 
 
 def main() -> None:
@@ -350,8 +352,8 @@ def main() -> None:
     )
     print(f"  recall={best['recall']:.4f}  precision={best['precision']:.4f}  F1={best['f1']:.4f}  F-beta(0.5)={best['f_beta']:.4f}")
 
-    print("\nUpdating params.yaml...")
-    _update_params_yaml(PARAMS_YAML, best)
+    print(f"\nUpdating {SEGMENTATION_PARAMS_YAML}...")
+    _write_segmentation_params(REPO_ROOT / "params.yaml", SEGMENTATION_PARAMS_YAML, best)
 
     print("\nDone. Run 'dvc repro' to execute the full pipeline with the new params.")
 

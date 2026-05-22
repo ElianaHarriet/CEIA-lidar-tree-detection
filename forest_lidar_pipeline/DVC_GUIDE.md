@@ -16,7 +16,7 @@ En este repositorio:
 
 ## DAG Actual
 
-El pipeline vigente tiene 15 stages (ver `dvc.yaml` para detalles completos):
+El pipeline vigente tiene 17 stages (ver `dvc.yaml` para detalles completos):
 
 ```text
 tiling
@@ -34,6 +34,8 @@ tiling
                                                └─ segment_trees  ← Step 11: segmentación
                                                     ├─ validate_segmentation  ← Step 12
                                                     └─ consolidate_global_ids  ← Step 13
+                                                         └─ generate_tree_outputs  ← Step 14: GPKG + dedup borde
+                                                              └─ clean_border_tiles  ← Step 15: sanea IDs en LAZ
 ```
 
 Para visualizar el DAG en la terminal:
@@ -92,6 +94,8 @@ uv run python -m dvc repro param_sweep
 uv run python -m dvc repro segment_trees
 uv run python -m dvc repro validate_segmentation
 uv run python -m dvc repro consolidate_global_ids
+uv run python -m dvc repro generate_tree_outputs
+uv run python -m dvc repro clean_border_tiles
 ```
 
 Nota: reproducir un stage ejecuta también las dependencias necesarias si están desactualizadas.

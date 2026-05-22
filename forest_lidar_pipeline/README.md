@@ -34,24 +34,27 @@ INPUT: data/01_raw/
            ↓
     [05_SEGMENTATION BLOCK]
            ↓
-OUTPUT: data/04_features/normalized_tiles/   (tiles HAG, listos para feature engineering)
-        data/04_features/dtm/                (Digital Terrain Model, 2m res.)
-        data/04_features/dsm/                (Digital Surface Model, 2m res.)
-        data/04_features/segmented_tiles/    (árboles individuales: HeightAboveGround + treeID)
+OUTPUT: data/04_features/normalized_tiles/      (tiles HAG, listos para feature engineering)
+        data/04_features/dtm/                   (Digital Terrain Model, 2m res.)
+        data/04_features/dsm/                   (Digital Surface Model, 2m res.)
+        data/04_features/segmented_tiles/       (árboles individuales: HeightAboveGround + treeID)
+        data/04_features/segmented_tiles_dedup/ (tiles LAZ con treeIDs de borde saneados)
         data/06_reporting/
-        ├─ eda_report.json                   (densidad, alturas, gaps)
-        ├─ label_ingestion_report.json       (validación CRS/overlap)
-        ├─ consistency_report.json           (controles por copa)
-        ├─ classification_report.json        (distribución de clases por tile)
-        ├─ ground_baseline_report.json       (auditoría baseline de suelo)
-        ├─ normalization_report.json         (HAG por tile)
-        ├─ dtm_report.json                   (cobertura DTM por tile)
-        ├─ dsm_report.json                   (cobertura DSM por tile)
-        ├─ cleanup_classified_report.json    (archivos intermedios eliminados)
-        ├─ param_sweep_results.json         (mejor combo de hiperparámetros)
-        ├─ segmentation_report.json         (árboles detectados por tile)
-        ├─ segmentation_validation_report.json (recall/precisión/F1 contra Copa.shp)
-        └─ global_ids_report.json           (verificación de IDs globales únicos)
+        ├─ eda_report.json                      (densidad, alturas, gaps)
+        ├─ label_ingestion_report.json          (validación CRS/overlap)
+        ├─ consistency_report.json              (controles por copa)
+        ├─ classification_report.json           (distribución de clases por tile)
+        ├─ ground_baseline_report.json          (auditoría baseline de suelo)
+        ├─ normalization_report.json            (HAG por tile)
+        ├─ dtm_report.json                      (cobertura DTM por tile)
+        ├─ dsm_report.json                      (cobertura DSM por tile)
+        ├─ cleanup_classified_report.json       (archivos intermedios eliminados)
+        ├─ param_sweep_results.json             (mejor combo de hiperparámetros)
+        ├─ segmentation_report.json             (árboles detectados por tile)
+        ├─ segmentation_validation_report.json  (recall/precisión/F1 contra Copa.shp)
+        ├─ global_ids_report.json               (verificación de IDs globales únicos)
+        ├─ trees.gpkg                           (2.442 árboles: capas apices + crowns, EPSG:5346)
+        └─ tree_outputs_report.json             (estadísticas por árbol + dedup de bordes)
 ```
 
 ---
@@ -136,12 +139,14 @@ Detecta árboles individuales, optimiza hiperparámetros automáticamente, valid
 
 | Step | Descripción | Input | Output |
 |------|-------------|-------|--------|
-| **Param Sweep** | Búsqueda de hiperparámetros óptimos (seed=42, 50 combos + búsqueda local); escribe `params.yaml` | `normalized_tiles/` + `Copa.shp` | `outputs/figures/param_sweep_results.json` |
-| **Segment Trees** | CHM (0.5 m) + VWF pixel-level + NMS greedy + Watershed marker-controlled + filtro de área de copa | `normalized_tiles/` + `param_sweep_results.json` | `segmented_tiles/` + `segmentation_report.json` |
+| **Param Sweep** | Búsqueda de hiperparámetros óptimos (seed=42, 50 combos + búsqueda local); escribe `data/06_reporting/segmentation_params.yaml` | `normalized_tiles/` + `Copa.shp` | `outputs/figures/param_sweep_results.json` |
+| **Segment Trees** | CHM (0.5 m) + VWF pixel-level + NMS greedy + Watershed marker-controlled + filtro de área de copa | `normalized_tiles/` + `segmentation_params.yaml` | `segmented_tiles/` + `segmentation_report.json` |
 | **Validate Segmentation** | Cruza apices detectados con 47 polígonos Copa.shp; calcula recall/precision/F1 | `segmented_tiles/` + `Copa.shp` | `segmentation_validation_report.json` |
 | **Consolidate Global IDs** | Verifica que treeIDs sean globalmente únicos y contiguos [1..N] en todos los tiles; renumera si hay huecos | `segmented_tiles/` | `global_ids_report.json` |
+| **Generate Tree Outputs** | Deduplica árboles de borde (229 removidos, 356 pares cross-tile); genera apices + coronas por árbol | `segmented_tiles/` + `global_ids_report.json` | `trees.gpkg` (capas: apices, crowns) + `tree_outputs_report.json` |
+| **Clean Border Tiles** | Setea `treeID=-1` en puntos con IDs duplicados de borde en los tiles LAZ | `segmented_tiles/` + `tree_outputs_report.json` | `segmented_tiles_dedup/` (54 tiles; 7.6M puntos reasignados) |
 
-Resultado de referencia: 2.671 árboles en 54 tiles, IDs únicos [1..2671]; recall=0.8511, precision=0.7843, F1=0.8163 contra Copa.shp.
+Resultado de referencia: 2.671 árboles detectados → **2.442 tras deduplicación de bordes** (229 pares removidos, 356 pares encontrados); recall=0.8511, precision=0.7843, F1=0.8163 contra Copa.shp.
 
 Para detalles técnicos: ver [docs/04_segmentation/metodologia.md](../docs/04_segmentation/metodologia.md)
 
@@ -193,6 +198,12 @@ uv run dvc repro validate_segmentation
 # Ejecutar SOLO consolidación de IDs
 uv run dvc repro consolidate_global_ids
 
+# Ejecutar SOLO generación de outputs por árbol
+uv run dvc repro generate_tree_outputs
+
+# Ejecutar SOLO limpieza de tiles LAZ
+uv run dvc repro clean_border_tiles
+
 # O correr scripts directamente sin DVC:
 uv run python steps/01_ingestion/tiling.py
 uv run python steps/01_ingestion/eda_spatial.py
@@ -200,6 +211,8 @@ uv run python steps/01_ingestion/denoise_data.py
 uv run python steps/01_ingestion/ingest_labels.py
 uv run python steps/01_ingestion/consistency_check.py
 uv run python steps/05_segmentation/segment_trees.py
+uv run python steps/05_segmentation/generate_tree_outputs.py
+uv run python steps/05_segmentation/clean_border_tiles.py
 ```
 
 ---
@@ -217,6 +230,8 @@ uv run python steps/05_segmentation/segment_trees.py
 | `data/04_features/dtm/` | GeoTIFF DTM | ~50MB | Generado por HU4 (2m res., TIN interpolation) |
 | `data/04_features/dsm/` | GeoTIFF DSM | ~50MB | Generado por HU4 (2m res., max-Z binning) |
 | `data/04_features/segmented_tiles/` | Tiles LAZ segmentados | ~2.5GB | Generado por HU5 (dims: HeightAboveGround + treeID; 2.671 árboles, IDs globales únicos [1..2671]) |
+| `data/04_features/segmented_tiles_dedup/` | Tiles LAZ saneados | ~2.5GB | Generado por Step 15 (treeIDs de borde duplicados → -1; 49/54 tiles parchados) |
+| `data/06_reporting/trees.gpkg` | GeoPackage por árbol | ~5MB | 2.442 árboles: capas `apices` (Point) y `crowns` (Polygon), EPSG:5346 |
 | `data/06_reporting/` | Reports JSON | ~2MB | Reportes de todos los stages del pipeline |
 
 ---

@@ -5,12 +5,21 @@
 ```
 tests/
 ├── __init__.py
-├── conftest.py              # Shared fixtures for all tests
-├── test_ingestion/          # Tests for ingestion stage
+├── conftest.py                    # Shared fixtures for all tests
+├── test_ingestion/                # Tests for ingestion stage
 │   ├── __init__.py
-│   └── test_tiling.py       # Tiling logic tests
-├── test_features/           # (Future) Feature engineering tests
-└── test_models/             # (Future) Model training tests
+│   └── test_tiling.py
+├── test_segmentation/             # Tests for segmentation stages
+│   ├── __init__.py
+│   ├── test_clean_border_tiles.py       # Step 15 — border treeID cleanup
+│   ├── test_consolidate_global_ids.py   # Step 13 — global ID uniqueness
+│   ├── test_generate_tree_outputs.py    # Step 14 — per-tree vector outputs
+│   ├── test_report_utils.py             # Stats/classification helpers
+│   ├── test_segment_trees.py            # Step 11 — segmentation algorithm
+│   ├── test_tree_data_collector.py      # LAZ aggregation helpers
+│   └── test_validate_segmentation.py    # Step 12 — validation against Copa.shp
+├── test_features/                 # (Future) Feature engineering tests
+└── test_models/                   # (Future) Model training tests
 ```
 
 ## Running Tests

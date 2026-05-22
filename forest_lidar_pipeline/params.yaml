@@ -46,6 +46,7 @@ segmentation:
   chm_smooth_sigma: 3.0
   apex_nms_dist: 0.8
   min_crown_area_m2: 10.0
+  dedup_apex_dist_m: 10.0
 pipeline:
   cleanup_intermediate: true
 train:

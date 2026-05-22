@@ -1,6 +1,6 @@
 # 05_segmentation — Segmentación Individual de Árboles (HU5)
 
-Step 11 del pipeline. Detecta árboles individuales a partir de tiles LiDAR normalizados y asigna cada punto de vegetación a un árbol. El step **11a (`param_sweep`)** busca automáticamente los hiperparámetros óptimos y actualiza `params.yaml` antes de que este script se ejecute.
+Step 11 del pipeline. Detecta árboles individuales a partir de tiles LiDAR normalizados y asigna cada punto de vegetación a un árbol. El step **11a (`param_sweep`)** busca automáticamente los hiperparámetros óptimos y escribe `data/06_reporting/segmentation_params.yaml` antes de que este script se ejecute.
 
 ## Algoritmo
 
@@ -61,7 +61,7 @@ Depende del sentinel: `data/06_reporting/normalization_report.json`
 uv run pytest tests/test_segmentation/ -v
 ```
 
-45 tests de segmentación (89 en toda la suite). Cobertura: ~90%.
+189 tests de segmentación. Cobertura: ~89%.
 
 ---
 
@@ -179,4 +179,110 @@ uv run pytest tests/test_segmentation/test_consolidate_global_ids.py -v
 ```
 
 26 tests. Cubre escritura atómica (`.tmp.laz` no deja residuos), flag `starts_at_one`, renumeración con huecos y solapamientos.
+
+---
+
+## generate_tree_outputs.py — Outputs Vectoriales por Árbol (Step 14)
+
+Lee los tiles segmentados, deduplica árboles de borde (dos tiles con mismo árbol) y exporta un GeoPackage con una capa de apices y una de coronas por cada árbol único.
+
+### Algoritmo de deduplicación de bordes
+
+1. Extrae el apex de cada `treeID` ≥ 1 (punto de mayor HAG por árbol).
+2. Para cada par de tiles adyacentes, usa `scipy.spatial.cKDTree.query_pairs` con umbral `segmentation.dedup_apex_dist_m` (default 10.0 m).
+3. Cuando dos apices de distintos tiles están dentro del umbral, descarta el de menor `n_points` (menos informativo). El descartado va a `dropped_ids`.
+4. Las coronas de los árboles supervivientes se rasteriza desde los pixels watershed de cada tile.
+
+### Cómo correr
+
+```bash
+# Via DVC (recomendado)
+uv run dvc repro generate_tree_outputs
+
+# Directo
+uv run python steps/05_segmentation/generate_tree_outputs.py
+```
+
+### Contrato de entrada
+
+- `data/04_features/segmented_tiles/*.laz` — tiles con dims `HeightAboveGround` + `treeID`
+- `data/06_reporting/global_ids_report.json` — sentinel con IDs globales verificados
+
+### Contrato de salida
+
+- `data/06_reporting/trees.gpkg` — GeoPackage EPSG:5346 con dos capas:
+  - `apices` (Point): un punto por árbol con atributos `treeID`, `height_m`, `n_points`
+  - `crowns` (Polygon): corona Watershed por árbol
+- `data/06_reporting/tree_outputs_report.json`:
+
+```json
+{
+  "status": "OK",
+  "n_trees": 2442,
+  "border_dedup": {
+    "n_trees_before": 2671,
+    "n_trees_after": 2442,
+    "pairs_found": 356,
+    "removed": 229,
+    "dropped_ids": [14, 27, ...],
+    "tiles_checked": 54,
+    "apex_dist_threshold_m": 10.0
+  }
+}
+```
+
+### Resultado de referencia
+
+| Paso | Número |
+|---|---|
+| Árboles detectados (pre-dedup) | 2.671 |
+| Pares de borde encontrados | 356 |
+| Árboles descartados | 229 |
+| Árboles en salida (trees.gpkg) | **2.442** |
+
+### Tests
+
+```bash
+uv run pytest tests/test_segmentation/test_generate_tree_outputs.py -v
+```
+
+---
+
+## clean_border_tiles.py — Sanea IDs de Borde en Tiles LAZ (Step 15)
+
+Lee los `dropped_ids` del reporte de Step 14 y escribe copias de los tiles segmentados donde los puntos pertenecientes a esos IDs tienen `treeID=-1`. Esto garantiza que los tiles LAZ de salida sean consistentes con el GeoPackage (un solo treeID por árbol real).
+
+### Cómo correr
+
+```bash
+# Via DVC (recomendado)
+uv run dvc repro clean_border_tiles
+
+# Directo (imprime resumen JSON en stdout)
+uv run python steps/05_segmentation/clean_border_tiles.py
+```
+
+### Contrato de entrada
+
+- `data/04_features/segmented_tiles/*.laz` — tiles segmentados originales
+- `data/06_reporting/tree_outputs_report.json` — lee `border_dedup.dropped_ids`
+
+### Contrato de salida
+
+`data/04_features/segmented_tiles_dedup/` — 54 tiles LAZ idénticos a los de entrada excepto que los puntos con `treeID ∈ dropped_ids` tienen `treeID=-1`.
+
+### Resultado de referencia
+
+| Tiles parchados | 49/54 |
+|---|---|
+| Puntos reasignados a `treeID=-1` | 7.639.869 |
+| Tiles sin cambios (sin `dropped_ids`) | 5 |
+
+### Tests
+
+```bash
+uv run pytest tests/test_segmentation/test_clean_border_tiles.py -v
+```
+
+12 tests. Cubre carga de `dropped_ids`, parcheo de tiles, escritura atómica y el flujo `main()` completo.
 

@@ -359,3 +359,140 @@ Estado general: **WARNING** por precisión < 0.80. La precisión techo del algor
 | Recall | 0.9574 | ≥ 0.80 | ✅ |
 | Precision | 0.3169 | ≥ 0.80 | ⚠️ |
 | F1 | 0.4762 | ≥ 0.75 | ⚠️ |
+
+---
+
+## Salidas por árbol (HU3)
+
+### Objetivo
+
+Convertir los tiles LAZ segmentados (con `treeID` global consolidado por `consolidate_global_ids`) en capas vectoriales por árbol individual para análisis, visualización y trazabilidad en etapas posteriores.
+
+### Implementación
+
+El step `steps/05_segmentation/generate_tree_outputs.py` recorre todos los tiles en `data/04_features/segmented_tiles/` y, para cada `treeID`, calcula:
+
+| Atributo | Descripción |
+|---|---|
+| `height_m` | Altura del ápice (máximo `HeightAboveGround`) |
+| `n_points` | Cantidad total de puntos LiDAR asignados al árbol |
+| `area_m2` | Área de la envolvente convexa (convex hull) en coordenadas proyectadas |
+
+### Salida principal: `data/06_reporting/trees.gpkg`
+
+GeoPackage con dos capas:
+
+| Capa | Geometría | Columnas |
+|---|---|---|
+| `apices` | `Point` | `treeID`, `height_m`, `n_points` |
+| `crowns` | `Polygon` (o geometría degenerada para copas con ≤2 puntos) | `treeID`, `area_m2`, `n_points`, `height_m` |
+
+**CRS:** se hereda de `params.yaml` (`ingest.crs_target`, default `EPSG:5346`).
+
+### Reporte de control
+
+Además del GeoPackage, el step escribe `data/06_reporting/tree_outputs_report.json` con un resumen reproducible:
+
+```json
+{
+    "status": "OK",
+    "n_trees": 2442,
+    "crs": "EPSG:5346",
+    "border_dedup": {
+        "n_trees_before": 2671,
+        "n_trees_after": 2442,
+        "pairs_found": 356,
+        "removed": 229,
+        "dropped_ids": [14, 27, ...],
+        "tiles_checked": 54,
+        "apex_dist_threshold_m": 10.0
+    },
+    "height_stats": { "count": 2442, "min": 4.32, "max": 23.22, "mean": 13.523, "..." },
+    "area_stats": { "count": 2442, "..." },
+    "n_points_stats": { "count": 2442, "..." },
+    "outputs": {
+        "gpkg": "data/06_reporting/trees.gpkg",
+        "layers": {"apices": 2442, "crowns": 2442},
+        "report_json": "data/06_reporting/tree_outputs_report.json"
+    }
+}
+```
+
+### Deduplicación de árboles de borde
+
+**Problema:** un árbol cuya copa cruza el límite entre dos tiles aparece en ambos tiles con `treeID` distintos. Si no se gestiona, el GeoPackage contendrá dos entradas para el mismo árbol físico, duplicando métricas de altura, número de puntos y área de copa.
+
+**Algoritmo:**
+
+1. Extrae el apex de cada `(treeID, tile)` — el punto con mayor `HeightAboveGround` por árbol en cada tile.
+2. Construye un `cKDTree` sobre las coordenadas XY de todos los apices.
+3. Llama a `cKDTree.query_pairs(r=apex_dist_threshold_m)` (default `segmentation.dedup_apex_dist_m = 10.0`) para encontrar todos los pares de apices a menos de 10 m.
+4. Para cada par de apices de **distinto tile**: descarta el de menor `n_points` (el menos informativo). Su `treeID` va a `dropped_ids`.
+5. Escribe `dropped_ids` en `border_dedup.dropped_ids` del reporte para consumo en el step siguiente.
+
+**Parámetro:** `segmentation.dedup_apex_dist_m: 10.0` en `params.yaml`.
+
+**Resultado de referencia:**
+
+| Paso | Número |
+|---|---|
+| Árboles antes de dedup | 2.671 |
+| Pares de borde encontrados | 356 |
+| Árboles descartados | 229 |
+| Árboles en salida (`trees.gpkg`) | **2.442** |
+
+### Integración DVC
+
+Stage agregado al pipeline:
+
+```yaml
+generate_tree_outputs:
+    cmd: uv run python steps/05_segmentation/generate_tree_outputs.py
+    deps:
+        - data/06_reporting/global_ids_report.json
+        - data/04_features/segmented_tiles/
+    outs:
+        - data/06_reporting/trees.gpkg
+        - data/06_reporting/tree_outputs_report.json
+```
+
+Esto fuerza que la exportación por árbol corra recién después de consolidar IDs globales, garantizando unicidad y consistencia cross-tile.
+
+---
+
+## Limpieza de tiles LAZ (clean_border_tiles, Step 15)
+
+**Objetivo:** los tiles originales en `data/04_features/segmented_tiles/` aún contienen ambos `treeID` para árboles de borde. Este step escribe versiones limpias en `data/04_features/segmented_tiles_dedup/` donde los puntos de `dropped_ids` tienen `treeID=-1`, haciendo los tiles LAZ consistentes con el GeoPackage.
+
+**Implementación:**
+
+1. Lee `border_dedup.dropped_ids` de `data/06_reporting/tree_outputs_report.json`.
+2. Para cada tile LAZ:
+   a. Lee el archivo con `laspy`.
+   b. Construye una máscara booleana sobre `treeID`.
+   c. Setea `treeID=-1` para los puntos cuyo `treeID ∈ dropped_ids`.
+   d. Escribe el tile resultante en `segmented_tiles_dedup/` (misma estructura de dims).
+3. Si ningún punto del tile está en `dropped_ids`, copia el tile sin modificaciones.
+
+**Resultado de referencia:**
+
+| Tiles parchados | 49/54 |
+|---|---|
+| Puntos reasignados a `treeID=-1` | 7.639.869 |
+| Tiles sin cambios | 5 |
+
+**Integración DVC:**
+
+```yaml
+clean_border_tiles:
+  desc: "Step 15 (HU3-fix): Remove border-duplicate treeIDs from segmented LAZ tiles"
+  cmd: uv run python steps/05_segmentation/clean_border_tiles.py
+  deps:
+    - data/04_features/segmented_tiles/
+    - data/06_reporting/tree_outputs_report.json
+    - steps/05_segmentation/clean_border_tiles.py
+  outs:
+    - data/04_features/segmented_tiles_dedup/
+```
+
+Este stage corre únicamente después de `generate_tree_outputs` (que produce `tree_outputs_report.json` con `dropped_ids`), garantizando que el directorio de salida sea siempre coherente con el GeoPackage.
