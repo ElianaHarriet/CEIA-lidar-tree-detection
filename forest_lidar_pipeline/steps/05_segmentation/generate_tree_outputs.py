@@ -18,8 +18,17 @@ from __future__ import annotations
 import importlib
 import json
 import logging
+import sys
 from dataclasses import dataclass
 from pathlib import Path
+
+# When run as a script via DVC (e.g. `python steps/05_segmentation/generate_tree_outputs.py`),
+# Python inserts the script's directory into sys.path[0], not the project root.
+# The importlib calls below need `steps.*` to be resolvable, so we add the project root
+# (forest_lidar_pipeline/) explicitly before any steps.* imports.
+_project_root = Path(__file__).resolve().parents[2]
+if str(_project_root) not in sys.path:
+    sys.path.insert(0, str(_project_root))
 
 import geopandas as gpd
 import numpy as np

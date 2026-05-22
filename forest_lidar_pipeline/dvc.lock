@@ -407,10 +407,22 @@ stages:
       hash: md5
       md5: 74205940c28fabd468c6814aa76dae08
       size: 146
+    - path: steps/05_segmentation/border_dedup.py
+      hash: md5
+      md5: 603c1202afaa1da4e1844d3dad241b81
+      size: 4225
     - path: steps/05_segmentation/generate_tree_outputs.py
       hash: md5
-      md5: 3cb07a8f3bb42aa08c452ddb09ca67f7
-      size: 16230
+      md5: 60a8240fcce6dbd6357fcac6a87fec3c
+      size: 8355
+    - path: steps/05_segmentation/report_utils.py
+      hash: md5
+      md5: 156f46731975d69f5ea1469d26ae3fd0
+      size: 2508
+    - path: steps/05_segmentation/tree_data_collector.py
+      hash: md5
+      md5: 5d45d298099f691e921b3e76fd2c0cf8
+      size: 3722
     params:
       params.yaml:
         ingest:
@@ -425,7 +437,7 @@ stages:
       size: 4416
     - path: data/06_reporting/trees.gpkg
       hash: md5
-      md5: 2dfcbd13bd4a384173d283ee2488d9ca
+      md5: 5e161fb4be8ce62ff8cae220d0716515
       size: 1761280
   clean_border_tiles:
     cmd: uv run python steps/05_segmentation/clean_border_tiles.py
@@ -441,8 +453,8 @@ stages:
       size: 4416
     - path: steps/05_segmentation/clean_border_tiles.py
       hash: md5
-      md5: e4b4e7b3b1308252eedefe58a2801040
-      size: 3239
+      md5: a6efc29ad4406e723437abe0ffebbcf5
+      size: 3384
     outs:
     - path: data/04_features/segmented_tiles_dedup/
       hash: md5
