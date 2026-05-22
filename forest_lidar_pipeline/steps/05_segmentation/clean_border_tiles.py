@@ -36,8 +36,8 @@ def _load_dropped_ids(report_path: Path) -> set[int]:
     return {int(i) for i in raw}
 
 
-def _clean_tile(src: Path, dst: Path, dropped_ids: set[int]) -> int:
-    """Copy src LAZ to dst, setting treeID=-1 for any point in dropped_ids.
+def _clean_tile(src: Path, dst: Path, dropped_ids_array: np.ndarray) -> int:
+    """Copy src LAZ to dst, setting treeID=-1 for any point in dropped_ids_array.
 
     Returns the number of points patched.
     """
@@ -45,7 +45,7 @@ def _clean_tile(src: Path, dst: Path, dropped_ids: set[int]) -> int:
         las = reader.read()
 
     tree_ids = np.asarray(las["treeID"], dtype=np.int64)
-    mask = np.isin(tree_ids, list(dropped_ids))
+    mask = np.isin(tree_ids, dropped_ids_array)
     n_patched = int(mask.sum())
 
     if n_patched > 0:
@@ -73,13 +73,14 @@ def main(
         raise FileNotFoundError(f"No LAZ tiles found in {tile_dir}")
 
     output_dir.mkdir(parents=True, exist_ok=True)
+    dropped_ids_array = np.array(sorted(dropped_ids), dtype=np.int64)
 
     total_patched = 0
     tiles_with_patches = 0
 
     for tile in tiles:
         dst = output_dir / tile.name
-        n = _clean_tile(tile, dst, dropped_ids)
+        n = _clean_tile(tile, dst, dropped_ids_array)
         total_patched += n
         if n > 0:
             tiles_with_patches += 1

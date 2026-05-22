@@ -15,12 +15,16 @@ from shapely.geometry import MultiPoint, Point
 
 sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 _mod = importlib.import_module("steps.05_segmentation.generate_tree_outputs")
-_collect_tree_data = _mod._collect_tree_data
+_report_mod = importlib.import_module("steps.05_segmentation.report_utils")
+_dedup_mod = importlib.import_module("steps.05_segmentation.border_dedup")
+_collector_mod = importlib.import_module("steps.05_segmentation.tree_data_collector")
+
+_collect_tree_data = _collector_mod._collect_tree_data
 _build_apices_gdf = _mod._build_apices_gdf
 _build_crowns_gdf = _mod._build_crowns_gdf
-_compute_stats = _mod._compute_stats
-_load_tile_bounds = _mod._load_tile_bounds
-_deduplicate_border_crowns = _mod._deduplicate_border_crowns
+_compute_stats = _report_mod._compute_stats
+_load_tile_bounds = _dedup_mod._load_tile_bounds
+_deduplicate_border_crowns = _dedup_mod._deduplicate_border_crowns
 main = _mod.main
 
 

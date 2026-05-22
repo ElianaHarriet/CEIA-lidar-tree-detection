@@ -60,7 +60,7 @@ class TestCleanTile:
         src = tmp_path / "src.laz"
         dst = tmp_path / "dst.laz"
         _write_laz(src, [1, 1, 2, 2, 3])
-        n = _clean_tile(src, dst, {2})
+        n = _clean_tile(src, dst, np.array([2], dtype=np.int64))
 
         assert n == 2
         with laspy.open(dst) as r:
@@ -71,7 +71,7 @@ class TestCleanTile:
         src = tmp_path / "src.laz"
         dst = tmp_path / "dst.laz"
         _write_laz(src, [1, 2, 3])
-        n = _clean_tile(src, dst, {99})
+        n = _clean_tile(src, dst, np.array([99], dtype=np.int64))
 
         assert n == 0
         with laspy.open(dst) as r:
@@ -82,14 +82,14 @@ class TestCleanTile:
         src = tmp_path / "src.laz"
         dst = tmp_path / "out" / "dst.laz"
         _write_laz(src, [5])
-        _clean_tile(src, dst, set())
+        _clean_tile(src, dst, np.array([], dtype=np.int64))
         assert dst.exists()
 
     def test_patches_multiple_dropped_ids(self, tmp_path):
         src = tmp_path / "src.laz"
         dst = tmp_path / "dst.laz"
         _write_laz(src, [1, 2, 3, 4, 5])
-        n = _clean_tile(src, dst, {2, 4})
+        n = _clean_tile(src, dst, np.array([2, 4], dtype=np.int64))
 
         assert n == 2
         with laspy.open(dst) as r:

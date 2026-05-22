@@ -18,7 +18,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from scripts.python.inspect_tree import inspect_segmented_tree  # noqa: E402
+from scripts.python.inspect_segmented_tree import inspect_segmented_tree  # noqa: E402
 
 OUT_DIR = PROJECT_ROOT / "outputs" / "figures" / "tree_inspection"
 GPKG_PATH = PROJECT_ROOT / "data" / "06_reporting" / "trees.gpkg"
