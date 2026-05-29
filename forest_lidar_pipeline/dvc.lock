@@ -461,3 +461,47 @@ stages:
       md5: 20e289563203836f4d3b84bef064e669.dir
       size: 2509128521
       nfiles: 54
+  generate_site_summary:
+    cmd: uv run python steps/06_site_summary/generate_site_summary.py
+    deps:
+    - path: data/04_features/segmented_tiles/
+      hash: md5
+      md5: ed592f28ed2660aedcd5e24d636cc4d7.dir
+      size: 2512998128
+      nfiles: 54
+    - path: data/06_reporting/tree_outputs_report.json
+      hash: md5
+      md5: de7b7550a5244cfed3bd17ab528fe75b
+      size: 4416
+    - path: data/06_reporting/trees.gpkg
+      hash: md5
+      md5: 5e161fb4be8ce62ff8cae220d0716515
+      size: 1761280
+    - path: steps/06_site_summary/crown_coverage_calculator.py
+      hash: md5
+      md5: bcb92250fda1f01ac5fad0f2a3d9854f
+      size: 1118
+    - path: steps/06_site_summary/generate_site_summary.py
+      hash: md5
+      md5: 37fb9f7c2d46e9a7e4aa5685dd06e4ca
+      size: 7647
+    - path: steps/06_site_summary/site_area_calculator.py
+      hash: md5
+      md5: d53604744b80327028a693f939cb7669
+      size: 1944
+    params:
+      params.yaml:
+        ingest.crs_target: EPSG:5346
+        site_summary:
+          site_name_override:
+          expected_min_density_ind_ha: 20.0
+          expected_min_coverage_pct: 70.0
+    outs:
+    - path: data/06_reporting/site_summary_report.json
+      hash: md5
+      md5: d9658755a76af461dd5cc19c1fc6f266
+      size: 755
+    - path: data/06_reporting/site_summary_table.csv
+      hash: md5
+      md5: 0e4c46681a70d370608209e9b341d4a4
+      size: 158
