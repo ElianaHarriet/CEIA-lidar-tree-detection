@@ -483,8 +483,8 @@ stages:
       size: 1118
     - path: steps/06_site_summary/generate_site_summary.py
       hash: md5
-      md5: 37fb9f7c2d46e9a7e4aa5685dd06e4ca
-      size: 7647
+      md5: b497a6b26f4de39577d5f009efd2cc1a
+      size: 10426
     - path: steps/06_site_summary/site_area_calculator.py
       hash: md5
       md5: d53604744b80327028a693f939cb7669
@@ -503,5 +503,5 @@ stages:
       size: 755
     - path: data/06_reporting/site_summary_table.csv
       hash: md5
-      md5: 0e4c46681a70d370608209e9b341d4a4
-      size: 158
+      md5: dd207833b59415b0aafcbfe3820f0f55
+      size: 4909

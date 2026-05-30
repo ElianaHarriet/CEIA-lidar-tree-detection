@@ -10,6 +10,7 @@ import geopandas as gpd
 import logging
 import yaml
 import importlib.util
+import laspy
 
 # Import modules from numbered directory
 _module_dir = Path(__file__).parent
@@ -82,6 +83,54 @@ def _detect_site_name(tiles_dir: Path, gpkg_path: Path) -> str:
     return "site"
 
 
+def _calculate_tile_metrics(tile_path: Path, apices_gdf: gpd.GeoDataFrame, crowns_gdf: gpd.GeoDataFrame):
+    """Calculate metrics for a single tile.
+    
+    Args:
+        tile_path: Path to LAZ tile
+        apices_gdf: GeoDataFrame with all tree apices
+        crowns_gdf: GeoDataFrame with all tree crowns
+        
+    Returns:
+        dict with tile metrics
+    """
+    # Get tile bbox
+    las = laspy.read(tile_path)
+    tile_area_m2 = (las.header.max[0] - las.header.min[0]) * (las.header.max[1] - las.header.min[1])
+    tile_area_ha = tile_area_m2 / 10000
+    
+    # Filter trees within tile bbox
+    minx, miny = las.header.min[0], las.header.min[1]
+    maxx, maxy = las.header.max[0], las.header.max[1]
+    
+    tile_apices = apices_gdf.cx[minx:maxx, miny:maxy]
+    tile_crowns = crowns_gdf.cx[minx:maxx, miny:maxy]
+    
+    n_trees = len(tile_apices)
+    densidad = n_trees / tile_area_ha if tile_area_ha > 0 else 0
+    
+    # Calculate coverage for this tile
+    if len(tile_crowns) > 0:
+        coverage = calculate_crown_coverage(tile_crowns, tile_area_m2)
+        crown_area_gross_ha = coverage["crown_area_total_ha"]
+        crown_area_net_ha = coverage["crown_area_union_ha"]
+        coverage_pct_net = coverage["coverage_pct_net"]
+    else:
+        crown_area_gross_ha = 0.0
+        crown_area_net_ha = 0.0
+        coverage_pct_net = 0.0
+    
+    return {
+        "tile": tile_path.stem,
+        "area_ha": tile_area_ha,
+        "n_individuos": n_trees,
+        "densidad_ind_ha": densidad,
+        "crown_area_gross_ha": crown_area_gross_ha,
+        "crown_area_net_ha": crown_area_net_ha,
+        "coverage_pct_net": coverage_pct_net
+    }
+
+
 def main(
     tiles_dir: Path,
     gpkg_path: Path,
@@ -119,9 +168,50 @@ def main(
     n_individuos = len(apices_gdf)
     densidad_ind_ha = n_individuos / site_area["area_ha"]
     
-    # Calculate coverage metrics
-    logger.info("Calculating crown coverage metrics")
+    # Calculate coverage metrics for whole site
+    logger.info("Calculating crown coverage metrics for whole site")
     coverage = calculate_crown_coverage(crowns_gdf, site_area["area_m2"])
+    
+    # Calculate metrics per tile
+    logger.info("Calculating metrics per tile")
+    tile_files = sorted(tiles_dir.glob("*.laz"))
+    tile_rows = []
+    
+    for tile_path in tile_files:
+        tile_metrics = _calculate_tile_metrics(tile_path, apices_gdf, crowns_gdf)
+        tile_metrics["site"] = site_name
+        tile_rows.append(tile_metrics)
+    
+    # Build CSV table with per-tile rows + TOTAL row
+    df_tiles = pd.DataFrame(tile_rows)
+    
+    # Add TOTAL row
+    total_row = {
+        "site": site_name,
+        "tile": "TOTAL",
+        "area_ha": round(site_area["area_ha"], 2),
+        "n_individuos": n_individuos,
+        "densidad_ind_ha": round(densidad_ind_ha, 2),
+        "crown_area_gross_ha": round(coverage["crown_area_total_ha"], 2),
+        "crown_area_net_ha": round(coverage["crown_area_union_ha"], 2),
+        "coverage_pct_net": round(coverage["coverage_pct_net"], 1)
+    }
+    
+    df = pd.concat([df_tiles, pd.DataFrame([total_row])], ignore_index=True)
+    
+    # Round numeric columns
+    df["area_ha"] = df["area_ha"].round(2)
+    df["densidad_ind_ha"] = df["densidad_ind_ha"].round(2)
+    df["crown_area_gross_ha"] = df["crown_area_gross_ha"].round(2)
+    df["crown_area_net_ha"] = df["crown_area_net_ha"].round(2)
+    df["coverage_pct_net"] = df["coverage_pct_net"].round(1)
+    
+    # Reorder columns
+    df = df[["site", "tile", "area_ha", "n_individuos", "densidad_ind_ha", 
+             "crown_area_gross_ha", "crown_area_net_ha", "coverage_pct_net"]]
+    
+    output_csv.parent.mkdir(parents=True, exist_ok=True)
+    df.to_csv(output_csv, index=False)
     
     # Load tree_outputs_report for consistency check
     logger.info(f"Loading tree outputs report from {tree_outputs_report_path}")
@@ -143,20 +233,6 @@ def main(
             f"Consistency check failed: tree_outputs_report={n_trees_report}, "
             f"apices={n_trees_apices}, crowns={n_trees_crowns}"
         )
-    
-    # Build CSV table
-    csv_data = {
-        "site": [site_name],
-        "area_ha": [round(site_area["area_ha"], 2)],
-        "n_individuos": [n_individuos],
-        "densidad_ind_ha": [round(densidad_ind_ha, 2)],
-        "crown_area_gross_ha": [round(coverage["crown_area_total_ha"], 2)],
-        "crown_area_net_ha": [round(coverage["crown_area_union_ha"], 2)],
-        "coverage_pct_net": [round(coverage["coverage_pct_net"], 1)]
-    }
-    df = pd.DataFrame(csv_data)
-    output_csv.parent.mkdir(parents=True, exist_ok=True)
-    df.to_csv(output_csv, index=False)
     
     # Build JSON report
     report = {
@@ -188,7 +264,7 @@ def main(
         json.dump(report, f, indent=2)
     
     logger.info(f"Site summary generated: {n_individuos} trees, {densidad_ind_ha:.1f} ind/ha")
-    logger.info(f"CSV written to: {output_csv}")
+    logger.info(f"CSV written to: {output_csv} ({len(df)} rows: {len(tile_files)} tiles + 1 TOTAL)")
     logger.info(f"JSON written to: {output_json}")
 
 
