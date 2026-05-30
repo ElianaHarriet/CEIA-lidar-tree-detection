@@ -160,7 +160,7 @@ stages:
     outs:
     - path: data/04_features/normalized_tiles/
       hash: md5
-      md5: 653151293e057822cee56c0b4cfe8058.dir
+      md5: 6d45face87aebf6a0676176fb07f5118.dir
       size: 1231625992
       nfiles: 54
     - path: data/06_reporting/normalization_report.json
