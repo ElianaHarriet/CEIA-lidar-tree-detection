@@ -66,3 +66,25 @@ def calculate_site_area_from_gpkg(gpkg_path: Path, layer: str = "apices") -> dic
         "method": "from_gpkg_bbox",
         "n_trees": len(gdf)
     }
+
+
+def calculate_site_area_from_tiles(tile_footprints):
+    """
+    Calculate site area from a list of tile footprints (shapely Polygon objects).
+    Args:
+        tile_footprints: list of shapely.geometry.Polygon
+    Returns:
+        dict with area_m2, area_ha, method, n_tiles
+    """
+    from shapely.ops import unary_union
+    if not tile_footprints:
+        raise ValueError("No tile footprints provided")
+    union = unary_union(tile_footprints)
+    area_m2 = union.area
+    area_ha = area_m2 / 10000.0
+    return {
+        "area_m2": float(area_m2),
+        "area_ha": float(area_ha),
+        "method": "from_tile_footprints",
+        "n_tiles": len(tile_footprints)
+    }
