@@ -11,6 +11,7 @@ import logging
 import yaml
 import importlib.util
 import laspy
+from shapely.geometry import box
 
 # Import modules from numbered directory
 _module_dir = Path(__file__).parent
@@ -67,10 +68,16 @@ def _detect_site_name(tiles_dir: Path, gpkg_path: Path) -> str:
     if laz_files:
         # Get filename without extension and remove tile suffix pattern
         filename = laz_files[0].stem
-        # Remove common tile patterns like _001, _tile_001, etc.
+        # Remove segmented-tile suffixes first (e.g. _tile_000_001)
+        if "_tile_" in filename:
+            site_name = filename.split("_tile_", 1)[0]
+            if site_name:
+                return site_name
+
+        # Fall back to removing common numeric tile suffixes like _001
         import re
-        site_name = re.sub(r'_tile_?\d+$|_\d{3,}$', '', filename)
-        if site_name and site_name != filename:  # If we removed a pattern
+        site_name = re.sub(r'_\d{3,}$', '', filename)
+        if site_name and site_name != filename:
             return site_name
         # If no pattern removed, use first part before underscore
         return filename.split('_')[0] if '_' in filename else filename
@@ -123,6 +130,10 @@ def _calculate_tile_metrics(tile_path: Path, apices_gdf: gpd.GeoDataFrame, crown
     return {
         "tile": tile_path.stem,
         "area_ha": tile_area_ha,
+        "minx": minx,
+        "miny": miny,
+        "maxx": maxx,
+        "maxy": maxy,
         "n_individuos": n_trees,
         "densidad_ind_ha": densidad,
         "crown_area_gross_ha": crown_area_gross_ha,
@@ -137,6 +148,7 @@ def main(
     tree_outputs_report_path: Path,
     output_csv: Path,
     output_json: Path,
+    output_geojson: Path = None,
     site_name: str = None
 ):
     """Generate site summary table and report.
@@ -147,6 +159,7 @@ def main(
         tree_outputs_report_path: Path to tree_outputs_report.json
         output_csv: Path for output CSV table
         output_json: Path for output JSON report
+        output_geojson: Optional path for output GeoJSON with tile geometries
         site_name: Name of the site (optional, will auto-detect if None)
     """
     logging.basicConfig(level=logging.INFO)
@@ -212,6 +225,20 @@ def main(
     
     output_csv.parent.mkdir(parents=True, exist_ok=True)
     df.to_csv(output_csv, index=False)
+
+    if output_geojson is not None:
+        logger.info("Generating GeoJSON with tile geometries")
+        geojson_rows = df_tiles.copy()
+        geojson_rows["geometry"] = [
+            box(row["minx"], row["miny"], row["maxx"], row["maxy"])
+            for _, row in geojson_rows.iterrows()
+        ]
+        geojson_rows = geojson_rows.drop(columns=["minx", "miny", "maxx", "maxy"])
+        gdf_tiles = gpd.GeoDataFrame(geojson_rows, geometry="geometry", crs=apices_gdf.crs)
+        gdf_tiles = gdf_tiles[gdf_tiles.geometry.notna()]
+        output_geojson.parent.mkdir(parents=True, exist_ok=True)
+        gdf_tiles.to_file(output_geojson, driver="GeoJSON")
+        logger.info(f"GeoJSON written to: {output_geojson} ({len(gdf_tiles)} tiles)")
     
     # Load tree_outputs_report for consistency check
     logger.info(f"Loading tree outputs report from {tree_outputs_report_path}")
@@ -274,11 +301,18 @@ if __name__ == "__main__":
     
     params = _load_params()
     site_name = params.get("site_name_override") or None  # None to trigger auto-detection
+    export_geojson = params.get("export_geojson", False)
     
     if site_name:
         logger.info(f"Using site name from params: {site_name}")
     else:
         logger.info("No site name override, will auto-detect from data")
+
+    output_geojson = (
+        REPO_ROOT / "data" / "06_reporting" / "site_summary_tiles.geojson"
+        if export_geojson
+        else None
+    )
     
     main(
         tiles_dir=TILES_DIR,
@@ -286,6 +320,7 @@ if __name__ == "__main__":
         tree_outputs_report_path=TREE_OUTPUTS_REPORT,
         output_csv=OUTPUT_CSV,
         output_json=OUTPUT_JSON,
+        output_geojson=output_geojson,
         site_name=site_name
     )
     
