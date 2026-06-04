@@ -180,6 +180,50 @@ Reporte completo con metadatos y quality checks:
 }
 ```
 
+### 4. GeoJSON Spatial Layer
+**Path:** `data/06_reporting/site_summary_tiles.geojson`
+
+Capa geoespacial con geometrías de tiles y métricas asociadas para análisis espacial en GIS.
+
+**Estructura:**
+```json
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "site": "IA_LIDAR_Data_001",
+        "tile": "IA_LIDAR_Data_001_tile_000_001",
+        "area_ha": 0.10,
+        "n_individuos": 8,
+        "densidad_ind_ha": 83.65,
+        "crown_area_gross_ha": 0.03,
+        "crown_area_net_ha": 0.01,
+        "coverage_pct_net": 14.6
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[...]]
+      }
+    }
+  ]
+}
+```
+
+**Uso:**
+- Abrir en QGIS/ArcGIS para visualización espacial
+- Crear mapas de densidad y cobertura por tile
+- Identificar tiles con valores atípicos
+
+**Configuración:**
+```yaml
+site_summary:
+  export_geojson: true
+```
+
+> Nota: la segmentación consume el bloque `segmentation:` de `params.yaml`. El sweep de hiperparámetros queda como paso manual para actualizar esos valores cuando quieras.
+
 ---
 
 ## Métricas de Referencia
@@ -240,11 +284,13 @@ site_summary:
 ```
 
 **Auto-detección de site_name:**
-1. Extrae nombre del primer archivo LAZ (remueve sufijos `_001`, `_tile_001`)
-2. Si falla, usa el nombre del directorio padre de tiles
-3. Fallback: usa "site"
+1. Extrae nombre del primer archivo LAZ.
+  Si contiene `_tile_`, conserva solo el prefijo anterior (ej: `_tile_000_001`)
+2. Si no hay `_tile_`, remueve sufijos numéricos tipo `_001`
+3. Si falla, usa el nombre del directorio padre de tiles
+4. Fallback: usa "site"
 
-Ejemplo: `IA_LIDAR_Data_001_tile_001.laz` → site_name = `IA_LIDAR_Data_001`
+Ejemplo: `IA_LIDAR_Data_001_tile_000_001.laz` → site_name = `IA_LIDAR_Data_001`
 
 ---
 

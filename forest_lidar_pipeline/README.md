@@ -139,12 +139,12 @@ Para detalles técnicos: ver [docs/03_preprocessing/metodologia.md](../docs/03_p
 
 ### **05 — Segmentación de Árboles Individuales (HU5)**
 
-Detecta árboles individuales, optimiza hiperparámetros automáticamente, valida contra etiquetas de campo y consolida IDs globales.
+Detecta árboles individuales, usa la configuración activa de `params.yaml`, valida contra etiquetas de campo y consolida IDs globales. El sweep de hiperparámetros queda como ejecución manual.
 
 | Step | Descripción | Input | Output |
 |------|-------------|-------|--------|
-| **Param Sweep** | Búsqueda de hiperparámetros óptimos (seed=42, 50 combos + búsqueda local); escribe `data/06_reporting/segmentation_params.yaml` | `normalized_tiles/` + `Copa.shp` | `outputs/figures/param_sweep_results.json` |
-| **Segment Trees** | CHM (0.5 m) + VWF pixel-level + NMS greedy + Watershed marker-controlled + filtro de área de copa | `normalized_tiles/` + `segmentation_params.yaml` | `segmented_tiles/` + `segmentation_report.json` |
+| **Param Sweep** | Búsqueda de hiperparámetros óptimos bajo demanda; no corre dentro del repro normal | `normalized_tiles/` + `Copa.shp` | `outputs/figures/param_sweep_results.json` + `data/06_reporting/segmentation_params.yaml` |
+| **Segment Trees** | CHM (0.5 m) + VWF pixel-level + NMS greedy + Watershed marker-controlled + filtro de área de copa | `normalized_tiles/` + `params.yaml::segmentation` | `segmented_tiles/` + `segmentation_report.json` |
 | **Validate Segmentation** | Cruza apices detectados con 47 polígonos Copa.shp; calcula recall/precision/F1 | `segmented_tiles/` + `Copa.shp` | `segmentation_validation_report.json` |
 | **Consolidate Global IDs** | Verifica que treeIDs sean globalmente únicos y contiguos [1..N] en todos los tiles; renumera si hay huecos | `segmented_tiles/` | `global_ids_report.json` |
 | **Generate Tree Outputs** | Deduplica árboles de borde (229 removidos, 356 pares cross-tile); genera apices + coronas por árbol | `segmented_tiles/` + `global_ids_report.json` | `trees.gpkg` (capas: apices, crowns) + `tree_outputs_report.json` |
@@ -158,7 +158,8 @@ Para detalles técnicos: ver [docs/04_segmentation/metodologia.md](../docs/04_se
 
 ### **06 — Site Summary (HU4)**
 
-Genera tabla consolidada por sitio con conteo de árboles, densidad, cobertura de copas y chequeos de consistencia.
+Genera tabla consolidada por sitio con conteo de árboles, densidad, cobertura de copas, capa GeoJSON por tile y chequeos de consistencia.
+| **Generate Site Summary** | Calcula área del sitio desde tiles LAZ; computa densidad (ind/ha); calcula cobertura bruta y neta de copas; valida consistencia HU3 vs HU4; exporta polígonos de tiles a GeoJSON | `segmented_tiles/` + `trees.gpkg` + `tree_outputs_report.json` | `site_summary_table.csv` + `site_summary_tiles.geojson` + `site_summary_report.json` |
 
 | Step | Descripción | Input | Output |
 |------|-------------|-------|--------|
