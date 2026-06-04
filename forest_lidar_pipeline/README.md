@@ -34,6 +34,8 @@ INPUT: data/01_raw/
            ↓
     [05_SEGMENTATION BLOCK]
            ↓
+    [06_SITE SUMMARY BLOCK]
+           ↓
 OUTPUT: data/04_features/normalized_tiles/      (tiles HAG, listos para feature engineering)
         data/04_features/dtm/                   (Digital Terrain Model, 2m res.)
         data/04_features/dsm/                   (Digital Surface Model, 2m res.)
@@ -54,7 +56,9 @@ OUTPUT: data/04_features/normalized_tiles/      (tiles HAG, listos para feature 
         ├─ segmentation_validation_report.json  (recall/precisión/F1 contra Copa.shp)
         ├─ global_ids_report.json               (verificación de IDs globales únicos)
         ├─ trees.gpkg                           (2.442 árboles: capas apices + crowns, EPSG:5346)
-        └─ tree_outputs_report.json             (estadísticas por árbol + dedup de bordes)
+        ├─ tree_outputs_report.json             (estadísticas por árbol + dedup de bordes)
+        ├─ site_summary_table.csv               (tabla resumen por sitio: conteo, densidad, cobertura)
+        └─ site_summary_report.json             (reporte consolidado con quality checks)
 ```
 
 ---
@@ -152,6 +156,25 @@ Para detalles técnicos: ver [docs/04_segmentation/metodologia.md](../docs/04_se
 
 ---
 
+### **06 — Site Summary (HU4)**
+
+Genera tabla consolidada por sitio con conteo de árboles, densidad, cobertura de copas y chequeos de consistencia.
+
+| Step | Descripción | Input | Output |
+|------|-------------|-------|--------|
+| **Generate Site Summary** | Calcula área del sitio desde tiles LAZ; computa densidad (ind/ha); calcula cobertura bruta y neta de copas; valida consistencia HU3 vs HU4 | `segmented_tiles/` + `trees.gpkg` + `tree_outputs_report.json` | `site_summary_table.csv` + `site_summary_report.json` |
+
+**Métricas generadas:**
+- **Área del sitio:** Calculada desde bbox de tiles LAZ (método primario) o desde bbox de trees.gpkg (fallback)
+- **Densidad:** Árboles por hectárea (ind/ha)
+- **Cobertura bruta:** Suma de áreas de todas las copas (puede exceder 100% por superposición)
+- **Cobertura neta:** Área de la unión de copas (sin superposición, representa cobertura real)
+- **Quality checks:** Validación de consistencia entre conteos de HU3 (tree_outputs) y HU4 (site_summary)
+
+Resultado de referencia: 2.442 árboles, ~60 ind/ha, cobertura neta ~95%
+
+---
+
 ## Cómo Correr
 ```bash
 unset VIRTUAL_ENV  # limpiar variable de shell si es necesario
@@ -204,6 +227,9 @@ uv run dvc repro generate_tree_outputs
 # Ejecutar SOLO limpieza de tiles LAZ
 uv run dvc repro clean_border_tiles
 
+# Ejecutar SOLO site summary
+uv run dvc repro generate_site_summary
+
 # O correr scripts directamente sin DVC:
 uv run python steps/01_ingestion/tiling.py
 uv run python steps/01_ingestion/eda_spatial.py
@@ -212,6 +238,7 @@ uv run python steps/01_ingestion/ingest_labels.py
 uv run python steps/01_ingestion/consistency_check.py
 uv run python steps/05_segmentation/segment_trees.py
 uv run python steps/05_segmentation/generate_tree_outputs.py
+uv run python steps/06_site_summary/generate_site_summary.py
 uv run python steps/05_segmentation/clean_border_tiles.py
 ```
 

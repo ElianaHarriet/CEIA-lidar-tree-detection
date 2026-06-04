@@ -203,3 +203,20 @@ stages:
       - steps/05_segmentation/clean_border_tiles.py
     outs:
       - data/04_features/segmented_tiles_dedup/
+  generate_site_summary:
+    desc: "Step 16 (HU4): Generate site-level summary table (count, density, coverage)"
+    cmd: uv run python steps/06_site_summary/generate_site_summary.py
+    deps:
+      - data/06_reporting/tree_outputs_report.json
+      - data/06_reporting/trees.gpkg
+      - data/04_features/segmented_tiles/
+      - steps/06_site_summary/generate_site_summary.py
+      - steps/06_site_summary/site_area_calculator.py
+      - steps/06_site_summary/crown_coverage_calculator.py
+    params:
+      - ingest.crs_target
+      - site_summary
+    outs:
+      - data/06_reporting/site_summary_table.csv
+      - data/06_reporting/site_summary_report.json:
+          cache: false

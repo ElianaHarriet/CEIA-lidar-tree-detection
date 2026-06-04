@@ -49,6 +49,12 @@ segmentation:
   dedup_apex_dist_m: 10.0
 pipeline:
   cleanup_intermediate: true
+site_summary:
+  # Site name will be auto-detected from data or use "site" as default
+  # Override only if you need a specific name
+  site_name_override: null
+  expected_min_density_ind_ha: 20.0
+  expected_min_coverage_pct: 70.0
 train:
   model_type: pointnet2
   batch_size: 32

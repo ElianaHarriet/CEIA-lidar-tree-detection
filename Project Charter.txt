@@ -1,0 +1,2314 @@
+Aplicaciones de IA a la
+segmentación y clasificación de datos
+LIDAR para determinar especies en
+bosque nativo
+
+Autor:
+
+Ing. Eliana Harriet
+Director:
+
+Ing. Martı́n Galarza (Instituto Nacional de Tecnologı́a Agropecuaria)
+
+Esta planificación fue realizada en el curso de Gestión de proyectos
+entre el 21 de octubre de 2025 y el 9 de diciembre de 2025.
+
+Índice
+1 Descripción técnica-conceptual del proyecto a realizar . . . . . . . . . . . . . .
+
+5
+
+2 Identificación y análisis de los interesados . . . . . . . . . . . . . . . . . . . . .
+
+8
+
+3 Propósito del proyecto . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+
+9
+
+4 Alcance del proyecto . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+
+9
+
+5 Supuestos del proyecto . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 12
+6 Product Backlog. . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 13
+7 Criterios de aceptación de historias de usuario . . . . . . . . . . . . . . . . . . 14
+8 Fases de CRISP-DM . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+8.1 Comprensión del negocio . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+8.2 Comprensión de los datos . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+8.3 Preparación de los datos . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+8.4 Modelado . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+8.5 Evaluación del modelo . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+
+16
+16
+17
+19
+20
+22
+
+9 Desglose del trabajo en tareas . . . . . . . . . . . . . . . . . . . . . . . . . . . . 24
+10 Planificación de Sprints. . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 26
+11 Diagrama de Gantt (sprints) . . . . . . . . . . . . . . . . . . . . . . . . . . . . 30
+12 Gobernanza de datos . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 33
+12.1 Cumplimiento normativo . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 33
+12.2 Ética en el uso de inteligencia artificial . . . . . . . . . . . . . . . . . . . . . . . . 34
+13 Gestión de riesgos . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 35
+14 Sprint Review . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 39
+15 Sprint Retrospective . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 41
+
+Plan de proyecto del Trabajo Final
+Carrera de Especialización en Inteligencia Artificial
+Ing. Eliana Harriet
+
+Registros de cambios
+Revisión
+0
+1
+2
+3
+4
+
+Detalles de los cambios realizados
+Creación del documento
+Se completa hasta el punto 5 inclusive
+Se completa hasta el punto 9 inclusive
+Se completa hasta el punto 12 inclusive
+Se completa el plan
+
+Página 3 de 42
+
+Fecha
+21 de octubre de 2025
+4 de noviembre de 2025
+11 de noviembre de 2025
+18 de noviembre de 2025
+25 de noviembre de 2025
+
+Plan de proyecto del Trabajo Final
+Carrera de Especialización en Inteligencia Artificial
+Ing. Eliana Harriet
+
+Acta de constitución del proyecto
+Buenos Aires, 21 de octubre de 2025
+
+Por medio de la presente se acuerda con el Ing. Eliana Harriet que su Trabajo Final de la Carrera
+de Especialización en Inteligencia Artificial se titulará “Aplicaciones de IA a la segmentación
+y clasificación de datos LIDAR para determinar especies en bosque nativo” y consistirá en
+desarrollar un modelo basado en inteligencia artificial (IA) para automatizar la segmentación
+de árboles individuales en la nube de puntos LIDAR y predecir sus respectivas especies. El
+trabajo tendrá un presupuesto preliminar estimado de 600 horas y un costo estimado de $
+XXX, con fecha de inicio el 21 de octubre de 2025 y fecha de presentación pública el x de
+diciembre de 2026.
+Se adjunta a esta acta la planificación inicial.
+
+Dr. Ing. Ariel Lutenberg
+Director posgrado FIUBA
+
+Ing. Martı́n Galarza
+Instituto Nacional de Tecnologı́a Agropecuaria
+
+Ing. Martı́n Galarza
+Director del Trabajo Final
+
+Página 4 de 42
+
+Plan de proyecto del Trabajo Final
+Carrera de Especialización en Inteligencia Artificial
+Ing. Eliana Harriet
+
+1
+
+Descripción técnica-conceptual del proyecto a realizar
+
+Este trabajo se desarrolla en el marco de la Carrera de Especialización en Inteligencia Artificial
+de la Facultad de Ingenierı́a de la Universidad de Buenos Aires (FIUBA), como proyecto de
+trabajo final.
+Se trata de un proyecto académico con aplicación directa en un entorno operativo real. Surge
+de la vinculación entre el Laboratorio de Sistemas Embebidos (LSE) de FIUBA y el Instituto
+Nacional de Tecnologı́a Agropecuaria (INTA), especı́ficamente con la Estación Experimental de
+Cultivos Tropicales (INTA Yuto, Jujuy). Esta colaboración fue establecida mediante el programa
+de vinculación tecnológica del LSE, que promueve el desarrollo de soluciones de inteligencia
+artificial aplicadas a problemáticas concretas de organismos públicos y empresas. Los resultados
+del proyecto serán transferidos a INTA Yuto para su implementación y uso en actividades de
+investigación y monitoreo forestal.
+
+Contexto y motivación
+La conservación y el manejo sostenible de los bosques nativos se han consolidado como
+estrategias fundamentales en la lucha contra el cambio climático y en la provisión de servicios
+ecosistémicos esenciales. Para que las inversiones en el mercado de carbono y las polı́ticas
+de conservación sean efectivas, es crucial contar con estimaciones precisas y accesibles de la
+composición, estructura y dinámica de los ecosistemas forestales.
+En este contexto, la fotogrametrı́a aérea con drones y la tecnologı́a LiDAR (Light Detection and
+Ranging) han emergido como herramientas innovadoras para la caracterización detallada de los
+bosques. Estas técnicas permiten la obtención de modelos tridimensionales con alta resolución
+espacial, lo que facilita la estimación de variables a nivel de árbol individual. Su aplicación
+en inventarios forestales ha ampliado significativamente las capacidades de monitoreo de la
+estructura, composición y dinámica de los bosques, especialmente en lo que respecta a la biomasa
+y el ciclo del carbono.
+Desde 2021, el equipo técnico de INTA Yuto (Estación Experimental de Cultivos Tropicales,
+Jujuy) desarrolla estudios de monitoreo de bosques nativos en las provincias de Salta y Jujuy
+con imágenes RGB capturadas mediante drones y, más recientemente, sensores LiDAR. Los
+modelos generados a partir de estas técnicas representan la información mediante nubes de
+puntos (archivos .las), cuyo tamaño puede alcanzar o superar el orden de los gigabytes, debido
+a la alta densidad de datos. Se dispone de datos de alta precisión y consistencia obtenidos en
+más de 300 hectáreas de bosque nativo, junto con relevamientos de campo en una parte de esta
+superficie.
+
+Problema y oportunidad
+A través de la aplicación de diversos algoritmos de los paquetes LiDAR y CloudStation de
+Yellowscan, se ha logrado clasificar suelo, tipos de coberturas, generar modelos de elevación
+y segmentar árboles individuales de forma automatizada. Estos algoritmos permiten extraer
+variables relacionadas con el tamaño y la estructura de los árboles, como altura, volumen y
+cobertura de copa. Sin embargo, persisten limitaciones importantes en la automatización de
+una clasificación precisa de especies arbóreas a nivel de árbol individual.
+
+Página 5 de 42
+
+Plan de proyecto del Trabajo Final
+Carrera de Especialización en Inteligencia Artificial
+Ing. Eliana Harriet
+
+Actualmente, la obtención de información detallada sobre la composición de especies en bosques
+nativos es un proceso altamente manual, laborioso y costoso, lo que limita la frecuencia y la
+escala espacial de los inventarios. La necesidad de contar con datos precisos de forma habitual y
+a gran escala es fundamental para hacer previsiones de avance, detectar cambios en la estructura
+y composición del bosque, generar información confiable para la toma de decisiones en gestión
+forestal y contribuir al monitoreo de carbono y biodiversidad.
+Ante el gran volumen de datos LiDAR disponibles, existe una oportunidad significativa de
+aplicar técnicas avanzadas de inteligencia artificial para extraer valor de esta información y
+automatizar la segmentación y clasificación de especies a nivel de árbol individual de manera
+escalable y reproducible.
+
+Propuesta de solución y valor diferencial
+El presente proyecto propone desarrollar un pipeline integral basado en inteligencia artificial
+para automatizar la segmentación de árboles individuales en nubes de puntos LiDAR y predecir
+categorı́as de especies (al menos a nivel de familia, con la aspiración de alcanzar clasificación a
+nivel de especie) para cada árbol segmentado.
+La propuesta se centra en construir un flujo de trabajo modular, reproducible y escalable, que
+integre datos LiDAR, fotogrametrı́a RGB y etiquetas de campo, y que permita generar:
+Nubes de puntos segmentadas por árbol individual con alta precisión.
+Clasificación de árboles por familia y/o especie.
+Bases de datos de árboles individuales con variables estructurales (altura, volumen,
+cobertura de copa) y categorı́a taxonómica.
+Información derivada para análisis de biomasa, monitoreo temporal y gestión forestal.
+El enfoque metodológico será iterativo y adaptativo, alineado con el avance del posgrado en
+inteligencia artificial. Se explorarán técnicas de aprendizaje supervisado y no supervisado,
+algoritmos de machine learning tradicionales y redes neuronales profundas especializadas en
+el procesamiento de nubes de puntos. La selección de técnicas se ajustará en función de los
+resultados experimentales y la disponibilidad de recursos computacionales.
+El valor diferencial de esta solución radica en su aplicación integral a bosques nativos del
+noroeste argentino, en la colaboración directa con INTA como beneficiario y usuario final, y
+en la construcción de un pipeline abierto y documentado que pueda servir de base para futuros
+desarrollos en la región. A diferencia de las soluciones parciales actuales, que se enfocan en la
+segmentación o en la extracción de variables estructurales, este proyecto busca cerrar el ciclo
+completo hasta la clasificación taxonómica automatizada.
+
+Descripción funcional y arquitectura del sistema
+En la figura 1 se presenta el diagrama en bloques del sistema propuesto. Se observa un pipeline
+modular que inicia con la adquisición de datos LiDAR/RGB y etiquetas de campo, continúa con
+etapas de preprocesamiento, segmentación, extracción de features y clasificación, y finaliza con
+Página 6 de 42
+
+Plan de proyecto del Trabajo Final
+Carrera de Especialización en Inteligencia Artificial
+Ing. Eliana Harriet
+
+validación y generación de entregables. El flujo principal (lı́neas sólidas) representa el camino
+crı́tico del sistema, mientras que las lı́neas punteadas indican usos opcionales o ramificaciones
+derivadas de los features extraı́dos, tales como análisis de biomasa o monitoreo temporal.
+
+Figura 1. Diagrama en bloques del sistema propuesto.
+El pipeline se estructura en las siguientes etapas:
+1. Adquisición de datos: nubes de puntos LiDAR (formato .las) de aproximadamente
+300 hectáreas, imágenes RGB de drones y etiquetas de campo con información de
+especies/familias por árbol.
+2. Preprocesamiento: filtrado de ruido, normalización de alturas, clasificación de puntos
+en categorı́as (suelo, vegetación) y generación de modelos derivados necesarios para la
+segmentación.
+3. Segmentación de árboles individuales: aplicación de algoritmos de segmentación automática para delimitar cada árbol en la nube de puntos.
+4. Extracción de features: cálculo de variables estructurales por árbol (altura, volumen de
+copa, área de copa, forma, densidad de puntos) y descriptores geométricos.
+5. Clasificación de especies: entrenamiento de modelos de clasificación con los features
+extraı́dos y las etiquetas de campo. Predicción de familia y/o especie para cada árbol
+segmentado.
+6. QA y validación: evaluación de métricas de segmentación y clasificación, validación
+espacial intra-sitio para medir generalización, y análisis de errores.
+
+Página 7 de 42
+
+Plan de proyecto del Trabajo Final
+Carrera de Especialización en Inteligencia Artificial
+Ing. Eliana Harriet
+
+7. Entregables: nubes de puntos clasificadas por árbol, bases de datos con información
+taxonómica y estructural, reportes de performance y pipeline documentado para reproducibilidad.
+Las tecnologı́as y herramientas consideradas incluyen: paquetes Python para procesamiento
+de LiDAR (PDAL, laspy), frameworks de deep learning (PyTorch, TensorFlow), y recursos de
+cómputo GPU facilitados por el Laboratorio de Sistemas Embebidos (LSE) de FIUBA mediante
+interacción con otros organismos, u otras plataformas disponibles para estudiantes.
+
+2
+
+Identificación y análisis de los interesados
+
+Rol
+Auspiciantes
+Cliente
+
+Impulsores
+
+Nombre y Apellido
+Equipo técnico de INTA Yuto y usuarios
+autorizados por INTA
+Ing. Martı́n Galarza
+Ing. Flavio Speranza
+
+Responsable
+Colaboradores
+
+Ing. Eliana Harriet
+Alumnos UNJu
+
+Orientador
+
+Ing. Martı́n Galarza
+
+Usuario final
+
+Equipo técnico INTA
+Yuto
+
+Organización
+FIUBA (LSE)
+INTA
+Instituto Nacional de Tecnologı́a Agropecuaria
+
+Puesto
+Investigadores
+y
+técnicos de campo
+
+Instituto Nacional de Tecnologı́a Agropecuaria
+Instituto Nacional de Tecnologı́a Agropecuaria
+FIUBA
+Universidad Nacional de
+Jujuy
+Instituto Nacional de Tecnologı́a Agropecuaria
+Instituto Nacional de Tecnologı́a Agropecuaria
+
+Investigador y Extensionista
+Profesional Superior
+de Gestión Externa
+Alumno
+Estudiantes
+Director del Trabajo
+Final
+Investigadores
+y
+técnicos de campo
+
+Caracterı́sticas principales de los interesados:
+Auspiciantes: FIUBA, a través del Laboratorio de Sistemas Embebidos (LSE), e INTA
+facilitaron conjuntamente la propuesta de este proyecto. No existe aporte económico
+directo, pero proveen los recursos técnicos necesarios (acceso a datos, conocimiento
+experto).
+Cliente: el equipo técnico de INTA Yuto (Estación Experimental de Cultivos Tropicales,
+Jujuy) y los usuarios autorizados por INTA constituyen el cliente y usuario final de la
+herramienta desarrollada. Estos actores utilizarán el pipeline para clasificar especies en
+inventarios forestales y actividades de monitoreo, conforme a las polı́ticas y autorizaciones
+institucionales vigentes.
+Impulsores: tanto el Ing. Martı́n Galarza como el Ing. Flavio Speranza (ambos de INTA)
+impulsan el desarrollo de este proyecto. Han identificado la necesidad de automatizar la
+clasificación de especies mediante técnicas de inteligencia artificial ante el gran volumen
+de datos LiDAR adquiridos recientemente.
+
+Página 8 de 42
+
+Plan de proyecto del Trabajo Final
+Carrera de Especialización en Inteligencia Artificial
+Ing. Eliana Harriet
+
+Responsable: la Ing. Eliana Harriet es la alumna responsable del desarrollo completo del
+proyecto como trabajo final de la Especialización en Inteligencia Artificial de FIUBA. Es
+quien ejecutará todas las tareas técnicas y de documentación.
+Colaboradores: alumnos de la Universidad Nacional de Jujuy (UNJu) trabajan en paralelo
+en los datasets y temas relacionados al monitoreo forestal. Si hay avances relevantes en el
+procesamiento de datos o información complementaria por parte de INTA o UNJu, serán
+recibidos y considerados para el proyecto.
+Orientador: el Ing. Martı́n Galarza es investigador y extensionista del INTA. Desarrolla
+labores de investigación aplicada y extensión rural referidas al uso sustentable del recurso
+forestal en el marco de acción de desarrollo territorial de la Agencia de Extensión Rural
+del INTA. Es el principal contacto técnico del proyecto, tiene amplio conocimiento del
+dominio forestal y de los datos LiDAR disponibles. Se muestra disponible para reuniones
+regulares y consultas técnicas.
+Usuario final: el equipo técnico de INTA Yuto será el usuario final de la herramienta
+desarrollada. Utilizarán el pipeline para clasificar especies en sus inventarios forestales y
+monitoreo de bosques nativos.
+
+3
+
+Propósito del proyecto
+
+Dotar a INTA de una herramienta automatizada basada en inteligencia artificial que permita
+clasificar especies arbóreas e identificar la cantidad de individuos de cada especie en bosques
+nativos de gran extensión, a partir de nubes de puntos LiDAR y datos de campo.
+El proyecto surge de la reciente incorporación de tecnologı́a LiDAR en INTA Yuto, lo que crea
+la oportunidad de aplicar técnicas de inteligencia artificial que antes no eran viables.
+Con este desarrollo, INTA podrá monitorear más bosques en menos tiempo, tomar decisiones
+de gestión forestal mejor fundamentadas, establecer una base sólida de información para el
+monitoreo continuo (cada seis meses o anual) y abrir nuevas lı́neas de investigación en la
+caracterización automatizada de bosques nativos del noroeste argentino.
+
+4
+
+Alcance del proyecto
+Alcance ajustado (INTA – Nov 2025): el proyecto se concentra en un caso de estudio
+especı́fico, un sitio forestal de 200–300 ha, con 120 árboles georreferenciados, enfocándose
+en hasta seis categorı́as de árboles de gran porte. Este ajuste, frente a la propuesta original
+de múltiples sitios y >1000 ha, reduce la variabilidad y permite un desarrollo más profundo
+del pipeline. Datos de una única campaña LiDAR, sin análisis multitemporal.
+
+El presente proyecto incluye:
+Desarrollo del pipeline completo de procesamiento: diseño e implementación de un flujo
+de trabajo integral y modular para el procesamiento de nubes de puntos LiDAR, desde
+Página 9 de 42
+
+Plan de proyecto del Trabajo Final
+Carrera de Especialización en Inteligencia Artificial
+Ing. Eliana Harriet
+
+la carga de datos hasta la generación de predicciones de especies. Este pipeline es una
+contribución original del proyecto y podrá ser extendido por INTA según sus necesidades
+futuras.
+Preprocesamiento de datos LiDAR: desarrollo de rutinas propias de preprocesamiento
+adaptadas a las caracterı́sticas especı́ficas de los datos. Esto incluye:
+• Filtrado de ruido y puntos atı́picos.
+• Clasificación de puntos en categorı́as (suelo, vegetación).
+• Generación de modelos derivados necesarios para etapas posteriores.
+Aunque INTA ha realizado trabajo previo sobre los datasets, el preprocesamiento se
+desarrollará con base en la necesidad para garantizar compatibilidad con el pipeline
+propuesto.
+Algoritmos de segmentación de árboles individuales: implementación de algoritmos propios
+para segmentar cada árbol individual en la nube de puntos LiDAR, independientes de las
+herramientas actuales de INTA (CloudStation/Yellowscan).
+Extracción de features estructurales: cálculo automatizado de variables por árbol segmentado. Se calculan altura, volumen de copa, área de copa, forma, densidad de puntos y
+descriptores geométricos relevantes para la clasificación.
+Integración de datos RGB: procesamiento e integración de imágenes RGB como features
+complementarios en la medida en que resulten necesarios para mejorar la clasificación.
+El enfoque principal se basa en datos LiDAR, con RGB como apoyo opcional según los
+resultados experimentales.
+Desarrollo y evaluación de modelos de clasificación: experimentación con múltiples técnicas
+de machine learning y deep learning para clasificación de especies. Se explorarán diferentes
+arquitecturas y enfoques (supervisados y no supervisados), con selección de los que
+ofrezcan mejores resultados según métricas de performance definidas.
+Clasificación taxonómica a nivel familia y especie (acotada al alcance):
+• Clasificación a nivel de familia taxonómica (objetivo principal y prioritario) sobre
+árboles de gran porte incluidos en las ≤ 6 categorı́as definidas con INTA.
+• Clasificación a nivel de especie (objetivo aspiracional), sujeta a disponibilidad
+de etiquetas suficientes dentro de las categorı́as seleccionadas y a resultados
+experimentales.
+Validación y análisis de performance (alineada al alcance):
+• Evaluación exhaustiva con métricas estándar (accuracy, precision, recall, F1-score).
+• Validación espacial intra-sitio (e.g., hold-out por bloques, k-fold espacial) para medir
+generalización dentro del sitio disponible.
+• Análisis detallado de errores, con identificación de las especies que se confunden más
+frecuentemente y las causas de fallos en las predicciones.
+Documentación técnica completa:
+• Código fuente documentado y comentado.
+• Documentación del pipeline con información necesaria para que INTA pueda
+comprender, usar, mantener y desplegar la solución.
+• Especificaciones técnicas de requerimientos de hardware/software.
+Página 10 de 42
+
+Plan de proyecto del Trabajo Final
+Carrera de Especialización en Inteligencia Artificial
+Ing. Eliana Harriet
+
+Entregables de resultados:
+• Nubes de puntos segmentadas por árbol individual.
+• Base de datos con predicciones de familia/especie por árbol.
+• Variables estructurales extraı́das por árbol (altura, volumen, etc.).
+• Reportes de métricas de performance.
+• Visualizaciones y reportes de resultados (en la medida que los modelos y tiempo lo
+permitan).
+Memoria del trabajo final: redacción completa del documento académico con marco
+teórico, metodologı́a, resultados, discusión y conclusiones.
+Funcionalidades opcionales (se implementarán según disponibilidad de tiempo y viabilidad
+técnica; varias requieren datos adicionales no contemplados en este alcance):
+Análisis de series temporales para detección de cambios (requerirı́a datos multitemporales
+no disponibles en este alcance).
+Estimación cuantitativa de biomasa y stock de carbono a partir de las variables
+estructurales extraı́das.
+Módulos adicionales de monitoreo temporal que permitan evaluar dinámica forestal.
+El presente proyecto no incluye:
+Adquisición de nuevos datos LiDAR con drones. La captura de datos es responsabilidad
+de INTA y se utilizarán los datasets existentes.
+Recolección de nuevas etiquetas de campo por parte del proyecto. La generación y
+validación de etiquetas sobre imágenes será coordinada por INTA/UNJu en paralelo y
+fuera del alcance de este trabajo.
+Desarrollo de interfaz gráfica de usuario (GUI) o aplicación web/móvil para visualización
+interactiva de resultados.
+Despliegue del sistema en infraestructura de producción de INTA. Se proveerá toda la
+documentación necesaria para el despliegue, pero la implementación en sus sistemas es
+externa al alcance.
+Capacitación formal o talleres para el equipo técnico de INTA. El conocimiento se
+transferirá mediante la documentación técnica completa.
+Aplicación del modelo a otros ecosistemas fuera de los bosques nativos del noroeste
+argentino o a bosques no nativos. El alcance se limita a los datos disponibles de la región
+NOA.
+Notebooks de análisis exploratorio de datos (EDA) como entregable formal, aunque se
+desarrollarán como parte del proceso de trabajo y podrán compartirse como material
+complementario.
+Clasificación de arbustos/arbustales u otras formas de vida fuera de árboles de gran porte
+definidos con INTA.
+Página 11 de 42
+
+Plan de proyecto del Trabajo Final
+Carrera de Especialización en Inteligencia Artificial
+Ing. Eliana Harriet
+
+5
+
+Supuestos del proyecto
+
+Para el desarrollo del presente proyecto se supone que:
+Disponibilidad de datos LiDAR (confirmado con INTA – Nov 2025): INTA garantizará
+acceso continuo a los datos LiDAR del sitio de trabajo (200–300 ha) durante todo el
+proyecto. Los datos están disponibles en formatos LAS 1.2/1.4 o LAZ, con atributos de
+intensidad, RGB y retornos múltiples. INTA puede colgar los datos en la nube para facilitar
+el acceso. Se reconoce que INTA trabaja en paralelo en el procesamiento y mejora de la
+calidad de estos datos, por lo que pueden aplicarse modificaciones o mejoras en la medida
+de lo posible. Cualquier retraso en la entrega de datos se atribuirá a tareas legı́timas de
+procesamiento y no afectará significativamente el cronograma.
+Estado de las etiquetas de campo (confirmado con INTA – Nov 2025): INTA dispone de
+aproximadamente 120 árboles con datos georreferenciados de campo. Las etiquetas sobre
+imágenes están en desarrollo conjunto con la Universidad Nacional de Jujuy (UNJu) en
+paralelo a este proyecto. Se asume que los datos de campo disponibles y las etiquetas
+en desarrollo estarán accesibles en tiempo razonable para las etapas de entrenamiento y
+validación de los modelos. Este supuesto requiere validación temprana mediante reuniones
+con el director. El alcance del proyecto se limita a hasta seis categorı́as de árboles de gran
+porte, sin incluir arbustos.
+Acceso a recursos computacionales GPU: se contará con acceso a recursos de cómputo
+GPU, ya sea a través del Laboratorio de Sistemas Embebidos (LSE) de FIUBA,
+plataformas cloud para estudiantes, u otros medios disponibles. Se reconoce que pueden
+existir limitaciones operativas como restricciones de tiempo de uso diario o colas de espera
+para acceder al recurso. La computadora personal del estudiante no es suficiente para el
+procesamiento intensivo requerido.
+Viabilidad de clasificación taxonómica (ajustado al alcance): es técnicamente viable lograr
+clasificación automatizada de especies al menos a nivel de familia taxonómica sobre
+las hasta seis categorı́as de árboles de gran porte acordadas con INTA. La clasificación
+a nivel de especie también se considera factible, aunque dependerá de la cantidad de
+especı́menes etiquetados disponibles por categorı́a dentro del conjunto de ˜120 árboles
+y de los resultados experimentales. Los umbrales de calidad aceptables acordados son
+macro-F1 ≥ 0,70 para familia y ≥ 0,60 para especie.
+Alcance limitado a un sitio (confirmado con INTA – Nov 2025): el proyecto trabajará con
+datos de un solo sitio de 200–300 ha. Esto implica que la validación será espacial intra-sitio
+(hold-out por bloques, k-fold espacial) y no habrá validación entre diferentes bosques. La
+propuesta original consideraba múltiples sitios con alta variabilidad; el alcance ajustado
+reduce esta variabilidad y simplifica el problema.
+Propiedad y uso legal de los datos: INTA es el propietario exclusivo de los datos LiDAR
+y de campo. No existen restricciones legales, acuerdos de confidencialidad ni permisos
+especiales requeridos para el uso de estos datos en el contexto del trabajo final del
+posgrado. Los resultados del proyecto podrán ser publicados y compartidos de forma
+abierta bajo su previo permiso.
+
+Página 12 de 42
+
+Plan de proyecto del Trabajo Final
+Carrera de Especialización en Inteligencia Artificial
+Ing. Eliana Harriet
+
+6
+
+Product Backlog
+
+Este Product Backlog se organiza en cuatro épicas alineadas al flujo del pipeline. Cada épica
+contiene al menos dos historias de usuario (HU), redactadas en el formato: “Como [rol], quiero
+[tal cosa] para [tal otra cosa] ”. Cada HU indica prioridad y Story Points (SP).
+Criterio para Story Points (SP). Se puntúa cada historia según tres dimensiones y se redondea
+la suma al número Fibonacci superior más cercano (1, 2, 3, 5, 8, 13, 21, 34):
+Dificultad (cantidad de trabajo): 1 / 3 / 5
+Complejidad técnica: 1 / 5 / 13
+Incertidumbre (riesgo/novedad): 2 / 3 / 5
+SP = Fibonacci Redondeado(Dificultad + Complejidad + Incertidumbre)
+Roles considerados: técnico INTA Yuto, investigador INTA, colaborador externo.
+Épica 1 — Ingesta y preprocesamiento de datos
+• HU1. Como técnico INTA Yuto, quiero cargar y validar un lote de nubes LiDAR y
+etiquetas asociadas para iniciar el procesamiento de un sitio. [Prioridad: alta, SP: 13
+(D3+C5+I3)] (Opcional: No)
+• HU2. Como investigador INTA, quiero normalizar alturas y clasificar puntos
+(suelo/vegetación) para asegurar datos consistentes para la segmentación. [Prioridad:
+alta, SP: 13 (D3+C5+I3)] (Opcional: No)
+Épica 2 — Segmentación de árboles individuales
+• HU3. Como técnico INTA Yuto, quiero segmentar árboles individuales en un
+sitio para contar con instancias por árbol. [Prioridad: alta, SP: 21 (D5+C13+I3)]
+(Opcional: No)
+• HU4. Como investigador INTA, quiero obtener un resumen de individuos segmentados y cobertura por sitio para monitorear calidad y completitud. [Prioridad: media,
+SP: 8 (D3+C3+I2)] (Opcional: No)
+Épica 3 — Extracción de features e integración RGB
+• HU5. Como investigador INTA, quiero extraer variables estructurales por árbol
+(altura, área/volumen de copa, densidad, descriptores geométricos) para alimentar
+modelos de clasificación. [Prioridad: alta, SP: 13 (D5+C5+I3)] (Opcional: No)
+• HU6. Como técnico INTA Yuto, quiero evaluar e integrar información RGB como
+feature complementario para mejorar la discriminación de especies cuando aporte
+valor. [Prioridad: media-alta, SP: 13 (D3+C5+I3)] (Opcional: No; se considerará su
+uso según resultados)
+Épica 4 — Clasificación taxonómica y resultados
+• HU7. Como investigador INTA, quiero clasificar cada árbol a nivel de familia para
+contar con mapas y estadı́sticas de composición taxonómica por sitio. [Prioridad:
+muy alta, SP: 21 (D5+C13+I3)] (Opcional: No)
+Página 13 de 42
+
+Plan de proyecto del Trabajo Final
+Carrera de Especialización en Inteligencia Artificial
+Ing. Eliana Harriet
+
+• HU8. Como investigador INTA, quiero clasificar a nivel de especie cuando sea viable
+para análisis más finos. [Prioridad: media, SP: 34 (D5+C13+I5)] (Opcional: Sı́;
+aspiracional según datos)
+Notas:
+Alcance ajustado: el proyecto trabaja con un sitio único de 200–300 ha, por lo que
+la validación será espacial intra-sitio (hold-out por bloques, k-fold espacial), no entre
+diferentes bosques.
+La carga segura de datos y aspectos de bitácora/ética se abordan en Secciones 12 y 13.
+Reproducibilidad: el pipeline completo y sus módulos deberán ejecutarse por script y dejar
+logs/configuraciones reproducibles; esto se exigirá como criterio de aceptación en las HU
+de módulo (Sección 7).
+Exportación de resultados (HU7/HU8): se incluirá como criterios de aceptación la
+generación de salidas en formatos acordados, con candidatos: CSV/Parquet (tabular
+por árbol), GeoPackage/GeoJSON (geoespacial) y/o LAS con etiquetas por punto. La
+selección final podrá ajustarse para maximizar utilidad y calidad de uso.
+RGB: se considerará su integración cuando aporte valor; no se requerirá presentar
+comparativas de performance como entregable especı́fico.
+
+7
+
+Criterios de aceptación de historias de usuario
+
+Los siguientes criterios son medibles, verificables y permiten declarar cada historia como Done.
+Se incluyen reproducibilidad por script y, cuando aplique, validación entre sitios y formatos de
+exportación acordados.
+HU1 — Carga y validación de datos (LiDAR + etiquetas)
+• Se ingiere al menos un sitio completo (nubes .las y etiquetas asociadas). El archivo
+de configuración versionado debe indicar las rutas de entrada y salida.
+• Se valida automáticamente: CRS, bounding box, densidad de puntos, presencia de
+atributos clave, consistencia de IDs entre LiDAR y etiquetas. Se genera un reporte
+(CSV/HTML) con resultados y advertencias.
+• Fallas de validación detienen el proceso con mensaje claro y código de salida distinto
+de cero; se registran logs con timestamp reproducibles.
+• Ejecución reproducible via único script/comando documentado (incluye parámetros
+y semillas, deja artefactos y logs en carpeta de salida).
+HU2 — Normalización de alturas y clasificación suelo/vegetación
+• Se generan el DTM (Digital Terrain Model ) y el DSM (Digital Surface Model ) y
+se normalizan las alturas con la resta del DTM (nDSM). Como control de offset,
+se valida que, por tile, la mediana de las alturas de los puntos clasificados como
+suelo esté dentro de una tolerancia T respecto de 0 m (nivel de referencia); T queda
+definida y documentada en el reporte. Si el offset excede T, se ajustan parámetros o
+se reestima el DTM.
+Página 14 de 42
+
+Plan de proyecto del Trabajo Final
+Carrera de Especialización en Inteligencia Artificial
+Ing. Eliana Harriet
+
+• Clasificación de puntos en suelo/vegetación disponible como atributo y resumen de
+calidad (porcentaje de puntos por clase, densidad post-filtrado) por tile/sitio.
+• QA mı́nimo: histogramas/figuras antes/después y métricas de control guardadas;
+parámetros utilizados quedan registrados en logs/config.
+• Pipeline reproducible por script con entrada/salida configurables y sin pasos
+manuales.
+HU3 — Segmentación de árboles individuales
+• Se produce una asignación de ID de árbol por punto o por cluster con cobertura >
+90 % del área procesada y sin IDs duplicados dentro del sitio.
+• Validación en un subconjunto anotado: se reporta al menos una métrica de
+localización/segmentación (p. ej., IoU, precisión/recobrado de detección de copas)
+con umbral objetivo acordado con INTA.
+• Entregables: listado de individuos (ID, centroides, bounding geometry) y resumen de
+conteo por tile/sitio exportados (CSV/GeoPackage).
+• Ejecución por script, parámetros y semillas registrados; errores/omisiones quedan
+trazados en logs.
+HU4 — Resumen de individuos y cobertura por sitio
+• Se genera una tabla por sitio con: número de individuos, densidad (ind/ha), y
+cobertura de copa estimada ( %).
+• Consistencias: el total de individuos coincide con el producido por HU3 (± 1 %); se
+documentan supuestos del cálculo de cobertura.
+• Exportes: CSV/Parquet y, cuando corresponda, capa geoespacial (GeoPackage/GeoJSON)
+con polı́gonos/superficies de copa.
+• Reproducibilidad: script único genera todas las salidas en una carpeta con sello
+temporal y logs.
+HU5 — Extracción de features estructurales por árbol
+• Se calculan y documentan al menos: altura, área de copa, volumen/forma de copa,
+densidad de puntos y 2–3 descriptores geométricos adicionales por individuo.
+• Esquema de datos publicado (diccionario de variables, unidades, rangos esperados)
+y control de calidad (tasas de faltantes < 2 % salvo justificación en reporte).
+• Tests mı́nimos: verificación en un subconjunto sintético o reducido con valores
+esperados y tiempo de ejecución ≤ objetivo acordado.
+• Exportes tabulares (CSV/Parquet) listos para modelado; reproducible por script con
+logs.
+HU6 — Evaluación/integración de RGB como feature
+• Se documenta decisión: no integrar si no aporta valor medible; integrar si aporta
+mejora. Criterio de aporte: aumento ≥ 2–3 pp en macro-F1 (o métrica acordada) en
+validación interna.
+• Si se integra: features RGB quedan en el dataset de entrenamiento con trazabilidad
+y ablation simple (con/ sin RGB) registrada en un breve informe.
+• Si no se integra: se guarda el experimento y la justificación (dataset insuficiente,
+costo/beneficio, ruido). De este modo, se mantiene la posibilidad de incorporar la
+implementación en etapas posteriores.
+Página 15 de 42
+
+Plan de proyecto del Trabajo Final
+Carrera de Especialización en Inteligencia Artificial
+Ing. Eliana Harriet
+
+• Reproducibilidad por script; parámetros de fusión y preprocesamiento RGB registrados en config/logs.
+HU7 — Clasificación a nivel de familia
+• Métrica objetivo en hold-out: macro-F1 y balanced accuracy alcanzan o superan el
+umbral acordado con INTA para familia (p. ej., macro-F1 ≥ 0,70), con reporte de
+varianza por semillas.
+• Validación espacial intra-sitio: hold-out por bloques espaciales o k-fold espacial; se
+reportan métricas por fold y matriz de confusión agregada.
+• Exportes obligatorios: predicciones por árbol en CSV/Parquet (ID, familia, probabilidad/confianza), y capa geoespacial (GeoPackage/GeoJSON) o LAS etiquetado por
+punto, según aplique.
+• Reproducibilidad: entrenamiento e inferencia se ejecutan por script único con
+configuración versionada; se guardan pesos, semillas, y logs.
+HU8 — Clasificación a nivel de especie (aspiracional)
+• Condición de datos: al menos n muestras por especie prioritaria dentro de las
+hasta seis categorı́as de árboles de gran porte; en su ausencia, se entrega análisis
+de factibilidad y plan de muestreo/curación.
+• Métrica objetivo en hold-out por especie prioritaria con umbral inicial acordado con
+INTA (p. ej., macro-F1 ≥ 0,50); se reportan clases minoritarias y errores comunes.
+• Validación espacial intra-sitio: k-fold estratificado espacial o hold-out por bloques; se
+reporta estabilidad de métricas entre folds.
+• Exportes análogos a HU7 y notebook/Reporte breve con hallazgos y limitaciones.
+• Reproducibilidad por script con registros de configuración, pesos y logs.
+
+8
+
+Fases de CRISP-DM
+
+El proyecto se organiza según la metodologı́a CRISP-DM (Cross-Industry Standard Process for
+Data Mining), adaptada al contexto de clasificación de especies arbóreas con datos LiDAR. Se
+presentan las cinco primeras fases; la fase de despliegue queda fuera del alcance del trabajo
+final.
+
+8.1
+
+Comprensión del negocio
+
+Objetivo: entender el problema de clasificación de especies en bosques nativos del NOA y el
+valor de la solución automatizada basada en IA para INTA Yuto.
+Preguntas clave:
+¿Por qué INTA necesita clasificar especies de forma automatizada?
+¿Qué limitaciones tiene el proceso manual actual?
+¿Qué beneficios concretos aportará la solución (tiempo, costo, escalabilidad)?
+¿Cuáles son las métricas de éxito acordadas con el cliente?
+Página 16 de 42
+
+Plan de proyecto del Trabajo Final
+Carrera de Especialización en Inteligencia Artificial
+Ing. Eliana Harriet
+
+Valor agregado de la IA:
+Automatización del procesamiento de grandes extensiones (200–300 ha) de nubes de
+puntos LiDAR.
+Clasificación taxonómica escalable a nivel familia y especie sin intervención manual
+exhaustiva.
+Reducción de tiempo y costos en inventarios forestales.
+Base para monitoreo continuo de biodiversidad y dinámica forestal.
+Métricas de éxito acordadas:
+Clasificación de familia: macro-F1 ≥ 0,70.
+Clasificación de especie: macro-F1 ≥ 0,60 (aspiracional).
+Balanced accuracy en umbral a definir con INTA.
+Tolerancia en nivel de referencia (offset 0 m): ± 0,10 m (ajustable a ± 0,20 m según
+calidad de datos).
+Artefactos y entregables:
+Documento de objetivos y métricas acordadas.
+Listado de beneficios cuantificables (tiempo, área procesada, precisión esperada).
+Definición de criterios de éxito y umbrales de aceptación.
+Riesgos identificados:
+Cambios en los objetivos o prioridades de INTA durante el proyecto.
+Desalineación entre expectativas de precisión y capacidad técnica real.
+Mitigación: reuniones periódicas con el director, validación temprana de métricas, y
+documentación clara de supuestos.
+
+8.2
+
+Comprensión de los datos
+
+Objetivo: caracterizar los datos LiDAR, RGB (si aplica) y etiquetas de campo disponibles. Se
+evalúa su calidad, completitud y adecuación para el problema.
+Preguntas clave:
+¿Qué datos están disponibles (LiDAR, RGB, etiquetas de campo)?
+¿Cuál es la estructura, formato y tamaño de los datos?
+
+Página 17 de 42
+
+Plan de proyecto del Trabajo Final
+Carrera de Especialización en Inteligencia Artificial
+Ing. Eliana Harriet
+
+¿Qué calidad tienen los datos (ruido, puntos faltantes, inconsistencias)?
+¿Cuántas categorı́as taxonómicas hay y cómo se distribuyen?
+¿Qué cobertura tienen las etiquetas de campo respecto al total de datos LiDAR?
+Descripción de los datos (según alcance confirmado con INTA):
+Nubes de puntos LiDAR: un sitio, 200–300 ha, formato LAS 1.2/1.4 o LAZ.
+Atributos LiDAR: intensidad, RGB, retornos múltiples, clasificación ground /vegetation
+(disponible o a generar con LidR).
+Etiquetas de campo: ˜120 árboles con datos georreferenciados. Etiquetas sobre imágenes
+en desarrollo (INTA/UNJu).
+Categorı́as taxonómicas: hasta seis categorı́as de árboles de gran porte (arbustos fuera de
+alcance).
+Tamaño de datos: cada nube cubre ˜30 ha con tamaño 2–9 GB.
+Análisis exploratorio de datos (EDA):
+Visualización de nubes de puntos en 3D (subconjuntos representativos).
+Distribución de densidad de puntos (pts/m2 ) por zona.
+Distribución de clases (familias/especies) en etiquetas de campo.
+Detección de desbalance de clases y evaluación de estrategias de compensación.
+Identificación de ruido, puntos atı́picos, o zonas con baja cobertura.
+Artefactos y entregables:
+Reporte de EDA con estadı́sticas descriptivas y visualizaciones.
+Documentación de estructura de archivos y esquema de datos.
+Análisis de calidad: completitud, consistencia, y limitaciones conocidas.
+Riesgos identificados:
+Datos de campo insuficientes para todas las categorı́as objetivo.
+Desbalance severo de clases que afecte el entrenamiento.
+Calidad inconsistente entre diferentes zonas del sitio.
+Mitigación: análisis temprano de cobertura por clase, estrategias de augmentación de
+datos si es viable, y comunicación con INTA para priorizar categorı́as con más datos.
+
+Página 18 de 42
+
+Plan de proyecto del Trabajo Final
+Carrera de Especialización en Inteligencia Artificial
+Ing. Eliana Harriet
+
+8.3
+
+Preparación de los datos
+
+Objetivo: limpiar, transformar y organizar los datos LiDAR, RGB (opcional) y etiquetas de
+campo para que sean aptos para la segmentación y modelado posterior.
+Preguntas clave:
+¿Qué pasos de preprocesamiento son necesarios (filtrado, clasificación ground/vegetation)?
+¿Cómo se generan los modelos derivados (DTM, DSM, nDSM)?
+¿Cómo se integran las imágenes RGB con los datos LiDAR (si aplica)?
+¿Cómo se vinculan las etiquetas de campo con los árboles en la nube de puntos?
+¿Qué formato y estructura tendrán los datos procesados?
+Actividades de preparación:
+Filtrado y limpieza de nubes de puntos:
+• Eliminación de puntos atı́picos (ruido, aves, etc.).
+• Filtrado de puntos según intensidad o retornos múltiples si es necesario.
+Clasificación ground /vegetation:
+• Aplicación de algoritmos de clasificación de suelo (ej. LidR en R, PDAL, o similar).
+• Validación visual en subconjuntos representativos.
+Generación de modelos digitales:
+• DTM: modelo del terreno desnudo.
+• DSM: modelo de superficie que incluye vegetación.
+• nDSM (normalized DSM ): resta DSM - DTM para obtener alturas relativas de
+vegetación respecto al suelo local. Propósito: convertir alturas absolutas en alturas
+relativas al suelo, lo que facilita el análisis estructural de árboles.
+Procesamiento de imágenes RGB (opcional):
+• Co-registro espacial entre ortomosaicos RGB y nubes de puntos LiDAR.
+• Extracción de información espectral (valores RGB por punto LiDAR).
+• Integración condicionada: solo si mejora macro-F1 en ≥ 2–3 puntos porcentuales.
+Integración de etiquetas de campo:
+• Vinculación de coordenadas de campo con árboles en nube de puntos.
+• Asignación de etiquetas taxonómicas a subconjuntos de puntos LiDAR.
+• Validación de matching geoespacial (tolerancia ± 0,10–0,20 m).
+
+Página 19 de 42
+
+Plan de proyecto del Trabajo Final
+Carrera de Especialización en Inteligencia Artificial
+Ing. Eliana Harriet
+
+Organización y formato de datos:
+• Estructura de carpetas: data/raw, data/processed, data/labels.
+• Exportación en formatos estándar: LAS/LAZ (nubes), GeoTIFF (rasters), CSV/Parquet
+(tablas).
+Artefactos y entregables:
+Nubes de puntos limpias y clasificadas (ground/vegetation).
+Modelos DTM, DSM, nDSM en formato GeoTIFF.
+Datos RGB co-registrados (si aplica).
+Archivo de etiquetas vinculado a puntos LiDAR (CSV, GeoJSON o similar).
+Scripts de preprocesamiento documentados y reproducibles.
+Consistencia espacial verificada entre LiDAR, RGB (si aplica) y etiquetas de campo.
+Reproducibilidad: ejecución completa por script sin pasos manuales.
+Riesgos identificados:
+Calidad desconocida de la clasificación suelo/vegetación: no se sabe si se logrará con
+exactitud determinar la altura neta de los árboles, lo que afectarı́a las etapas posteriores
+de segmentación y extracción de variables.
+Calidad desconocida del co-registro entre RGB y LiDAR: no se sabe si las imágenes RGB
+estarán suficientemente alineadas con los datos LiDAR para permitir una integración
+efectiva posterior.
+Mitigación: validación visual en subconjuntos, ajuste iterativo de parámetros hasta
+alcanzar calidad aceptable, y exploración de métodos alternativos si los resultados iniciales
+no son satisfactorios.
+
+8.4
+
+Modelado
+
+Objetivo: segmentar árboles individuales, extraer variables estructurales, y desarrollar modelos
+de clasificación de especies/familias.
+Preguntas clave:
+¿Qué algoritmo de segmentación es más efectivo para los bosques nativos disponibles?
+¿Qué variables estructurales son más discriminativas para clasificación taxonómica?
+¿Qué arquitecturas/algoritmos de clasificación son candidatos?
+¿Cómo manejar el desbalance de clases y garantizar reproducibilidad?
+
+Página 20 de 42
+
+Plan de proyecto del Trabajo Final
+Carrera de Especialización en Inteligencia Artificial
+Ing. Eliana Harriet
+
+Actividades de modelado:
+Segmentación de árboles individuales:
+• Algoritmos candidatos: watershed 3D, clustering basado en densidad, region growing.
+• Validación visual y cuantitativa (métricas de segmentación: IoU, precisión/recall por
+instancia).
+Extracción de variables estructurales por árbol:
+• Altura total, área de copa, volumen de copa, forma (ratio altura/ancho).
+• Densidad de puntos, descriptores geométricos (momentos, convex hull ).
+• Percentiles de altura, distribución vertical de puntos.
+• Documentación de variables en un diccionario de features (nombre, unidad, descripción).
+Splitting train/val/test:
+• Validación espacial intra-sitio (hold-out por bloques o k-fold espacial) para medir
+generalización dentro del sitio disponible.
+• Estratificación por clase para mantener distribución balanceada.
+• Fijación de seeds para reproducibilidad.
+Desarrollo de modelos de clasificación:
+• Baseline (modelos clásicos): Random Forest, XGBoost, LightGBM sobre features
+tabulares.
+• Deep learning (opcional): PointNet, PointNet++, DGCNN sobre nubes de puntos
+crudas.
+• Manejo de desbalance: class weights, focal loss, oversampling/undersampling.
+• Integración RGB: solo si aporta mejora ≥ 2–3 puntos porcentuales en macro-F1.
+Hiperparámetros y reproducibilidad:
+• Configuración en archivos YAML/JSON.
+• Grid search o random search para optimización.
+• Logs estructurados de entrenamiento (métricas, tiempos, configuraciones).
+• Control de versiones de modelos y datos.
+Artefactos y entregables:
+Árboles segmentados con IDs únicos.
+Tabla de features estructurales por árbol (CSV/Parquet).
+Modelos entrenados (archivos .pkl, .pt, .h5 según framework).
+Configuraciones de hiperparámetros (YAML/JSON).
+Logs de entrenamiento y validación.
+
+Página 21 de 42
+
+Plan de proyecto del Trabajo Final
+Carrera de Especialización en Inteligencia Artificial
+Ing. Eliana Harriet
+
+Reproducibilidad verificada: mismos seeds → mismos resultados (dentro de tolerancia
+numérica).
+Riesgos identificados:
+Posibles errores de segmentación (over /under-segmentation) que podrı́an propagar ruido
+a la clasificación.
+Las variables estructurales disponibles podrı́an no ser suficientemente discriminativas para
+separar familias/especies similares.
+Riesgo de overfitting en clases mayoritarias y underfitting en minoritarias.
+Limitaciones de recursos GPU (tiempo/memoria).
+Incertidumbre sobre la generalización a sitios no vistos (a evaluar en fase siguiente).
+Mitigación: validación iterativa de segmentación en subconjuntos, análisis de correlación
+de features, regularización, early stopping, y validación espacial intra-sitio obligatoria.
+
+8.5
+
+Evaluación del modelo
+
+Objetivo: validar el desempeño de los modelos en función de métricas acordadas. Esto incluye
+validación espacial intra-sitio y análisis de errores.
+Preguntas clave:
+¿Los modelos alcanzan las métricas objetivo (macro-F1 ≥ 0,70 familia, ≥ 0,60 especie)?
+¿Qué clases se confunden más frecuentemente y por qué?
+¿El modelo generaliza dentro del sitio o hay zonas donde falla?
+¿Qué nivel de interpretabilidad tiene el modelo?
+Actividades de evaluación:
+Métricas de clasificación:
+• Macro-F1, micro-F1, accuracy, balanced accuracy.
+• Precisión, recall, F1-score por clase.
+• Matrices de confusión (familia y especie).
+Validación espacial intra-sitio:
+• Hold-out por bloques espaciales o k-fold espacial.
+• Métricas en conjunto de validación y test independientes.
+• Análisis de variabilidad de métricas entre folds (si k-fold ).
+
+Página 22 de 42
+
+Plan de proyecto del Trabajo Final
+Carrera de Especialización en Inteligencia Artificial
+Ing. Eliana Harriet
+
+Análisis de errores:
+• Identificación de clases más confundidas (matriz de confusión).
+• Análisis de casos de falsos positivos y falsos negativos.
+• Evaluación de patrones: ¿errores concentrados en zonas especı́ficas, alturas, densidades?
+Interpretabilidad (según tipo de modelo):
+• Feature importances (Random Forest, XGBoost).
+• SHAP values para explicabilidad detallada (opcional).
+• Visualización de features más discriminativas por clase.
+Artefactos y entregables:
+Reporte de métricas en train/val/test (tablas, gráficos).
+Matrices de confusión por nivel taxonómico.
+Análisis de errores: clases confundidas, patrones espaciales.
+Feature importances o SHAP plots (según modelo).
+Comparación entre modelos baseline y avanzados.
+Documentación de umbrales de decisión y ajustes post-hoc si aplican.
+Criterios de éxito:
+HU7 (familia): macro-F1 ≥ 0,70 y balanced accuracy en umbral acordado en hold-out.
+Validación espacial intra-sitio exitosa.
+HU8 (especie): macro-F1 ≥ 0,60 en hold-out. Validación espacial intra-sitio con métricas
+estables.
+Análisis de errores completo con recomendaciones de mejora.
+Riesgos identificados:
+Incertidumbre sobre si se alcanzarán los umbrales mı́nimos de macro-F1 en todas las
+categorı́as objetivo.
+Posible alta varianza de métricas entre folds espaciales, lo que indicarı́a baja robustez del
+modelo.
+Las clases minoritarias podrı́an obtener F1 muy bajo debido a datos insuficientes.
+Mitigación: experimentación con múltiples modelos, técnicas de balanceo de clases, ajuste
+de umbrales de decisión, y validación iterativa con INTA para ajustar expectativas si es
+necesario.
+
+Página 23 de 42
+
+Plan de proyecto del Trabajo Final
+Carrera de Especialización en Inteligencia Artificial
+Ing. Eliana Harriet
+
+9
+
+Desglose del trabajo en tareas
+Notas de alcance para esta WBS:
+Ámbito de datos: un sitio (200–300 ha), hasta seis categorı́as de árboles de gran porte;
+sin multitemporalidad.
+Validación: intra-sitio (hold-out por bloques o k-fold espacial). No se incluye
+validación cross-site.
+RGB: integración opcional y condicionada a mejora ≥ 2–3 pp en macro-F1.
+Especie (HU8): aspiracional y sujeta a disponibilidad de datos por clase.
+
+Cuadro 1. WBS — HU1 a HU4.
+Historia de usuario
+
+Tarea técnica
+
+Estimación
+
+Prioridad
+
+2h
+
+Alta
+
+6h
+
+Alta
+
+4h
+
+Alta
+
+6h
+
+Alta
+
+4h
+
+Alta
+
+6h
+
+Alta
+
+8h
+
+Alta
+
+6h
+
+Alta
+
+6h
+
+Alta
+
+3h
+
+Media
+
+4h
+
+Media
+
+2h
+
+Alta
+
+HU1: Cargar y validar nubes LiDAR y etiquetas asociadas
+
+HU1
+HU1
+HU1
+
+Configurar estructura de carpetas y archivo
+de configuración (rutas, seeds).
+Implementar script de ingesta y validación
+(CRS, densidad, atributos) con reporte.
+Implementar controles de consistencia
+etiquetas–LiDAR
+(matching
+espacial,
+duplicados, fuera de box) con resumen de
+métricas.
+
+HU2: Normalizar alturas y clasificar puntos (suelo/vegetación)
+
+HU2
+HU2
+HU2
+
+Generar DTM/DSM y normalizar alturas
+(nDSM).
+Control de offset (± 0,10–0,20 m) y reporte
+automático.
+Clasificación suelo/vegetación (lidR/PDAL).
+
+HU3: Segmentar árboles individuales en el sitio
+
+HU3
+HU3
+HU3
+
+Implementar segmentación de árboles individuales en el sitio (baseline).
+Ajuste de parámetros a nivel sitio y consolidación de IDs únicos.
+Generar salidas por árbol (ID y geometrı́as
+base) para etapas posteriores.
+
+HU4: Obtener resumen de individuos segmentados y cobertura por sitio
+
+HU4
+HU4
+HU4
+
+Generar tabla por sitio: conteo, densidad
+(ind/ha).
+Estimar cobertura de copa y exportar capa
+geoespacial (GeoPackage/GeoJSON).
+Chequeos de consistencia HU3 vs HU4 (±
+1 %).
+
+Página 24 de 42
+
+Plan de proyecto del Trabajo Final
+Carrera de Especialización en Inteligencia Artificial
+Ing. Eliana Harriet
+
+Cuadro 2. WBS — HU5 a HU8.
+Historia de usuario
+
+Tarea técnica
+
+Estimación
+
+Prioridad
+
+8h
+
+Alta
+
+3h
+
+Media
+
+3h
+
+Alta
+
+6h
+
+Media
+
+4h
+
+Alta
+
+2h
+
+Media
+
+4h
+
+Alta
+
+8h
+
+Alta
+
+4h
+
+Alta
+
+3h
+
+Media
+
+6h
+
+Media
+
+3h
+
+Media
+
+HU5: Extraer variables estructurales por árbol
+
+HU5
+HU5
+HU5
+
+Calcular features: altura, área/volumen de
+copa, densidad, descriptores.
+Publicar diccionario de variables (nombre,
+unidad, rango esperado).
+Control de faltantes (< 2 %) y exportes
+CSV/Parquet.
+
+HU6: Evaluar e integrar información RGB como feature complementario
+
+HU6
+HU6
+HU6
+
+Preparar datos RGB co-registrados (si aplica).
+Evaluar aporte de RGB e integrar si supera
+umbral acordado.
+Documentar decisión y parámetros de fusión.
+
+HU7: Clasificar cada árbol a nivel de familia
+
+HU7
+HU7
+HU7
+
+Definir splitting espacial (bloques) y semillas;
+preparar datasets.
+Entrenar modelos baseline y ajuste ligero de
+hiperparámetros.
+Exportar y versionar artefactos de modelo y
+resultados.
+
+HU8: Clasificar a nivel de especie (aspiracional)
+
+HU8
+HU8
+HU8
+
+Seleccionar especies prioritarias y verificar n
+por clase.
+Entrenar modelos intra-sitio (hold-out/k-fold
+espacial) y guardar artefactos.
+Informe de factibilidad y limitaciones.
+
+Página 25 de 42
+
+Plan de proyecto del Trabajo Final
+Carrera de Especialización en Inteligencia Artificial
+Ing. Eliana Harriet
+
+10
+
+Planificación de Sprints
+
+El proyecto se organiza en sprints de dos semanas y distribuye las 600 horas estimadas a lo largo
+de diez meses de desarrollo (que incluyen dos meses del plan de proyecto), con disponibilidad
+promedio de 15 horas semanales. La planificación contempla tareas técnicas derivadas de las
+historias de usuario, ası́ como actividades de gestión, documentación y preparación de la defensa.
+
+Criterios de planificación
+Duración de sprints: dos semanas cada uno, con carga horaria variable según disponibilidad
+y complejidad de tareas.
+Secuencia de desarrollo: las HUs se abordan de forma secuencial para garantizar que cada
+etapa del pipeline se valide antes de avanzar a la siguiente.
+Horas no técnicas: se distribuyen a lo largo del proyecto e incluyen planificación inicial,
+reuniones con director/INTA, redacción continua de memoria y preparación de defensa.
+Flexibilidad: se reservan horas de contingencia en sprints finales para ajustes, validación
+adicional y correcciones previas a la defensa.
+
+Distribución de horas totales
+Planificación inicial y análisis exploratorio (Sprint 0–1): 83 h (redacción del charter,
+reuniones iniciales, análisis exploratorio de datos).
+Tareas técnicas (HU1–HU8): 291 h (preprocesamiento, segmentación, extracción de features, clasificación, validación).
+Reuniones con director/INTA: 29 h distribuidas en todos los sprints.
+Redacción de memoria: 135 h (escritura continua desde Sprint 2, intensificación en sprints
+finales).
+Preparación de defensa: 23 h (Sprint 14).
+Contingencia: 39 h (evaluación RGB opcional, ajustes, imprevistos distribuidos por sprint).
+Total: 600 horas.
+
+Planificación por sprint
+
+Página 26 de 42
+
+Plan de proyecto del Trabajo Final
+Carrera de Especialización en Inteligencia Artificial
+Ing. Eliana Harriet
+
+Cuadro 3. Sprints 0 a 4.
+Sprint Tareas
+Sprint 0: Planificación y alcance
+0
+Redacción del plan de proyecto (charter).
+0
+Conversaciones iniciales con INTA y director.
+
+Horas
+45 h
+5h
+Subtotal Sprint 0:
+
+Sprint 1: Análisis exploratorio
+1
+Análisis exploratorio de datos LiDAR (EDA).
+20 h
+1
+Familiarización con herramientas (PDAL, laspy, lidR).
+10 h
+1
+Contingencia.
+3h
+Subtotal Sprint 1:
+Sprint 2: HU1 — Ingesta y validación
+2
+Configurar estructura de carpetas y config (HU1).
+5h
+2
+Script de ingesta y validación LiDAR (HU1).
+12 h
+2
+Controles de consistencia etiquetas–LiDAR (HU1).
+8h
+2
+Reuniones con director.
+2h
+2
+Redacción: metodologı́a (ingesta de datos).
+6h
+2
+Contingencia.
+3h
+Subtotal Sprint 2:
+Sprint 3: HU2 — Preprocesamiento
+3
+Generar DTM/DSM y normalizar alturas (HU2).
+12 h
+3
+Control de offset y reporte (HU2).
+8h
+3
+Clasificación suelo/vegetación (HU2).
+10 h
+3
+Reuniones con director.
+2h
+3
+Redacción: metodologı́a (preprocesamiento).
+6h
+3
+Contingencia.
+3h
+Subtotal Sprint 3:
+Sprint 4: HU3 — Segmentación
+4
+Implementar segmentación de árboles (HU3).
+14 h
+4
+Ajuste de parámetros y consolidación de IDs (HU3).
+10 h
+4
+Generar salidas por árbol (HU3).
+10 h
+4
+Reuniones con director.
+2h
+4
+Redacción: metodologı́a (segmentación).
+8h
+4
+Contingencia.
+3h
+Subtotal Sprint 4:
+
+Página 27 de 42
+
+% Avance
+70 %
+50 %
+50 h
+0%
+0%
+0%
+33 h
+0%
+0%
+0%
+0%
+0%
+0%
+36 h
+0%
+0%
+0%
+0%
+0%
+0%
+41 h
+0%
+0%
+0%
+0%
+0%
+0%
+47 h
+
+Plan de proyecto del Trabajo Final
+Carrera de Especialización en Inteligencia Artificial
+Ing. Eliana Harriet
+
+Cuadro 4. Sprints 5 a 9.
+Sprint Tareas
+Horas
+Sprint 5: HU4 — QA segmentación
+5
+Generar tabla por sitio: conteo, densidad (HU4).
+6h
+5
+Estimar cobertura y exportar capa geoespacial (HU4).
+8h
+5
+Chequeos de consistencia HU3 vs HU4 (HU4).
+5h
+5
+Reuniones con INTA: validación de segmentación.
+3h
+5
+Redacción: resultados preliminares (segmentación).
+10 h
+5
+Contingencia.
+3h
+Subtotal Sprint 5:
+Sprint 6: HU5 — Extracción de features
+6
+Calcular features estructurales por árbol (HU5).
+13 h
+6
+Publicar diccionario de variables (HU5).
+5h
+6
+Control de faltantes y exportes (HU5).
+5h
+6
+Reuniones con director.
+2h
+6
+Redacción: metodologı́a (features).
+6h
+6
+Contingencia.
+3h
+Subtotal Sprint 6:
+Sprint 7: HU6 — Evaluación RGB (opcional)
+7
+Preparar datos RGB co-registrados (HU6).
+10 h
+7
+Evaluar aporte de RGB e integrar si aporta (HU6).
+8h
+7
+Documentar decisión RGB (HU6).
+4h
+7
+Reuniones con director.
+2h
+7
+Redacción: metodologı́a (integración RGB).
+4h
+7
+Contingencia.
+3h
+Subtotal Sprint 7:
+Sprint 8: HU7 — Clasificación familia
+8
+Definir splitting espacial y preparar datasets (HU7).
+8h
+8
+Entrenar modelos baseline (familia) (HU7).
+14 h
+8
+Exportar y versionar artefactos (HU7).
+8h
+8
+Reuniones con director.
+2h
+8
+Redacción: metodologı́a (clasificación).
+8h
+8
+Contingencia.
+3h
+Subtotal Sprint 8:
+Sprint 9: Validación y ajustes HU7
+9
+Análisis de resultados y matrices de confusión (HU7).
+10 h
+9
+Ajuste de hiperparámetros y re-entrenamiento (HU7).
+14 h
+9
+Reuniones con INTA: validación de clasificación.
+3h
+9
+Redacción: resultados (clasificación familia).
+12 h
+9
+Contingencia.
+3h
+Subtotal Sprint 9:
+
+Página 28 de 42
+
+% Avance
+0%
+0%
+0%
+0%
+0%
+0%
+35 h
+0%
+0%
+0%
+0%
+0%
+0%
+34 h
+0%
+0%
+0%
+0%
+0%
+0%
+31 h
+0%
+0%
+0%
+0%
+0%
+0%
+43 h
+0%
+0%
+0%
+0%
+0%
+42 h
+
+Plan de proyecto del Trabajo Final
+Carrera de Especialización en Inteligencia Artificial
+Ing. Eliana Harriet
+
+Cuadro 5. Sprints 10 a 14.
+Sprint Tareas
+Horas
+Sprint 10: HU8 — Clasificación especie (aspiracional)
+10
+Seleccionar especies prioritarias y verificar n por clase (HU8).
+6h
+10
+Entrenar modelos especie (hold-out espacial) (HU8).
+10 h
+10
+Informe de factibilidad y limitaciones (HU8).
+5h
+10
+Reuniones con director.
+2h
+10
+Redacción: resultados (clasificación especie).
+8h
+10
+Contingencia.
+3h
+Subtotal Sprint 10:
+Sprint 11: Evaluación integral y análisis de errores
+11
+Generación de reportes finales de métricas.
+10 h
+11
+Análisis de errores y patrones espaciales.
+12 h
+11
+Feature importance y explicabilidad (SHAP).
+10 h
+11
+Reuniones con director.
+2h
+11
+Redacción: evaluación y discusión.
+15 h
+11
+Contingencia.
+3h
+Subtotal Sprint 11:
+Sprint 12: Documentación y entregables
+12
+Documentación técnica del pipeline.
+13 h
+12
+Preparación de entregables para INTA.
+11 h
+12
+Generación de visualizaciones y figuras.
+10 h
+12
+Reuniones con INTA: transferencia de resultados.
+3h
+12
+Redacción: conclusiones y recomendaciones.
+12 h
+12
+Contingencia.
+3h
+Subtotal Sprint 12:
+Sprint 13: Redacción final de memoria
+13
+Revisión y corrección integral de la memoria.
+20 h
+13
+Ajustes de formato, referencias y figuras.
+12 h
+13
+Revisión con director.
+4h
+13
+Correcciones finales.
+8h
+13
+Contingencia.
+3h
+Subtotal Sprint 13:
+Sprint 14: Preparación de defensa
+14
+Diseño de presentación para defensa.
+8h
+14
+Ensayo de defensa.
+6h
+14
+Ajustes finales según feedback.
+6h
+14
+Contingencia y revisiones de último momento.
+3h
+Subtotal Sprint 14:
+TOTAL PROYECTO:
+
+Página 29 de 42
+
+% Avance
+0%
+0%
+0%
+0%
+0%
+0%
+34 h
+0%
+0%
+0%
+0%
+0%
+0%
+52 h
+0%
+0%
+0%
+0%
+0%
+0%
+52 h
+0%
+0%
+0%
+0%
+0%
+47 h
+0%
+0%
+0%
+0%
+23 h
+600 h
+
+Plan de proyecto del Trabajo Final
+Carrera de Especialización en Inteligencia Artificial
+Ing. Eliana Harriet
+
+Consideraciones adicionales
+Sprint 0: actualmente en curso. Incluye toda la cursada de Gestión de Proyectos y la
+redacción de este plan. Avance actual: ˜75 %.
+Sprints 1–6: foco en ingesta, preprocesamiento, segmentación y extracción de features. Se
+valida cada etapa antes de avanzar a la siguiente.
+Sprints 7–10: evaluación de RGB (opcional), clasificación a nivel de familia (prioritario) y
+especie (aspiracional). Se intensifica la redacción de resultados.
+Sprints 11–12: evaluación integral, análisis de errores, documentación técnica y transferencia de entregables a INTA.
+Sprint 13: redacción final de memoria, correcciones y revisión con director.
+Sprint 14: preparación de defensa. Se reservan tres horas de contingencia para ajustes
+finales, validaciones adicionales o imprevistos de último momento.
+Flexibilidad: si HU8 (especie) no es viable por limitaciones de datos, las horas se reasignan
+a validación adicional de HU7 o mejora de documentación.
+Redacción distribuida: 135 h totales de redacción distribuidas desde Sprint 2 (metodologı́a
+incremental) hasta Sprint 13 (revisión final), lo que evita sobrecarga al final del proyecto.
+Reuniones: distribuidas a lo largo del proyecto (dos a tres horas cada dos semanas en
+un escenario ideal), para totalizar 29 h. Incluyen reuniones con director y sesiones de
+validación con INTA.
+
+11
+
+Diagrama de Gantt (sprints)
+
+A continuación se presenta el diagrama de Gantt generado en ClickUp, que muestra la
+planificación completa del proyecto organizada en 15 sprints desde octubre de 2025 hasta
+diciembre de 2026. Las flechas indican dependencias entre tareas. El proyecto contempla 600
+horas totales distribuidas a lo largo de 10 meses netos.
+
+Página 30 de 42
+
+Plan de proyecto del Trabajo Final
+Carrera de Especialización en Inteligencia Artificial
+Ing. Eliana Harriet
+
+Figura 2. Diagrama de Gantt - Sprints 0 a 3.
+
+Figura 3. Diagrama de Gantt - Sprints 4 a 6.
+
+Página 31 de 42
+
+Plan de proyecto del Trabajo Final
+Carrera de Especialización en Inteligencia Artificial
+Ing. Eliana Harriet
+
+Figura 4. Diagrama de Gantt - Sprints 7 a 9.
+
+Figura 5. Diagrama de Gantt - Sprints 10 a 12.
+
+Página 32 de 42
+
+Plan de proyecto del Trabajo Final
+Carrera de Especialización en Inteligencia Artificial
+Ing. Eliana Harriet
+
+Figura 6. Diagrama de Gantt - Sprints 13 a 14.
+
+12
+
+Gobernanza de datos
+
+12.1
+
+Cumplimiento normativo
+
+Naturaleza y origen de los datos
+Los datos utilizados provienen del Instituto Nacional de Tecnologı́a Agropecuaria (INTA) y
+consisten en nubes de puntos LiDAR, datos de campo con etiquetas taxonómicas e imágenes
+RGB aéreas (uso opcional). Esta información corresponde a datos ambientales de ecosistemas
+forestales y no contiene datos personales identificables. Por lo tanto, el proyecto no está sujeto
+a normativas de protección de datos personales como GDPR, HIPAA o Ley 25.326.
+
+Propiedad y condiciones de uso
+INTA es el propietario exclusivo de los datos. Estos serán utilizados con fines académicos y de
+investigación en el contexto de este trabajo final, sin restricciones de confidencialidad formales.
+Los resultados (código, modelos, documentación) serán transferidos a INTA. La publicación
+académica está prevista sujeta a aprobación previa de INTA.
+
+Licenciamiento de software y herramientas
+El desarrollo se basará prioritariamente en herramientas de código abierto (PDAL, laspy, scikitlearn, PyTorch/TensorFlow, lidR) con licencias permisivas (MIT, Apache 2.0, BSD, GPL-3). El
+uso de software propietario (CloudStation, Yellowscan) se evaluará solo si aporta valor y está
+disponible sin costo.
+Página 33 de 42
+
+Plan de proyecto del Trabajo Final
+Carrera de Especialización en Inteligencia Artificial
+Ing. Eliana Harriet
+
+El código desarrollado se publicará bajo licencia permisiva tipo MIT o Apache 2.0 (a confirmar
+con INTA), para facilitar uso, modificación y redistribución. Si se utilizan modelos preentrenados
+(PointNet, PointNet++, DGCNN), se verificará que sus licencias permitan uso académico y
+redistribución. Todas las licencias empleadas se documentarán en el repositorio del proyecto.
+Los modelos entrenados serán transferidos a INTA bajo las mismas condiciones que el código
+fuente. Su distribución pública requerirá autorización explı́cita de INTA.
+
+12.2
+
+Ética en el uso de inteligencia artificial
+
+Sesgos en datos y modelos
+El dataset de ˜120 árboles etiquetados de hasta seis categorı́as en un sitio de 200–300 ha presenta
+riesgos potenciales de sesgo:
+Desbalance de clases: algunas especies pueden estar subrepresentadas, lo que resultarı́a
+en baja precisión para esas categorı́as. Se abordará mediante técnicas de balanceo (class
+weights, sobremuestreo) y validación por clase.
+Sesgo espacial: si los árboles etiquetados provienen de zonas especı́ficas, el modelo podrı́a
+no generalizar a otras áreas. La validación espacial intra-sitio ayudará a detectarlo.
+Sesgo temporal: datos de una única campaña LiDAR limitan la aplicabilidad a otras
+épocas del año. Esta limitación se documentará explı́citamente.
+Estrategias de mitigación: análisis exploratorio de datos, reporte de métricas desagregadas por
+clase, validación iterativa con INTA.
+
+Impacto social y riesgos de uso indebido
+El modelo apoyará decisiones en gestión forestal, conservación y monitoreo de biodiversidad.
+Las predicciones podrı́an influir en planificación de intervenciones, identificación de áreas de
+conservación, estimación de biomasa y stocks de carbono.
+Consecuencias de clasificaciones incorrectas: subestimación de biodiversidad en áreas prioritarias, valoración incorrecta de stocks de carbono, decisiones inadecuadas de gestión basadas en
+información errónea.
+Medidas de mitigación:
+El modelo se utilizará como herramienta de apoyo, no como sistema autónomo.
+Revisión humana por expertos de INTA antes de decisiones operativas.
+Umbrales de confianza mı́nimos; predicciones con baja confianza requieren revisión
+manual.
+Validación de campo periódica para verificar precisión del modelo.
+
+Página 34 de 42
+
+Plan de proyecto del Trabajo Final
+Carrera de Especialización en Inteligencia Artificial
+Ing. Eliana Harriet
+
+No se identificaron intereses económicos indebidos. El proyecto se enmarca en la misión de
+INTA de promover desarrollo sostenible y conservación. El objetivo es favorecer la conservación
+de bosques nativos, para contribuir a preservar ecosistemas y servicios ambientales de que
+dependen comunidades locales. No se prevén impactos negativos.
+
+Transparencia, interpretabilidad y trazabilidad
+INTA requiere que el modelo sea interpretable. Se implementarán:
+Documentación completa: código comentado, documentación técnica, diccionario de
+features.
+Interpretabilidad: análisis de importancia de features (Random Forest, XGBoost). Opcionalmente, SHAP values para explicabilidad detallada.
+Trazabilidad: control de versiones (Git), versionado de datos/modelos, logs con métricas/seeds/configuraciones, matrices de confusión y análisis de errores.
+Reproducibilidad: proceso ejecutable mediante scripts con configuraciones explı́citas.
+
+Reflexión ética general
+El proyecto se alinea con principios de IA responsable: contribuye a conservación de ecosistemas,
+usa herramientas transparentes y auditables, implementa medidas para mitigar sesgos, reconoce
+la necesidad de supervisión humana, y transfiere capacidades a INTA. Presenta bajo riesgo
+ético y normativo: no involucra datos personales, no genera sesgos discriminatorios hacia
+personas, y tiene propósito de beneficio ambiental. Las medidas propuestas (revisión humana,
+interpretabilidad, validación continua) son proporcionales a los riesgos identificados.
+
+13
+
+Gestión de riesgos
+
+Identificación de los riesgos y estimación de sus consecuencias
+Riesgo 1: datos de entrenamiento insuficientes o desbalanceados por categorı́a.
+Severidad (S): 8.
+El dataset cuenta con aproximadamente 120 árboles etiquetados distribuidos en hasta
+seis categorı́as. Si algunas clases están significativamente subrepresentadas, el modelo
+no alcanzará los umbrales de macro-F1 objetivo (familia: ≥ 0,70; especie: ≥ 0,60),
+comprometiendo directamente el éxito de HU7 y HU8. Este riesgo afecta el objetivo
+principal del proyecto, por lo que su severidad es muy alta.
+Probabilidad de ocurrencia (O): 4.
+Aunque INTA ha seleccionado árboles de gran porte con criterios ecológicos, la distribución
+natural de especies en ecosistemas forestales tiende a ser desigual. Es probable que al menos
+una o dos categorı́as tengan n < 15 ejemplares, lo que dificultarı́a el entrenamiento. La
+probabilidad es moderada porque se cuenta con validación por clase y técnicas de balanceo
+como mitigación.
+Página 35 de 42
+
+Plan de proyecto del Trabajo Final
+Carrera de Especialización en Inteligencia Artificial
+Ing. Eliana Harriet
+
+Riesgo 2: poder computacional insuficiente para entrenamiento de modelos.
+Severidad (S): 6.
+La falta de recursos GPU/RAM limitarı́a la experimentación con arquitecturas de deep
+learning (PointNet++, DGCNN) y aumentarı́a los tiempos de entrenamiento, afectando
+la capacidad de probar múltiples configuraciones en los sprints asignados. Sin embargo,
+existen alternativas viables como modelos clásicos (Random Forest, XGBoost) y servicios
+en la nube (Google Colab, clusters universitarios), por lo que el impacto es moderado-alto
+pero no crı́tico.
+Probabilidad de ocurrencia (O): 5.
+El proyecto depende de recursos externos (GPU de laboratorio, créditos en la nube, Colab
+gratuito con limitaciones). La disponibilidad de estos recursos no está garantizada en todo
+momento, lo que genera una probabilidad media de ocurrencia.
+Riesgo 3: reducción de disponibilidad horaria por compromisos laborales, académicos o imprevistos.
+Severidad (S): 7.
+Una reducción significativa en la disponibilidad semanal (planificada en 15 h/semana
+promedio) generarı́a atrasos en cascada en el cronograma de sprints, afectando entregas
+parciales y validaciones con INTA. Esto podrı́a comprometer la finalización del proyecto
+en los plazos establecidos o forzar recortes en el alcance. La severidad es alta porque
+impacta la planificación completa.
+Probabilidad de ocurrencia (O): 7.
+El proyecto se desarrolla en paralelo a un trabajo full-time, ayudantı́a en FIUBA y
+cursada del posgrado. Además, existen imprevistos potenciales (enfermedad, emergencias
+familiares). Aunque el viaje de febrero-marzo ya fue contemplado en el diagrama de Gantt
+con duración máxima, la probabilidad de que ocurran reducciones horarias puntuales
+durante el resto del año es alta.
+Riesgo 4: calidad insuficiente de datos LiDAR (ruido, densidad irregular, errores de georreferenciación).
+Severidad (S): 7.
+Problemas de calidad en los datos LiDAR (ruido excesivo, densidad de puntos heterogénea,
+desajustes de georreferenciación) afectarı́an toda la pipeline desde el preprocesamiento
+hasta la clasificación. Esto podrı́a invalidar la segmentación de árboles individuales (HU3)
+y generar features no representativos (HU5), comprometiendo la calidad de los modelos.
+La severidad es alta porque impacta múltiples historias de usuario.
+Probabilidad de ocurrencia (O): 2.
+Los datos provienen de INTA, institución con experiencia en adquisición y procesamiento
+LiDAR. Es razonable asumir que los datos han pasado por controles de calidad estándar.
+Sin embargo, siempre existe un riesgo residual en datos de campo, especialmente en zonas
+de vegetación densa. La probabilidad es baja pero no nula.
+
+Página 36 de 42
+
+Plan de proyecto del Trabajo Final
+Carrera de Especialización en Inteligencia Artificial
+Ing. Eliana Harriet
+
+Riesgo 5: software propietario (CloudStation, Yellowscan) no disponible o con limitaciones de
+licencia.
+Severidad (S): 4.
+Si el software propietario especializado no está disponible o presenta restricciones de
+licencia, será necesario recurrir a alternativas open-source (PDAL, laspy, lidR, CloudCompare). Esto implica tiempo adicional de adaptación y aprendizaje de herramientas,
+pero no compromete la viabilidad del proyecto. El impacto es moderado porque existen
+alternativas funcionales.
+Probabilidad de ocurrencia (O): 3.
+El proyecto prioriza herramientas de código abierto desde el diseño. El uso de software
+propietario solo se evaluará si aporta valor significativo y está disponible sin costo. La
+probabilidad de dependencia crı́tica de software propietario es baja-media.
+Riesgo 6: demoras en feedback de INTA o director.
+Severidad (S): 5.
+Demoras en la retroalimentación de stakeholders externos podrı́an generar bloqueos
+puntuales en validaciones clave (segmentación en Sprint 5, clasificación en Sprint 9),
+obligando a continuar sin confirmación o generando re-trabajo posterior. El impacto es
+moderado porque afecta la alineación con el cliente, pero no detiene completamente el
+proyecto.
+Probabilidad de ocurrencia (O): 2.
+Tanto el director como INTA han mostrado compromiso con el proyecto. Las reuniones
+están planificadas cada dos semanas con flexibilidad. La probabilidad de demoras
+recurrentes es baja, aunque no se descarta algún retraso puntual.
+Riesgo 7: HU6 (integración RGB) consume tiempo sin aportar valor discriminativo.
+Severidad (S): 4.
+Si la integración de datos RGB (HU6, Sprint 7) no mejora las métricas de clasificación de
+manera significativa, las horas invertidas (22 h) no tendrán retorno directo. Sin embargo,
+HU6 es opcional y el proyecto cuenta con 39 h de contingencia distribuidas. Además, la
+detección temprana de falta de valor permite redirigir esfuerzos a otras HU. El impacto
+es moderado y acotado.
+Probabilidad de ocurrencia (O): 5.
+Existe incertidumbre real sobre el aporte de información RGB en la discriminación de
+especies de árboles con nubes de puntos LiDAR. La literatura muestra resultados mixtos.
+La probabilidad de que RGB no aporte valor suficiente es media.
+
+Tabla de gestión de riesgos
+El RPN (Risk Priority Number ) se calcula como RP N = S × O.
+
+Página 37 de 42
+
+Plan de proyecto del Trabajo Final
+Carrera de Especialización en Inteligencia Artificial
+Ing. Eliana Harriet
+
+Riesgo
+S O RPN S* O*
+R1: Datos insuficientes/desbalanceados
+8 4
+32
+–
+–
+R2: Poder computacional insuficiente
+6 5
+30
+–
+–
+R3: Reducción disponibilidad horaria
+7 7
+49
+6
+5
+R4: Calidad insuficiente datos LiDAR
+7 2
+14
+–
+–
+R5: Software propietario no disponible
+4 3
+12
+–
+–
+R6: Demoras en feedback INTA/director
+5 2
+10
+–
+–
+R7: HU6 (RGB) sin valor discriminativo
+4 5
+20
+–
+–
+Cuadro 6. Matriz de riesgos con valores de severidad, ocurrencia y RPN.
+
+RPN*
+–
+–
+30
+–
+–
+–
+–
+
+Criterio adoptado
+Se tomarán medidas de mitigación formal en los riesgos cuyos números de RPN sean mayores
+a 50.
+Con base en este criterio, solo el Riesgo 3 (RPN = 49) se encuentra al lı́mite del umbral y
+requiere un plan de mitigación explı́cito. Los demás riesgos presentan RPN ≤ 32 y se consideran
+aceptables con las medidas preventivas ya incorporadas en la planificación del proyecto.
+Nota: los valores marcados con (*) en la tabla corresponden a la situación posterior a la
+aplicación de la mitigación.
+
+Plan de mitigación para riesgos que exceden el umbral
+Riesgo 3: reducción de disponibilidad horaria por compromisos laborales, académicos o imprevistos.
+Medidas de mitigación:
+Planificación flexible con contingencia: el proyecto incluye 39 h de contingencia distribuidas
+a lo largo de los sprints. El viaje de febrero-marzo ya fue contemplado en el diagrama de
+Gantt con duración máxima, por lo que no representa un riesgo adicional. Los sprints de
+dos semanas permiten ajustes incrementales sin comprometer el cronograma global.
+Priorización estricta de historias de usuario: HU1 a HU5 y HU7 (clasificación a nivel de
+familia) son obligatorias y constituyen el núcleo del proyecto. HU6 (integración RGB) y
+HU8 (clasificación a nivel de especie) son opcionales/aspiracionales. En caso de reducción
+horaria significativa, se priorizarán las HU obligatorias y se sacrificarán las opcionales.
+Redacción distribuida: las 135 h de redacción de memoria están distribuidas desde el Sprint
+2 (metodologı́a incremental) hasta el Sprint 13 (revisión final), para evitar sobrecarga al
+final del proyecto y permitir avances progresivos incluso con disponibilidad reducida.
+Comunicación proactiva: ante imprevistos que afecten la disponibilidad horaria, se alertará
+al director y a INTA con al menos una semana de anticipación. Las reuniones podrán
+reprogramarse sin afectar los avances técnicos.
+Revisión semanal de avance: se implementará un seguimiento de horas reales respecto a
+las horas planificadas. Si se detectan desvı́os mayores al 10 % en un sprint, se ajustará el
+
+Página 38 de 42
+
+Plan de proyecto del Trabajo Final
+Carrera de Especialización en Inteligencia Artificial
+Ing. Eliana Harriet
+
+alcance en la Sprint Review correspondiente, para redistribuir tareas o extender plazos de
+manera controlada.
+Acciones reactivas: en caso de reducción horaria sostenida, se reasignarán horas de
+HU6/HU8 a HU7 (la clasificación a nivel de familia es prioritaria). Si es necesario, se podrá
+extender la duración de sprints crı́ticos de dos a tres semanas. Además, se simplificará la
+experimentación (menos arquitecturas, ajuste ligero de hiperparámetros) para optimizar
+el uso del tiempo disponible.
+Nueva asignación de S y O tras la mitigación:
+Severidad (S*): 6.
+Con las medidas de priorización, contingencia y redacción distribuida, el impacto de una
+reducción horaria se limita a ajustes menores en el cronograma o recortes controlados en
+funcionalidades opcionales. No se espera un atraso crı́tico que comprometa la finalización
+del proyecto. La severidad se reduce de 7 a 6.
+Probabilidad de ocurrencia (O*): 5.
+Las medidas de mitigación no eliminan los compromisos laborales, académicos o la
+posibilidad de imprevistos, pero sı́ reducen la frecuencia con la que estos eventos generarán
+impacto severo en el proyecto. La comunicación proactiva y el seguimiento semanal
+permitirán detectar y ajustar desvı́os de manera temprana. La probabilidad se reduce
+de 7 a 5.
+RPN*: 30 (reducido de 49).
+Con la mitigación aplicada, el riesgo queda por debajo del umbral de 50 y se considera
+aceptable.
+
+14
+
+Sprint Review
+
+La Sprint Review permite evaluar el cumplimiento de funcionalidades al finalizar cada sprint,
+verificando que los entregables satisfagan los criterios de aceptación establecidos. El objetivo
+es anticipar cómo se evaluará el avance del proyecto. Se utilizan como base cuatro historias de
+usuario del Product Backlog.
+
+Ejercicio proyectivo: La siguiente sección presenta un ejercicio proyectivo basado en un
+escenario hipotético de finalización del proyecto (diciembre 2026). Este ejercicio permite
+anticipar criterios de validación, entregables esperados y riesgos potenciales para cada
+historia de usuario seleccionada. Los contenidos reflejan expectativas realistas con base
+en la planificación actual, pero podrán ajustarse durante la ejecución según los resultados
+obtenidos.
+
+Página 39 de 42
+
+Plan de proyecto del Trabajo Final
+Carrera de Especialización en Inteligencia Artificial
+Ing. Eliana Harriet
+
+Revisión proyectada de historias de usuario seleccionadas
+Se presentan las cuatro historias de usuario seleccionadas con sus respectivos criterios de
+validación:
+HU1: carga y validación de datos LiDAR (Sprint 2)
+Tareas completadas: se configuró la estructura de carpetas y archivo de configuración;
+se implementó el script de ingesta y validación; se aplicaron controles de consistencia
+etiquetas-LiDAR.
+Entregable obtenido: script de ingesta con reporte de validación automático (CSV/HTML).
+Verificación de cumplimiento: el reporte se generó sin errores crı́ticos; los logs fueron
+reproducibles; se validó exitosamente el CRS, la densidad y la consistencia de IDs.
+Dificultades encontradas: se detectó formato de etiquetas inconsistente con la documentación inicial. Fue necesaria validación temprana con INTA para corregir discrepancias.
+
+HU3: segmentación de árboles individuales (Sprint 4)
+Tareas completadas: se implementó la segmentación de árboles individuales; se ajustaron
+parámetros y se consolidaron los IDs; se generaron salidas por árbol para etapas
+posteriores.
+Entregable obtenido: listado de individuos con ID, centroides y geometrı́as; cobertura del
+92 % del sitio.
+Verificación de cumplimiento: las métricas de segmentación (IoU, precisión) superaron
+el umbral acordado; no se detectaron IDs duplicados; los exportes CSV y GeoPackage
+quedaron disponibles.
+Dificultades encontradas: las zonas de vegetación densa requirieron ajuste manual de
+parámetros. Se planificó tiempo adicional para validación visual con INTA.
+
+HU5: extracción de features estructurales (Sprint 6)
+Tareas completadas: se calcularon features estructurales por árbol; se publicó el diccionario
+de variables; se controló la presencia de faltantes y se realizaron los exportes.
+Entregable obtenido: dataset tabular (CSV/Parquet) con features por individuo; diccionario de variables documentado.
+Verificación de cumplimiento: se calcularon siete features (altura, área/volumen copa,
+densidad, descriptores); los faltantes representaron 1,3 %; los tests en subset sintético
+fueron exitosos.
+Dificultades encontradas: los árboles en borde de tiles presentaron features incompletos.
+Se documentaron criterios de exclusión basados en distancia al borde.
+
+Página 40 de 42
+
+Plan de proyecto del Trabajo Final
+Carrera de Especialización en Inteligencia Artificial
+Ing. Eliana Harriet
+
+HU7: clasificación a nivel de familia (Sprint 8)
+Tareas completadas: se definió el splitting espacial y se prepararon los datasets; se
+entrenaron modelos baseline de clasificación; se exportaron y versionaron los artefactos de
+modelo.
+Entregable obtenido: modelo de clasificación entrenado; reporte de métricas (macro-F1,
+matriz de confusión); artefactos versionados.
+Verificación de cumplimiento: se alcanzó un macro-F1 de 0,73 en hold-out espacial
+(objetivo: ≥ 0,70); la validación por clase fue exitosa; se documentó el feature importance;
+la reproducibilidad quedó garantizada.
+Dificultades encontradas: el desbalance de clases requirió técnicas de sobremuestreo
+(SMOTE). Se validó con INTA que los resultados eran operativos antes de cerrar la Sprint
+Review.
+
+15
+
+Sprint Retrospective
+
+La Sprint Retrospective permite reflexionar sobre lo que funcionó bien y lo que puede mejorarse.
+El objetivo es identificar aprendizajes clave del proyecto completado.
+
+Reflexión posproyecto (escenario hipotético): la siguiente sección presenta una reflexión
+sobre cuatro sprints clave del proyecto completado (tres técnicos y uno no técnico).
+Aunque el proyecto se encuentra en etapa de planificación, este ejercicio permite anticipar
+aprendizajes y buenas prácticas. Los contenidos se basan en un escenario hipotético de
+ejecución entre enero y diciembre de 2026, considerando los desafı́os técnicos previstos y
+la gestión de la disponibilidad horaria limitada (15 h/semana promedio con compromisos
+paralelos).
+
+Página 41 de 42
+
+Plan de proyecto del Trabajo Final
+Carrera de Especialización en Inteligencia Artificial
+Ing. Eliana Harriet
+
+Sprint
+
+¿Qué hacer
+más?
+
+¿Qué hacer
+menos?
+
+¿Qué
+mantener?
+
+¿Qué empezar
+a hacer?
+
+¿Qué dejar de
+hacer?
+
+Sprint 2
+(técnico):
+HU1 —
+Ingesta y
+validación
+
+Validación
+temprana con
+INTA;
+pruebas con
+subsets.
+
+Asumir datos
+perfectos sin
+verificar.
+
+Control de
+versiones
+riguroso (Git
++ tags).
+
+Documentar
+decisiones en
+README;
+checklist de
+validación.
+
+Avanzar sin
+confirmar
+CRS y
+densidad
+entre tiles.
+
+Sprint 4
+(técnico):
+HU3 —
+Segmentación
+
+Ajuste
+iterativo con
+validación
+visual;
+consultar
+literatura
+especializada.
+
+Probar configuraciones sin
+registrar
+resultados.
+
+Notebooks
+para
+exploración;
+scripts para
+producción.
+
+Tests
+unitarios para
+IDs únicos y
+cobertura
+mayor al
+90 %; logging
+detallado.
+
+Confiar solo
+en métricas
+automáticas
+sin validación
+visual.
+
+Cuadro 7. Sprint Retrospective: Sprints 2 y 4 (ingesta y segmentación).
+
+Sprint
+
+¿Qué hacer
+más?
+
+¿Qué hacer
+menos?
+
+¿Qué
+mantener?
+
+¿Qué empezar
+a hacer?
+
+¿Qué dejar de
+hacer?
+
+Sprint 8
+(técnico):
+HU7 —
+Clasificación familia
+
+Experimentar
+con múltiples
+modelos en
+paralelo;
+análisis por
+clase.
+
+Entrenar sin
+analizar
+desbalance;
+cambiar
+hiperparámetros sin
+justificación.
+
+Validación
+espacial
+estricta (
+extithold-out
+por bloques).
+
+SHAP para
+explicabilidad;
+artefactos
+versionados
+(modelos,
+configs,
+métricas).
+
+Conformarse
+con métricas
+globales sin
+revisar
+performance
+por clase.
+
+Sprint 13
+(no
+técnico):
+Redacción
+final de
+memoria
+
+Revisión
+cruzada entre
+secciones;
+extitfeedback
+anticipado del
+director.
+
+Dejar
+correcciones
+para última
+semana;
+agregar
+contenido sin
+revisar
+impacto.
+
+Redacción
+incremental
+desde Sprint
+2.
+
+BibTeX para
+referencias;
+checklists de
+formato.
+
+Escribir sin
+validar
+referencias a
+figuras/tablas.
+
+Cuadro 8. Sprint Retrospective: Sprints 8 y 13 (clasificación y redacción).
+
+Página 42 de 42
+
+
