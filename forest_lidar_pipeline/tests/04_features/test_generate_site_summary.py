@@ -82,11 +82,14 @@ def test_generate_site_summary_basic(tmp_path):
     # Verify CSV exists and has correct data
     assert csv_out.exists()
     df = pd.read_csv(csv_out)
-    assert len(df) == 1
-    assert df["site"].iloc[0] == "test_site"
-    assert df["n_individuos"].iloc[0] == 2
-    assert df["area_ha"].iloc[0] == pytest.approx(1.0, rel=0.01)  # 100x100m = 1 ha
-    assert df["densidad_ind_ha"].iloc[0] == pytest.approx(2.0, rel=0.01)  # 2 trees / 1 ha
+    assert len(df) == 2  # 1 tile + 1 TOTAL
+    
+    # Check TOTAL row
+    total_row = df[df["tile"] == "TOTAL"].iloc[0]
+    assert total_row["site"] == "test_site"
+    assert total_row["n_individuos"] == 2
+    assert total_row["area_ha"] == pytest.approx(1.0, rel=0.01)  # 100x100m = 1 ha
+    assert total_row["densidad_ind_ha"] == pytest.approx(2.0, rel=0.01)  # 2 trees / 1 ha
     
     # Verify JSON exists and has correct structure
     assert json_out.exists()

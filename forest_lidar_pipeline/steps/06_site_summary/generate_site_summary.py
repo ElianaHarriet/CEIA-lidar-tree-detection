@@ -156,17 +156,9 @@ def main(
         site_name = _detect_site_name(tiles_dir, gpkg_path)
         logger.info(f"Auto-detected site name: {site_name}")
     
-    # Calculate site area from tile footprints (list of shapely polygons)
-    logger.info(f"Calculating site area from tile footprints in {tiles_dir}")
-    from shapely.geometry import box
-    tile_files = sorted(tiles_dir.glob("*.laz"))
-    tile_footprints = []
-    for tile_path in tile_files:
-        las = laspy.read(tile_path)
-        minx, miny = las.header.min[0], las.header.min[1]
-        maxx, maxy = las.header.max[0], las.header.max[1]
-        tile_footprints.append(box(minx, miny, maxx, maxy))
-    site_area = calculate_site_area_from_tiles(tile_footprints)
+    # Calculate site area from tiles
+    logger.info(f"Calculating site area from tiles in {tiles_dir}")
+    site_area = calculate_site_area_from_tiles(tiles_dir)
     
     # Load trees from GeoPackage
     logger.info(f"Loading trees from {gpkg_path}")
