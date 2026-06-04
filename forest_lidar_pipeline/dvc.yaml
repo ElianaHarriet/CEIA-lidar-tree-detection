@@ -1,224 +1,226 @@
 stages:
   tiling:
-    desc: "Step 1: Divide massive LAZ into manageable spatial chunks"
+    desc: 'Step 1: Divide massive LAZ into manageable spatial chunks'
     cmd: uv run python steps/01_ingestion/tiling.py
     deps:
-      - data/01_raw/
-      - steps/01_ingestion/tiling.py
+    - data/01_raw/
+    - steps/01_ingestion/tiling.py
     outs:
-      - data/06_reporting/tiling_report.json
+    - data/06_reporting/tiling_report.json
 
   eda:
-    desc: "Step 2: Data understanding - Stats and density analysis"
+    desc: 'Step 2: Data understanding - Stats and density analysis'
     cmd: uv run python steps/01_ingestion/eda_spatial.py
     deps:
-      - data/06_reporting/tiling_report.json
-      - steps/01_ingestion/eda_spatial.py
+    - data/06_reporting/tiling_report.json
+    - steps/01_ingestion/eda_spatial.py
     outs:
-      - data/06_reporting/eda_report.json
+    - data/06_reporting/eda_report.json
 
   denoise:
-    desc: "Step 3: Outlier removal and Z-range filtering"
+    desc: 'Step 3: Outlier removal and Z-range filtering'
     cmd: uv run python steps/01_ingestion/denoise_data.py
     deps:
-      - data/06_reporting/eda_report.json
-      - steps/01_ingestion/denoise_data.py
+    - data/06_reporting/eda_report.json
+    - steps/01_ingestion/denoise_data.py
     params:
-      - pipeline
+    - pipeline
     outs:
-      - data/06_reporting/denoise_report.json
+    - data/06_reporting/denoise_report.json
 
   ingest_labels:
-    desc: "Step 4: Load and validate crown/tree shapefiles against LiDAR"
+    desc: 'Step 4: Load and validate crown/tree shapefiles against LiDAR'
     cmd: uv run python steps/01_ingestion/ingest_labels.py
     deps:
-      - data/01_raw/
-      - data/02_external/
-      - steps/01_ingestion/ingest_labels.py
+    - data/01_raw/
+    - data/02_external/
+    - steps/01_ingestion/ingest_labels.py
     outs:
-      - data/06_reporting/label_ingestion_report.json
+    - data/06_reporting/label_ingestion_report.json
 
   consistency_check:
-    desc: "Step 5: Per-crown LiDAR consistency checks (ID reconciliation, point count, density)"
+    desc: 'Step 5: Per-crown LiDAR consistency checks (ID reconciliation, point count,
+      density)'
     cmd: uv run python steps/01_ingestion/consistency_check.py
     deps:
-      - data/06_reporting/denoise_report.json
-      - data/02_external/
-      - steps/01_ingestion/consistency_check.py
+    - data/06_reporting/denoise_report.json
+    - data/02_external/
+    - steps/01_ingestion/consistency_check.py
     params:
-      - consistency
+    - consistency
     outs:
-      - data/06_reporting/consistency_report.json
+    - data/06_reporting/consistency_report.json
 
   classify_ground_veg:
-    desc: "Step 6 (HU2): Validate provider classification, remove noise, produce per-tile report"
+    desc: 'Step 6 (HU2): Validate provider classification, remove noise, produce per-tile
+      report'
     cmd: uv run python steps/02_classification/classify_ground_vegetation.py
     deps:
-      - data/06_reporting/denoise_report.json
-      - data/06_reporting/consistency_report.json
-      - steps/02_classification/classify_ground_vegetation.py
+    - data/06_reporting/denoise_report.json
+    - data/06_reporting/consistency_report.json
+    - steps/02_classification/classify_ground_vegetation.py
     params:
-      - classification
-      - pipeline
+    - classification
+    - pipeline
     outs:
-      - data/06_reporting/classification_report.json
+    - data/06_reporting/classification_report.json
 
   check_ground_baseline:
-    desc: "Step 7 (HU2): Audit ground Z baseline per tile to support normalization decision"
+    desc: 'Step 7 (HU2): Audit ground Z baseline per tile to support normalization
+      decision'
     cmd: uv run python steps/03_normalization/check_ground_baseline.py
     deps:
-      - data/06_reporting/classification_report.json
-      - steps/03_normalization/check_ground_baseline.py
+    - data/06_reporting/classification_report.json
+    - steps/03_normalization/check_ground_baseline.py
     params:
-      - preprocess
-      - classification.ground_class
+    - preprocess
+    - classification.ground_class
     outs:
-      - data/06_reporting/ground_baseline_report.json
+    - data/06_reporting/ground_baseline_report.json
 
   normalize_heights:
-    desc: "Step 8 (HU3): Compute Height Above Ground using classified ground points"
+    desc: 'Step 8 (HU3): Compute Height Above Ground using classified ground points'
     cmd: uv run python steps/03_normalization/normalize_heights.py
     deps:
-      - data/06_reporting/ground_baseline_report.json
-      - steps/03_normalization/normalize_heights.py
+    - data/06_reporting/ground_baseline_report.json
+    - steps/03_normalization/normalize_heights.py
     params:
-      - preprocess
-      - classification.ground_class
+    - preprocess
+    - classification.ground_class
     outs:
-      - data/04_features/normalized_tiles/
-      - data/06_reporting/normalization_report.json
+    - data/04_features/normalized_tiles/
+    - data/06_reporting/normalization_report.json
 
   generate_dtm:
-    desc: "Step 8 (HU4): Generate per-tile DTM rasters from ground points"
+    desc: 'Step 8 (HU4): Generate per-tile DTM rasters from ground points'
     cmd: uv run python steps/04_rasterization/generate_dtm.py
     deps:
-      - data/06_reporting/classification_report.json
-      - steps/04_rasterization/generate_dtm.py
+    - data/06_reporting/classification_report.json
+    - steps/04_rasterization/generate_dtm.py
     params:
-      - rasterization
-      - classification.ground_class
+    - rasterization
+    - classification.ground_class
     outs:
-      - data/04_features/dtm/
-      - data/06_reporting/dtm_report.json
+    - data/04_features/dtm/
+    - data/06_reporting/dtm_report.json
 
   generate_dsm:
-    desc: "Step 9 (HU4): Generate per-tile DSM rasters via max-Z binning + TIN gap-fill"
+    desc: 'Step 9 (HU4): Generate per-tile DSM rasters via max-Z binning + TIN gap-fill'
     cmd: uv run python steps/04_rasterization/generate_dsm.py
     deps:
-      - data/06_reporting/classification_report.json
-      - steps/04_rasterization/generate_dsm.py
+    - data/06_reporting/classification_report.json
+    - steps/04_rasterization/generate_dsm.py
     params:
-      - rasterization
+    - rasterization
     outs:
-      - data/04_features/dsm/
-      - data/06_reporting/dsm_report.json
+    - data/04_features/dsm/
+    - data/06_reporting/dsm_report.json
 
   cleanup_classified:
-    desc: "Step 10: Delete classified LAZ tiles after normalize/DTM/DSM all complete"
+    desc: 'Step 10: Delete classified LAZ tiles after normalize/DTM/DSM all complete'
     cmd: uv run python steps/cleanup_classified.py
     deps:
-      - data/06_reporting/normalization_report.json
-      - data/06_reporting/dtm_report.json
-      - data/06_reporting/dsm_report.json
-      - steps/cleanup_classified.py
+    - data/06_reporting/normalization_report.json
+    - data/06_reporting/dtm_report.json
+    - data/06_reporting/dsm_report.json
+    - steps/cleanup_classified.py
     params:
-      - pipeline
+    - pipeline
     outs:
-      - data/06_reporting/cleanup_classified_report.json:
-          cache: false
+    - data/06_reporting/cleanup_classified_report.json:
+        cache: false
 
   param_sweep:
-    desc: "Step 11a (HU5): Grid search to find optimal segmentation hyperparameters"
+    desc: 'Step 11a (HU5): Grid search to find optimal segmentation hyperparameters'
     cmd: uv run python scripts/python/param_sweep_segmentation.py
     deps:
-      - data/04_features/normalized_tiles/
-      - data/02_external/Copa/
-      - scripts/python/param_sweep_segmentation.py
-      - steps/05_segmentation/segment_trees.py
-      - steps/05_segmentation/validate_segmentation.py
-    outs:
-      - outputs/figures/param_sweep_results.json:
-          cache: false
-      - data/06_reporting/segmentation_params.yaml:
-          cache: false
-
+    - data/02_external/Copa/
+    - data/04_features/normalized_tiles/
+    - scripts/python/param_sweep_segmentation.py
+    - steps/05_segmentation/segment_trees.py
+    - steps/05_segmentation/validate_segmentation.py
+    # Manual stage: run on demand when recalibrating HU5 params.
+    # Outputs are not tracked by default to keep regular `dvc status` clean.
+    frozen: true
   segment_trees:
-    desc: "Step 11 (HU5): Individual tree segmentation via VWF pixel-level + NMS + watershed marker-controlled"
+    desc: 'Step 11 (HU5): Individual tree segmentation via VWF pixel-level + NMS +
+      watershed marker-controlled'
     cmd: uv run python steps/05_segmentation/segment_trees.py
     deps:
-      - data/06_reporting/normalization_report.json
-      - steps/05_segmentation/segment_trees.py
+    - data/06_reporting/normalization_report.json
+    - steps/05_segmentation/segment_trees.py
     params:
-      - segmentation
+    - segmentation
     outs:
-      - data/04_features/segmented_tiles/
-      - data/06_reporting/segmentation_report.json
+    - data/04_features/segmented_tiles/
+    - data/06_reporting/segmentation_report.json
 
   validate_segmentation:
-    desc: "Step 12 (HU5): Validate tree segmentation against Copa.shp crown polygons"
+    desc: 'Step 12 (HU5): Validate tree segmentation against Copa.shp crown polygons'
     cmd: uv run python steps/05_segmentation/validate_segmentation.py
     deps:
-      - data/06_reporting/segmentation_report.json
-      - data/04_features/segmented_tiles/
-      - data/02_external/Copa/
-      - steps/05_segmentation/validate_segmentation.py
+    - data/06_reporting/segmentation_report.json
+    - data/04_features/segmented_tiles/
+    - data/02_external/Copa/
+    - steps/05_segmentation/validate_segmentation.py
     outs:
-      - data/06_reporting/segmentation_validation_report.json:
-          cache: false
+    - data/06_reporting/segmentation_validation_report.json:
+        cache: false
 
   consolidate_global_ids:
-    desc: "Step 13 (HU5): Verify and consolidate global treeIDs across all segmented tiles"
+    desc: 'Step 13 (HU5): Verify and consolidate global treeIDs across all segmented
+      tiles'
     cmd: uv run python steps/05_segmentation/consolidate_global_ids.py
     deps:
-      - data/06_reporting/segmentation_report.json
-      - data/04_features/segmented_tiles/
-      - steps/05_segmentation/consolidate_global_ids.py
+    - data/06_reporting/segmentation_report.json
+    - data/04_features/segmented_tiles/
+    - steps/05_segmentation/consolidate_global_ids.py
     outs:
-      - data/06_reporting/global_ids_report.json:
-          cache: false
+    - data/06_reporting/global_ids_report.json:
+        cache: false
 
   generate_tree_outputs:
-    desc: "Step 14 (HU3): Generate per-tree apex points and crown polygons"
+    desc: 'Step 14 (HU3): Generate per-tree apex points and crown polygons'
     cmd: uv run python steps/05_segmentation/generate_tree_outputs.py
     deps:
-      - data/06_reporting/global_ids_report.json
-      - data/04_features/segmented_tiles/
-      - steps/05_segmentation/generate_tree_outputs.py
-      - steps/05_segmentation/border_dedup.py
-      - steps/05_segmentation/report_utils.py
-      - steps/05_segmentation/tree_data_collector.py
+    - data/06_reporting/global_ids_report.json
+    - data/04_features/segmented_tiles/
+    - steps/05_segmentation/generate_tree_outputs.py
+    - steps/05_segmentation/border_dedup.py
+    - steps/05_segmentation/report_utils.py
+    - steps/05_segmentation/tree_data_collector.py
     params:
-      - ingest
-      - segmentation.dedup_apex_dist_m
+    - ingest
+    - segmentation.dedup_apex_dist_m
     outs:
-      - data/06_reporting/trees.gpkg
-      - data/06_reporting/tree_outputs_report.json:
-          cache: false
+    - data/06_reporting/trees.gpkg
+    - data/06_reporting/tree_outputs_report.json:
+        cache: false
 
   clean_border_tiles:
-    desc: "Step 15 (HU3-fix): Remove border-duplicate treeIDs from segmented LAZ tiles"
+    desc: 'Step 15 (HU3-fix): Remove border-duplicate treeIDs from segmented LAZ tiles'
     cmd: uv run python steps/05_segmentation/clean_border_tiles.py
     deps:
-      - data/04_features/segmented_tiles/
-      - data/06_reporting/tree_outputs_report.json
-      - steps/05_segmentation/clean_border_tiles.py
+    - data/04_features/segmented_tiles/
+    - data/06_reporting/tree_outputs_report.json
+    - steps/05_segmentation/clean_border_tiles.py
     outs:
-      - data/04_features/segmented_tiles_dedup/
+    - data/04_features/segmented_tiles_dedup/
   generate_site_summary:
-    desc: "Step 16 (HU4): Generate site-level summary table (count, density, coverage)"
+    desc: 'Step 16 (HU4): Generate site-level summary table (count, density, coverage)'
     cmd: uv run python steps/06_site_summary/generate_site_summary.py
     deps:
-      - data/06_reporting/tree_outputs_report.json
-      - data/06_reporting/trees.gpkg
-      - data/04_features/segmented_tiles/
-      - steps/06_site_summary/generate_site_summary.py
-      - steps/06_site_summary/site_area_calculator.py
-      - steps/06_site_summary/crown_coverage_calculator.py
+    - data/06_reporting/tree_outputs_report.json
+    - data/06_reporting/trees.gpkg
+    - data/04_features/segmented_tiles/
+    - steps/06_site_summary/generate_site_summary.py
+    - steps/06_site_summary/site_area_calculator.py
+    - steps/06_site_summary/crown_coverage_calculator.py
     params:
-      - ingest.crs_target
-      - site_summary
+    - ingest.crs_target
+    - site_summary
     outs:
-      - data/06_reporting/site_summary_table.csv
-      - data/06_reporting/site_summary_tiles.geojson
-      - data/06_reporting/site_summary_report.json:
-          cache: false
+    - data/06_reporting/site_summary_table.csv
+    - data/06_reporting/site_summary_tiles.geojson
+    - data/06_reporting/site_summary_report.json:
+        cache: false
