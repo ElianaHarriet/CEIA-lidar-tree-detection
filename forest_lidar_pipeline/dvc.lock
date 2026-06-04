@@ -483,12 +483,12 @@ stages:
       size: 1118
     - path: steps/06_site_summary/generate_site_summary.py
       hash: md5
-      md5: 3e04d11713fc8784bc749e8a5735c06f
-      size: 10835
+      md5: b497a6b26f4de39577d5f009efd2cc1a
+      size: 10426
     - path: steps/06_site_summary/site_area_calculator.py
       hash: md5
-      md5: e4b0867363e5d17b3ec1d8e235334376
-      size: 2623
+      md5: d53604744b80327028a693f939cb7669
+      size: 1944
     params:
       params.yaml:
         ingest.crs_target: EPSG:5346
@@ -499,9 +499,9 @@ stages:
     outs:
     - path: data/06_reporting/site_summary_report.json
       hash: md5
-      md5: 923b79c43545a7dadc8cc3187cf0d291
-      size: 764
+      md5: d9658755a76af461dd5cc19c1fc6f266
+      size: 755
     - path: data/06_reporting/site_summary_table.csv
       hash: md5
-      md5: 5d7478fea9f56ca3f7e44ca9cb5551dd
+      md5: dd207833b59415b0aafcbfe3820f0f55
       size: 4909
