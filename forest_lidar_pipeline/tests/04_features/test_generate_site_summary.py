@@ -177,3 +177,101 @@ def test_consistency_check_detects_mismatch(tmp_path):
     assert consistency["n_trees_crowns_layer"] == 2
     assert consistency["match"] is False
     assert consistency["diff_pct"] > 0
+
+
+def test_generate_geojson_with_tile_metrics(tmp_path):
+    """Test that GeoJSON with tile metrics is generated correctly."""
+    tiles_dir = tmp_path / "tiles"
+    tiles_dir.mkdir()
+
+    las1 = laspy.create(point_format=3, file_version="1.2")
+    las1.x = np.array([0, 100, 100, 0])
+    las1.y = np.array([0, 0, 100, 100])
+    las1.z = np.array([10, 15, 12, 8])
+    las1.write(tiles_dir / "tile_001.laz")
+
+    las2 = laspy.create(point_format=3, file_version="1.2")
+    las2.x = np.array([100, 200, 200, 100])
+    las2.y = np.array([0, 0, 100, 100])
+    las2.z = np.array([8, 12, 10, 14])
+    las2.write(tiles_dir / "tile_002.laz")
+
+    apices = gpd.GeoDataFrame(
+        {
+            "treeID": [1, 2, 3, 4],
+            "height_m": [15.0, 12.0, 10.0, 14.0],
+            "n_points": [100, 150, 80, 120],
+            "geometry": [Point(50, 50), Point(70, 70), Point(150, 50), Point(170, 70)],
+        },
+        crs="EPSG:5346",
+    )
+
+    crowns = gpd.GeoDataFrame(
+        {
+            "treeID": [1, 2, 3, 4],
+            "area_m2": [100.0, 150.0, 90.0, 110.0],
+            "n_points": [100, 150, 80, 120],
+            "height_m": [15.0, 12.0, 10.0, 14.0],
+            "geometry": [
+                Polygon([(45, 45), (55, 45), (55, 55), (45, 55)]),
+                Polygon([(65, 65), (75, 65), (75, 75), (65, 75)]),
+                Polygon([(145, 45), (155, 45), (155, 55), (145, 55)]),
+                Polygon([(165, 65), (175, 65), (175, 75), (165, 75)]),
+            ],
+        },
+        crs="EPSG:5346",
+    )
+
+    gpkg_path = tmp_path / "trees.gpkg"
+    apices.to_file(gpkg_path, layer="apices", driver="GPKG")
+    crowns.to_file(gpkg_path, layer="crowns", driver="GPKG", mode="a")
+
+    report_path = tmp_path / "tree_outputs_report.json"
+    report_path.write_text(json.dumps({"n_trees": 4, "height_stats": {"mean": 12.75}}))
+
+    csv_out = tmp_path / "site_summary.csv"
+    json_out = tmp_path / "site_summary_report.json"
+    geojson_out = tmp_path / "site_summary_tiles.geojson"
+
+    generate_site_summary.main(
+        tiles_dir=tiles_dir,
+        gpkg_path=gpkg_path,
+        tree_outputs_report_path=report_path,
+        output_csv=csv_out,
+        output_json=json_out,
+        output_geojson=geojson_out,
+        site_name="test_site",
+    )
+
+    assert geojson_out.exists()
+    gdf = gpd.read_file(geojson_out)
+
+    assert len(gdf) == 2
+
+    expected_cols = [
+        "site",
+        "tile",
+        "area_ha",
+        "n_individuos",
+        "densidad_ind_ha",
+        "crown_area_gross_ha",
+        "crown_area_net_ha",
+        "coverage_pct_net",
+        "geometry",
+    ]
+    for col in expected_cols:
+        assert col in gdf.columns
+
+    assert all(gdf.geometry.type == "Polygon")
+    assert gdf.crs == "EPSG:5346"
+    assert gdf["n_individuos"].sum() == 4
+    assert all(gdf["densidad_ind_ha"] > 0)
+
+
+def test_detect_site_name_from_segmented_tile_name(tmp_path):
+    """Site name detection should strip the segmented tile suffixes."""
+    tiles_dir = tmp_path / "segmented_tiles"
+    tiles_dir.mkdir()
+    (tiles_dir / "IA_LIDAR_Data_001_tile_000_001.laz").write_text("")
+
+    assert generate_site_summary._detect_site_name(tiles_dir, tmp_path / "trees.gpkg") == "IA_LIDAR_Data_001"

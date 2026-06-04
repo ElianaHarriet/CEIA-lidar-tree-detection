@@ -1,6 +1,6 @@
 # 05_segmentation — Segmentación Individual de Árboles (HU5)
 
-Step 11 del pipeline. Detecta árboles individuales a partir de tiles LiDAR normalizados y asigna cada punto de vegetación a un árbol. El step **11a (`param_sweep`)** busca automáticamente los hiperparámetros óptimos y escribe `data/06_reporting/segmentation_params.yaml` antes de que este script se ejecute.
+Step 11 del pipeline. Detecta árboles individuales a partir de tiles LiDAR normalizados y asigna cada punto de vegetación a un árbol. El step **11a (`param_sweep`)** sigue disponible como ejecución manual para explorar hiperparámetros, pero `segment_trees` usa el bloque `segmentation:` de `params.yaml` como configuración activa.
 
 ## Algoritmo
 
@@ -54,6 +54,14 @@ Depende del sentinel: `data/06_reporting/normalization_report.json`
 | `chm_smooth_sigma` | `3.0` | Sigma Gaussiano sobre CHM antes de VWF (px; 0 = desactivado) |
 | `apex_nms_dist` | `0.8` | Distancia mínima entre apices NMS (m; 0 = desactivado) |
 | `min_crown_area_m2` | `10.0` | Área mínima de copa watershed (m²; 0 = desactivado) |
+
+Si quieres recalibrar los hiperparámetros, ejecuta el sweep manualmente:
+
+```bash
+uv run python scripts/python/param_sweep_segmentation.py
+```
+
+Luego copia los valores elegidos al bloque `segmentation:` de `params.yaml`.
 
 ## Tests
 

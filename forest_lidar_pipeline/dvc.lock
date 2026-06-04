@@ -296,14 +296,24 @@ stages:
       hash: md5
       md5: 01107c5d2e21212877956efb60fc8444
       size: 18996
-    - path: data/06_reporting/segmentation_params.yaml
-      hash: md5
-      md5: a24b40bef460885a6fec85a9aa70db45
-      size: 1329
     - path: steps/05_segmentation/segment_trees.py
       hash: md5
-      md5: acbcb6784641ecd1578a97dc44fed0dd
-      size: 15810
+      md5: 014c3b8252ce52331d4b902d0b1843ae
+      size: 15833
+    params:
+      params.yaml:
+        segmentation:
+          chm_resolution: 0.5
+          hmin: 3.0
+          window_size_a: 3.0
+          window_size_b: 0.75
+          max_crown_radius: 4.0
+          min_veg_height: 2.0
+          watershed_compactness: 0.1
+          chm_smooth_sigma: 3.0
+          apex_nms_dist: 0.8
+          min_crown_area_m2: 10.0
+          dedup_apex_dist_m: 10.0
     outs:
     - path: data/04_features/segmented_tiles/
       hash: md5
@@ -483,8 +493,8 @@ stages:
       size: 1118
     - path: steps/06_site_summary/generate_site_summary.py
       hash: md5
-      md5: b497a6b26f4de39577d5f009efd2cc1a
-      size: 10426
+      md5: a6d9c0658009487856a5bb3912565cf5
+      size: 11833
     - path: steps/06_site_summary/site_area_calculator.py
       hash: md5
       md5: d53604744b80327028a693f939cb7669
@@ -496,12 +506,17 @@ stages:
           site_name_override:
           expected_min_density_ind_ha: 20.0
           expected_min_coverage_pct: 70.0
+          export_geojson: true
     outs:
     - path: data/06_reporting/site_summary_report.json
       hash: md5
-      md5: d9658755a76af461dd5cc19c1fc6f266
-      size: 755
+      md5: 5f215005927e9a412b1dc1e02f64cbaa
+      size: 746
     - path: data/06_reporting/site_summary_table.csv
       hash: md5
-      md5: dd207833b59415b0aafcbfe3820f0f55
-      size: 4909
+      md5: 041845d4ea4110657da6cf83a113b77c
+      size: 4414
+    - path: data/06_reporting/site_summary_tiles.geojson
+      hash: md5
+      md5: dff1236632c70888400212e5bf3243b8
+      size: 35142
