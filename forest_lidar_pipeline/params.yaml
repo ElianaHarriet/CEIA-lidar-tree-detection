@@ -55,6 +55,7 @@ site_summary:
   site_name_override: null
   expected_min_density_ind_ha: 20.0
   expected_min_coverage_pct: 70.0
+  export_geojson: true
 train:
   model_type: pointnet2
   batch_size: 32

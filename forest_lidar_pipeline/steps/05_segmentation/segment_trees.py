@@ -22,9 +22,10 @@ from skimage.segmentation import watershed
 logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(message)s")
 logger = logging.getLogger(__name__)
 
+REPO_ROOT = Path(__file__).resolve().parents[2]
 INPUT_DIR = Path("data/04_features/normalized_tiles")
 OUTPUT_DIR = Path("data/04_features/segmented_tiles")
-PARAMS_PATH = Path("data/06_reporting/segmentation_params.yaml")
+PARAMS_PATH = REPO_ROOT / "params.yaml"
 OUTPUT_REPORT = Path("data/06_reporting/segmentation_report.json")
 
 STATUS_OK = "OK"
