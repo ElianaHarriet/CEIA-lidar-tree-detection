@@ -94,3 +94,19 @@ Fuera de alcance (futuras etapas):
 - reclasificación avanzada completa,
 - modelado geométrico de copa,
 - entrenamiento/evaluación de modelos.
+
+---
+
+## Alternativas consideradas
+
+| Aspecto | Alternativa | Razón de descarte |
+|---|---|---|
+| Clasificación | Reclasificar con CSF/SMRF | la clasificación del proveedor resultó suficiente para HU2 |
+| Clase 7 (ruido) | Mantener en salida | introduce ruido para rasterización y segmentación |
+| Política de warnings | Escalar todos a error | reduce robustez operativa en tiles de borde |
+
+## Lecciones aprendidas
+
+1. Reutilizar clasificación confiable acelera entrega sin degradar trazabilidad.
+2. Separar `WARNING` de `ERROR` evita cortes innecesarios del pipeline.
+3. El reporte por tile permite identificar patrones de borde y ajustar umbrales con evidencia.

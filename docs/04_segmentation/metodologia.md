@@ -496,3 +496,21 @@ clean_border_tiles:
 ```
 
 Este stage corre únicamente después de `generate_tree_outputs` (que produce `tree_outputs_report.json` con `dropped_ids`), garantizando que el directorio de salida sea siempre coherente con el GeoPackage.
+
+---
+
+## Alternativas consideradas
+
+| Aspecto | Alternativa | Razón de descarte |
+|---|---|---|
+| Detección de ápices | LMF tile-mean | sobresegmentación alta en doseles mixtos |
+| Delineación de copas | radio fijo / Voronoi | menor ajuste a gradientes reales del CHM |
+| Resolución CHM | 0.25 m o 1.0 m | 0.25 m incrementa ruido; 1.0 m pierde detalle de ápices |
+| Deduplicación de borde | heurísticas por bbox | menor robustez que criterio espacial por distancia de ápices |
+
+## Lecciones aprendidas
+
+1. El salto a VWF pixel-level + watershed mejora fuerte F1 sin cambiar insumos base.
+2. Param sweep reproducible con semilla fija simplifica comparación entre versiones.
+3. Deduplicación cross-tile es parte del algoritmo, no un post-proceso opcional.
+4. Mantener IDs globales contiguos evita errores silenciosos en métricas agregadas.
