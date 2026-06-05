@@ -303,3 +303,11 @@ Incluido en este bloque:
 Fuera de alcance (etapas futuras):
 - generación del CHM (DSM − DTM),
 - segmentación de copas y feature engineering por árbol.
+
+---
+
+## Referencias cruzadas
+
+- Rasterización detallada (HU4): [../05_rasterization/metodologia.md](../05_rasterization/metodologia.md)
+- Segmentación individual (HU5): [../04_segmentation/metodologia.md](../04_segmentation/metodologia.md)
+- Esquemas de reportes JSON: [../reporting/outputs_reference.md](../reporting/outputs_reference.md)

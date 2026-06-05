@@ -57,8 +57,11 @@ Para operación y reproducibilidad del pipeline:
 Documentación adicional de tesis:
 
 - [`00_contexto/design_decisions.md`](00_contexto/design_decisions.md)
+- [`00_contexto/development_timeline.md`](00_contexto/development_timeline.md)
 - [`05_rasterization/metodologia.md`](05_rasterization/metodologia.md)
 - [`reporting/outputs_reference.md`](reporting/outputs_reference.md)
+- [`informes/thesis_structure.md`](informes/thesis_structure.md)
+- [`informes/figures_index.md`](informes/figures_index.md)
 
 ## Estado Actual
 

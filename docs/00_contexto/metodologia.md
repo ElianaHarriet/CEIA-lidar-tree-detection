@@ -184,3 +184,11 @@ Para detalles de configuración: ver [forest_lidar_pipeline/DVC_GUIDE.md](../../
 | Sprint 1 | [86adb56vt](https://app.clickup.com/t/86adb56vt) | Familiarización con herramientas (PDAL, laspy, lidR) | ✅ Closed |
 | Sprint 1 | [86ae98udk](https://app.clickup.com/t/86ae98udk) | Investigación de pipelines en soluciones IA | ✅ Closed |
 | Sprint 1 | [86adb56w6](https://app.clickup.com/t/86adb56w6) | Configurar estructura de carpetas y config (HU1) | ✅ Closed |
+
+---
+
+## 7. Navegación cruzada
+
+- Decisiones de arquitectura y trade-offs: [design_decisions.md](design_decisions.md)
+- Evolución por sprints y métricas: [development_timeline.md](development_timeline.md)
+- Relato del avance: [../informes/2026-05-22-informe-avance-01.md](../informes/2026-05-22-informe-avance-01.md)

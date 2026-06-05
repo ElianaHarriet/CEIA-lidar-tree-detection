@@ -85,3 +85,4 @@ data/
 *.temp
 *.log
 lab/data/*
+docs/plans/*

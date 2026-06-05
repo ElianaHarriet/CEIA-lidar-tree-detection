@@ -514,3 +514,12 @@ Este stage corre únicamente después de `generate_tree_outputs` (que produce `t
 2. Param sweep reproducible con semilla fija simplifica comparación entre versiones.
 3. Deduplicación cross-tile es parte del algoritmo, no un post-proceso opcional.
 4. Mantener IDs globales contiguos evita errores silenciosos en métricas agregadas.
+
+---
+
+## Referencias cruzadas
+
+- Preprocesamiento y normalización HAG: [../03_preprocessing/metodologia.md](../03_preprocessing/metodologia.md)
+- Rasterización DTM/DSM: [../05_rasterization/metodologia.md](../05_rasterization/metodologia.md)
+- Salidas y schemas de reportes: [../reporting/outputs_reference.md](../reporting/outputs_reference.md)
+- Resumen por sitio (HU4): [../06_site_summary/site_summary.md](../06_site_summary/site_summary.md)

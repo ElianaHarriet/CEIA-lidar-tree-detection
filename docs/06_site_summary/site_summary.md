@@ -292,3 +292,10 @@ uv run pytest tests/04_features/test_generate_site_summary.py -v
 - **Related modules:**
   - `steps/05_segmentation/generate_tree_outputs.py` (HU3)
   - `steps/05_segmentation/border_dedup.py` (deduplicación)
+
+## Referencias cruzadas
+
+- Segmentación y deduplicación de árboles: [../04_segmentation/metodologia.md](../04_segmentation/metodologia.md)
+- Esquema de salidas de reporting: [../reporting/outputs_reference.md](../reporting/outputs_reference.md)
+- Estructura sugerida de tesis: [../informes/thesis_structure.md](../informes/thesis_structure.md)
+- Índice de visuales para informe: [../informes/figures_index.md](../informes/figures_index.md)
