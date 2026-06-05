@@ -1,0 +1,316 @@
+# Guía De Reportes Del Pipeline
+
+> **Last Updated:** 2026-06-05
+> **Purpose:** referencia consolidada de los reportes generados en `forest_lidar_pipeline/data/06_reporting/`.
+
+Esta guía documenta los **17 reportes JSON** y los **3 archivos de datos** usados como salidas operativas del pipeline.
+
+---
+
+## Índice rápido
+
+| Reporte | Stage DVC | Propósito |
+|---|---|---|
+| `tiling_report.json` | `tiling` | resumen del fraccionamiento LAS -> tiles |
+| `eda_report.json` | `eda` | calidad espacial y densidad por tile |
+| `denoise_report.json` | `denoise` | limpieza de outliers y conteos de salida |
+| `label_ingestion_report.json` | `ingest_labels` | validación global de etiquetas y CRS |
+| `consistency_report.json` | `consistency_check` | consistencia por copa con puntos LiDAR |
+| `classification_report.json` | `classify_ground_veg` | distribución clases suelo/no-suelo/ruido |
+| `ground_baseline_report.json` | `check_ground_baseline` | auditoría de baseline de suelo |
+| `normalization_report.json` | `normalize_heights` | resultados de normalización HAG |
+| `dtm_report.json` | `generate_dtm` | calidad/cobertura del DTM por tile |
+| `dsm_report.json` | `generate_dsm` | calidad/cobertura del DSM por tile |
+| `cleanup_classified_report.json` | `cleanup_classified` | limpieza de tiles clasificados |
+| `segmentation_report.json` | `segment_trees` | resumen de segmentación con IDs globales |
+| `segmentation_watershed_report.json` | `segment_trees` (versión watershed) | salida detallada de corrida watershed |
+| `segmentation_validation_report.json` | `validate_segmentation` | métricas contra `Copa.shp` |
+| `global_ids_report.json` | `consolidate_global_ids` | verificación de secuencia de IDs |
+| `tree_outputs_report.json` | `generate_tree_outputs` | QA y estadísticos por árbol exportado |
+| `site_summary_report.json` | `generate_site_summary` | resumen consolidado por sitio |
+
+**Archivos de datos asociados:**
+
+- `site_summary_table.csv`
+- `site_summary_tiles.geojson`
+- `trees.gpkg`
+
+---
+
+## Convenciones comunes
+
+- En reportes con `status.tiles`:
+  - `total`: total de tiles procesados
+  - `ok`, `warning`, `error`: distribución por estado
+- `per_tile` o `tiles` suele incluir `file`, `status`, `flags` y métricas por tile.
+- Los paths de `inputs`/`outputs` son relativos al workspace del pipeline.
+
+---
+
+## 1) `tiling_report.json`
+
+**Schema resumido**
+
+```json
+{
+  "files_processed": 1,
+  "total_tiles": 54,
+  "output_dir": "data/01_raw_tiles"
+}
+```
+
+**Interpretación:** confirma la partición inicial del LAS masivo en tiles operativos.
+
+---
+
+## 2) `eda_report.json`
+
+**Campos clave**
+
+- `summary.total_tiles`, `summary.valid_tiles`, `summary.tiles_passing_quality`
+- `summary.density_statistics` (`min`, `max`, `mean`, `median`)
+- `tiles[]`: `point_count`, `density_points_per_sqm`, `quality_flags`, `height_distribution`
+
+**Interpretación:** permite detectar tiles con densidad anómala o vacíos antes de etapas costosas.
+
+---
+
+## 3) `denoise_report.json`
+
+**Schema resumido**
+
+```json
+{
+  "tiles_processed": 54,
+  "total_output_points": 217296512,
+  "input_dir": "data/01_raw_tiles",
+  "output_dir": "data/03_interim/cleaned_tiles"
+}
+```
+
+**Interpretación:** valida continuidad de volumen tras filtrado de outliers.
+
+---
+
+## 4) `label_ingestion_report.json`
+
+**Campos clave**
+
+- `status`
+- `errors[]`
+- `crs.expected`, `crs.copa`, `crs.arboles`
+- `las_bounds`
+- `copa`: `n_polygons`, `total_area_ha`, `mean_crown_area_m2`, `spatial_overlap_with_las`
+- `arboles`: `n_trees`, `columns`, `species_counts`, `numeric_stats`, `spatial_overlap_with_las`
+
+**Interpretación:** chequea coherencia global de fuentes vectoriales con la nube LiDAR.
+
+---
+
+## 5) `consistency_report.json`
+
+**Campos clave**
+
+- `status.trees.counts` y `status.dataset.overall`
+- `summary.id_reconciliation` (`matched`, `copa_only_ids`, `arboles_only_ids`)
+- `thresholds` (puntos mínimos, densidad mínima)
+- `per_crown[]`: `n_points`, `density_pts_m2`, `relative_height_m`, `flags`, `status`
+- `issues[]`
+
+**Interpretación:** diferencia problemas de consistencia global del dataset versus calidad copa por copa.
+
+---
+
+## 6) `classification_report.json`
+
+**Campos clave**
+
+- `status.overall`, `status.tiles`
+- `summary.total_points_in`, `summary.total_points_out`
+- `summary.total_ground`, `summary.total_non_ground`, `summary.total_noise_removed`
+- `summary.ground_fraction_overall`
+- `classification_scheme`
+- `per_tile[]`: `class_counts`, `ground_fraction`, `flags`, `status`
+
+**Interpretación:** audita contrato de salida de HU2 y detecta tiles con fracción de suelo baja.
+
+---
+
+## 7) `ground_baseline_report.json`
+
+**Campos clave**
+
+- `status.overall`, `status.tiles`
+- `summary.tiles_already_normalized`, `summary.tiles_needs_normalization`, `summary.tiles_no_ground`
+- `summary.abs_hag_p95_threshold`, `summary.z_std_threshold`
+- `per_tile[]`: `decision`, `justification`, `abs_z_p95`, `z_std`, `n_ground`, `flags`
+
+**Interpretación:** decide si el dataset requiere normalización real o passthrough.
+
+---
+
+## 8) `normalization_report.json`
+
+**Campos clave**
+
+- `status.overall`, `status.tiles`
+- `summary.tiles_with_hag`, `summary.tiles_autodetected_normalized`
+- `summary.tiles_hag_below_threshold`, `summary.hag_min_warning_threshold`
+- `per_tile[]`: `hag_min`, `hag_max`, `autodetect_abs_p95`, `autodetect_z_std`, `autodetect_n_ground`
+
+**Interpretación:** confirma consistencia de HAG y detecta valores fuera de umbral.
+
+---
+
+## 9) `dtm_report.json`
+
+**Campos clave**
+
+- `status.overall`, `status.tiles`
+- `summary.resolution_m`, `summary.interpolation_method`
+- `summary.tiles_with_dtm`, `summary.tiles_sparse_ground`, `summary.tiles_without_ground`
+- `per_tile[]`: `n_ground`, `coverage_pct`, `dtm_min`, `dtm_max`, `flags`
+
+**Interpretación:** evalúa calidad del DTM y cobertura por tile.
+
+---
+
+## 10) `dsm_report.json`
+
+**Campos clave**
+
+- `status.overall`, `status.tiles`
+- `summary.resolution_m`, `summary.gap_fill`
+- `summary.tiles_with_dsm`, `summary.tiles_empty`, `summary.tiles_sparse`
+- `per_tile[]`: `n_points`, `coverage_pct`, `dsm_min`, `dsm_max`, `flags`
+
+**Interpretación:** valida continuidad y cobertura del DSM.
+
+---
+
+## 11) `cleanup_classified_report.json`
+
+**Schema resumido**
+
+```json
+{
+  "cleanup_intermediate": true,
+  "deleted_tiles": 54
+}
+```
+
+**Interpretación:** deja trazabilidad explícita de limpieza de artefactos intermedios.
+
+---
+
+## 12) `segmentation_report.json`
+
+**Campos clave**
+
+- `status.overall`, `status.tiles`
+- `summary.total_trees`, `summary.total_id_range`
+- `summary.total_veg_points`, `summary.total_assigned_points`, `summary.pct_assigned`
+- `summary.params`
+- `per_tile[]`: `n_trees`, `id_range`, `n_veg_points`, `n_assigned_points`, `pct_assigned`
+
+**Interpretación:** reporte principal de segmentación para contrato de salida HU5.
+
+---
+
+## 13) `segmentation_watershed_report.json`
+
+**Campos clave**
+
+- `status.overall`, `status.tiles`
+- `segmentation.total_trees`, `segmentation.total_veg_points`, `segmentation.total_assigned_points`, `segmentation.pct_assigned`
+- `params` (configuración watershed)
+- `tiles[]` con métricas por tile (similar a `per_tile`)
+
+**Interpretación:** snapshot detallado de la corrida watershed y sus parámetros.
+
+---
+
+## 14) `segmentation_validation_report.json`
+
+**Campos clave**
+
+- `status.overall`
+- `status.criteria` (`recall_ok`, `precision_ok`, `f1_ok`)
+- `status.thresholds`
+- `summary` (`tp`, `fn`, `fp_overseg`, `fp_spurious`, `recall`, `precision`, `f1`)
+- `per_crown[]`: `crown_id`, `n_apices_inside`, `status`
+
+**Interpretación:** evaluación formal frente a etiquetas de campo (Copa.shp).
+
+---
+
+## 15) `global_ids_report.json`
+
+**Schema resumido**
+
+```json
+{
+  "renumbered": false,
+  "n_gaps_filled": 0,
+  "starts_at_one": true,
+  "gaps": [],
+  "overlaps": [],
+  "n_tiles": 54,
+  "n_trees_total": 2671
+}
+```
+
+**Interpretación:** garantiza unicidad y continuidad de IDs a nivel global.
+
+---
+
+## 16) `tree_outputs_report.json`
+
+**Campos clave**
+
+- `status`, `n_trees`, `crs`
+- `height_stats`, `area_stats`, `n_points_stats`
+- `distributions`
+- `quality_checks`
+- `border_dedup` (`n_trees_before`, `n_trees_after`, `pairs_found`, `removed`, `dropped_ids`)
+- `inputs`, `outputs`
+
+**Interpretación:** reporte de QA del producto final por árbol (`trees.gpkg`) y deduplicación de bordes.
+
+---
+
+## 17) `site_summary_report.json`
+
+**Campos clave**
+
+- `status`
+- `site` (`name`, `area_ha`, `area_m2`, `calculation_method`)
+- `trees` (`n_individuos`, `densidad_ind_ha`)
+- `coverage` (`crown_area_total_*`, `crown_area_union_*`, `coverage_pct_gross`, `coverage_pct_net`)
+- `quality_checks.consistency_hu3_vs_hu4`
+
+**Interpretación:** salida consolidada para reporte de sitio y narrativa de resultados.
+
+---
+
+## Archivos de datos no-JSON
+
+### `site_summary_table.csv`
+
+Tabla plana para análisis rápido y tabulación de tesis. Incluye área, conteo, densidad y cobertura.
+
+### `site_summary_tiles.geojson`
+
+Capa espacial de tiles con métricas agregadas para visualización en QGIS y mapas temáticos.
+
+### `trees.gpkg`
+
+GeoPackage con capas `apices` y `crowns` para producto vectorial final por árbol.
+
+---
+
+## Dependencias cruzadas recomendadas
+
+- Ver metodología de rasterización: [../05_rasterization/metodologia.md](../05_rasterization/metodologia.md)
+- Ver metodología de segmentación: [../04_segmentation/metodologia.md](../04_segmentation/metodologia.md)
+- Ver resumen de sitio: [../06_site_summary/site_summary.md](../06_site_summary/site_summary.md)
