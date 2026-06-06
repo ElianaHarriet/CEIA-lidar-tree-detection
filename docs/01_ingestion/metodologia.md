@@ -251,3 +251,19 @@ Interpretación:
 | Pipeline DVC | [forest_lidar_pipeline/dvc.yaml](../../forest_lidar_pipeline/dvc.yaml) |
 | Parámetros | [forest_lidar_pipeline/params.yaml](../../forest_lidar_pipeline/params.yaml) |
 | Tests | [tests/test_ingestion/](../../forest_lidar_pipeline/tests/test_ingestion/) |
+
+---
+
+## 9. Alternativas consideradas
+
+| Aspecto | Alternativa | Razón de descarte |
+|---|---|---|
+| Tile size | 50x50 m, 200x200 m | 100x100 m balancea memoria y paralelismo |
+| Overlap | 0 m, 30 m | 15 m cubre mejor copas de borde sin sobredimensionar duplicados |
+| Denoising | filtros más agresivos | riesgo de eliminar retornos válidos de dosel/sotobosque |
+
+## 10. Lecciones aprendidas
+
+1. El overlap es crítico para evitar árboles partidos y falsos negativos en bordes.
+2. Validar CRS al inicio evita errores costosos de detectar en etapas tardías.
+3. Tener reportes JSON por stage reduce significativamente el tiempo de diagnóstico.

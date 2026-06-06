@@ -315,6 +315,22 @@ uv run pytest tests/04_features/test_generate_site_summary.py -v
 
 ---
 
+## Alternativas Consideradas
+
+| Aspecto | Alternativa | Razon de descarte |
+|---------|-------------|-------------------|
+| Area del sitio | Desde bbox de `trees.gpkg` | desde tiles LAZ representa mejor area efectivamente procesada |
+| Cobertura | Reportar solo cobertura bruta | cobertura neta evita sobreestimar por superposiciones |
+| Formato espacial | Shapefile | GeoJSON simplifica intercambio y visualizacion web/GIS |
+
+## Lecciones Aprendidas
+
+1. Cobertura bruta y neta deben reportarse juntas para evitar interpretaciones erradas.
+2. Los chequeos de consistencia HU3-HU4 detectan rapido desalineaciones de conteo.
+3. Auto-detectar `site_name` desde tiles reduce errores manuales de nomenclatura.
+
+---
+
 ## Referencias
 
 - **Project Charter:** Sección HU4 (Sprint 5)
@@ -322,3 +338,10 @@ uv run pytest tests/04_features/test_generate_site_summary.py -v
 - **Related modules:**
   - `steps/05_segmentation/generate_tree_outputs.py` (HU3)
   - `steps/05_segmentation/border_dedup.py` (deduplicación)
+
+## Referencias cruzadas
+
+- Segmentación y deduplicación de árboles: [../04_segmentation/metodologia.md](../04_segmentation/metodologia.md)
+- Esquema de salidas de reporting: [../reporting/outputs_reference.md](../reporting/outputs_reference.md)
+- Estructura sugerida de tesis: [../informes/thesis_structure.md](../informes/thesis_structure.md)
+- Índice de visuales para informe: [../informes/figures_index.md](../informes/figures_index.md)
