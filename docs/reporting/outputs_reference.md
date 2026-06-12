@@ -1,6 +1,6 @@
 # Guía De Reportes Del Pipeline
 
-> **Last Updated:** 2026-06-05
+> **Last Updated:** 2026-06-11
 > **Purpose:** referencia consolidada de los reportes generados en `forest_lidar_pipeline/data/06_reporting/`.
 
 Esta guía documenta los **17 reportes JSON** y los **3 archivos de datos** usados como salidas operativas del pipeline.
@@ -28,12 +28,16 @@ Esta guía documenta los **17 reportes JSON** y los **3 archivos de datos** usad
 | `global_ids_report.json` | `consolidate_global_ids` | verificación de secuencia de IDs |
 | `tree_outputs_report.json` | `generate_tree_outputs` | QA y estadísticos por árbol exportado |
 | `site_summary_report.json` | `generate_site_summary` | resumen consolidado por sitio |
+| `features_qc_report.json` | `extract_features` | control de calidad de features estructurales (HU5) |
+| `features_dictionary.yaml` | `extract_features` | diccionario de variables estructurales (HU5) |
 
 **Archivos de datos asociados:**
 
 - `site_summary_table.csv`
 - `site_summary_tiles.geojson`
 - `trees.gpkg`
+- `tree_features.parquet`
+- `tree_features.csv`
 
 ---
 
@@ -306,6 +310,74 @@ Capa espacial de tiles con métricas agregadas para visualización en QGIS y map
 ### `trees.gpkg`
 
 GeoPackage con capas `apices` y `crowns` para producto vectorial final por árbol.
+
+---
+
+---
+
+## 18) `features_qc_report.json`
+
+**Campos clave**
+
+- `status`: `"OK"` si missing_rate < 2 %, `"WARNING"` en caso contrario
+- `n_trees_total`, `n_trees_with_features`
+- `missing_rate_pct_overall`: porcentaje global de valores faltantes
+- `feature_stats`: por feature: `min`, `max`, `mean`, `median`, `std`
+- `params_used`: parámetros de extracción (`voxel_size_m`, `height_percentiles`, etc.)
+
+**Interpretación:** control de calidad de la extracción de features estructurales (HU5). Valida que todas las variables se hayan calculado correctamente para todos los árboles segmentados.
+
+---
+
+## 19) `features_dictionary.yaml`
+
+**Propósito:** esquema de datos publicado con nombre, unidad, rango esperado y descripción para cada variable estructural extraída.
+
+**Campos por feature:**
+
+| Campo | Descripción |
+|---|---|
+| `description` | definición conceptual del feature |
+| `unit` | unidad de medida (m, m², m³, pts/m², DN, dimensionless, etc.) |
+| `range` | rango esperado `[min, max]` |
+| `source` | origen: `segmentation` (proveniente de `trees.gpkg`) o `feature_extraction` |
+| `formula` | (opcional) fórmula de cálculo |
+| `params` | (opcional) parámetros usados (ej. `voxel_size_m`) |
+
+**Listado completo de variables (20 features + 5 bases):**
+
+| Variable | Unidad | Descripción | Fuente |
+|---|---|---|---|
+| `treeID` | integer | Identificador único de árbol | segmentation |
+| `height_m` | m | Altura máxima sobre el suelo (apex) | segmentation |
+| `crown_area_m2` | m² | Área 2D convex hull de proyección de copa | segmentation |
+| `n_points` | integer | Total de puntos LiDAR asignados al árbol | segmentation |
+| `crown_volume_m3` | m³ | Volumen 3D de copa por voxelización (0.5 m) | feature extraction |
+| `point_density_2d` | pts/m² | Puntos LiDAR por m² de área de copa | feature extraction |
+| `point_density_3d` | pts/m³ | Puntos LiDAR por m³ de volumen de copa | feature extraction |
+| `h_p10`–`h_p95` | m | Percentiles 10, 25, 50, 75, 90, 95 de altura | feature extraction |
+| `h_mean`, `h_std` | m | Media y desvío estándar de altura | feature extraction |
+| `h_skew` | — | Asimetría de la distribución de alturas | feature extraction |
+| `h_kurt` | — | Curtosis de la distribución de alturas | feature extraction |
+| `h_cv` | — | Coeficiente de variación de altura | feature extraction |
+| `hw_ratio` | — | Relación altura/ancho (esbeltez) | feature extraction |
+| `crown_elongation` | — | Relación de ejes PCA mayor/menor de copa | feature extraction |
+| `crown_solidity` | — | Área de copa / área convex hull (compacidad) | feature extraction |
+| `intensity_mean` | DN | Intensidad media de retorno LiDAR | feature extraction |
+| `intensity_std` | DN | Desvío estándar de intensidad LiDAR | feature extraction |
+| `intensity_cv` | — | Coeficiente de variación de intensidad | feature extraction |
+| `return_penetration_ratio` | — | Ratio mean return_number / number_of_returns (penetración de copa) | feature extraction |
+| `mean_return_number` | — | Número de retorno promedio por punto | feature extraction |
+
+**Interpretación:** documento de referencia para downstream modeling (HU7/HU8). Cada feature incluye la metadata necesaria para su interpretación científica y reproductibilidad.
+
+---
+
+## Archivos de datos tabulares (HU5)
+
+### `tree_features.parquet` / `tree_features.csv`
+
+Tabla plana (2442 filas × 27 columnas) lista para modelado. Contiene los 20 features estructurales más las 5 variables base de segmentación y `qc_flag`.
 
 ---
 
