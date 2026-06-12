@@ -1,0 +1,192 @@
+"""Unit tests for feature computation functions (HU5)."""
+
+from __future__ import annotations
+
+import math
+from pathlib import Path
+import sys
+
+import numpy as np
+import pytest
+
+sys.path.insert(0, str(Path(__file__).parent.parent.parent))
+
+import importlib.util
+
+spec = importlib.util.spec_from_file_location(
+    "feature_computations",
+    Path(__file__).parent.parent.parent / "steps" / "07_features" / "feature_computations.py",
+)
+fc = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(fc)
+
+
+# ── Helpers ───────────────────────────────────────────────────────────────────
+
+def _cylinder_points(radius, height, density=10, noise=0.0):
+    n = int(density * math.pi * radius ** 2 * height)
+    theta = np.random.uniform(0, 2 * math.pi, n)
+    r = np.sqrt(np.random.uniform(0, radius ** 2, n))
+    x = r * np.cos(theta)
+    y = r * np.sin(theta)
+    hag = np.random.uniform(0, height, n)
+    if noise > 0:
+        x += np.random.normal(0, noise, n)
+        y += np.random.normal(0, noise, n)
+    return x, y, hag
+
+
+def _cone_points(radius, height, density=10):
+    n = int(density * (1 / 3) * math.pi * radius ** 2 * height)
+    theta = np.random.uniform(0, 2 * math.pi, n)
+    hag = np.random.uniform(0, height, n)
+    max_r = radius * (1 - hag / height)
+    r = np.sqrt(np.random.uniform(0, max_r ** 2))
+    x = r * np.cos(theta)
+    y = r * np.sin(theta)
+    return x, y, hag
+
+
+# ── Volume tests ──────────────────────────────────────────────────────────────
+
+class TestCrownVolumeVoxel:
+    def test_cylinder_approximate(self):
+        r, h = 2.0, 10.0
+        expected = math.pi * r ** 2 * h
+        x, y, hag = _cylinder_points(r, h, density=20)
+        vol = fc.compute_crown_volume_voxel(x, y, hag, voxel_size=0.5)
+        assert abs(vol - expected) / expected < 0.15
+
+    def test_cone_approximate(self):
+        r, h = 3.0, 15.0
+        expected = (1 / 3) * math.pi * r ** 2 * h
+        x, y, hag = _cone_points(r, h, density=20)
+        vol = fc.compute_crown_volume_voxel(x, y, hag, voxel_size=0.5)
+        assert abs(vol - expected) / expected < 0.20
+
+    def test_tiny_tree_single_voxel(self):
+        x = np.array([0.1, 0.2, 0.15])
+        y = np.array([0.1, 0.2, 0.15])
+        hag = np.array([1.0, 1.1, 1.05])
+        vol = fc.compute_crown_volume_voxel(x, y, hag, voxel_size=0.5)
+        assert vol > 0
+
+    def test_empty(self):
+        vol = fc.compute_crown_volume_voxel(np.array([]), np.array([]), np.array([]))
+        assert vol == 0.0
+
+
+# ── Height percentiles tests ─────────────────────────────────────────────────
+
+class TestHeightPercentiles:
+    def test_known_values(self):
+        hag = np.arange(0, 100, dtype=np.float64)
+        pcts = fc.compute_height_percentiles(hag, [25, 50, 75])
+        assert pcts["h_p25"] == pytest.approx(24.75, abs=0.5)
+        assert pcts["h_p50"] == pytest.approx(49.5, abs=0.5)
+        assert pcts["h_p75"] == pytest.approx(74.25, abs=0.5)
+
+    def test_default_percentiles(self):
+        hag = np.array([1, 2, 3, 4, 5, 6, 7, 8, 9, 10], dtype=np.float64)
+        pcts = fc.compute_height_percentiles(hag)
+        assert set(pcts.keys()) == {"h_p10", "h_p25", "h_p50", "h_p75", "h_p90", "h_p95"}
+
+    def test_empty(self):
+        pcts = fc.compute_height_percentiles(np.array([]))
+        assert all(math.isnan(v) for v in pcts.values())
+
+
+# ── Vertical stats tests ─────────────────────────────────────────────────────
+
+class TestVerticalStats:
+    def test_normal_distribution(self):
+        np.random.seed(42)
+        hag = np.random.normal(loc=10, scale=2, size=1000)
+        stats = fc.compute_vertical_stats(hag)
+        assert stats["h_mean"] == pytest.approx(10.0, abs=0.2)
+        assert stats["h_std"] == pytest.approx(2.0, abs=0.1)
+
+    def test_empty(self):
+        stats = fc.compute_vertical_stats(np.array([]))
+        assert all(math.isnan(v) for v in stats.values())
+
+    def test_constant(self):
+        hag = np.full(100, 5.0)
+        stats = fc.compute_vertical_stats(hag)
+        assert stats["h_std"] == 0.0
+        assert stats["h_cv"] == 0.0
+        assert math.isnan(stats["h_skew"])
+        assert math.isnan(stats["h_kurt"])
+
+
+# ── HW ratio tests ───────────────────────────────────────────────────────────
+
+class TestHWRatio:
+    def test_slender_tree(self):
+        assert fc.compute_hw_ratio(20.0, 16.0) == pytest.approx(5.0)
+
+    def test_stocky_tree(self):
+        assert fc.compute_hw_ratio(10.0, 100.0) == pytest.approx(1.0)
+
+    def test_invalid(self):
+        assert math.isnan(fc.compute_hw_ratio(0, 10))
+        assert math.isnan(fc.compute_hw_ratio(10, 0))
+
+
+# ── Elongation tests ─────────────────────────────────────────────────────────
+
+class TestElongation:
+    def test_circle(self):
+        theta = np.linspace(0, 2 * math.pi, 100)
+        e = fc.compute_elongation(np.cos(theta), np.sin(theta))
+        assert e == pytest.approx(1.0, abs=0.05)
+
+    def test_ellipse(self):
+        theta = np.linspace(0, 2 * math.pi, 100)
+        e = fc.compute_elongation(2 * np.cos(theta), np.sin(theta))
+        assert e == pytest.approx(2.0, abs=0.1)
+
+    def test_few_points(self):
+        assert math.isnan(fc.compute_elongation(np.array([0, 1]), np.array([0, 1])))
+
+
+# ── Solidity tests ───────────────────────────────────────────────────────────
+
+class TestSolidity:
+    def test_square(self):
+        x = np.array([0, 1, 1, 0, 0.5], dtype=np.float64)
+        y = np.array([0, 0, 1, 1, 0.5], dtype=np.float64)
+        s = fc.compute_solidity(x, y, crown_area_m2=1.0)
+        assert s == pytest.approx(1.0, abs=0.01)
+
+    def test_few_points(self):
+        assert math.isnan(fc.compute_solidity(np.array([0, 1]), np.array([0, 1]), 1.0))
+
+
+# ── Intensity stats tests ────────────────────────────────────────────────────
+
+class TestIntensityStats:
+    def test_basic(self):
+        intensity = np.array([10, 20, 30, 40, 50], dtype=np.float64)
+        stats = fc.compute_intensity_stats(intensity)
+        assert stats["intensity_mean"] == 30.0
+        assert stats["intensity_std"] == pytest.approx(math.sqrt(200), rel=0.01)
+        assert stats["intensity_cv"] == pytest.approx(math.sqrt(200) / 30.0, rel=0.01)
+
+    def test_empty(self):
+        stats = fc.compute_intensity_stats(np.array([]))
+        assert all(math.isnan(v) for v in stats.values())
+
+
+# ── Return stats tests ───────────────────────────────────────────────────────
+
+class TestReturnStats:
+    def test_all_last_returns(self):
+        stats = fc.compute_return_stats(
+            np.array([1, 1, 1]), np.array([1, 1, 1])
+        )
+        assert stats["return_penetration_ratio"] == pytest.approx(1.0)
+
+    def test_empty(self):
+        stats = fc.compute_return_stats(np.array([]), np.array([]))
+        assert all(math.isnan(v) for v in stats.values())
