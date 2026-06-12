@@ -206,6 +206,23 @@ stages:
     - steps/05_segmentation/clean_border_tiles.py
     outs:
     - data/04_features/segmented_tiles_dedup/
+  extract_features:
+    desc: 'Step 17 (HU5): Extract structural features per tree from segmented point clouds'
+    cmd: uv run python steps/07_features/extract_features.py
+    deps:
+    - data/04_features/segmented_tiles_dedup/
+    - data/06_reporting/trees.gpkg
+    - steps/07_features/extract_features.py
+    - steps/07_features/feature_computations.py
+    - steps/07_features/feature_dictionary.py
+    params:
+    - features
+    outs:
+    - data/04_features/tree_features.parquet
+    - data/04_features/tree_features.csv
+    - data/06_reporting/features_dictionary.yaml
+    - data/06_reporting/features_qc_report.json:
+        cache: false
   generate_site_summary:
     desc: 'Step 16 (HU4): Generate site-level summary table (count, density, coverage)'
     cmd: uv run python steps/06_site_summary/generate_site_summary.py
