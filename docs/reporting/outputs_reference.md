@@ -385,4 +385,5 @@ Tabla plana (2442 filas × 27 columnas) lista para modelado. Contiene los 20 fea
 
 - Ver metodología de rasterización: [../05_rasterization/metodologia.md](../05_rasterization/metodologia.md)
 - Ver metodología de segmentación: [../04_segmentation/metodologia.md](../04_segmentation/metodologia.md)
+- Ver metodología de extracción de features: [../07_features/metodologia.md](../07_features/metodologia.md)
 - Ver resumen de sitio: [../06_site_summary/site_summary.md](../06_site_summary/site_summary.md)
