@@ -534,8 +534,8 @@ stages:
       size: 1761280
     - path: steps/07_features/extract_features.py
       hash: md5
-      md5: 84a9f1a619d0383b53b0a33cc97c4417
-      size: 12721
+      md5: 6dcb9a62e930a46b1ceb2971a5c11180
+      size: 13747
     - path: steps/07_features/feature_computations.py
       hash: md5
       md5: 28221852b3077bbe16cfe54d2bb1ce45
@@ -572,5 +572,5 @@ stages:
       size: 5233
     - path: data/06_reporting/features_qc_report.json
       hash: md5
-      md5: 567c744d071f31104dd2aacecf16fe09
-      size: 4281
+      md5: 00e9587c55300e92e47439f1fdbd530d
+      size: 4459

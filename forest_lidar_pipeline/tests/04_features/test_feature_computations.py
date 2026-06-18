@@ -256,3 +256,63 @@ class TestReturnStats:
     def test_empty(self):
         stats = fc.compute_return_stats(np.array([]), np.array([]))
         assert all(math.isnan(v) for v in stats.values())
+
+
+# ── Benchmark test ───────────────────────────────────────────────────────────
+
+@pytest.mark.slow
+class TestBenchmarkExtraction:
+    @staticmethod
+    def _make_synthetic_tree(
+        n_points: int = 1000,
+        radius: float = 3.0,
+        height: float = 20.0,
+    ) -> dict[str, np.ndarray]:
+        theta = np.random.uniform(0, 2 * math.pi, n_points)
+        r = np.sqrt(np.random.uniform(0, radius ** 2, n_points))
+        x = r * np.cos(theta)
+        y = r * np.sin(theta)
+        hag = np.random.uniform(0, height, n_points)
+        return {"x": x, "y": y, "hag": hag}
+
+    def test_synthetic_tree_under_threshold(self):
+        np.random.seed(42)
+        n = 1000
+        theta = np.random.uniform(0, 2 * math.pi, n)
+        r = np.sqrt(np.random.uniform(0, 9, n))
+        x = r * np.cos(theta)
+        y = r * np.sin(theta)
+        hag = np.random.uniform(0, 20, n)
+        intensity = np.random.uniform(0, 255, n)
+        rn = np.random.randint(1, 5, n).astype(np.float64)
+        nr = np.random.randint(1, 5, n).astype(np.float64)
+
+        import time
+        t0 = time.perf_counter()
+
+        fc.compute_crown_volume_voxel(x, y, hag)
+        fc.compute_height_percentiles(hag)
+        fc.compute_vertical_stats(hag)
+        fc.compute_hw_ratio(20.0, math.pi * 9)
+        fc.compute_elongation(x, y)
+        fc.compute_crown_asymmetry(x, y)
+        fc.compute_crown_eccentricity(x, y, hag, math.pi * 9)
+        fc.compute_intensity_stats(intensity)
+        fc.compute_return_stats(rn, nr)
+
+        elapsed = time.perf_counter() - t0
+        assert elapsed < 1.0, f"9 feature computations took {elapsed:.3f}s (threshold 1.0s)"
+
+    def test_empty_points_is_fast(self):
+        import time
+        t0 = time.perf_counter()
+
+        fc.compute_crown_volume_voxel(np.array([]), np.array([]), np.array([]))
+        fc.compute_height_percentiles(np.array([]))
+        fc.compute_vertical_stats(np.array([]))
+        fc.compute_hw_ratio(0, 0)
+        fc.compute_intensity_stats(np.array([]))
+        fc.compute_return_stats(np.array([]), np.array([]))
+
+        elapsed = time.perf_counter() - t0
+        assert elapsed < 0.1
