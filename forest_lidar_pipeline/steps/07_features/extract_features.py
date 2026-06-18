@@ -67,6 +67,7 @@ FEATURE_COLS: list[str] = [
     "h_mean", "h_std", "h_skew", "h_kurt", "h_cv",
     "hw_ratio",
     "crown_elongation", "crown_solidity",
+    "crown_asymmetry", "crown_eccentricity",
     "intensity_mean", "intensity_std", "intensity_cv",
     "return_penetration_ratio", "mean_return_number",
 ]
@@ -192,6 +193,11 @@ def _compute_features_for_tree(
 
     row["crown_elongation"] = _feature_computations_mod.compute_elongation(x, y)
     row["crown_solidity"] = _feature_computations_mod.compute_solidity(x, y, area_m2)
+
+    row["crown_asymmetry"] = _feature_computations_mod.compute_crown_asymmetry(x, y)
+    row["crown_eccentricity"] = _feature_computations_mod.compute_crown_eccentricity(
+        x, y, hag, area_m2
+    )
 
     istats = _feature_computations_mod.compute_intensity_stats(pts["intensity"])
     row.update(istats)

@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import math
+
 import numpy as np
 from scipy.stats import kurtosis, skew
 
@@ -108,3 +110,35 @@ def compute_return_stats(
     penetration = float(np.mean(rn / nr)) if np.all(nr > 0) else float("nan")
     mean_rn = float(np.mean(rn))
     return {"return_penetration_ratio": penetration, "mean_return_number": mean_rn}
+
+
+def compute_crown_asymmetry(x: np.ndarray, y: np.ndarray) -> float:
+    if len(x) < 3:
+        return float("nan")
+    sx = float(skew(x, bias=False)) if len(x) >= 3 else 0.0
+    sy = float(skew(y, bias=False)) if len(y) >= 3 else 0.0
+    if math.isnan(sx):
+        sx = 0.0
+    if math.isnan(sy):
+        sy = 0.0
+    return float(np.sqrt(sx**2 + sy**2))
+
+
+def compute_crown_eccentricity(
+    x: np.ndarray,
+    y: np.ndarray,
+    hag: np.ndarray,
+    crown_area_m2: float,
+) -> float:
+    if len(x) < 3 or crown_area_m2 <= 0:
+        return float("nan")
+    cx = float(np.mean(x))
+    cy = float(np.mean(y))
+    apex_idx = int(np.argmax(hag))
+    ax = float(x[apex_idx])
+    ay = float(y[apex_idx])
+    dist = float(np.sqrt((ax - cx) ** 2 + (ay - cy) ** 2))
+    equiv_r = float(np.sqrt(crown_area_m2 / math.pi))
+    if equiv_r <= 0:
+        return float("nan")
+    return float(dist / equiv_r)

@@ -136,6 +136,18 @@ FEATURE_DEFINITIONS: dict[str, dict[str, Any]] = {
         "range": [0.1, 1.0],
         "source": "feature_extraction",
     },
+    "crown_asymmetry": {
+        "description": "Magnitude of 3rd standardized moment (skew) in XY plane — horizontal asymmetry proxy for competition and lateral light",
+        "unit": "dimensionless",
+        "range": [0.0, 5.0],
+        "source": "feature_extraction",
+    },
+    "crown_eccentricity": {
+        "description": "Normalized distance from centroid to apex divided by equivalent radius — apex offset / leaning proxy",
+        "unit": "dimensionless",
+        "range": [0.0, 3.0],
+        "source": "feature_extraction",
+    },
     "intensity_mean": {
         "description": "Mean LiDAR return intensity within crown",
         "unit": "DN",

@@ -163,6 +163,72 @@ class TestSolidity:
         assert math.isnan(fc.compute_solidity(np.array([0, 1]), np.array([0, 1]), 1.0))
 
 
+# ── Crown asymmetry tests ─────────────────────────────────────────────────────
+
+class TestCrownAsymmetry:
+    def test_symmetric_cloud(self):
+        np.random.seed(0)
+        theta = np.random.uniform(0, 2 * math.pi, 500)
+        r = np.sqrt(np.random.uniform(0, 1, 500))
+        x = r * np.cos(theta)
+        y = r * np.sin(theta)
+        asym = fc.compute_crown_asymmetry(x, y)
+        assert asym == pytest.approx(0.0, abs=0.15)
+
+    def test_asymmetric_cloud(self):
+        x = np.array([1, 1, 1, 2, 1, 10, 10, 10], dtype=np.float64)
+        y = np.array([1, 2, 3, 2, 1, 1, 2, 3], dtype=np.float64)
+        asym = fc.compute_crown_asymmetry(x, y)
+        assert asym > 0.1
+
+    def test_few_points(self):
+        assert math.isnan(
+            fc.compute_crown_asymmetry(np.array([0, 1]), np.array([0, 1]))
+        )
+
+    def test_empty(self):
+        assert math.isnan(
+            fc.compute_crown_asymmetry(np.array([]), np.array([]))
+        )
+
+    def test_square_grid_symmetric(self):
+        xs, ys = np.meshgrid(np.linspace(-2, 2, 10), np.linspace(-2, 2, 10))
+        asym = fc.compute_crown_asymmetry(xs.ravel(), ys.ravel())
+        assert asym == pytest.approx(0.0, abs=0.05)
+
+
+# ── Crown eccentricity tests ─────────────────────────────────────────────────
+
+class TestCrownEccentricity:
+    def test_centroid_equals_apex(self):
+        x = np.array([-1, 1, 0, 0, 0], dtype=np.float64)
+        y = np.array([0, 0, -1, 1, 0], dtype=np.float64)
+        hag = np.array([5, 5, 5, 5, 10], dtype=np.float64)
+        ecc = fc.compute_crown_eccentricity(x, y, hag, crown_area_m2=math.pi)
+        assert ecc == pytest.approx(0.0, abs=0.05)
+
+    def test_offset_apex(self):
+        x = np.array([0, 2, 1, 1], dtype=np.float64)
+        y = np.array([0, 0, 1, -1], dtype=np.float64)
+        hag = np.array([5, 10, 5, 5], dtype=np.float64)
+        ecc = fc.compute_crown_eccentricity(x, y, hag, crown_area_m2=math.pi)
+        assert ecc == pytest.approx(1.0, abs=0.15)
+
+    def test_few_points(self):
+        assert math.isnan(
+            fc.compute_crown_eccentricity(
+                np.array([0, 1]), np.array([0, 1]), np.array([1, 2]), 1.0
+            )
+        )
+
+    def test_empty(self):
+        assert math.isnan(
+            fc.compute_crown_eccentricity(
+                np.array([]), np.array([]), np.array([]), 1.0
+            )
+        )
+
+
 # ── Intensity stats tests ────────────────────────────────────────────────────
 
 class TestIntensityStats:

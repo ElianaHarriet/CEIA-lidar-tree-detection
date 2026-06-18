@@ -1,6 +1,6 @@
 # Bloque 07 — Extracción de Features Estructurales (HU5)
 
-> **Last Updated:** 2026-06-11
+> **Last Updated:** 2026-06-12
 > **Purpose:** Documentación técnica de la extracción de variables estructurales por árbol individual a partir de nubes de puntos LiDAR segmentadas.
 
 ---
@@ -52,6 +52,8 @@ Orden operativo:
 | `compute_solidity` | `crown_solidity` | Área de copa / área convex hull de puntos — compacidad |
 | `compute_intensity_stats` | `intensity_mean`, `intensity_std`, `intensity_cv` | Estadísticos de intensidad de retorno LiDAR |
 | `compute_return_stats` | `return_penetration_ratio`, `mean_return_number` | Métricas de penetración de copa basadas en retornos múltiples |
+| `compute_crown_asymmetry` | `crown_asymmetry` | Magnitud del 3er momento estandarizado (skew) en plano XY — asimetría horizontal |
+| `compute_crown_eccentricity` | `crown_eccentricity` | Distancia normalizada centroide-ápex / radio equivalente — desplazamiento del ápex |
 
 ### Variables base (desde GPKG)
 
@@ -79,7 +81,7 @@ Orden operativo:
 
 ## Diccionario de variables
 
-El esquema completo se publica automáticamente en `data/06_reporting/features_dictionary.yaml` con 25 entradas. Cada entrada incluye:
+El esquema completo se publica automáticamente en `data/06_reporting/features_dictionary.yaml` con 27 entradas. Cada entrada incluye:
 
 - `description`: definición conceptual
 - `unit`: unidad de medida
@@ -133,12 +135,20 @@ Limitación: el volumen es sensible al tamaño de voxel. Con `voxel_size_m = 0.5
 
 `return_penetration_ratio` usa `return_number / number_of_returns` como proxy de densidad de follaje. Valores cercanos a 1.0 indican que la mayoría de los retornos son últimos retornos (poco follaje), mientras que valores más bajos indican múltiples retornos dentro de la copa (follaje denso).
 
+### Asimetría horizontal de copa
+
+`crown_asymmetry` = sqrt(skew_x² + skew_y²) cuantifica la asimetría de la distribución de puntos en el plano XY usando el tercer momento estandarizado (sesgo). Una copa perfectamente simétrica (e.g., distribución circular uniforme) produce asimetría ~0; copas con desplazamiento lateral de biomasa (por competencia asimétrica o iluminación direccional) producen valores > 0. Es invariante a rotación y escala.
+
+### Excentricidad del ápex
+
+`crown_eccentricity` = distancia(centroide XY, ápex) / radio_equivalente, donde radio_equivalente = sqrt(crown_area_m2 / π). Valores cercanos a 0 indican un ápex centrado; valores altos indican inclinación o competencia direccional.
+
 ---
 
 ## Tests
 
 - **Archivo:** `tests/04_features/test_feature_computations.py`
-- **Tests:** 22 tests unitarios
+- **Tests:** 31 tests unitarios
   - Volumen de copa: cilindro sintético (±15 %), cono (±20 %), árbol pequeño, vacío
   - Percentiles: valores conocidos en rango lineal
   - Estadísticos verticales: distribución normal, constante, vacío
@@ -147,6 +157,8 @@ Limitación: el volumen es sensible al tamaño de voxel. Con `voxel_size_m = 0.5
   - Solidity: cuadrado (~1.0), pocos puntos
   - Intensidad: media/desvío/CV conocidos, vacío
   - Retornos: todos últimos retornos (1.0), vacío
+  - Asimetría: nube simétrica (~0), asimétrica (> 0), pocos puntos, vacío, grilla simétrica
+  - Excentricidad: centroide-ápex alineado (~0), desplazado (~1.0), pocos puntos, vacío
 
 ---
 
