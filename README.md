@@ -90,9 +90,8 @@ Depende de tu computadora. El dataset de referencia tiene **131 millones de punt
 
 ## Documentación técnica detallada
 
-Para documentación técnica, descripción de cada etapa del pipeline, configuración y troubleshooting, ver:
-
-➡️ [`forest_lidar_pipeline/README.md`](forest_lidar_pipeline/README.md)
+- **Operativa del pipeline**: [`forest_lidar_pipeline/README.md`](forest_lidar_pipeline/README.md) — instalación, configuración, troubleshooting
+- **Memoria técnica del proyecto**: [`docs/README.md`](docs/README.md) — metodología, decisiones de diseño, resultados por etapa (base para la tesis)
 
 ---
 
