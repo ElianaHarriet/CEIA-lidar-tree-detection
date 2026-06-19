@@ -19,7 +19,7 @@ FEATURE_DEFINITIONS: dict[str, dict[str, Any]] = {
         "range": [0.0, 60.0],
         "source": "segmentation",
     },
-    "crown_area_m2": {
+    "area_m2": {
         "description": "2D convex hull area of crown projection",
         "unit": "m²",
         "range": [1.0, 1000.0],

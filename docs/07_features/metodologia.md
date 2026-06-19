@@ -81,7 +81,7 @@ Orden operativo:
 
 ## Diccionario de variables
 
-El esquema completo se publica automáticamente en `data/06_reporting/features_dictionary.yaml` con 27 entradas. Cada entrada incluye:
+El esquema completo se publica automáticamente en `data/06_reporting/features_dictionary.yaml` con 29 entradas. Cada entrada incluye:
 
 - `description`: definición conceptual
 - `unit`: unidad de medida

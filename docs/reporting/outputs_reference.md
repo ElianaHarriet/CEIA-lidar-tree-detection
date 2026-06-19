@@ -348,13 +348,13 @@ GeoPackage con capas `apices` y `crowns` para producto vectorial final por árbo
 | `formula` | (opcional) fórmula de cálculo |
 | `params` | (opcional) parámetros usados (ej. `voxel_size_m`) |
 
-**Listado completo de variables (22 features + 5 bases):**
+**Listado completo de variables (24 features + 5 bases):**
 
 | Variable | Unidad | Descripción | Fuente |
 |---|---|---|---|
 | `treeID` | integer | Identificador único de árbol | segmentation |
 | `height_m` | m | Altura máxima sobre el suelo (apex) | segmentation |
-| `crown_area_m2` | m² | Área 2D convex hull de proyección de copa | segmentation |
+| `area_m2` | m² | Área 2D convex hull de proyección de copa | segmentation |
 | `n_points` | integer | Total de puntos LiDAR asignados al árbol | segmentation |
 | `crown_volume_m3` | m³ | Volumen 3D de copa por voxelización (0.5 m) | feature extraction |
 | `point_density_2d` | pts/m² | Puntos LiDAR por m² de área de copa | feature extraction |
@@ -383,7 +383,7 @@ GeoPackage con capas `apices` y `crowns` para producto vectorial final por árbo
 
 ### `tree_features.parquet` / `tree_features.csv`
 
-Tabla plana (2442 filas × 29 columnas) lista para modelado. Contiene los 22 features estructurales más las 5 variables base de segmentación, dos densidades derivadas y `qc_flag`.
+Tabla plana (2442 filas × 29 columnas) lista para modelado. Contiene 24 features estructurales, 4 variables base de segmentación (treeID, height_m, area_m2, n_points) y `qc_flag`.
 
 ---
 

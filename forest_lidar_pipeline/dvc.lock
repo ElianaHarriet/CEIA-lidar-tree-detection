@@ -542,8 +542,8 @@ stages:
       size: 4906
     - path: steps/07_features/feature_dictionary.py
       hash: md5
-      md5: ba296d6e22bc130f01e093dcae62992b
-      size: 6891
+      md5: fe9a0a1e5e91400fcf80cc0254295f04
+      size: 6885
     params:
       params.yaml:
         features:
@@ -568,9 +568,9 @@ stages:
       size: 496371
     - path: data/06_reporting/features_dictionary.yaml
       hash: md5
-      md5: 854600e782d314e86c9f172299772ffe
-      size: 5233
+      md5: 1215bfa6fbb32f788ca9b7d3ca0f1061
+      size: 5227
     - path: data/06_reporting/features_qc_report.json
       hash: md5
-      md5: 00e9587c55300e92e47439f1fdbd530d
-      size: 4459
+      md5: 5427857ef3ffe0cc7f3a85ea2277f2f2
+      size: 4458
