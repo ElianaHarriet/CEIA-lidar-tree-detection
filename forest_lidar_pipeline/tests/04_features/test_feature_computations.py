@@ -163,6 +163,72 @@ class TestSolidity:
         assert math.isnan(fc.compute_solidity(np.array([0, 1]), np.array([0, 1]), 1.0))
 
 
+# ── Crown asymmetry tests ─────────────────────────────────────────────────────
+
+class TestCrownAsymmetry:
+    def test_symmetric_cloud(self):
+        np.random.seed(0)
+        theta = np.random.uniform(0, 2 * math.pi, 500)
+        r = np.sqrt(np.random.uniform(0, 1, 500))
+        x = r * np.cos(theta)
+        y = r * np.sin(theta)
+        asym = fc.compute_crown_asymmetry(x, y)
+        assert asym == pytest.approx(0.0, abs=0.15)
+
+    def test_asymmetric_cloud(self):
+        x = np.array([1, 1, 1, 2, 1, 10, 10, 10], dtype=np.float64)
+        y = np.array([1, 2, 3, 2, 1, 1, 2, 3], dtype=np.float64)
+        asym = fc.compute_crown_asymmetry(x, y)
+        assert asym > 0.1
+
+    def test_few_points(self):
+        assert math.isnan(
+            fc.compute_crown_asymmetry(np.array([0, 1]), np.array([0, 1]))
+        )
+
+    def test_empty(self):
+        assert math.isnan(
+            fc.compute_crown_asymmetry(np.array([]), np.array([]))
+        )
+
+    def test_square_grid_symmetric(self):
+        xs, ys = np.meshgrid(np.linspace(-2, 2, 10), np.linspace(-2, 2, 10))
+        asym = fc.compute_crown_asymmetry(xs.ravel(), ys.ravel())
+        assert asym == pytest.approx(0.0, abs=0.05)
+
+
+# ── Crown eccentricity tests ─────────────────────────────────────────────────
+
+class TestCrownEccentricity:
+    def test_centroid_equals_apex(self):
+        x = np.array([-1, 1, 0, 0, 0], dtype=np.float64)
+        y = np.array([0, 0, -1, 1, 0], dtype=np.float64)
+        hag = np.array([5, 5, 5, 5, 10], dtype=np.float64)
+        ecc = fc.compute_crown_eccentricity(x, y, hag, crown_area_m2=math.pi)
+        assert ecc == pytest.approx(0.0, abs=0.05)
+
+    def test_offset_apex(self):
+        x = np.array([0, 2, 1, 1], dtype=np.float64)
+        y = np.array([0, 0, 1, -1], dtype=np.float64)
+        hag = np.array([5, 10, 5, 5], dtype=np.float64)
+        ecc = fc.compute_crown_eccentricity(x, y, hag, crown_area_m2=math.pi)
+        assert ecc == pytest.approx(1.0, abs=0.15)
+
+    def test_few_points(self):
+        assert math.isnan(
+            fc.compute_crown_eccentricity(
+                np.array([0, 1]), np.array([0, 1]), np.array([1, 2]), 1.0
+            )
+        )
+
+    def test_empty(self):
+        assert math.isnan(
+            fc.compute_crown_eccentricity(
+                np.array([]), np.array([]), np.array([]), 1.0
+            )
+        )
+
+
 # ── Intensity stats tests ────────────────────────────────────────────────────
 
 class TestIntensityStats:
@@ -190,3 +256,63 @@ class TestReturnStats:
     def test_empty(self):
         stats = fc.compute_return_stats(np.array([]), np.array([]))
         assert all(math.isnan(v) for v in stats.values())
+
+
+# ── Benchmark test ───────────────────────────────────────────────────────────
+
+@pytest.mark.slow
+class TestBenchmarkExtraction:
+    @staticmethod
+    def _make_synthetic_tree(
+        n_points: int = 1000,
+        radius: float = 3.0,
+        height: float = 20.0,
+    ) -> dict[str, np.ndarray]:
+        theta = np.random.uniform(0, 2 * math.pi, n_points)
+        r = np.sqrt(np.random.uniform(0, radius ** 2, n_points))
+        x = r * np.cos(theta)
+        y = r * np.sin(theta)
+        hag = np.random.uniform(0, height, n_points)
+        return {"x": x, "y": y, "hag": hag}
+
+    def test_synthetic_tree_under_threshold(self):
+        np.random.seed(42)
+        n = 1000
+        theta = np.random.uniform(0, 2 * math.pi, n)
+        r = np.sqrt(np.random.uniform(0, 9, n))
+        x = r * np.cos(theta)
+        y = r * np.sin(theta)
+        hag = np.random.uniform(0, 20, n)
+        intensity = np.random.uniform(0, 255, n)
+        rn = np.random.randint(1, 5, n).astype(np.float64)
+        nr = np.random.randint(1, 5, n).astype(np.float64)
+
+        import time
+        t0 = time.perf_counter()
+
+        fc.compute_crown_volume_voxel(x, y, hag)
+        fc.compute_height_percentiles(hag)
+        fc.compute_vertical_stats(hag)
+        fc.compute_hw_ratio(20.0, math.pi * 9)
+        fc.compute_elongation(x, y)
+        fc.compute_crown_asymmetry(x, y)
+        fc.compute_crown_eccentricity(x, y, hag, math.pi * 9)
+        fc.compute_intensity_stats(intensity)
+        fc.compute_return_stats(rn, nr)
+
+        elapsed = time.perf_counter() - t0
+        assert elapsed < 1.0, f"9 feature computations took {elapsed:.3f}s (threshold 1.0s)"
+
+    def test_empty_points_is_fast(self):
+        import time
+        t0 = time.perf_counter()
+
+        fc.compute_crown_volume_voxel(np.array([]), np.array([]), np.array([]))
+        fc.compute_height_percentiles(np.array([]))
+        fc.compute_vertical_stats(np.array([]))
+        fc.compute_hw_ratio(0, 0)
+        fc.compute_intensity_stats(np.array([]))
+        fc.compute_return_stats(np.array([]), np.array([]))
+
+        elapsed = time.perf_counter() - t0
+        assert elapsed < 0.1

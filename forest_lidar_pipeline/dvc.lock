@@ -520,3 +520,57 @@ stages:
       hash: md5
       md5: dff1236632c70888400212e5bf3243b8
       size: 35142
+  extract_features:
+    cmd: uv run python steps/07_features/extract_features.py
+    deps:
+    - path: data/04_features/segmented_tiles_dedup/
+      hash: md5
+      md5: 5cf0c2c003e523919df12051776b0cfa.dir
+      size: 2509128521
+      nfiles: 54
+    - path: data/06_reporting/trees.gpkg
+      hash: md5
+      md5: 5017dad62c94c130656d336f15b767f7
+      size: 1761280
+    - path: steps/07_features/extract_features.py
+      hash: md5
+      md5: 6dcb9a62e930a46b1ceb2971a5c11180
+      size: 13747
+    - path: steps/07_features/feature_computations.py
+      hash: md5
+      md5: 28221852b3077bbe16cfe54d2bb1ce45
+      size: 4906
+    - path: steps/07_features/feature_dictionary.py
+      hash: md5
+      md5: fe9a0a1e5e91400fcf80cc0254295f04
+      size: 6885
+    params:
+      params.yaml:
+        features:
+          voxel_size_m: 0.5
+          height_percentiles:
+          - 10
+          - 25
+          - 50
+          - 75
+          - 90
+          - 95
+          min_points_per_tree: 20
+          n_jobs: 1
+    outs:
+    - path: data/04_features/tree_features.csv
+      hash: md5
+      md5: 6055614ceeab2760ded87c03b5c35e6b
+      size: 963829
+    - path: data/04_features/tree_features.parquet
+      hash: md5
+      md5: ac60a269896770ce240fd60b80732116
+      size: 496371
+    - path: data/06_reporting/features_dictionary.yaml
+      hash: md5
+      md5: 1215bfa6fbb32f788ca9b7d3ca0f1061
+      size: 5227
+    - path: data/06_reporting/features_qc_report.json
+      hash: md5
+      md5: 5427857ef3ffe0cc7f3a85ea2277f2f2
+      size: 4458

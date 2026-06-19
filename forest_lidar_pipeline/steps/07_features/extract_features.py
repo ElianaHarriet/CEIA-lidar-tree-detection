@@ -67,6 +67,7 @@ FEATURE_COLS: list[str] = [
     "h_mean", "h_std", "h_skew", "h_kurt", "h_cv",
     "hw_ratio",
     "crown_elongation", "crown_solidity",
+    "crown_asymmetry", "crown_eccentricity",
     "intensity_mean", "intensity_std", "intensity_cv",
     "return_penetration_ratio", "mean_return_number",
 ]
@@ -193,6 +194,11 @@ def _compute_features_for_tree(
     row["crown_elongation"] = _feature_computations_mod.compute_elongation(x, y)
     row["crown_solidity"] = _feature_computations_mod.compute_solidity(x, y, area_m2)
 
+    row["crown_asymmetry"] = _feature_computations_mod.compute_crown_asymmetry(x, y)
+    row["crown_eccentricity"] = _feature_computations_mod.compute_crown_eccentricity(
+        x, y, hag, area_m2
+    )
+
     istats = _feature_computations_mod.compute_intensity_stats(pts["intensity"])
     row.update(istats)
 
@@ -207,7 +213,8 @@ def _compute_features_for_tree(
     return row
 
 
-def _run_qc(df: pd.DataFrame, params: dict) -> dict:
+def _run_qc(df: pd.DataFrame, params: dict,
+            per_tile_timing: dict[str, float] | None = None) -> dict:
     n_total = len(df)
     missing_cols = [c for c in FEATURE_COLS if c in df.columns]
     missing_counts = df[missing_cols].isna().sum().to_dict()
@@ -238,7 +245,7 @@ def _run_qc(df: pd.DataFrame, params: dict) -> dict:
         else 0.0
     )
 
-    return {
+    result: dict = {
         "status": "OK" if overall_missing < 2.0 else "WARNING",
         "n_trees_total": n_total,
         "n_trees_with_features": int(n_total - n_flagged),
@@ -247,6 +254,22 @@ def _run_qc(df: pd.DataFrame, params: dict) -> dict:
         "feature_stats": stats,
         "params_used": params,
     }
+
+    if per_tile_timing:
+        result["per_tile_timing"] = {
+            "n_tiles": len(per_tile_timing),
+            "total_seconds": round(sum(per_tile_timing.values()), 2),
+            "mean_seconds": round(
+                float(sum(per_tile_timing.values()) / len(per_tile_timing)), 2
+            ),
+            "median_seconds": round(
+                float(sorted(per_tile_timing.values())[len(per_tile_timing) // 2]), 2
+            ),
+            "min_seconds": round(min(per_tile_timing.values()), 2),
+            "max_seconds": round(max(per_tile_timing.values()), 2),
+        }
+
+    return result
 
 
 def main() -> None:
@@ -286,7 +309,9 @@ def main() -> None:
     logger.info("Processing %d tiles from %s (n_jobs=%d)", len(laz_files), tile_dir, n_jobs)
 
     tree_points: dict[int, dict] = {}
+    per_tile_timing: dict[str, float] = {}
     if n_jobs > 1 and len(laz_files) > 1:
+        t_par = time.time()
         with ProcessPoolExecutor(max_workers=n_jobs) as executor:
             futures = {executor.submit(_collect_tree_points_single_tile, p): p for p in laz_files}
             for future in as_completed(futures):
@@ -297,12 +322,16 @@ def main() -> None:
                     logger.info("  %s: %d trees", path.name, len(tile_data))
                 except Exception as exc:
                     logger.error("[%s] ERROR collecting points: %s", path.name, exc)
+        per_tile_timing["_parallel_total_sec"] = round(time.time() - t_par, 2)
     else:
         for laz_path in laz_files:
+            t_tile = time.time()
             try:
                 tile_data = _collect_tree_points_single_tile(laz_path)
+                elapsed = round(time.time() - t_tile, 2)
+                per_tile_timing[laz_path.name] = elapsed
                 tree_points.update(tile_data)
-                logger.info("  %s: %d trees", laz_path.name, len(tile_data))
+                logger.info("  %s: %d trees (%.2fs)", laz_path.name, len(tile_data), elapsed)
             except Exception as exc:
                 logger.error("[%s] ERROR collecting points: %s", laz_path.name, exc)
 
@@ -326,7 +355,7 @@ def main() -> None:
     df["point_density_3d"] = df["n_points"] / df["crown_volume_m3"]
 
     logger.info("Running QC…")
-    qc = _run_qc(df, params)
+    qc = _run_qc(df, params, per_tile_timing=per_tile_timing)
 
     PARQUET_OUT.parent.mkdir(parents=True, exist_ok=True)
     df.to_parquet(PARQUET_OUT, index=False)

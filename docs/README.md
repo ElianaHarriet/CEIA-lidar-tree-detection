@@ -75,6 +75,6 @@ La documentación consolidada cubre:
 - **04_segmentation:** VWF pixel-level + watershed marker-controlled, F1=0.8163, 2442 árboles tras deduplicación
 - **05_rasterization:** DTM (TIN interpolation) y DSM (Max-Z binning), resolución 2 m
 - **06_site_summary:** tabla por sitio, densidad y cobertura de copas, exportación GeoJSON
-- **07_features:** 20 features estructurales (volumen, altura, forma, intensidad, retornos), QC 0 % faltantes, diccionario publicado
+- **07_features:** 22 features estructurales (volumen, altura, forma, asimetría, intensidad, retornos), QC 0 % faltantes, diccionario publicado, matriz de correlación + visualizaciones
 
 **Pendiente:** `06_model` y `07_evaluation`.

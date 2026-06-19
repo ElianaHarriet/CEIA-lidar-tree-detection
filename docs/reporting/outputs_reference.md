@@ -1,6 +1,6 @@
 # Guía De Reportes Del Pipeline
 
-> **Last Updated:** 2026-06-11
+> **Last Updated:** 2026-06-12
 > **Purpose:** referencia consolidada de los reportes generados en `forest_lidar_pipeline/data/06_reporting/`.
 
 Esta guía documenta los **17 reportes JSON** y los **3 archivos de datos** usados como salidas operativas del pipeline.
@@ -38,6 +38,9 @@ Esta guía documenta los **17 reportes JSON** y los **3 archivos de datos** usad
 - `trees.gpkg`
 - `tree_features.parquet`
 - `tree_features.csv`
+- `features_correlation_matrix.csv`
+- `features_correlation_heatmap.png`
+- `features_distributions.png`
 
 ---
 
@@ -324,8 +327,9 @@ GeoPackage con capas `apices` y `crowns` para producto vectorial final por árbo
 - `missing_rate_pct_overall`: porcentaje global de valores faltantes
 - `feature_stats`: por feature: `min`, `max`, `mean`, `median`, `std`
 - `params_used`: parámetros de extracción (`voxel_size_m`, `height_percentiles`, etc.)
+- `per_tile_timing` (opcional): métricas de tiempo por tile (`n_tiles`, `total_seconds`, `mean_seconds`, `median_seconds`, `min_seconds`, `max_seconds`)
 
-**Interpretación:** control de calidad de la extracción de features estructurales (HU5). Valida que todas las variables se hayan calculado correctamente para todos los árboles segmentados.
+**Interpretación:** control de calidad de la extracción de features estructurales (HU5). Valida que todas las variables se hayan calculado correctamente para todos los árboles segmentados. Incluye métricas de performance por tile.
 
 ---
 
@@ -344,13 +348,13 @@ GeoPackage con capas `apices` y `crowns` para producto vectorial final por árbo
 | `formula` | (opcional) fórmula de cálculo |
 | `params` | (opcional) parámetros usados (ej. `voxel_size_m`) |
 
-**Listado completo de variables (20 features + 5 bases):**
+**Listado completo de variables (24 features + 5 bases):**
 
 | Variable | Unidad | Descripción | Fuente |
 |---|---|---|---|
 | `treeID` | integer | Identificador único de árbol | segmentation |
 | `height_m` | m | Altura máxima sobre el suelo (apex) | segmentation |
-| `crown_area_m2` | m² | Área 2D convex hull de proyección de copa | segmentation |
+| `area_m2` | m² | Área 2D convex hull de proyección de copa | segmentation |
 | `n_points` | integer | Total de puntos LiDAR asignados al árbol | segmentation |
 | `crown_volume_m3` | m³ | Volumen 3D de copa por voxelización (0.5 m) | feature extraction |
 | `point_density_2d` | pts/m² | Puntos LiDAR por m² de área de copa | feature extraction |
@@ -363,6 +367,8 @@ GeoPackage con capas `apices` y `crowns` para producto vectorial final por árbo
 | `hw_ratio` | — | Relación altura/ancho (esbeltez) | feature extraction |
 | `crown_elongation` | — | Relación de ejes PCA mayor/menor de copa | feature extraction |
 | `crown_solidity` | — | Área de copa / área convex hull (compacidad) | feature extraction |
+| `crown_asymmetry` | — | Magnitud del 3er momento estandarizado (skew) en plano XY — asimetría horizontal | feature extraction |
+| `crown_eccentricity` | — | Distancia normalizada centroide-ápex / radio equivalente — desplazamiento del ápex | feature extraction |
 | `intensity_mean` | DN | Intensidad media de retorno LiDAR | feature extraction |
 | `intensity_std` | DN | Desvío estándar de intensidad LiDAR | feature extraction |
 | `intensity_cv` | — | Coeficiente de variación de intensidad | feature extraction |
@@ -377,7 +383,23 @@ GeoPackage con capas `apices` y `crowns` para producto vectorial final por árbo
 
 ### `tree_features.parquet` / `tree_features.csv`
 
-Tabla plana (2442 filas × 27 columnas) lista para modelado. Contiene los 20 features estructurales más las 5 variables base de segmentación y `qc_flag`.
+Tabla plana (2442 filas × 29 columnas) lista para modelado. Contiene 24 features estructurales, 4 variables base de segmentación (treeID, height_m, area_m2, n_points) y `qc_flag`.
+
+---
+
+## 20) Outputs de análisis exploratorio (HU5)
+
+### `features_correlation_matrix.csv`
+
+Matriz de correlación de Pearson (26 features numéricas) exportada por `explore_features.py`.
+
+### `features_correlation_heatmap.png`
+
+Heatmap triangular de la matriz de correlación.
+
+### `features_distributions.png`
+
+Grid de histogramas para todas las features numéricas (26 features, 5×N grilla).
 
 ---
 
