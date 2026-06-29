@@ -86,3 +86,4 @@ data/
 *.log
 lab/data/*
 docs/plans/*
+.opencode/
