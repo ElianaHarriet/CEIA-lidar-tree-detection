@@ -285,6 +285,36 @@ class TestRgbStats:
         assert "ratio_rb" in result
         assert "ratio_gb" in result
 
+    def test_rgb_stats_empty(self):
+        result = fc.compute_rgb_stats(np.array([]), np.array([]), np.array([]))
+        for ch in ("r", "g", "b"):
+            assert np.isnan(result[f"mean_{ch}"])
+            assert np.isnan(result[f"p50_{ch}"])
+        for ratio in ("ratio_rg", "ratio_rb", "ratio_gb"):
+            assert np.isnan(result[ratio])
+
+    def test_rgb_stats_single_point(self):
+        r = np.array([25600], dtype=np.uint16)
+        g = np.array([12800], dtype=np.uint16)
+        b = np.array([6400], dtype=np.uint16)
+        result = fc.compute_rgb_stats(r, g, b, percentiles=[50])
+        assert np.isclose(result["mean_r"], 100.0)
+        assert np.isclose(result["mean_g"], 50.0)
+        assert np.isclose(result["mean_b"], 25.0)
+        assert np.isclose(result["ratio_rg"], 2.0)
+        assert np.isclose(result["ratio_rb"], 4.0)
+        assert np.isclose(result["ratio_gb"], 2.0)
+
+    def test_rgb_stats_all_zero(self):
+        r = np.array([0, 0, 0], dtype=np.uint16)
+        g = np.array([0, 0, 0], dtype=np.uint16)
+        b = np.array([0, 0, 0], dtype=np.uint16)
+        result = fc.compute_rgb_stats(r, g, b)
+        assert np.isclose(result["mean_r"], 0.0)
+        assert np.isclose(result["mean_g"], 0.0)
+        assert np.isclose(result["mean_b"], 0.0)
+        assert np.isnan(result["ratio_rg"])  # 0/0 = nan
+
 
 # ── Benchmark test ───────────────────────────────────────────────────────────
 
