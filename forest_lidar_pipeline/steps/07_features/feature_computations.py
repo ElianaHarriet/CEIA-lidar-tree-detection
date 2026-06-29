@@ -142,3 +142,50 @@ def compute_crown_eccentricity(
     if equiv_r <= 0:
         return float("nan")
     return float(dist / equiv_r)
+
+
+def compute_rgb_stats(
+    red: np.ndarray,
+    green: np.ndarray,
+    blue: np.ndarray,
+    scale_8bit: bool = True,
+    percentiles: list[float] | None = None,
+) -> dict[str, float]:
+    if percentiles is None:
+        percentiles = [10, 25, 50, 75, 90, 95]
+    result: dict[str, float] = {}
+    if len(red) == 0:
+        _fill_rgb_nan(result, percentiles)
+        return result
+    r = np.asarray(red, dtype=np.float64)
+    g = np.asarray(green, dtype=np.float64)
+    b = np.asarray(blue, dtype=np.float64)
+    if scale_8bit:
+        r = r / 256.0
+        g = g / 256.0
+        b = b / 256.0
+    for ch_name, ch in [("r", r), ("g", g), ("b", b)]:
+        result[f"mean_{ch_name}"] = float(np.mean(ch))
+        result[f"std_{ch_name}"] = float(np.std(ch, ddof=0))
+        result[f"median_{ch_name}"] = float(np.median(ch))
+        for p in percentiles:
+            result[f"p{p}_{ch_name}"] = float(np.percentile(ch, p, method="linear"))
+    r_sum = r.sum()
+    g_sum = g.sum()
+    b_sum = b.sum()
+    eps = 1e-12
+    result["ratio_rg"] = float(r_sum / g_sum) if g_sum > eps else float("nan")
+    result["ratio_rb"] = float(r_sum / b_sum) if b_sum > eps else float("nan")
+    result["ratio_gb"] = float(g_sum / b_sum) if b_sum > eps else float("nan")
+    return result
+
+
+def _fill_rgb_nan(result: dict[str, float], percentiles: list[float]) -> None:
+    for ch in ("r", "g", "b"):
+        result[f"mean_{ch}"] = float("nan")
+        result[f"std_{ch}"] = float("nan")
+        result[f"median_{ch}"] = float("nan")
+        for p in percentiles:
+            result[f"p{p}_{ch}"] = float("nan")
+    for ratio in ("ratio_rg", "ratio_rb", "ratio_gb"):
+        result[ratio] = float("nan")

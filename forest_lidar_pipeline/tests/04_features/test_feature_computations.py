@@ -258,6 +258,34 @@ class TestReturnStats:
         assert all(math.isnan(v) for v in stats.values())
 
 
+# ── RGB stats tests ──────────────────────────────────────────────────────────
+
+class TestRgbStats:
+    """
+    Tests for compute_rgb_stats() — per-tree RGB spectral features.
+    Returns dict with mean/std/median/pX per channel + channel ratios.
+    """
+
+    def test_rgb_stats_basic(self):
+        r = np.array([25600, 12800, 6400], dtype=np.uint16)
+        g = np.array([12800, 25600, 6400], dtype=np.uint16)
+        b = np.array([6400, 12800, 25600], dtype=np.uint16)
+
+        result = fc.compute_rgb_stats(r, g, b, percentiles=[10, 50, 90])
+
+        assert "mean_r" in result
+        assert np.isclose(result["mean_r"], 58.33, rtol=0.01)
+        assert np.isclose(result["mean_g"], 58.33, rtol=0.01)
+        assert np.isclose(result["mean_b"], 58.33, rtol=0.01)
+
+        assert "p50_r" in result
+        assert np.isclose(result["p50_r"], 50.0, rtol=0.01)
+
+        assert "ratio_rg" in result
+        assert "ratio_rb" in result
+        assert "ratio_gb" in result
+
+
 # ── Benchmark test ───────────────────────────────────────────────────────────
 
 @pytest.mark.slow
