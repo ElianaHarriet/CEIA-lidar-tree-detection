@@ -12,7 +12,7 @@ Este repositorio toma una nube de puntos LiDAR de un vuelo aéreo y la procesa a
 - **Modelo digital de terreno** (DTM) y **modelo digital de superficie** (DSM)
 - **Altura normalizada** de cada punto sobre el suelo
 - **Tabla resumen** del sitio: cantidad de árboles, densidad por hectárea, cobertura de copas
-- **Archivos** listos para modelado (`tree_features.parquet`) con 24 variables estructurales por árbol
+- **Archivos** listos para modelado (`tree_features.parquet` con 24 variables estructurales, `tree_features_with_rgb.parquet` con 59 variables estructurales + RGB por árbol)
 
 ---
 
@@ -25,7 +25,8 @@ Todos los reportes y productos finales se generan dentro de `forest_lidar_pipeli
 | `data/06_reporting/` | Todos los reportes JSON, la tabla resumen (`site_summary_table.csv`), el GeoPackage con árboles (`trees.gpkg`) |
 | `data/04_features/` | Archivos procesados: tiles normalizados, DTM/DSM, segmentación, features por árbol (`tree_features.parquet`) |
 | `forest_lidar_pipeline/outputs/figures/` | Figuras y visualizaciones |
-| `data/04_features/tree_features.parquet` | Dataset con 29 variables por árbol, listo para machine learning |
+| `data/04_features/tree_features.parquet` | Dataset con 29 variables estructurales por árbol, listo para ML |
+| `data/04_features/tree_features_with_rgb.parquet` | Dataset con 59 variables (estructurales + RGB), listo para ML multi-modal |
 
 ### Reportes principales (`data/06_reporting/`)
 

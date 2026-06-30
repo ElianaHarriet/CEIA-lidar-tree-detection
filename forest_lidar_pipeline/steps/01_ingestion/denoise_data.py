@@ -75,6 +75,7 @@ def remove_outliers(input_path: Path, output_path: Path,
             "type": "writers.las",
             "filename": str(output_path),
             "compression": "laszip",
+            "extra_dims": "all",
         },
     ]
 

@@ -54,6 +54,10 @@ features:
   height_percentiles: [10, 25, 50, 75, 90, 95]
   min_points_per_tree: 20
   n_jobs: 1
+  rgb:
+    enable: true
+    scale_8bit: true
+    percentiles: [10, 25, 50, 75, 90, 95]
 site_summary:
   # Site name will be auto-detected from data or use "site" as default
   # Override only if you need a specific name

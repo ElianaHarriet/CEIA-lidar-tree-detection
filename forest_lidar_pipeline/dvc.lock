@@ -10,8 +10,8 @@ stages:
       nfiles: 1
     - path: steps/01_ingestion/tiling.py
       hash: md5
-      md5: f8ced3ea0d2c503794e16c7622f7c9f7
-      size: 9247
+      md5: c9ed6c39e4a6e159976132fbd236d74b
+      size: 9264
     outs:
     - path: data/06_reporting/tiling_report.json
       hash: md5
@@ -42,8 +42,8 @@ stages:
       size: 115144
     - path: steps/01_ingestion/denoise_data.py
       hash: md5
-      md5: 48ef10f0ba518378a557e10ccc8d8244
-      size: 3899
+      md5: 03dd68ca1cd99377f6380a011d5f74b0
+      size: 3932
     params:
       params.yaml:
         pipeline:
@@ -160,8 +160,8 @@ stages:
     outs:
     - path: data/04_features/normalized_tiles/
       hash: md5
-      md5: 6d45face87aebf6a0676176fb07f5118.dir
-      size: 1231625992
+      md5: 631d2acf9bbc5c9e8f27d5494aaedcd6.dir
+      size: 2100252213
       nfiles: 54
     - path: data/06_reporting/normalization_report.json
       hash: md5
@@ -317,8 +317,8 @@ stages:
     outs:
     - path: data/04_features/segmented_tiles/
       hash: md5
-      md5: bf73e7cc0c02f5084b0d60ee5808c57e.dir
-      size: 2512998128
+      md5: 26537ba1ab5f6c1f4cd6f262eb077849.dir
+      size: 3381624069
       nfiles: 54
     - path: data/06_reporting/segmentation_report.json
       hash: md5
@@ -334,8 +334,8 @@ stages:
       nfiles: 6
     - path: data/04_features/segmented_tiles/
       hash: md5
-      md5: bf73e7cc0c02f5084b0d60ee5808c57e.dir
-      size: 2512998128
+      md5: 26537ba1ab5f6c1f4cd6f262eb077849.dir
+      size: 3381624069
       nfiles: 54
     - path: data/06_reporting/segmentation_report.json
       hash: md5
@@ -355,8 +355,8 @@ stages:
     deps:
     - path: data/04_features/segmented_tiles/
       hash: md5
-      md5: bf73e7cc0c02f5084b0d60ee5808c57e.dir
-      size: 2512998128
+      md5: 26537ba1ab5f6c1f4cd6f262eb077849.dir
+      size: 3381624069
       nfiles: 54
     - path: data/06_reporting/segmentation_report.json
       hash: md5
@@ -410,8 +410,8 @@ stages:
     deps:
     - path: data/04_features/segmented_tiles/
       hash: md5
-      md5: bf73e7cc0c02f5084b0d60ee5808c57e.dir
-      size: 2512998128
+      md5: 26537ba1ab5f6c1f4cd6f262eb077849.dir
+      size: 3381624069
       nfiles: 54
     - path: data/06_reporting/global_ids_report.json
       hash: md5
@@ -447,15 +447,15 @@ stages:
       size: 4416
     - path: data/06_reporting/trees.gpkg
       hash: md5
-      md5: 5017dad62c94c130656d336f15b767f7
+      md5: cca65fcf969d818bad994be402ec5698
       size: 1761280
   clean_border_tiles:
     cmd: uv run python steps/05_segmentation/clean_border_tiles.py
     deps:
     - path: data/04_features/segmented_tiles/
       hash: md5
-      md5: bf73e7cc0c02f5084b0d60ee5808c57e.dir
-      size: 2512998128
+      md5: 26537ba1ab5f6c1f4cd6f262eb077849.dir
+      size: 3381624069
       nfiles: 54
     - path: data/06_reporting/tree_outputs_report.json
       hash: md5
@@ -468,16 +468,16 @@ stages:
     outs:
     - path: data/04_features/segmented_tiles_dedup/
       hash: md5
-      md5: 5cf0c2c003e523919df12051776b0cfa.dir
-      size: 2509128521
+      md5: eb92e5dcb2321ca2d6349d594b26060a.dir
+      size: 3377754464
       nfiles: 54
   generate_site_summary:
     cmd: uv run python steps/06_site_summary/generate_site_summary.py
     deps:
     - path: data/04_features/segmented_tiles/
       hash: md5
-      md5: bf73e7cc0c02f5084b0d60ee5808c57e.dir
-      size: 2512998128
+      md5: 26537ba1ab5f6c1f4cd6f262eb077849.dir
+      size: 3381624069
       nfiles: 54
     - path: data/06_reporting/tree_outputs_report.json
       hash: md5
@@ -485,7 +485,7 @@ stages:
       size: 4416
     - path: data/06_reporting/trees.gpkg
       hash: md5
-      md5: 5017dad62c94c130656d336f15b767f7
+      md5: cca65fcf969d818bad994be402ec5698
       size: 1761280
     - path: steps/06_site_summary/crown_coverage_calculator.py
       hash: md5
@@ -525,12 +525,12 @@ stages:
     deps:
     - path: data/04_features/segmented_tiles_dedup/
       hash: md5
-      md5: 5cf0c2c003e523919df12051776b0cfa.dir
-      size: 2509128521
+      md5: eb92e5dcb2321ca2d6349d594b26060a.dir
+      size: 3377754464
       nfiles: 54
     - path: data/06_reporting/trees.gpkg
       hash: md5
-      md5: 5017dad62c94c130656d336f15b767f7
+      md5: cca65fcf969d818bad994be402ec5698
       size: 1761280
     - path: steps/07_features/extract_features.py
       hash: md5
@@ -538,12 +538,12 @@ stages:
       size: 13747
     - path: steps/07_features/feature_computations.py
       hash: md5
-      md5: 28221852b3077bbe16cfe54d2bb1ce45
-      size: 4906
+      md5: bd652592924a4c3981f0c4ed0cb69abc
+      size: 6594
     - path: steps/07_features/feature_dictionary.py
       hash: md5
-      md5: fe9a0a1e5e91400fcf80cc0254295f04
-      size: 6885
+      md5: 91df0ec25099ddd53f247cd6cd9b9a33
+      size: 12750
     params:
       params.yaml:
         features:
@@ -557,6 +557,16 @@ stages:
           - 95
           min_points_per_tree: 20
           n_jobs: 1
+          rgb:
+            enable: true
+            scale_8bit: true
+            percentiles:
+            - 10
+            - 25
+            - 50
+            - 75
+            - 90
+            - 95
     outs:
     - path: data/04_features/tree_features.csv
       hash: md5
@@ -568,9 +578,54 @@ stages:
       size: 496371
     - path: data/06_reporting/features_dictionary.yaml
       hash: md5
-      md5: 1215bfa6fbb32f788ca9b7d3ca0f1061
-      size: 5227
+      md5: 9415b4d3c62f78f215b5ddca8dcdc742
+      size: 9874
     - path: data/06_reporting/features_qc_report.json
       hash: md5
-      md5: 5427857ef3ffe0cc7f3a85ea2277f2f2
+      md5: c571d84f99b0de20993b3e6470a92846
       size: 4458
+  integrate_rgb:
+    cmd: uv run python steps/07_features/rgb_integration.py
+    deps:
+    - path: data/04_features/segmented_tiles_dedup/
+      hash: md5
+      md5: eb92e5dcb2321ca2d6349d594b26060a.dir
+      size: 3377754464
+      nfiles: 54
+    - path: data/04_features/tree_features.parquet
+      hash: md5
+      md5: ac60a269896770ce240fd60b80732116
+      size: 496371
+    - path: steps/07_features/feature_computations.py
+      hash: md5
+      md5: bd652592924a4c3981f0c4ed0cb69abc
+      size: 6594
+    - path: steps/07_features/feature_dictionary.py
+      hash: md5
+      md5: 91df0ec25099ddd53f247cd6cd9b9a33
+      size: 12750
+    - path: steps/07_features/rgb_integration.py
+      hash: md5
+      md5: a9dd9a756ccf8f7e5f98fab426c124ed
+      size: 10799
+    params:
+      params.yaml:
+        features.rgb:
+          enable: true
+          scale_8bit: true
+          percentiles:
+          - 10
+          - 25
+          - 50
+          - 75
+          - 90
+          - 95
+    outs:
+    - path: data/04_features/tree_features_with_rgb.parquet
+      hash: md5
+      md5: a57ded94b980710c9e96c4d3357f2b9e
+      size: 785304
+    - path: data/06_reporting/rgb_qc_report.json
+      hash: md5
+      md5: d0d8b8776e8a34922de9b3fec2b5a459
+      size: 1522

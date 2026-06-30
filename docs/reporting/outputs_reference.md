@@ -1,9 +1,9 @@
 # Guía De Reportes Del Pipeline
 
-> **Last Updated:** 2026-06-12
+> **Last Updated:** 2026-06-30
 > **Purpose:** referencia consolidada de los reportes generados en `forest_lidar_pipeline/data/06_reporting/`.
 
-Esta guía documenta los **17 reportes JSON** y los **3 archivos de datos** usados como salidas operativas del pipeline.
+Esta guía documenta los **20 reportes JSON** y los **5 archivos de datos** usados como salidas operativas del pipeline.
 
 ---
 
@@ -30,6 +30,8 @@ Esta guía documenta los **17 reportes JSON** y los **3 archivos de datos** usad
 | `site_summary_report.json` | `generate_site_summary` | resumen consolidado por sitio |
 | `features_qc_report.json` | `extract_features` | control de calidad de features estructurales (HU5) |
 | `features_dictionary.yaml` | `extract_features` | diccionario de variables estructurales (HU5) |
+| `features_qc_report.json` | `extract_features` | control de calidad de features estructurales |
+| `rgb_qc_report.json` | `integrate_rgb` | control de calidad de features espectrales RGB (HU6) |
 
 **Archivos de datos asociados:**
 
@@ -38,6 +40,7 @@ Esta guía documenta los **17 reportes JSON** y los **3 archivos de datos** usad
 - `trees.gpkg`
 - `tree_features.parquet`
 - `tree_features.csv`
+- `tree_features_with_rgb.parquet`
 - `features_correlation_matrix.csv`
 - `features_correlation_heatmap.png`
 - `features_distributions.png`
@@ -333,7 +336,22 @@ GeoPackage con capas `apices` y `crowns` para producto vectorial final por árbo
 
 ---
 
-## 19) `features_dictionary.yaml`
+## 20) `rgb_qc_report.json`
+
+**Campos clave**
+
+- `status`: `"OK"` si missing_rate < 2 %, `"WARNING"` en caso contrario
+- `n_trees_total`: número total de árboles en `tree_features.parquet`
+- `n_with_rgb`: árboles con valores RGB válidos (no NaN)
+- `missing_rate_pct_overall`: porcentaje global de valores RGB faltantes
+- `channel_stats`: por canal (red, green, blue): `min`, `max`, `mean`, `median`, `std`, `pct_zero`, `p10`–`p95`
+- `ratio_stats`: por ratio (rg, rb, gb): `min`, `max`, `mean`, `median`, `std`, `pct_zero`, `p10`–`p95`
+
+**Interpretación:** control de calidad de la integración RGB (HU6). Verifica que todos los árboles tengan datos espectrales válidos y reporta estadísticos descriptivos por canal y ratio. En el dataset de referencia: 2442/2442 árboles con RGB válido, 0 % NaN, valores 16-bit nativos (~R=125, G=138, B=101 en 8-bit).
+
+---
+
+## 21) `features_dictionary.yaml`
 
 **Propósito:** esquema de datos publicado con nombre, unidad, rango esperado y descripción para cada variable estructural extraída.
 
@@ -348,7 +366,7 @@ GeoPackage con capas `apices` y `crowns` para producto vectorial final por árbo
 | `formula` | (opcional) fórmula de cálculo |
 | `params` | (opcional) parámetros usados (ej. `voxel_size_m`) |
 
-**Listado completo de variables (24 features + 5 bases):**
+**Listado completo de variables (56 features + 5 bases = 61 columnas en tree_features_with_rgb.parquet, 24 features estructurales + 27 RGB + 5 bases):**
 
 | Variable | Unidad | Descripción | Fuente |
 |---|---|---|---|
@@ -384,6 +402,10 @@ GeoPackage con capas `apices` y `crowns` para producto vectorial final por árbo
 ### `tree_features.parquet` / `tree_features.csv`
 
 Tabla plana (2442 filas × 29 columnas) lista para modelado. Contiene 24 features estructurales, 4 variables base de segmentación (treeID, height_m, area_m2, n_points) y `qc_flag`.
+
+### `tree_features_with_rgb.parquet`
+
+Tabla plana (2442 filas × 59 columnas) que extiende `tree_features.parquet` con 27 features espectrales RGB (media, desvío, percentiles, ratios por canal R/G/B). Lista para modelado multi-modal.
 
 ---
 
