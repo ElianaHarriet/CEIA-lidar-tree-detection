@@ -106,8 +106,8 @@ def create_spatial_tiles(input_path, output_dir, tile_size=100, overlap=15, chun
                     
                     if tile_key not in tile_writers:
                         output_file = output_dir / f"{input_path.stem}_tile_{i:03d}_{j:03d}.laz"
-                        # Use point format 6 for LAZ 1.4 (supports all dimensions from formats 0-3)
-                        point_format = 6 if header.point_format.id <= 3 else header.point_format.id
+                        # Use point format 7 for LAZ 1.4 when source is ≤3 (format 7 has native RGB like format 3)
+                        point_format = 7 if header.point_format.id <= 3 else header.point_format.id
                         tile_writers[tile_key] = {
                             'path': output_file,
                             'header': laspy.LasHeader(point_format=point_format, version="1.4")
