@@ -36,10 +36,20 @@ def evaluate_cv(
     n_splits: int = 5,
     random_state: int = 42,
 ) -> dict[str, Any]:
+    class_counts = y.value_counts()
+    rare_classes = class_counts[class_counts < n_splits].index
+    if len(rare_classes) > 0:
+        mask = y.isin(rare_classes)
+        X = X[~mask]
+        y = y[~mask]
+        y = y.reset_index(drop=True)
+        X = X.reset_index(drop=True)
+
     skf = StratifiedKFold(n_splits=n_splits, shuffle=True, random_state=random_state)
     macro_f1_scores: list[float] = []
     accuracy_scores: list[float] = []
     per_class_f1_scores: list[list[float]] = []
+    classes = sorted(y.unique())
 
     for train_idx, val_idx in skf.split(X, y):
         X_train, X_val = X.iloc[train_idx], X.iloc[val_idx]
@@ -50,7 +60,7 @@ def evaluate_cv(
 
         macro_f1_scores.append(f1_score(y_val, y_pred, average="macro"))
         accuracy_scores.append(accuracy_score(y_val, y_pred))
-        per_class_f1 = f1_score(y_val, y_pred, average=None)
+        per_class_f1 = f1_score(y_val, y_pred, labels=classes, average=None)
         per_class_f1_scores.append(per_class_f1)
 
     per_class_f1_arr = np.array(per_class_f1_scores)
@@ -63,6 +73,7 @@ def evaluate_cv(
         "accuracy_std": float(np.std(accuracy_scores)),
         "cv_scores": macro_f1_scores,
         "per_class_f1": per_class_f1_mean,
+        "classes": classes,
     }
 
 
