@@ -1,0 +1,75 @@
+from __future__ import annotations
+
+from typing import Any
+
+import numpy as np
+import pandas as pd
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.metrics import accuracy_score, f1_score
+from sklearn.model_selection import StratifiedKFold
+
+
+def train_rf(
+    X: pd.DataFrame,
+    y: pd.Series,
+    n_estimators: int = 100,
+    max_depth: int | None = None,
+    random_state: int = 42,
+    **kwargs: Any,
+) -> RandomForestClassifier:
+    if len(y) < 2 or len(set(y)) < 2:
+        raise ValueError("y must have at least 2 samples with at least 2 classes")
+
+    model = RandomForestClassifier(
+        n_estimators=n_estimators,
+        max_depth=max_depth,
+        random_state=random_state,
+        **kwargs,
+    )
+    model.fit(X, y)
+    return model
+
+
+def evaluate_cv(
+    X: pd.DataFrame,
+    y: pd.Series,
+    n_splits: int = 5,
+    random_state: int = 42,
+) -> dict[str, Any]:
+    skf = StratifiedKFold(n_splits=n_splits, shuffle=True, random_state=random_state)
+    macro_f1_scores: list[float] = []
+    accuracy_scores: list[float] = []
+    per_class_f1_scores: list[list[float]] = []
+
+    for train_idx, val_idx in skf.split(X, y):
+        X_train, X_val = X.iloc[train_idx], X.iloc[val_idx]
+        y_train, y_val = y.iloc[train_idx], y.iloc[val_idx]
+
+        model = train_rf(X_train, y_train, random_state=random_state)
+        y_pred = model.predict(X_val)
+
+        macro_f1_scores.append(f1_score(y_val, y_pred, average="macro"))
+        accuracy_scores.append(accuracy_score(y_val, y_pred))
+        per_class_f1 = f1_score(y_val, y_pred, average=None)
+        per_class_f1_scores.append(per_class_f1)
+
+    per_class_f1_arr = np.array(per_class_f1_scores)
+    per_class_f1_mean = per_class_f1_arr.mean(axis=0).tolist()
+
+    return {
+        "macro_f1": float(np.mean(macro_f1_scores)),
+        "macro_f1_std": float(np.std(macro_f1_scores)),
+        "accuracy": float(np.mean(accuracy_scores)),
+        "accuracy_std": float(np.std(accuracy_scores)),
+        "cv_scores": macro_f1_scores,
+        "per_class_f1": per_class_f1_mean,
+    }
+
+
+def extract_feature_importances(
+    model: RandomForestClassifier,
+    feature_names: pd.Index,
+) -> pd.Series:
+    importances = model.feature_importances_
+    series = pd.Series(importances, index=feature_names)
+    return series.sort_values(ascending=False)
