@@ -258,6 +258,339 @@ class TestReturnStats:
         assert all(math.isnan(v) for v in stats.values())
 
 
+# ── Vegetation indices tests ─────────────────────────────────────────────────
+
+class TestVegetationIndices:
+    """
+    Tests for compute_vegetation_indices() — per-tree visible vegetation indices.
+    Returns dict with 8 indices (mean per tree): gli, vari, exg, exgr, ndi, tgi, rgbvi, veg.
+    """
+
+    def test_all_green_vegetation(self):
+        r = np.array([100, 110, 90], dtype=np.uint16)
+        g = np.array([200, 210, 190], dtype=np.uint16)
+        b = np.array([80, 90, 70], dtype=np.uint16)
+        result = fc.compute_vegetation_indices(r, g, b)
+        assert "gli" in result
+        assert "vari" in result
+        assert "exg" in result
+        assert "exgr" in result
+        assert "ndi" in result
+        assert "tgi" in result
+        assert "rgbvi" in result
+        assert "veg" in result
+        assert result["gli"] > 0.2
+        assert result["ndi"] > 0.2
+        assert result["exg"] > 0
+
+    def test_all_brown_soil(self):
+        r = np.array([180, 190, 170], dtype=np.uint16)
+        g = np.array([120, 130, 110], dtype=np.uint16)
+        b = np.array([80, 90, 70], dtype=np.uint16)
+        result = fc.compute_vegetation_indices(r, g, b)
+        assert result["gli"] < 0
+
+    def test_empty(self):
+        result = fc.compute_vegetation_indices(np.array([]), np.array([]), np.array([]))
+        for k in ("gli", "vari", "exg", "exgr", "ndi", "tgi", "rgbvi", "veg"):
+            assert np.isnan(result[k])
+
+    def test_single_point(self):
+        r = np.array([25600], dtype=np.uint16)
+        g = np.array([51200], dtype=np.uint16)
+        b = np.array([12800], dtype=np.uint16)
+        result = fc.compute_vegetation_indices(r, g, b)
+        assert not np.isnan(result["gli"])
+        assert result["exg"] > 0
+
+
+class TestNormalizedRgb:
+    """
+    Tests for compute_normalized_rgb() — brightness-invariant normalized RGB.
+    Returns dict: r_norm, g_norm, b_norm, brightness, saturation_mean, saturation_std.
+    """
+
+    def test_known_values(self):
+        r = np.array([25600, 12800], dtype=np.uint16)
+        g = np.array([12800, 25600], dtype=np.uint16)
+        b = np.array([6400, 12800], dtype=np.uint16)
+        result = fc.compute_normalized_rgb(r, g, b)
+        assert "r_norm" in result
+        assert "g_norm" in result
+        assert "b_norm" in result
+        assert "brightness" in result
+        assert "saturation_mean" in result
+        assert "saturation_std" in result
+        tot1 = result["r_norm"] + result["g_norm"] + result["b_norm"]
+        assert tot1 == pytest.approx(1.0, abs=0.01)
+
+    def test_empty(self):
+        result = fc.compute_normalized_rgb(np.array([]), np.array([]), np.array([]))
+        for k in ("r_norm", "g_norm", "b_norm", "brightness", "saturation_mean", "saturation_std"):
+            assert np.isnan(result[k])
+
+    def test_single_point(self):
+        r = np.array([25600], dtype=np.uint16)
+        g = np.array([25600], dtype=np.uint16)
+        b = np.array([25600], dtype=np.uint16)
+        result = fc.compute_normalized_rgb(r, g, b)
+        assert result["r_norm"] == pytest.approx(1/3, abs=0.01)
+        assert result["saturation_mean"] == 0.0
+
+
+class TestSpectralTexture:
+    """
+    Tests for compute_spectral_texture() — intra-crown spectral distribution.
+    Returns dict: skew_r/g/b, kurt_r/g/b, range_r/g/b, corr_rg/rb/gb.
+    """
+
+    def test_known_distribution(self):
+        np.random.seed(42)
+        r = np.random.normal(100, 20, 500).astype(np.uint16)
+        g = np.random.normal(120, 25, 500).astype(np.uint16)
+        b = np.random.normal(80, 15, 500).astype(np.uint16)
+        result = fc.compute_spectral_texture(r, g, b)
+        assert "skew_r" in result
+        assert "kurt_r" in result
+        assert "range_r" in result
+        assert "corr_rg" in result
+        assert "corr_rb" in result
+        assert "corr_gb" in result
+        assert not np.isnan(result["skew_r"])
+        assert result["range_r"] > 0
+
+    def test_constant_color(self):
+        r = np.full(100, 12800, dtype=np.uint16)
+        g = np.full(100, 12800, dtype=np.uint16)
+        b = np.full(100, 12800, dtype=np.uint16)
+        result = fc.compute_spectral_texture(r, g, b)
+        assert result["range_r"] == 0.0
+        assert result["range_g"] == 0.0
+        assert result["range_b"] == 0.0
+
+    def test_empty(self):
+        result = fc.compute_spectral_texture(np.array([]), np.array([]), np.array([]))
+        for k in ("skew_r", "skew_g", "skew_b", "kurt_r", "kurt_g", "kurt_b",
+                  "range_r", "range_g", "range_b",
+                  "corr_rg", "corr_rb", "corr_gb"):
+            assert np.isnan(result[k])
+
+    def test_few_points(self):
+        r = np.array([100, 200], dtype=np.uint16)
+        g = np.array([100, 200], dtype=np.uint16)
+        b = np.array([100, 200], dtype=np.uint16)
+        result = fc.compute_spectral_texture(r, g, b)
+        assert result["range_r"] == pytest.approx(100/256, abs=0.01)
+
+
+class TestApexRgb:
+    """
+    Tests for compute_apex_rgb() — RGB values at the tree apex (highest point).
+    """
+
+    def test_known_apex(self):
+        r = np.array([100, 200, 300, 400], dtype=np.uint16)
+        g = np.array([100, 200, 300, 400], dtype=np.uint16)
+        b = np.array([100, 200, 300, 400], dtype=np.uint16)
+        hag = np.array([5.0, 10.0, 15.0, 20.0], dtype=np.float64)
+        result = fc.compute_apex_rgb(r, g, b, hag)
+        assert np.isclose(result["apex_r"], 400.0 / 256.0)
+        assert np.isclose(result["apex_g"], 400.0 / 256.0)
+        assert np.isclose(result["apex_b"], 400.0 / 256.0)
+
+    def test_empty(self):
+        result = fc.compute_apex_rgb(np.array([]), np.array([]), np.array([]), np.array([]))
+        assert np.isnan(result["apex_r"])
+        assert np.isnan(result["apex_g"])
+        assert np.isnan(result["apex_b"])
+
+    def test_single_point(self):
+        r = np.array([25600], dtype=np.uint16)
+        g = np.array([12800], dtype=np.uint16)
+        b = np.array([6400], dtype=np.uint16)
+        hag = np.array([10.0], dtype=np.float64)
+        result = fc.compute_apex_rgb(r, g, b, hag)
+        assert np.isclose(result["apex_r"], 100.0)
+        assert np.isclose(result["apex_g"], 50.0)
+        assert np.isclose(result["apex_b"], 25.0)
+
+
+class TestVerticalRgb:
+    """
+    Tests for compute_vertical_rgb() — RGB stratified by upper/lower crown half.
+    Returns: upper_r/g/b, lower_r/g/b, gradient_r/g/b.
+    """
+
+    def test_brighter_upper_crown(self):
+        np.random.seed(0)
+        n = 100
+        r = np.empty(n, dtype=np.uint16)
+        g = np.empty(n, dtype=np.uint16)
+        b = np.empty(n, dtype=np.uint16)
+        hag = np.empty(n, dtype=np.float64)
+        for i in range(n):
+            hag[i] = np.random.uniform(0, 20)
+            if hag[i] > 10:
+                r[i], g[i], b[i] = 40000, 40000, 40000
+            else:
+                r[i], g[i], b[i] = 10000, 10000, 10000
+        result = fc.compute_vertical_rgb(r, g, b, hag)
+        assert result["upper_r"] > result["lower_r"]
+        assert result["gradient_r"] > 0
+
+    def test_empty(self):
+        result = fc.compute_vertical_rgb(np.array([]), np.array([]), np.array([]), np.array([]))
+        for k in ("upper_r", "upper_g", "upper_b", "lower_r", "lower_g", "lower_b",
+                  "gradient_r", "gradient_g", "gradient_b"):
+            assert np.isnan(result[k])
+
+    def test_single_point(self):
+        r = np.array([25600], dtype=np.uint16)
+        g = np.array([12800], dtype=np.uint16)
+        b = np.array([6400], dtype=np.uint16)
+        hag = np.array([10.0], dtype=np.float64)
+        result = fc.compute_vertical_rgb(r, g, b, hag)
+        assert np.isclose(result["upper_r"], 100.0)
+        assert np.isclose(result["lower_r"], 100.0)
+        assert result["gradient_r"] == 0.0
+
+
+class TestSunlitShaded:
+    """
+    Tests for compute_sunlit_shaded() — sunlit vs shaded point classification.
+    Returns: sunlit_fraction, sunlit_r/g/b_mean, shaded_r/g/b_mean.
+    """
+
+    def test_all_bright(self):
+        r = np.array([50000, 50000, 50000], dtype=np.uint16)
+        g = np.array([50000, 50000, 50000], dtype=np.uint16)
+        b = np.array([50000, 50000, 50000], dtype=np.uint16)
+        result = fc.compute_sunlit_shaded(r, g, b, brightness_threshold=0.5)
+        assert result["sunlit_fraction"] == 1.0
+
+    def test_all_dark(self):
+        r = np.array([0, 0, 0], dtype=np.uint16)
+        g = np.array([0, 0, 0], dtype=np.uint16)
+        b = np.array([0, 0, 0], dtype=np.uint16)
+        result = fc.compute_sunlit_shaded(r, g, b, brightness_threshold=0.5)
+        assert result["sunlit_fraction"] == 0.0
+
+    def test_mixed(self):
+        r = np.array([0, 50000], dtype=np.uint16)
+        g = np.array([0, 50000], dtype=np.uint16)
+        b = np.array([0, 50000], dtype=np.uint16)
+        result = fc.compute_sunlit_shaded(r, g, b, brightness_threshold=0.5)
+        assert result["sunlit_fraction"] == 0.5
+        assert result["sunlit_r_mean"] > result["shaded_r_mean"]
+
+    def test_empty(self):
+        result = fc.compute_sunlit_shaded(np.array([]), np.array([]), np.array([]))
+        for k in ("sunlit_fraction", "sunlit_r_mean", "shaded_r_mean",
+                  "sunlit_g_mean", "shaded_g_mean", "sunlit_b_mean", "shaded_b_mean"):
+            assert np.isnan(result[k])
+
+
+class TestSpectralCorrelations:
+    """
+    Tests for compute_spectral_correlations() — RGB correlations with HAG and intensity.
+    Returns: corr_hag_r/g/b, corr_intensity_r/g/b.
+    """
+
+    def test_perfect_correlation(self):
+        n = 100
+        r = np.arange(n, dtype=np.uint16)
+        g = np.arange(n, dtype=np.uint16)
+        b = np.arange(n, dtype=np.uint16)
+        hag = np.arange(n, dtype=np.float64)
+        intensity = np.arange(n, dtype=np.uint16)
+        result = fc.compute_spectral_correlations(r, g, b, hag, intensity)
+        assert np.isclose(result["corr_hag_r"], 1.0, atol=0.01)
+        assert np.isclose(result["corr_intensity_r"], 1.0, atol=0.01)
+
+    def test_no_correlation(self):
+        np.random.seed(0)
+        r = np.random.randint(0, 65535, 100).astype(np.uint16)
+        g = np.random.randint(0, 65535, 100).astype(np.uint16)
+        b = np.random.randint(0, 65535, 100).astype(np.uint16)
+        hag = np.random.uniform(0, 20, 100).astype(np.float64)
+        intensity = np.random.randint(0, 255, 100).astype(np.uint16)
+        result = fc.compute_spectral_correlations(r, g, b, hag, intensity)
+        assert abs(result["corr_hag_r"]) < 0.3
+
+    def test_empty(self):
+        result = fc.compute_spectral_correlations(
+            np.array([]), np.array([]), np.array([]), np.array([]), np.array([])
+        )
+        for k in ("corr_hag_r", "corr_hag_g", "corr_hag_b",
+                  "corr_intensity_r", "corr_intensity_g", "corr_intensity_b"):
+            assert np.isnan(result[k])
+
+    def test_single_point(self):
+        r = np.array([100], dtype=np.uint16)
+        g = np.array([100], dtype=np.uint16)
+        b = np.array([100], dtype=np.uint16)
+        hag = np.array([10.0], dtype=np.float64)
+        intensity = np.array([100], dtype=np.uint16)
+        result = fc.compute_spectral_correlations(r, g, b, hag, intensity)
+        for k in result:
+            assert np.isnan(result[k])
+
+
+class TestCrownBase:
+    """
+    Tests for compute_crown_base() — crown base height and ground fraction.
+    Returns: crown_base_height, ground_fraction_under_crown.
+    """
+
+    def test_mixed_vegetation_ground(self):
+        classification = np.array([2, 2, 1, 1, 1], dtype=np.uint8)
+        hag = np.array([0.0, 0.1, 5.0, 8.0, 12.0], dtype=np.float64)
+        result = fc.compute_crown_base(classification, hag)
+        assert result["ground_fraction_under_crown"] == 0.4
+        assert result["crown_base_height"] == pytest.approx(5.0, abs=0.01)
+
+    def test_all_ground(self):
+        classification = np.array([2, 2], dtype=np.uint8)
+        hag = np.array([0.0, 0.1], dtype=np.float64)
+        result = fc.compute_crown_base(classification, hag)
+        assert result["ground_fraction_under_crown"] == 1.0
+
+    def test_all_vegetation(self):
+        classification = np.array([1, 1, 1], dtype=np.uint8)
+        hag = np.array([5.0, 8.0, 12.0], dtype=np.float64)
+        result = fc.compute_crown_base(classification, hag)
+        assert result["ground_fraction_under_crown"] == 0.0
+        assert result["crown_base_height"] == pytest.approx(5.0, abs=0.01)
+
+    def test_empty(self):
+        result = fc.compute_crown_base(np.array([]), np.array([]))
+        for k in ("crown_base_height", "ground_fraction_under_crown"):
+            assert np.isnan(result[k])
+
+
+class TestScanFeatures:
+    """
+    Tests for compute_scan_features() — scan-angle-related spectral features.
+    Returns: intensity_corrected_mean.
+    """
+
+    def test_known_values(self):
+        scan_angle = np.array([0, 0, 0], dtype=np.int8)
+        intensity = np.array([100, 110, 90], dtype=np.uint16)
+        result = fc.compute_scan_features(scan_angle, intensity)
+        assert np.isclose(result["intensity_corrected_mean"], 100.0, atol=0.01)
+
+    def test_empty(self):
+        result = fc.compute_scan_features(np.array([]), np.array([]))
+        assert np.isnan(result["intensity_corrected_mean"])
+
+    def test_single_point(self):
+        scan_angle = np.array([15], dtype=np.int8)
+        intensity = np.array([200], dtype=np.uint16)
+        result = fc.compute_scan_features(scan_angle, intensity)
+        assert not np.isnan(result["intensity_corrected_mean"])
+
+
 # ── RGB stats tests ──────────────────────────────────────────────────────────
 
 class TestRgbStats:

@@ -58,6 +58,7 @@ features:
     enable: true
     scale_8bit: true
     percentiles: [10, 25, 50, 75, 90, 95]
+    brightness_threshold: 0.5
 site_summary:
   # Site name will be auto-detected from data or use "site" as default
   # Override only if you need a specific name

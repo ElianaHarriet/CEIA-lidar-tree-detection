@@ -38,7 +38,7 @@ INPUT: data/01_raw/
             ↓
     [07_FEATURE EXTRACTION BLOCK]   ← extrae 24 features estructurales por árbol
             ↓
-    [08_RGB INTEGRATION BLOCK]      ← extrae 27 features espectrales RGB por árbol
+    [08_RGB INTEGRATION BLOCK]      ← extrae 84 features espectrales RGB por árbol
             ↓
 OUTPUT: data/04_features/normalized_tiles/      (tiles HAG, listos para feature engineering)
         data/04_features/dtm/                   (Digital Terrain Model, 2m res.)
@@ -46,7 +46,7 @@ OUTPUT: data/04_features/normalized_tiles/      (tiles HAG, listos para feature 
         data/04_features/segmented_tiles/       (árboles individuales: HeightAboveGround + treeID)
         data/04_features/segmented_tiles_dedup/ (tiles LAZ con treeIDs de borde saneados)
         data/04_features/tree_features.parquet  (24 features estructurales, 2442 árboles)
-        data/04_features/tree_features_with_rgb.parquet (59 features totales, 2442 árboles)
+        data/04_features/tree_features_with_rgb.parquet (108 features totales, 2442 árboles)
         data/06_reporting/
         ├─ eda_report.json                      (densidad, alturas, gaps)
         ├─ label_ingestion_report.json          (validación CRS/overlap)
@@ -275,7 +275,7 @@ uv run python steps/05_segmentation/clean_border_tiles.py
 | `data/04_features/segmented_tiles/` | Tiles LAZ segmentados | ~2.5GB | Generado por HU5 (dims: HeightAboveGround + treeID; 2.671 árboles, IDs globales únicos [1..2671]) |
 | `data/04_features/segmented_tiles_dedup/` | Tiles LAZ saneados | ~2.5GB | Generado por Step 15 (treeIDs de borde duplicados → -1; 49/54 tiles parchados) |
 | `data/04_features/tree_features.parquet` | Features estructurales | ~2MB | 24 features + 5 columnas base (treeID, height_m, area_m2, n_points, qc_flag) |
-| `data/04_features/tree_features_with_rgb.parquet` | Features RGB | ~2MB | 27 features RGB espectrales ± features estructurales (59 columnas totales) |
+| `data/04_features/tree_features_with_rgb.parquet` | Features RGB | ~2MB | 84 features RGB extendidos ± features estructurales (108 columnas totales) |
 | `data/06_reporting/trees.gpkg` | GeoPackage por árbol | ~5MB | 2.442 árboles: capas `apices` (Point) y `crowns` (Polygon), EPSG:5346 |
 | `data/06_reporting/` | Reports JSON | ~2MB | Reportes de todos los stages del pipeline |
 
