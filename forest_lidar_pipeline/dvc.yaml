@@ -223,6 +223,21 @@ stages:
     - data/06_reporting/features_dictionary.yaml
     - data/06_reporting/features_qc_report.json:
         cache: false
+  integrate_rgb:
+    desc: 'Step 18 (HU6): Extract per-tree RGB spectral features from segmented point clouds'
+    cmd: uv run python steps/07_features/rgb_integration.py
+    deps:
+    - data/04_features/segmented_tiles_dedup/
+    - data/04_features/tree_features.parquet
+    - steps/07_features/rgb_integration.py
+    - steps/07_features/feature_computations.py
+    - steps/07_features/feature_dictionary.py
+    params:
+    - features.rgb
+    outs:
+    - data/04_features/tree_features_with_rgb.parquet
+    - data/06_reporting/rgb_qc_report.json:
+        cache: false
   generate_site_summary:
     desc: 'Step 16 (HU4): Generate site-level summary table (count, density, coverage)'
     cmd: uv run python steps/06_site_summary/generate_site_summary.py
