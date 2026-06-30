@@ -606,8 +606,8 @@ stages:
       size: 12750
     - path: steps/07_features/rgb_integration.py
       hash: md5
-      md5: c4f16fdd57c40134b7cfadb43c630786
-      size: 9189
+      md5: a9dd9a756ccf8f7e5f98fab426c124ed
+      size: 10799
     params:
       params.yaml:
         features.rgb:
@@ -627,5 +627,5 @@ stages:
       size: 785304
     - path: data/06_reporting/rgb_qc_report.json
       hash: md5
-      md5: ccbb2257b409922958c628cedb93be0e
-      size: 251
+      md5: d0d8b8776e8a34922de9b3fec2b5a459
+      size: 1522

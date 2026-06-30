@@ -173,10 +173,51 @@ def _run_qc(df: pd.DataFrame, params: dict) -> dict:
         if missing_rate_pct
         else 0.0
     )
+
+    channel_stats = {}
+    for ch, col in [("R", "mean_r"), ("G", "mean_g"), ("B", "mean_b")]:
+        s = df[col].dropna()
+        if len(s) == 0:
+            channel_stats[ch] = {"n_valid": 0, "all_zero": True}
+        else:
+            channel_stats[ch] = {
+                "n_valid": int(len(s)),
+                "mean": round(float(s.mean()), 2),
+                "std": round(float(s.std()), 2),
+                "min": round(float(s.min()), 2),
+                "max": round(float(s.max()), 2),
+                "p25": round(float(s.quantile(0.25)), 2),
+                "p50": round(float(s.median()), 2),
+                "p75": round(float(s.quantile(0.75)), 2),
+                "pct_zero": round(float((s == 0).mean() * 100), 2),
+            }
+
+    ratio_stats = {}
+    for name in ("ratio_rg", "ratio_rb", "ratio_gb"):
+        if name not in df.columns:
+            continue
+        s = df[name].dropna()
+        if len(s) == 0:
+            ratio_stats[name] = {"n_valid": 0}
+        else:
+            ratio_stats[name] = {
+                "n_valid": int(len(s)),
+                "mean": round(float(s.mean()), 4),
+                "std": round(float(s.std()), 4),
+                "min": round(float(s.min()), 4),
+                "max": round(float(s.max()), 4),
+                "p25": round(float(s.quantile(0.25)), 4),
+                "p50": round(float(s.median()), 4),
+                "p75": round(float(s.quantile(0.75)), 4),
+            }
+
     return {
         "status": "OK" if overall < 2.0 else "WARNING",
         "n_trees_total": n_total,
+        "n_with_rgb": int((1 - overall / 100) * n_total) if overall < 100 else 0,
         "missing_rate_pct_overall": round(overall, 2),
+        "channel_stats": channel_stats,
+        "ratio_stats": ratio_stats,
         "params_used": params,
     }
 
