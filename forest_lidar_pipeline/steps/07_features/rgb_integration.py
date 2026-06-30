@@ -144,22 +144,6 @@ def _compute_rgb_for_tree(
     return row
 
 
-def _merge_rgb_features(
-    base_df: pd.DataFrame,
-    rgb_dict: dict[int, dict],
-) -> pd.DataFrame:
-    rgb_rows: list[dict] = []
-    for tid in base_df["treeID"]:
-        entry = rgb_dict.get(int(tid))
-        if entry is None:
-            entry = {}
-        rgb_rows.append(entry)
-    rgb_df = pd.DataFrame(rgb_rows)
-    rgb_df["treeID"] = base_df["treeID"].values
-    merged = base_df.merge(rgb_df, on="treeID", how="left")
-    return merged
-
-
 def _run_qc(df: pd.DataFrame, params: dict) -> dict:
     n_total = len(df)
     rgb_cols_in_df = [c for c in RGB_COLS if c in df.columns]

@@ -148,6 +148,7 @@ stages:
     cmd: uv run python steps/05_segmentation/segment_trees.py
     deps:
     - data/06_reporting/normalization_report.json
+    - data/04_features/normalized_tiles/
     - steps/05_segmentation/segment_trees.py
     params:
     - segmentation
