@@ -406,8 +406,7 @@ def compute_scan_features(
         return {"intensity_corrected_mean": float("nan")}
     sa = np.asarray(scan_angle, dtype=np.float64)
     i = np.asarray(intensity, dtype=np.float64)
-    max_angle = float(np.max(np.abs(sa))) if len(sa) > 0 and np.max(np.abs(sa)) > 0 else 1.0
-    corr_factor = 1.0 / np.cos(np.deg2rad(np.abs(sa)) + 1e-12)
+    corr_factor = 1.0 / (np.cos(np.deg2rad(np.abs(sa))) + 1e-12)
     corrected = i * corr_factor / np.mean(corr_factor)
     return {"intensity_corrected_mean": float(np.mean(corrected))}
 

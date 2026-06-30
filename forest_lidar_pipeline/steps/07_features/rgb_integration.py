@@ -297,7 +297,7 @@ def _run_qc(df: pd.DataFrame, params: dict) -> dict:
     return {
         "status": "OK" if overall < 2.0 else "WARNING",
         "n_trees_total": n_total,
-        "n_with_rgb": int((1 - overall / 100) * n_total) if overall < 100 else 0,
+        "n_with_rgb": int(df[rgb_cols_in_df].notna().all(axis=1).sum()),
         "missing_rate_pct_overall": round(overall, 2),
         "channel_stats": channel_stats,
         "ratio_stats": ratio_stats,
@@ -382,13 +382,10 @@ def main() -> None:
     logger.info("Wrote %s", QC_OUT)
 
     elapsed = time.time() - t_start
-    n_with_rgb = int(
-        (1 - qc["missing_rate_pct_overall"] / 100) * qc["n_trees_total"]
-    )
     logger.info(
-        "RGB integration complete: %.1f seconds, %d/%d trees with RGB features",
+        "RGB integration complete: %.1f seconds, %d/%d trees with all RGB features",
         elapsed,
-        n_with_rgb,
+        qc["n_with_rgb"],
         qc["n_trees_total"],
     )
     if qc["missing_rate_pct_overall"] >= 2.0:

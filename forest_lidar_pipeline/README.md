@@ -46,7 +46,7 @@ OUTPUT: data/04_features/normalized_tiles/      (tiles HAG, listos para feature 
         data/04_features/segmented_tiles/       (árboles individuales: HeightAboveGround + treeID)
         data/04_features/segmented_tiles_dedup/ (tiles LAZ con treeIDs de borde saneados)
         data/04_features/tree_features.parquet  (24 features estructurales, 2442 árboles)
-        data/04_features/tree_features_with_rgb.parquet (59 features totales, 2442 árboles)
+        data/04_features/tree_features_with_rgb.parquet (108 features totales, 2442 árboles)
         data/06_reporting/
         ├─ eda_report.json                      (densidad, alturas, gaps)
         ├─ label_ingestion_report.json          (validación CRS/overlap)

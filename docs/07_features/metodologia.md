@@ -92,6 +92,7 @@ Orden operativo:
 | `features.n_jobs` | 1 | Número de workers paralelos (1 = secuencial) |
 | `features.rgb.enable` | true | Activa/desactiva extracción RGB |
 | `features.rgb.scale_8bit` | true | Normaliza 16-bit → 8-bit (÷256) |
+| `features.rgb.brightness_threshold` | 0.5 | Umbral de brillo normalizado [0,1] para clasificar puntos como soleados vs sombreados |
 | `features.rgb.percentiles` | [10, 25, 50, 75, 90, 95] | Percentiles RGB a calcular |
 
 ---
@@ -113,7 +114,7 @@ Cada punto LiDAR en el LAS crudo (point format 3) contiene valores `red`/`green`
 4. **Cómputo de stats RGB** — Por árbol: media, desvío, mediana, percentiles (10/25/50/75/90/95), ratios R/G, R/B, G/B.
 5. **Fusión con tabla estructural** — Merge con `tree_features.parquet` vía `treeID` (left join).
 6. **Control de calidad** — Calcula tasa de NaN por columna; reporta stats por canal.
-7. **Exportación** — Escribe `tree_features_with_rgb.parquet` (59 columnas) y `rgb_qc_report.json`.
+7. **Exportación** — Escribe `tree_features_with_rgb.parquet` (113 columnas) y `rgb_qc_report.json`.
 
 ### Funciones de cómputo
 
@@ -221,7 +222,7 @@ El LAS crudo tiene point format 3 con RGB nativo. El RGB se pierde en dos puntos
 - **tiling** (`steps/01_ingestion/tiling.py`): convertía format 3 → format 6 (sin RGB). Corregido: format 3 → format 7.
 - **denoise** (`steps/01_ingestion/denoise_data.py`): PDAL sin `extra_dims: "all"` descartaba dimensiones extra. Corregido: agregado `"extra_dims": "all"`.
 
-Tras la corrección, 2442/2442 árboles tienen features RGB válidas (tasa NaN = 0%).
+Tras la corrección, 2442/2442 árboles tienen features RGB válidas (tasa NaN = 0.12%, OK bajo el umbral de 2%).
 
 ---
 
@@ -251,7 +252,7 @@ El reporte `features_qc_report.json` incluye:
 
 - `status = OK`
 - `n_trees_total = 2442`, `n_trees_with_features = 2442`
-- `missing_rate_pct_overall = 0.0`
+- `missing_rate_pct_overall = 0.12`
 - Tiempo de ejecución: ~3 min (54 tiles, n_jobs=1)
 
 ---

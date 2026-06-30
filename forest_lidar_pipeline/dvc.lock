@@ -543,11 +543,11 @@ stages:
       size: 13747
     - path: steps/07_features/feature_computations.py
       hash: md5
-      md5: b081d72c06cb97ae0bd0bdba081cb712
-      size: 15697
+      md5: a3475694493414f072afc8588e2cbde7
+      size: 15606
     - path: steps/07_features/feature_dictionary.py
       hash: md5
-      md5: af30d7f9cdde406a8839e177ab8caac6
+      md5: ea185ca7f791c1204e027f46807747fd
       size: 25213
     params:
       params.yaml:
@@ -584,11 +584,11 @@ stages:
       size: 496371
     - path: data/06_reporting/features_dictionary.yaml
       hash: md5
-      md5: d8a69693705e577ffbbd24d443020463
+      md5: d381be252587454680f2ba2928fa9e7e
       size: 19817
     - path: data/06_reporting/features_qc_report.json
       hash: md5
-      md5: 7eddba61025dd47e36f9128d0df92e69
+      md5: 1bd8426618d85c91d914b233241f2bcb
       size: 4459
   integrate_rgb:
     cmd: uv run python steps/07_features/rgb_integration.py
@@ -604,16 +604,16 @@ stages:
       size: 496371
     - path: steps/07_features/feature_computations.py
       hash: md5
-      md5: b081d72c06cb97ae0bd0bdba081cb712
-      size: 15697
+      md5: a3475694493414f072afc8588e2cbde7
+      size: 15606
     - path: steps/07_features/feature_dictionary.py
       hash: md5
-      md5: af30d7f9cdde406a8839e177ab8caac6
+      md5: ea185ca7f791c1204e027f46807747fd
       size: 25213
     - path: steps/07_features/rgb_integration.py
       hash: md5
-      md5: 6e1d0e0bbccf5b1aef3f11defb700da0
-      size: 14539
+      md5: 4910e243533a4c455711e465375fe579
+      size: 14439
     params:
       params.yaml:
         features.rgb:
@@ -630,9 +630,9 @@ stages:
     outs:
     - path: data/04_features/tree_features_with_rgb.parquet
       hash: md5
-      md5: 2ff69ba697842435a8bab8a3cd862f19
+      md5: 67bc634933cdd3f5a39c6301841107cf
       size: 1897529
     - path: data/06_reporting/rgb_qc_report.json
       hash: md5
-      md5: 18d5ab313cbc021ab8b4f98b66e0341e
+      md5: 3b58f4aff669c9c531fc1ff630302fee
       size: 1654

@@ -380,14 +380,14 @@ FEATURE_DEFINITIONS: dict[str, dict[str, Any]] = {
     },
     "exg": {
         "description": "Excess Green index 2G-R-B — vegetation emphasis",
-        "unit": "8-bit (0-255)",
-        "range": [-255.0, 510.0],
+        "unit": "8-bit scale",
+        "range": [-510.0, 510.0],
         "formula": "mean(2G-R-B)",
         "source": "rgb_integration",
     },
     "exgr": {
         "description": "Excess Green minus Excess Red (2G-R-B) - (1.4R-G) — vegetation/soil separation",
-        "unit": "8-bit (0-255)",
+        "unit": "8-bit scale",
         "range": [-500.0, 500.0],
         "formula": "mean(ExG - (1.4R-G))",
         "source": "rgb_integration",
@@ -402,7 +402,7 @@ FEATURE_DEFINITIONS: dict[str, dict[str, Any]] = {
     "tgi": {
         "description": "Triangular Greenness Index -0.5((R-B)(R-G)-(R-B)(G-B)) — chlorophyll absorption",
         "unit": "dimensionless",
-        "range": [-500.0, 500.0],
+        "range": [-50000.0, 50000.0],
         "formula": "mean(-0.5((R-B)(R-G)-(R-B)(G-B)))",
         "source": "rgb_integration",
     },
