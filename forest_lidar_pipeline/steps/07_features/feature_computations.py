@@ -180,6 +180,238 @@ def compute_rgb_stats(
     return result
 
 
+def compute_vegetation_indices(
+    red: np.ndarray,
+    green: np.ndarray,
+    blue: np.ndarray,
+) -> dict[str, float]:
+    if len(red) == 0:
+        return {k: float("nan") for k in ("gli", "vari", "exg", "exgr", "ndi", "tgi", "rgbvi", "veg")}
+    r = np.asarray(red, dtype=np.float64) / 256.0
+    g = np.asarray(green, dtype=np.float64) / 256.0
+    b = np.asarray(blue, dtype=np.float64) / 256.0
+    eps = 1e-12
+
+    gli = float(np.mean((2 * g - r - b) / (2 * g + r + b + eps)))
+    denom_vari = g + r - b
+    vari = float(np.mean(np.where(np.abs(denom_vari) > eps, (g - r) / denom_vari, 0.0)))
+    exg = float(np.mean(2 * g - r - b))
+    exgr = float(np.mean((2 * g - r - b) - (1.4 * r - g)))
+    denom_ndi = g + r
+    ndi = float(np.mean(np.where(np.abs(denom_ndi) > eps, (g - r) / denom_ndi, 0.0)))
+    tgi = float(np.mean(-0.5 * ((r - b) * (r - g) - (r - b) * (g - b))))
+    denom_rgbvi = g**2 + r * b
+    rgbvi = float(np.mean(np.where(np.abs(denom_rgbvi) > eps, (g**2 - r * b) / denom_rgbvi, 0.0)))
+    denom_veg = r**0.667 * b**0.333
+    veg = float(np.mean(np.where(np.abs(denom_veg) > eps, g / denom_veg, 0.0)))
+
+    return {"gli": gli, "vari": vari, "exg": exg, "exgr": exgr,
+            "ndi": ndi, "tgi": tgi, "rgbvi": rgbvi, "veg": veg}
+
+
+def compute_normalized_rgb(
+    red: np.ndarray,
+    green: np.ndarray,
+    blue: np.ndarray,
+) -> dict[str, float]:
+    if len(red) == 0:
+        return {k: float("nan") for k in ("r_norm", "g_norm", "b_norm",
+                                           "brightness", "saturation_mean", "saturation_std")}
+    r = np.asarray(red, dtype=np.float64) / 256.0
+    g = np.asarray(green, dtype=np.float64) / 256.0
+    b = np.asarray(blue, dtype=np.float64) / 256.0
+    total = r + g + b
+    eps = 1e-12
+    r_norm = float(np.mean(r / (total + eps)))
+    g_norm = float(np.mean(g / (total + eps)))
+    b_norm = float(np.mean(b / (total + eps)))
+    brightness = float(np.mean(total / 3.0))
+    sat = np.maximum(np.maximum(r, g), b) - np.minimum(np.minimum(r, g), b)
+    saturation_mean = float(np.mean(sat))
+    saturation_std = float(np.std(sat, ddof=0))
+    return {"r_norm": r_norm, "g_norm": g_norm, "b_norm": b_norm,
+            "brightness": brightness,
+            "saturation_mean": saturation_mean, "saturation_std": saturation_std}
+
+
+def compute_spectral_texture(
+    red: np.ndarray,
+    green: np.ndarray,
+    blue: np.ndarray,
+) -> dict[str, float]:
+    result: dict[str, float] = {}
+    if len(red) == 0:
+        for k in ("skew_r", "skew_g", "skew_b", "kurt_r", "kurt_g", "kurt_b",
+                  "range_r", "range_g", "range_b",
+                  "corr_rg", "corr_rb", "corr_gb"):
+            result[k] = float("nan")
+        return result
+    r = np.asarray(red, dtype=np.float64) / 256.0
+    g = np.asarray(green, dtype=np.float64) / 256.0
+    b = np.asarray(blue, dtype=np.float64) / 256.0
+
+    for ch_name, ch in [("r", r), ("g", g), ("b", b)]:
+        result[f"range_{ch_name}"] = float(np.max(ch) - np.min(ch))
+        result[f"skew_{ch_name}"] = float(skew(ch, bias=False)) if len(ch) >= 3 else float("nan")
+        result[f"kurt_{ch_name}"] = float(kurtosis(ch, bias=False)) if len(ch) >= 4 else float("nan")
+
+    corr = np.corrcoef(np.column_stack([r, g, b]), rowvar=False)
+    if corr.shape == (3, 3):
+        result["corr_rg"] = float(corr[0, 1])
+        result["corr_rb"] = float(corr[0, 2])
+        result["corr_gb"] = float(corr[1, 2])
+    else:
+        result["corr_rg"] = float("nan")
+        result["corr_rb"] = float("nan")
+        result["corr_gb"] = float("nan")
+    return result
+
+
+def compute_apex_rgb(
+    red: np.ndarray,
+    green: np.ndarray,
+    blue: np.ndarray,
+    hag: np.ndarray,
+    scale_8bit: bool = True,
+) -> dict[str, float]:
+    if len(red) == 0:
+        return {"apex_r": float("nan"), "apex_g": float("nan"), "apex_b": float("nan")}
+    r = np.asarray(red, dtype=np.float64)
+    g = np.asarray(green, dtype=np.float64)
+    b = np.asarray(blue, dtype=np.float64)
+    h = np.asarray(hag, dtype=np.float64)
+    if scale_8bit:
+        r = r / 256.0
+        g = g / 256.0
+        b = b / 256.0
+    apex_idx = int(np.argmax(h))
+    return {"apex_r": float(r[apex_idx]), "apex_g": float(g[apex_idx]), "apex_b": float(b[apex_idx])}
+
+
+def compute_vertical_rgb(
+    red: np.ndarray,
+    green: np.ndarray,
+    blue: np.ndarray,
+    hag: np.ndarray,
+    scale_8bit: bool = True,
+) -> dict[str, float]:
+    result: dict[str, float] = {}
+    if len(red) == 0:
+        for k in ("upper_r", "upper_g", "upper_b", "lower_r", "lower_g", "lower_b",
+                  "gradient_r", "gradient_g", "gradient_b"):
+            result[k] = float("nan")
+        return result
+    r = np.asarray(red, dtype=np.float64)
+    g = np.asarray(green, dtype=np.float64)
+    b = np.asarray(blue, dtype=np.float64)
+    h = np.asarray(hag, dtype=np.float64)
+    if scale_8bit:
+        r = r / 256.0
+        g = g / 256.0
+        b = b / 256.0
+    median_h = float(np.median(h))
+    upper_mask = h >= median_h
+    lower_mask = h < median_h
+    has_upper = np.any(upper_mask)
+    has_lower = np.any(lower_mask)
+    for ch_name, ch in [("r", r), ("g", g), ("b", b)]:
+        upper_mean = float(np.mean(ch[upper_mask])) if has_upper else float("nan")
+        lower_mean = float(np.mean(ch[lower_mask])) if has_lower else float("nan")
+        if not has_upper:
+            upper_mean = lower_mean
+        if not has_lower:
+            lower_mean = upper_mean
+        result[f"upper_{ch_name}"] = upper_mean
+        result[f"lower_{ch_name}"] = lower_mean
+        result[f"gradient_{ch_name}"] = upper_mean - lower_mean if not (math.isnan(upper_mean) or math.isnan(lower_mean)) else float("nan")
+    return result
+
+
+def compute_sunlit_shaded(
+    red: np.ndarray,
+    green: np.ndarray,
+    blue: np.ndarray,
+    brightness_threshold: float = 0.5,
+) -> dict[str, float]:
+    result: dict[str, float] = {}
+    if len(red) == 0:
+        for k in ("sunlit_fraction", "sunlit_r_mean", "sunlit_g_mean", "sunlit_b_mean",
+                  "shaded_r_mean", "shaded_g_mean", "shaded_b_mean"):
+            result[k] = float("nan")
+        return result
+    r = np.asarray(red, dtype=np.float64) / 256.0
+    g = np.asarray(green, dtype=np.float64) / 256.0
+    b = np.asarray(blue, dtype=np.float64) / 256.0
+    brightness = (r + g + b) / 3.0
+    sunlit_mask = brightness >= brightness_threshold
+    shaded_mask = brightness < brightness_threshold
+    n_total = len(brightness)
+    n_sunlit = int(np.sum(sunlit_mask))
+    result["sunlit_fraction"] = float(n_sunlit / n_total)
+
+    for ch_name, ch, in [("r", r), ("g", g), ("b", b)]:
+        result[f"sunlit_{ch_name}_mean"] = float(np.mean(ch[sunlit_mask])) if n_sunlit > 0 else float("nan")
+        result[f"shaded_{ch_name}_mean"] = float(np.mean(ch[shaded_mask])) if n_sunlit < n_total else float("nan")
+    return result
+
+
+def compute_spectral_correlations(
+    red: np.ndarray,
+    green: np.ndarray,
+    blue: np.ndarray,
+    hag: np.ndarray,
+    intensity: np.ndarray,
+) -> dict[str, float]:
+    result: dict[str, float] = {}
+    if len(red) < 3:
+        for k in ("corr_hag_r", "corr_hag_g", "corr_hag_b",
+                  "corr_intensity_r", "corr_intensity_g", "corr_intensity_b"):
+            result[k] = float("nan")
+        return result
+    r = np.asarray(red, dtype=np.float64)
+    g = np.asarray(green, dtype=np.float64)
+    b = np.asarray(blue, dtype=np.float64)
+    h = np.asarray(hag, dtype=np.float64)
+    i = np.asarray(intensity, dtype=np.float64)
+
+    for ch_name, ch in [("r", r), ("g", g), ("b", b)]:
+        corr_h = float(np.corrcoef(ch, h)[0, 1]) if np.std(ch) > 0 and np.std(h) > 0 else float("nan")
+        corr_i = float(np.corrcoef(ch, i)[0, 1]) if np.std(ch) > 0 and np.std(i) > 0 else float("nan")
+        result[f"corr_hag_{ch_name}"] = corr_h
+        result[f"corr_intensity_{ch_name}"] = corr_i
+    return result
+
+
+def compute_crown_base(
+    classification: np.ndarray,
+    hag: np.ndarray,
+) -> dict[str, float]:
+    if len(classification) == 0:
+        return {"crown_base_height": float("nan"), "ground_fraction_under_crown": float("nan")}
+    cls = np.asarray(classification, dtype=np.uint8)
+    h = np.asarray(hag, dtype=np.float64)
+    veg_mask = cls != 2
+    ground_mask = cls == 2
+    ground_fraction = float(np.sum(ground_mask) / len(cls))
+    veg_hag = h[veg_mask]
+    crown_base = float(np.min(veg_hag)) if len(veg_hag) > 0 else float("nan")
+    return {"crown_base_height": crown_base, "ground_fraction_under_crown": ground_fraction}
+
+
+def compute_scan_features(
+    scan_angle: np.ndarray,
+    intensity: np.ndarray,
+) -> dict[str, float]:
+    if len(scan_angle) == 0:
+        return {"intensity_corrected_mean": float("nan")}
+    sa = np.asarray(scan_angle, dtype=np.float64)
+    i = np.asarray(intensity, dtype=np.float64)
+    max_angle = float(np.max(np.abs(sa))) if len(sa) > 0 and np.max(np.abs(sa)) > 0 else 1.0
+    corr_factor = 1.0 / np.cos(np.deg2rad(np.abs(sa)) + 1e-12)
+    corrected = i * corr_factor / np.mean(corr_factor)
+    return {"intensity_corrected_mean": float(np.mean(corrected))}
+
+
 def _fill_rgb_nan(result: dict[str, float], percentiles: list[float]) -> None:
     for ch in ("r", "g", "b"):
         result[f"mean_{ch}"] = float("nan")
