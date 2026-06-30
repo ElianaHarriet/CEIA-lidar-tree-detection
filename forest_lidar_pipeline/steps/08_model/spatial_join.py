@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from pathlib import Path
+
 import geopandas as gpd
 import pandas as pd
 from shapely.geometry import Point
@@ -41,3 +43,26 @@ def spatial_join(
             )
 
     return pd.DataFrame(rows)
+
+
+if __name__ == "__main__":
+    import argparse
+
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--labels-path", required=True)
+    parser.add_argument("--apices-path", required=True)
+    parser.add_argument("--output-path", required=True)
+    parser.add_argument("--max-distance-m", type=float, default=5.0)
+    args = parser.parse_args()
+
+    labels_gdf = gpd.read_file(args.labels_path)
+    apices_gdf = gpd.read_file(args.apices_path, layer="apices")
+
+    result = spatial_join(labels_gdf, apices_gdf, max_distance_m=args.max_distance_m)
+
+    output_path = Path(args.output_path)
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    result.to_csv(output_path, index=False)
+    matched = result["treeID"].notna().sum()
+    total = len(result)
+    print(f"Spatial join complete: {matched}/{total} labels matched, saved to {output_path}")

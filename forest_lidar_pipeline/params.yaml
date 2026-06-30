@@ -67,6 +67,13 @@ site_summary:
   expected_min_coverage_pct: 70.0
   export_geojson: true
 train:
+  spatial_join:
+    max_distance_m: 5.0
+  ablation:
+    n_splits: 5
+    threshold_pp: 2.0
+    n_estimators: 100
+    random_state: 42
   model_type: pointnet2
   batch_size: 32
   learning_rate: 0.001
