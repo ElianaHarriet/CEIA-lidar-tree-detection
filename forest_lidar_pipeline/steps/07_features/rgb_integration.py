@@ -54,6 +54,7 @@ _DEFAULT_PARAMS: dict = {
     "enable": True,
     "scale_8bit": True,
     "percentiles": [10, 25, 50, 75, 90, 95],
+    "brightness_threshold": 0.5,
     "n_jobs": 1,
 }
 
@@ -63,13 +64,45 @@ RGB_PERCENTILE_COLS = [
     for ch in ("r", "g", "b")
 ]
 
-RGB_COLS: list[str] = [
+RGB_BASE_COLS: list[str] = [
     "mean_r", "mean_g", "mean_b",
     "std_r", "std_g", "std_b",
     "median_r", "median_g", "median_b",
     *RGB_PERCENTILE_COLS,
     "ratio_rg", "ratio_rb", "ratio_gb",
 ]
+
+EXTENDED_COLS: list[str] = [
+    # Vegetation indices
+    "gli", "vari", "exg", "exgr", "ndi", "tgi", "rgbvi", "veg",
+    # Normalized RGB
+    "r_norm", "g_norm", "b_norm", "brightness",
+    "saturation_mean", "saturation_std",
+    # Spectral texture
+    "skew_r", "skew_g", "skew_b",
+    "kurt_r", "kurt_g", "kurt_b",
+    "range_r", "range_g", "range_b",
+    "corr_rg", "corr_rb", "corr_gb",
+    # Apex RGB
+    "apex_r", "apex_g", "apex_b",
+    # Vertical RGB
+    "upper_r", "upper_g", "upper_b",
+    "lower_r", "lower_g", "lower_b",
+    "gradient_r", "gradient_g", "gradient_b",
+    # Sunlit/shaded
+    "sunlit_fraction",
+    "sunlit_r_mean", "sunlit_g_mean", "sunlit_b_mean",
+    "shaded_r_mean", "shaded_g_mean", "shaded_b_mean",
+    # Spectral-structural correlations
+    "corr_hag_r", "corr_hag_g", "corr_hag_b",
+    "corr_intensity_r", "corr_intensity_g", "corr_intensity_b",
+    # Crown base
+    "crown_base_height", "ground_fraction_under_crown",
+    # Scan
+    "intensity_corrected_mean",
+]
+
+RGB_COLS = RGB_BASE_COLS + EXTENDED_COLS
 
 
 def _load_params() -> dict:
@@ -102,15 +135,42 @@ def _collect_tree_rgb_single_tile(laz_path: Path) -> dict[int, dict]:
                 green = np.full(valid.sum(), float("nan"), dtype=np.float64)
                 blue = np.full(valid.sum(), float("nan"), dtype=np.float64)
 
+            # Additional dims for extended features
+            if "classification" in dim_names:
+                classification = np.asarray(chunk["classification"], dtype=np.uint8)[valid]
+            else:
+                classification = np.full(valid.sum(), 0, dtype=np.uint8)
+
+            if "scan_angle_rank" in dim_names:
+                scan_angle = np.asarray(chunk["scan_angle_rank"], dtype=np.int8)[valid]
+            else:
+                scan_angle = np.full(valid.sum(), 0, dtype=np.int8)
+
+            if "intensity" in dim_names:
+                intensity = np.asarray(chunk["intensity"], dtype=np.float64)[valid]
+            else:
+                intensity = np.full(valid.sum(), float("nan"), dtype=np.float64)
+
+            if "HeightAboveGround" in dim_names:
+                hag = np.asarray(chunk["HeightAboveGround"], dtype=np.float64)[valid]
+            else:
+                hag = np.asarray(chunk.z, dtype=np.float64)[valid]
+
             for raw_tid in np.unique(valid_ids):
                 tid = int(raw_tid)
                 mask = valid_ids == raw_tid
                 if tid not in tree_rgb:
-                    tree_rgb[tid] = {"r": [], "g": [], "b": []}
+                    tree_rgb[tid] = {"r": [], "g": [], "b": [],
+                                     "classification": [], "scan_angle": [],
+                                     "intensity": [], "hag": []}
                 rec = tree_rgb[tid]
                 rec["r"].append(red[mask])
                 rec["g"].append(green[mask])
                 rec["b"].append(blue[mask])
+                rec["classification"].append(classification[mask])
+                rec["scan_angle"].append(scan_angle[mask])
+                rec["intensity"].append(intensity[mask])
+                rec["hag"].append(hag[mask])
 
     for tid in list(tree_rgb.keys()):
         rec = tree_rgb[tid]
@@ -118,6 +178,10 @@ def _collect_tree_rgb_single_tile(laz_path: Path) -> dict[int, dict]:
             "r": np.concatenate(rec["r"]),
             "g": np.concatenate(rec["g"]),
             "b": np.concatenate(rec["b"]),
+            "classification": np.concatenate(rec["classification"]),
+            "scan_angle": np.concatenate(rec["scan_angle"]),
+            "intensity": np.concatenate(rec["intensity"]),
+            "hag": np.concatenate(rec["hag"]),
         }
 
     return tree_rgb
@@ -141,6 +205,29 @@ def _compute_rgb_for_tree(
             percentiles=params["percentiles"],
         )
     )
+
+    # Extended features
+    r, g, b = pts["r"], pts["g"], pts["b"]
+    scale = params["scale_8bit"]
+
+    row.update(_feature_computations_mod.compute_vegetation_indices(r, g, b))
+    row.update(_feature_computations_mod.compute_normalized_rgb(r, g, b))
+    row.update(_feature_computations_mod.compute_spectral_texture(r, g, b))
+    row.update(_feature_computations_mod.compute_apex_rgb(r, g, b, pts["hag"], scale_8bit=scale))
+    row.update(_feature_computations_mod.compute_vertical_rgb(r, g, b, pts["hag"], scale_8bit=scale))
+    row.update(_feature_computations_mod.compute_sunlit_shaded(
+        r, g, b, brightness_threshold=params.get("brightness_threshold", 0.5)
+    ))
+    row.update(_feature_computations_mod.compute_spectral_correlations(
+        r, g, b, pts["hag"], pts["intensity"]
+    ))
+    row.update(_feature_computations_mod.compute_crown_base(
+        pts["classification"], pts["hag"]
+    ))
+    row.update(_feature_computations_mod.compute_scan_features(
+        pts["scan_angle"], pts["intensity"]
+    ))
+
     return row
 
 
@@ -195,6 +282,15 @@ def _run_qc(df: pd.DataFrame, params: dict) -> dict:
                 "p75": round(float(s.quantile(0.75)), 4),
             }
 
+    # Extended feature stats summary
+    extended_present = [c for c in EXTENDED_COLS if c in df.columns]
+    extended_stats = {}
+    if extended_present:
+        valid_counts = df[extended_present].notna().sum()
+        extended_stats["n_valid_min"] = int(valid_counts.min())
+        extended_stats["n_valid_max"] = int(valid_counts.max())
+        extended_stats["n_features"] = len(extended_present)
+
     return {
         "status": "OK" if overall < 2.0 else "WARNING",
         "n_trees_total": n_total,
@@ -202,6 +298,7 @@ def _run_qc(df: pd.DataFrame, params: dict) -> dict:
         "missing_rate_pct_overall": round(overall, 2),
         "channel_stats": channel_stats,
         "ratio_stats": ratio_stats,
+        "extended_stats": extended_stats,
         "params_used": params,
     }
 
