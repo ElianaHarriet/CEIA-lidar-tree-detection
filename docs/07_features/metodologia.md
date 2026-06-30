@@ -120,8 +120,19 @@ Cada punto LiDAR en el LAS crudo (point format 3) contiene valores `red`/`green`
 | Función | Features | Descripción |
 |---|---|---|
 | `compute_rgb_stats` | `mean_*`, `std_*`, `median_*`, `p10_*`–`p95_*`, `ratio_rg`, `ratio_rb`, `ratio_gb` | Estadísticos RGB 8-bit por árbol con scale_8bit y percentiles configurables |
+| `compute_vegetation_indices` | `gli`, `vari`, `exg`, `exgr`, `ndi`, `tgi`, `rgbvi`, `veg` | Índices de vegetación visibles (GLI, VARI, ExG, ExGR, NDI, TGI, RGBVI, VEG) |
+| `compute_normalized_rgb` | `r_norm`, `g_norm`, `b_norm`, `brightness`, `saturation_mean`, `saturation_std` | RGB normalizado e invariante a brillo |
+| `compute_spectral_texture` | `skew_r/g/b`, `kurt_r/g/b`, `range_r/g/b`, `corr_rg/rb/gb` | Textura espectral intra-copa (asimetría, colas, rango, correlaciones entre canales) |
+| `compute_apex_rgb` | `apex_r`, `apex_g`, `apex_b` | RGB en el punto más alto del árbol (ápice) |
+| `compute_vertical_rgb` | `upper_r/g/b`, `lower_r/g/b`, `gradient_r/g/b` | RGB estratificado verticalmente (mitad superior/inferior de la copa) |
+| `compute_sunlit_shaded` | `sunlit_fraction`, `sunlit_r/g/b_mean`, `shaded_r/g/b_mean` | Clasificación soleado/sombreado por brillo, RGB separado por clase |
+| `compute_spectral_correlations` | `corr_hag_r/g/b`, `corr_intensity_r/g/b` | Correlaciones RGB-altura e RGB-intensidad |
+| `compute_crown_base` | `crown_base_height`, `ground_fraction_under_crown` | Altura base de copa y fracción de suelo bajo la copa (usa classification dim) |
+| `compute_scan_features` | `intensity_corrected_mean` | Intensidad corregida por ángulo de escaneo |
 
-### Variables RGB (24 features)
+### Variables RGB (84 features total)
+
+#### Base (30 features — Bloque 1)
 
 | Variable | Descripción | Unidad |
 |---|---|---|
@@ -130,6 +141,78 @@ Cada punto LiDAR en el LAS crudo (point format 3) contiene valores `red`/`green`
 | `median_r`, `median_g`, `median_b` | Mediana del canal | 8-bit |
 | `p10_r`–`p95_r`, `p10_g`–`p95_g`, `p10_b`–`p95_b` | Percentiles 10/25/50/75/90/95 por canal | 8-bit |
 | `ratio_rg`, `ratio_rb`, `ratio_gb` | Ratios entre canales (R/G, R/B, G/B) | adimensional |
+
+#### Índices de vegetación (8 features)
+
+| Variable | Descripción | Fórmula |
+|---|---|---|
+| `gli` | Green Leaf Index | mean((2G-R-B)/(2G+R+B)) |
+| `vari` | Visible Atmospherically Resistant Index | mean((G-R)/(G+R-B)) |
+| `exg` | Excess Green | mean(2G-R-B) |
+| `exgr` | Excess Green minus Excess Red | mean(ExG-(1.4R-G)) |
+| `ndi` | Normalized Difference Index | mean((G-R)/(G+R)) |
+| `tgi` | Triangular Greenness Index | mean(-0.5[(R-B)(R-G)-(R-B)(G-B)]) |
+| `rgbvi` | RGB Vegetation Index | mean((G²-RB)/(G²+RB)) |
+| `veg` | Vegetative Index | mean(G/(R^0.667·B^0.333)) |
+
+#### RGB normalizado (6 features)
+
+| Variable | Descripción | Unidad |
+|---|---|---|
+| `r_norm`, `g_norm`, `b_norm` | Reflectancia normalizada R/(R+G+B) | adimensional |
+| `brightness` | Brillo medio (R+G+B)/3 | 8-bit |
+| `saturation_mean`, `saturation_std` | Saturación media y desvío max(RGB)-min(RGB) | 8-bit |
+
+#### Textura espectral (12 features)
+
+| Variable | Descripción |
+|---|---|
+| `skew_r`, `skew_g`, `skew_b` | Asimetría de la distribución espectral por canal |
+| `kurt_r`, `kurt_g`, `kurt_b` | Curtosis de la distribución espectral por canal |
+| `range_r`, `range_g`, `range_b` | Rango (max-min) del canal dentro de la copa |
+| `corr_rg`, `corr_rb`, `corr_gb` | Correlación de Pearson entre pares de canales |
+
+#### RGB del ápice (3 features)
+
+| Variable | Descripción |
+|---|---|
+| `apex_r`, `apex_g`, `apex_b` | Valor RGB en el punto más alto del árbol |
+
+#### Estratificación vertical (9 features)
+
+| Variable | Descripción |
+|---|---|
+| `upper_r`, `upper_g`, `upper_b` | Media del canal en la mitad superior de la copa |
+| `lower_r`, `lower_g`, `lower_b` | Media del canal en la mitad inferior de la copa |
+| `gradient_r`, `gradient_g`, `gradient_b` | Diferencia upper - lower (gradiente vertical) |
+
+#### Soleado/sombreado (7 features)
+
+| Variable | Descripción |
+|---|---|
+| `sunlit_fraction` | Fracción de puntos clasificados como soleados |
+| `sunlit_r/g/b_mean` | Media del canal en puntos soleados |
+| `shaded_r/g/b_mean` | Media del canal en puntos sombreados |
+
+#### Correlaciones espectral-estructurales (6 features)
+
+| Variable | Descripción |
+|---|---|
+| `corr_hag_r`, `corr_hag_g`, `corr_hag_b` | Correlación RGB-altura sobre el suelo |
+| `corr_intensity_r`, `corr_intensity_g`, `corr_intensity_b` | Correlación RGB-intensidad LiDAR |
+
+#### Base de copa (2 features)
+
+| Variable | Descripción | Unidad |
+|---|---|---|
+| `crown_base_height` | Altura mínima de puntos vegetación (base de copa) | m |
+| `ground_fraction_under_crown` | Fracción de puntos clase suelo bajo la copa | adimensional |
+
+#### Ángulo de escaneo (1 feature)
+
+| Variable | Descripción |
+|---|---|
+| `intensity_corrected_mean` | Intensidad media corregida por ángulo de escaneo |
 
 ### Pipeline RGB — preservación de datos
 
@@ -207,7 +290,7 @@ Limitación: el volumen es sensible al tamaño de voxel. Con `voxel_size_m = 0.5
 ## Tests
 
 - **Archivo:** `tests/04_features/test_feature_computations.py`
-- **Tests:** 35 tests unitarios (31 estructurales + 4 RGB)
+- **Tests:** 69 tests unitarios (31 estructurales + 38 RGB extendido)
   - Volumen de copa: cilindro sintético (±15 %), cono (±20 %), árbol pequeño, vacío
   - Percentiles: valores conocidos en rango lineal
   - Estadísticos verticales: distribución normal, constante, vacío
@@ -220,6 +303,15 @@ Limitación: el volumen es sensible al tamaño de voxel. Con `voxel_size_m = 0.5
   - Excentricidad: centroide-ápex alineado (~0), desplazado (~1.0), pocos puntos, vacío
   - RGB stats: valores conocidos, vacío, punto único, todo cero
   - RGB _run_qc: todo válido, todo NaN, parcial, DF vacío
+  - Índices de vegetación: vegetación (>0), suelo (<0), vacío, punto único
+  - RGB normalizado: valores conocidos, vacío, punto único
+  - Textura espectral: distribución conocida, color constante, vacío, pocos puntos
+  - RGB ápice: conocido, vacío, punto único
+  - RGB vertical: copa superior más brillante, vacío, punto único
+  - Soleado/sombreado: todo brillante, todo oscuro, mixto, vacío
+  - Correlaciones espectrales: perfecta, nula, vacía, punto único
+  - Base de copa: mixto, todo suelo, toda vegetación, vacío
+  - Scan features: valores conocidos, vacío, punto único
 
 ---
 
