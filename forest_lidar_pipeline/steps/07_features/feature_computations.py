@@ -342,12 +342,12 @@ def compute_sunlit_shaded(
     r = np.asarray(red, dtype=np.float64) / 256.0
     g = np.asarray(green, dtype=np.float64) / 256.0
     b = np.asarray(blue, dtype=np.float64) / 256.0
-    brightness = (r + g + b) / 3.0
+    brightness = (r + g + b) / 3.0 / 255.0
     sunlit_mask = brightness >= brightness_threshold
     shaded_mask = brightness < brightness_threshold
     n_total = len(brightness)
     n_sunlit = int(np.sum(sunlit_mask))
-    result["sunlit_fraction"] = float(n_sunlit / n_total)
+    result["sunlit_fraction"] = float(n_sunlit / n_total) if n_total > 0 else float("nan")
 
     for ch_name, ch, in [("r", r), ("g", g), ("b", b)]:
         result[f"sunlit_{ch_name}_mean"] = float(np.mean(ch[sunlit_mask])) if n_sunlit > 0 else float("nan")

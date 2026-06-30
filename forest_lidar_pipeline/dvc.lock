@@ -292,6 +292,11 @@ stages:
   segment_trees:
     cmd: uv run python steps/05_segmentation/segment_trees.py
     deps:
+    - path: data/04_features/normalized_tiles/
+      hash: md5
+      md5: 631d2acf9bbc5c9e8f27d5494aaedcd6.dir
+      size: 2100252213
+      nfiles: 54
     - path: data/06_reporting/normalization_report.json
       hash: md5
       md5: 01107c5d2e21212877956efb60fc8444
@@ -538,12 +543,12 @@ stages:
       size: 13747
     - path: steps/07_features/feature_computations.py
       hash: md5
-      md5: bd652592924a4c3981f0c4ed0cb69abc
-      size: 6594
+      md5: b081d72c06cb97ae0bd0bdba081cb712
+      size: 15697
     - path: steps/07_features/feature_dictionary.py
       hash: md5
-      md5: 91df0ec25099ddd53f247cd6cd9b9a33
-      size: 12750
+      md5: af30d7f9cdde406a8839e177ab8caac6
+      size: 25213
     params:
       params.yaml:
         features:
@@ -567,6 +572,7 @@ stages:
             - 75
             - 90
             - 95
+            brightness_threshold: 0.5
     outs:
     - path: data/04_features/tree_features.csv
       hash: md5
@@ -578,12 +584,12 @@ stages:
       size: 496371
     - path: data/06_reporting/features_dictionary.yaml
       hash: md5
-      md5: 9415b4d3c62f78f215b5ddca8dcdc742
-      size: 9874
+      md5: d8a69693705e577ffbbd24d443020463
+      size: 19817
     - path: data/06_reporting/features_qc_report.json
       hash: md5
-      md5: c571d84f99b0de20993b3e6470a92846
-      size: 4458
+      md5: 7eddba61025dd47e36f9128d0df92e69
+      size: 4459
   integrate_rgb:
     cmd: uv run python steps/07_features/rgb_integration.py
     deps:
@@ -598,16 +604,16 @@ stages:
       size: 496371
     - path: steps/07_features/feature_computations.py
       hash: md5
-      md5: bd652592924a4c3981f0c4ed0cb69abc
-      size: 6594
+      md5: b081d72c06cb97ae0bd0bdba081cb712
+      size: 15697
     - path: steps/07_features/feature_dictionary.py
       hash: md5
-      md5: 91df0ec25099ddd53f247cd6cd9b9a33
-      size: 12750
+      md5: af30d7f9cdde406a8839e177ab8caac6
+      size: 25213
     - path: steps/07_features/rgb_integration.py
       hash: md5
-      md5: a9dd9a756ccf8f7e5f98fab426c124ed
-      size: 10799
+      md5: 6e1d0e0bbccf5b1aef3f11defb700da0
+      size: 14539
     params:
       params.yaml:
         features.rgb:
@@ -620,12 +626,13 @@ stages:
           - 75
           - 90
           - 95
+          brightness_threshold: 0.5
     outs:
     - path: data/04_features/tree_features_with_rgb.parquet
       hash: md5
-      md5: a57ded94b980710c9e96c4d3357f2b9e
-      size: 785304
+      md5: 2ff69ba697842435a8bab8a3cd862f19
+      size: 1897529
     - path: data/06_reporting/rgb_qc_report.json
       hash: md5
-      md5: d0d8b8776e8a34922de9b3fec2b5a459
-      size: 1522
+      md5: 18d5ab313cbc021ab8b4f98b66e0341e
+      size: 1654

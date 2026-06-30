@@ -19,6 +19,7 @@ import json
 import logging
 import sys
 import time
+import warnings
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from pathlib import Path
 
@@ -37,6 +38,8 @@ _feature_computations_mod = importlib.import_module(
 _feature_dictionary_mod = importlib.import_module(
     "steps.07_features.feature_dictionary"
 )
+
+warnings.filterwarnings("ignore", category=RuntimeWarning)
 
 logger = logging.getLogger(__name__)
 
