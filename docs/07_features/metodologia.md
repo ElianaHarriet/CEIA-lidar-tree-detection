@@ -1,7 +1,7 @@
-# Bloque 07 — Extracción de Features Estructurales (HU5)
+# Bloque 07 — Extracción de Features (HU5 + HU6)
 
-> **Last Updated:** 2026-06-12
-> **Purpose:** Documentación técnica de la extracción de variables estructurales por árbol individual a partir de nubes de puntos LiDAR segmentadas.
+> **Last Updated:** 2026-06-30
+> **Purpose:** Documentación técnica de la extracción de variables estructurales (HU5) y espectrales RGB (HU6) por árbol individual a partir de nubes de puntos LiDAR segmentadas.
 
 ---
 
@@ -11,7 +11,9 @@ A partir de los tiles segmentados (con `treeID` y `HeightAboveGround`) y el regi
 
 ---
 
-## Etapa DVC
+## Etapas DVC
+
+### HU5 — Estructurales
 
 - `extract_features` → `data/04_features/tree_features.parquet` + `data/04_features/tree_features.csv` + `data/06_reporting/features_dictionary.yaml` + `data/06_reporting/features_qc_report.json`
 
@@ -23,9 +25,21 @@ Orden operativo:
 4. Fusiona features por árbol con datos base del GPKG
 5. Genera control de calidad y diccionario de variables
 
+### HU6 — Espectrales RGB
+
+- `integrate_rgb` → `data/04_features/tree_features_with_rgb.parquet` + `data/06_reporting/rgb_qc_report.json`
+
+Orden operativo:
+
+1. Lee features existentes de `tree_features.parquet`
+2. Lee tiles deduplicados de `data/04_features/segmented_tiles_dedup/`
+3. Por cada tile, extrae valores `red`/`green`/`blue` (16-bit nativos del LAS) y los agrupa por `treeID`
+4. Calcula estadísticos RGB por árbol (media, desvío, percentiles, ratios)
+5. Fusiona features RGB con tabla base y escribe Parquet + reporte QC
+
 ---
 
-## Algoritmo
+## Algoritmo — HU5 (Estructurales)
 
 **Módulo principal:** `steps/07_features/extract_features.py`
 **Funciones de cómputo:** `steps/07_features/feature_computations.py`
@@ -76,12 +90,57 @@ Orden operativo:
 | `features.height_percentiles` | [10, 25, 50, 75, 90, 95] | Percentiles de altura a calcular |
 | `features.min_points_per_tree` | 20 | Umbral mínimo de puntos por árbol (no elimina, solo informa) |
 | `features.n_jobs` | 1 | Número de workers paralelos (1 = secuencial) |
+| `features.rgb.enable` | true | Activa/desactiva extracción RGB |
+| `features.rgb.scale_8bit` | true | Normaliza 16-bit → 8-bit (÷256) |
+| `features.rgb.percentiles` | [10, 25, 50, 75, 90, 95] | Percentiles RGB a calcular |
 
 ---
 
-## Diccionario de variables
+## Algoritmo — HU6 (Espectrales RGB)
 
-El esquema completo se publica automáticamente en `data/06_reporting/features_dictionary.yaml` con 29 entradas. Cada entrada incluye:
+**Módulo principal:** `steps/07_features/rgb_integration.py`
+**Funciones de cómputo:** `steps/07_features/feature_computations.py` (`compute_rgb_stats()`)
+
+### Fundamento
+
+Cada punto LiDAR en el LAS crudo (point format 3) contiene valores `red`/`green`/`blue` en 16-bit (0–65535), capturados por el sensor durante el vuelo. La etapa `integrate_rgb` extrae estos valores por árbol y los normaliza a 8-bit (0–255) dividiendo por 256.
+
+### Flujo de procesamiento
+
+1. **Carga de features existentes** — Lee `tree_features.parquet` para obtener `treeID` y datos base.
+2. **Lectura chunked de tiles LAZ** — Itera cada tile con `laspy.open()`, extrayendo `red`/`green`/`blue` y `treeID`.
+3. **Agrupación por árbol** — Filtra puntos con `treeID != -1` (no ruido) y agrupa por ID.
+4. **Cómputo de stats RGB** — Por árbol: media, desvío, mediana, percentiles (10/25/50/75/90/95), ratios R/G, R/B, G/B.
+5. **Fusión con tabla estructural** — Merge con `tree_features.parquet` vía `treeID` (left join).
+6. **Control de calidad** — Calcula tasa de NaN por columna; reporta stats por canal.
+7. **Exportación** — Escribe `tree_features_with_rgb.parquet` (59 columnas) y `rgb_qc_report.json`.
+
+### Funciones de cómputo
+
+| Función | Features | Descripción |
+|---|---|---|
+| `compute_rgb_stats` | `mean_*`, `std_*`, `median_*`, `p10_*`–`p95_*`, `ratio_rg`, `ratio_rb`, `ratio_gb` | Estadísticos RGB 8-bit por árbol con scale_8bit y percentiles configurables |
+
+### Variables RGB (24 features)
+
+| Variable | Descripción | Unidad |
+|---|---|---|
+| `mean_r`, `mean_g`, `mean_b` | Media del canal por árbol | 8-bit (0–255) |
+| `std_r`, `std_g`, `std_b` | Desvío estándar intra-copa | 8-bit |
+| `median_r`, `median_g`, `median_b` | Mediana del canal | 8-bit |
+| `p10_r`–`p95_r`, `p10_g`–`p95_g`, `p10_b`–`p95_b` | Percentiles 10/25/50/75/90/95 por canal | 8-bit |
+| `ratio_rg`, `ratio_rb`, `ratio_gb` | Ratios entre canales (R/G, R/B, G/B) | adimensional |
+
+### Pipeline RGB — preservación de datos
+
+El LAS crudo tiene point format 3 con RGB nativo. El RGB se pierde en dos puntos del pipeline histórico:
+
+- **tiling** (`steps/01_ingestion/tiling.py`): convertía format 3 → format 6 (sin RGB). Corregido: format 3 → format 7.
+- **denoise** (`steps/01_ingestion/denoise_data.py`): PDAL sin `extra_dims: "all"` descartaba dimensiones extra. Corregido: agregado `"extra_dims": "all"`.
+
+Tras la corrección, 2442/2442 árboles tienen features RGB válidas (tasa NaN = 0%).
+
+---
 
 - `description`: definición conceptual
 - `unit`: unidad de medida
@@ -148,7 +207,7 @@ Limitación: el volumen es sensible al tamaño de voxel. Con `voxel_size_m = 0.5
 ## Tests
 
 - **Archivo:** `tests/04_features/test_feature_computations.py`
-- **Tests:** 31 tests unitarios
+- **Tests:** 35 tests unitarios (31 estructurales + 4 RGB)
   - Volumen de copa: cilindro sintético (±15 %), cono (±20 %), árbol pequeño, vacío
   - Percentiles: valores conocidos en rango lineal
   - Estadísticos verticales: distribución normal, constante, vacío
@@ -159,6 +218,8 @@ Limitación: el volumen es sensible al tamaño de voxel. Con `voxel_size_m = 0.5
   - Retornos: todos últimos retornos (1.0), vacío
   - Asimetría: nube simétrica (~0), asimétrica (> 0), pocos puntos, vacío, grilla simétrica
   - Excentricidad: centroide-ápex alineado (~0), desplazado (~1.0), pocos puntos, vacío
+  - RGB stats: valores conocidos, vacío, punto único, todo cero
+  - RGB _run_qc: todo válido, todo NaN, parcial, DF vacío
 
 ---
 

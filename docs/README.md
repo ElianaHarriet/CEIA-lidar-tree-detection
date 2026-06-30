@@ -15,7 +15,7 @@ Estos documentos sirven como base de redacción para la tesis y como referencia 
 | [`04_segmentation/`](04_segmentation/) | segmentación individual de árboles (HU5): VWF pixel-level + watershed marker-controlled, F1=0.8163, IDs globales consolidados | ✅ Completo |
 | [`05_rasterization/`](05_rasterization/) | generación de DTM y DSM: algoritmos TIN y Max-Z binning, reportes por tile | ✅ Completo |
 | [`06_site_summary/`](06_site_summary/) | resumen por sitio: conteo, densidad, cobertura de copas y exportación GeoJSON | ✅ Completo |
-| [`07_features/`](07_features/) | extracción de features estructurales por árbol individual (HU5) | ✅ Completo |
+| [`07_features/`](07_features/) | extracción de features estructurales (HU5) y espectrales RGB (HU6) por árbol | ✅ Completo |
 | `06_model/` | entrenamiento y experimentación | 🔜 Pendiente |
 | `07_evaluation/` | evaluación y validación final | 🔜 Pendiente |
 
@@ -32,6 +32,7 @@ La numeración entre `steps/`, `data/` y `docs/` es histórica. Esta tabla clari
 | Segmentación | `05_segmentation` | `04_features/segmented_tiles`, `06_reporting` | `04_segmentation` | `segment_trees`, `validate_segmentation`, `consolidate_global_ids`, `generate_tree_outputs`, `clean_border_tiles` |
 | Site summary | `06_site_summary` | `06_reporting` | `06_site_summary` | `generate_site_summary` |
 | Feature extraction | `07_features` | `04_features`, `06_reporting` | `07_features` | `extract_features` |
+| RGB integration | `07_features` | `04_features`, `06_reporting` | `07_features` | `integrate_rgb` |
 
 **Nota:** `data/` usa nombres funcionales (`raw`, `interim`, `features`, `reporting`) mientras que `steps/` y `docs/` usan numeración secuencial.
 
@@ -75,6 +76,6 @@ La documentación consolidada cubre:
 - **04_segmentation:** VWF pixel-level + watershed marker-controlled, F1=0.8163, 2442 árboles tras deduplicación
 - **05_rasterization:** DTM (TIN interpolation) y DSM (Max-Z binning), resolución 2 m
 - **06_site_summary:** tabla por sitio, densidad y cobertura de copas, exportación GeoJSON
-- **07_features:** 22 features estructurales (volumen, altura, forma, asimetría, intensidad, retornos), QC 0 % faltantes, diccionario publicado, matriz de correlación + visualizaciones
+- **07_features:** 24 features estructurales (volumen, altura, forma, asimetría, intensidad, retornos) + 27 features espectrales RGB (media, desvío, percentiles, ratios), QC 0 % faltantes, diccionario publicado, matriz de correlación + visualizaciones
 
 **Pendiente:** `06_model` y `07_evaluation`.

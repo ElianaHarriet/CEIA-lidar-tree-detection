@@ -35,12 +35,18 @@ INPUT: data/01_raw/
     [05_SEGMENTATION BLOCK]
            ↓
     [06_SITE SUMMARY BLOCK]
-           ↓
+            ↓
+    [07_FEATURE EXTRACTION BLOCK]   ← extrae 24 features estructurales por árbol
+            ↓
+    [08_RGB INTEGRATION BLOCK]      ← extrae 27 features espectrales RGB por árbol
+            ↓
 OUTPUT: data/04_features/normalized_tiles/      (tiles HAG, listos para feature engineering)
         data/04_features/dtm/                   (Digital Terrain Model, 2m res.)
         data/04_features/dsm/                   (Digital Surface Model, 2m res.)
         data/04_features/segmented_tiles/       (árboles individuales: HeightAboveGround + treeID)
         data/04_features/segmented_tiles_dedup/ (tiles LAZ con treeIDs de borde saneados)
+        data/04_features/tree_features.parquet  (24 features estructurales, 2442 árboles)
+        data/04_features/tree_features_with_rgb.parquet (59 features totales, 2442 árboles)
         data/06_reporting/
         ├─ eda_report.json                      (densidad, alturas, gaps)
         ├─ label_ingestion_report.json          (validación CRS/overlap)
@@ -58,7 +64,10 @@ OUTPUT: data/04_features/normalized_tiles/      (tiles HAG, listos para feature 
         ├─ trees.gpkg                           (2.442 árboles: capas apices + crowns, EPSG:5346)
         ├─ tree_outputs_report.json             (estadísticas por árbol + dedup de bordes)
         ├─ site_summary_table.csv               (tabla resumen por sitio: conteo, densidad, cobertura)
-        └─ site_summary_report.json             (reporte consolidado con quality checks)
+        ├─ site_summary_report.json             (reporte consolidado con quality checks)
+        ├─ features_dictionary.yaml             (diccionario de 56 variables por árbol)
+        ├─ features_qc_report.json              (QC de features estructurales HU5)
+        └─ rgb_qc_report.json                   (QC de features espectrales RGB HU6)
 ```
 
 ---
@@ -231,6 +240,12 @@ uv run dvc repro clean_border_tiles
 # Ejecutar SOLO site summary
 uv run dvc repro generate_site_summary
 
+# Ejecutar SOLO feature extraction (HU5)
+uv run dvc repro extract_features
+
+# Ejecutar SOLO RGB integration (HU6)
+uv run dvc repro integrate_rgb
+
 # O correr scripts directamente sin DVC:
 uv run python steps/01_ingestion/tiling.py
 uv run python steps/01_ingestion/eda_spatial.py
@@ -259,6 +274,8 @@ uv run python steps/05_segmentation/clean_border_tiles.py
 | `data/04_features/dsm/` | GeoTIFF DSM | ~50MB | Generado por HU4 (2m res., max-Z binning) |
 | `data/04_features/segmented_tiles/` | Tiles LAZ segmentados | ~2.5GB | Generado por HU5 (dims: HeightAboveGround + treeID; 2.671 árboles, IDs globales únicos [1..2671]) |
 | `data/04_features/segmented_tiles_dedup/` | Tiles LAZ saneados | ~2.5GB | Generado por Step 15 (treeIDs de borde duplicados → -1; 49/54 tiles parchados) |
+| `data/04_features/tree_features.parquet` | Features estructurales | ~2MB | 24 features + 5 columnas base (treeID, height_m, area_m2, n_points, qc_flag) |
+| `data/04_features/tree_features_with_rgb.parquet` | Features RGB | ~2MB | 27 features RGB espectrales ± features estructurales (59 columnas totales) |
 | `data/06_reporting/trees.gpkg` | GeoPackage por árbol | ~5MB | 2.442 árboles: capas `apices` (Point) y `crowns` (Polygon), EPSG:5346 |
 | `data/06_reporting/` | Reports JSON | ~2MB | Reportes de todos los stages del pipeline |
 
