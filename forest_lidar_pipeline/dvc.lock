@@ -683,8 +683,8 @@ stages:
       size: 3400
     - path: steps/08_model/train.py
       hash: md5
-      md5: 9d5263bc840b3705b8c773e52c38b0ef
-      size: 4630
+      md5: a854a23daa7b219c8122ffc3820160fe
+      size: 4748
     - path: steps/08_model/train_model.py
       hash: md5
       md5: a455c6c8475da9739b86423b6471def7

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import importlib.util
+import io
 import json
 import logging
 from pathlib import Path
@@ -76,7 +77,10 @@ def load_labeled_features(
     if spectral_cols is None:
         spectral_cols = SPECTRAL_FEATURES
 
-    features = pd.read_parquet(feature_path)
+    with open(str(feature_path), "rb") as f:
+        buf = f.read()
+    features = pd.read_parquet(io.BytesIO(buf))
+    join_df = pd.read_csv(join_path)
     join_df = pd.read_csv(join_path)
 
     joined = features.merge(join_df, on="treeID", how="inner")

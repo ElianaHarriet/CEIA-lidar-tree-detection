@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import importlib.util
+import io
 import json
 from pathlib import Path
 import sys
@@ -71,7 +72,10 @@ def feature_path(tmp_path):
     df["treeID"] = range(1, n + 1)
     df["qc_flag"] = ""
     path = tmp_path / "features.parquet"
-    df.to_parquet(path)
+    buf = io.BytesIO()
+    df.to_parquet(buf)
+    with open(str(path), "wb") as f:
+        f.write(buf.getvalue())
     return path
 
 
