@@ -316,6 +316,12 @@ Limitación: el volumen es sensible al tamaño de voxel. Con `voxel_size_m = 0.5
 
 ---
 
+## Downstream: estudio de ablación HU6
+
+El archivo `tree_features_with_rgb.parquet` (2442 árboles × 113 columnas) es consumido por el pipeline de ablación en `steps/08_model/`. Ver [metodología de ablación](../08_model/metodologia.md) para el análisis de contribución incremental de features RGB frente a features estructurales.
+
+---
+
 ## Referencias
 
 - Popescu, S. C., & Wynne, R. H. (2004). Seeing the trees in the forest: Using lidar and multispectral data fusion with local filtering and variable window size for estimating tree height. *Photogrammetric Engineering & Remote Sensing*, 70(5), 589–604.

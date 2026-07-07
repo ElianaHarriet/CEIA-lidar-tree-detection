@@ -1,6 +1,6 @@
 # Decisiones De Diseño
 
-> **Last Updated:** 2026-06-05
+> **Last Updated:** 2026-07-07
 > **Purpose:** registrar decisiones técnicas clave, alternativas evaluadas y trade-offs para soporte de tesis.
 
 ---
@@ -208,6 +208,49 @@ Usar reportes JSON por stage como contrato de handoff y control de calidad.
 ### Trade-offs
 
 - Requiere mantener esquema estable y documentado de reportes.
+
+---
+## 9. Ablación RGB (HU6)
+
+### Decisión
+
+No integrar features espectrales RGB en el pipeline de clasificación final. El estudio de ablación mostró que **no hay mejora significativa** con el dataset actual.
+
+### Alternativas evaluadas
+
+- Integrar 84 features RGB además de las 27 estructurales para clasificación
+- No extraer features RGB (solo lidar)
+- Extraer RGB pero evaluar contribución incremental (esta decisión)
+
+### Justificación
+
+1. El estudio de ablación con 36 árboles etiquetados (3 clases, 5-fold CV) arrojó macro-F1 estructural de 0.6065 vs combinado de 0.5880 — delta de **−1.85 pp**, por debajo del umbral de aceptación de 2 pp.
+2. Accuracy marginalmente superior con RGB (0.7952 vs 0.7619), pero macro-F1 (métrica primaria) no mejora.
+3. Las 10 features más importantes en el modelo combinado son todas estructurales (altura, volumen, área, intensidad) — el único RGB en top-10 es `gradient_b` en 10° lugar.
+
+### Trade-offs
+
+- La limitación principal es el tamaño muestral: 36 árboles es insuficiente para conclusiones robustas sobre 111 features.
+- Con más etiquetas o un modelo 3D (PointNet++), las features RGB podrían demostrar utilidad — deferido a HU7.
+- No implica que la extracción RGB sea inútil: los features están disponibles en el Parquet si un modelo downstream decide usarlos.
+
+---
+
+## 10. Tren de commits (Bloque 3)
+
+### Decisión
+
+Usar 9 commits atómicos en rama `feat/hu6-ablation-rgb`, cada uno con un cambio revisable de forma independiente (spatial join → RF training → ablation module → train pipeline → DVC wiring → rare-class fix → code quality → docs → dvc.lock).
+
+### Alternativas evaluadas
+
+- Un solo commit masivo con todo el Bloque 3
+
+### Justificación
+
+1. Facilita revisión por cambio individual.
+2. Permite revertir parcialmente sin perder el resto del bloque.
+3. Cada commit pasa los tests de `tests/08_model/` (38 tests).
 
 ---
 
