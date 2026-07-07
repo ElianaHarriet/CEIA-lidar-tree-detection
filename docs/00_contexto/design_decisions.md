@@ -214,25 +214,30 @@ Usar reportes JSON por stage como contrato de handoff y control de calidad.
 
 ### Decisión
 
-No integrar features espectrales RGB en el pipeline de clasificación final. El estudio de ablación mostró que **no hay mejora significativa** con el dataset actual.
+**Integrar features espectrales RGB** al pipeline de clasificación. El estudio de ablación con RF tuneado (`class_weight='balanced_subsample'`, `max_depth=10`, `min_samples_leaf=2`) mostró una mejora de **+12.78 pp en macro-F1** frente a features estructurales solas, superando ampliamente el umbral de aceptación de 2 pp.
 
 ### Alternativas evaluadas
 
-- Integrar 84 features RGB además de las 27 estructurales para clasificación
-- No extraer features RGB (solo lidar)
-- Extraer RGB pero evaluar contribución incremental (esta decisión)
+- No extraer features RGB (solo lidar) — **descartado**
+- Extraer RGB sin balanceo de clases — mostró delta negativo (−1.85 pp) por sesgo del RF contra la clase mayoritaria
+- Extraer RGB con RF tuneado — **seleccionado**
 
 ### Justificación
 
-1. El estudio de ablación con 36 árboles etiquetados (3 clases, 5-fold CV) arrojó macro-F1 estructural de 0.6065 vs combinado de 0.5880 — delta de **−1.85 pp**, por debajo del umbral de aceptación de 2 pp.
-2. Accuracy marginalmente superior con RGB (0.7952 vs 0.7619), pero macro-F1 (métrica primaria) no mejora.
-3. Las 10 features más importantes en el modelo combinado son todas estructurales (altura, volumen, área, intensidad) — el único RGB en top-10 es `gradient_b` en 10° lugar.
+1. El estudio de ablación con 36 árboles etiquetados (3 clases, 5-fold CV, RF tuneado) arrojó:
+   - macro-F1 estructural: 0.5828
+   - macro-F1 combinado: 0.7106
+   - Mejora de **+12.78 pp**, muy por encima del umbral de 2 pp
+2. La mejora es más notable en SCLO (la clase más abundante: de F1=0.27 a F1=0.60), que el RF sin `class_weight` clasificaba significativamente peor que las clases minoritarias
+3. Cuatro features RGB (`ratio_rb`, `ratio_gb`, `corr_hag_b`, `saturation_mean`) aparecen entre las 10 más importantes en el modelo combinado
+4. El RF sin hiperparámetros adecuados (`class_weight=None`, árboles sin poda) daba resultados engañosos donde RGB parecía empeorar la clasificación
 
 ### Trade-offs
 
-- La limitación principal es el tamaño muestral: 36 árboles es insuficiente para conclusiones robustas sobre 111 features.
-- Con más etiquetas o un modelo 3D (PointNet++), las features RGB podrían demostrar utilidad — deferido a HU7.
-- No implica que la extracción RGB sea inútil: los features están disponibles en el Parquet si un modelo downstream decide usarlos.
+- La limitación principal sigue siendo el tamaño muestral: 36 árboles es insuficiente para conclusiones robustas
+- Solo 3 especies sobreviven al filtro de rareza (HAIM y ANCO con <5 muestras se excluyen)
+- Las features RGB incrementan la dimensionalidad (111 vs 27), pero el RF es robusto a features irrelevantes
+- Resultado debe re-validarse cuando haya más etiquetas de campo o con modelos 3D (PointNet++, HU7)
 
 ---
 

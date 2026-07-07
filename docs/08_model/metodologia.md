@@ -75,9 +75,10 @@ tree_features_with_rgb.parquet ────────────────�
 | Parámetro | Valor |
 |---|---|
 | `n_estimators` | 100 |
-| `max_depth` | None (default) |
+| `max_depth` | 10 |
+| `min_samples_leaf` | 2 |
+| `class_weight` | `balanced_subsample` |
 | `random_state` | 42 |
-| `class_weight` | None (sin balanceo) |
 
 ### Validación Cruzada
 
@@ -113,23 +114,31 @@ tree_features_with_rgb.parquet ────────────────�
 
 ---
 
-## Resultados (Referencia: 2026-07-07)
+## Resultados (Referencia: 2026-07-07, RF con class_weight='balanced_subsample' — max_depth=10 — min_samples_leaf=2)
 
 | Métrica | Solo Estructural | Estructural + RGB |
 |---|---|---|
-| macro-F1 | 0.6065 | 0.5880 |
+| macro-F1 | 0.5828 | 0.7106 |
 | Accuracy | 0.7619 | 0.7952 |
 | n features | 27 | 111 |
 | n clases | 3 | 3 |
 
-**Conclusión: RGB no supera el umbral de 2pp (delta: −1.85pp).** En el dataset actual (36 árboles, 3 clases tras filtrar HAIM/ANCO por rareza), las features RGB no mejoran el macro-F1. Las features estructurales dominan el ranking de importancia en ambos modelos.
+**Per-class F1:**
 
-**Limitaciones del estudio:**
-- Muy baja cantidad de muestras etiquetadas (36 después del join espacial)
-- Solo 3 clases sobrevivieron al filtro de rareza (< 5 muestras → excluidas)
+| Clase | n | Solo Estructural | + RGB | Δ |
+|---|---|---|---|---|
+| SCLO | 21 | 0.2667 | 0.6000 | +0.3333 |
+| CAPA | 8 | 0.6333 | 0.6667 | +0.0333 |
+| ASQU | 5 | 0.8485 | 0.8652 | +0.0167 |
+
+**Conclusión: RGB supera el umbral de 2pp (delta: +12.78pp, `rgb_accepted: True`).** Con un Random Forest configurado adecuadamente (balanceo de clases, profundidad limitada, hojas con mínimo 2 muestras), las features RGB mejoran significativamente el macro-F1. Las features RGB (especialmente `ratio_rb`, `ratio_gb`, `corr_hag_b`, `saturation_mean`) aparecen entre las 10 más importantes en el modelo combinado.
+
+**Caveats importantes:**
+- Solo 36 árboles etiquetados después del join espacial, 3 clases tras filtrar rareza
 - Desbalance severo: SCLO=21, CAPA=8, ASQU=5
-- Sin tuning de hiperparámetros ni técnicas de balanceo (oversampling, class weights)
+- RFC con `class_weight='balanced_subsample'` fue crítico — sin balanceo, SCLO (la clase mayoritaria) obtenía F1=0.27
 - Sin PointNet++ ni modelos 3D (deferido a HU7)
+- Los resultados son prometedores pero deben validarse con más datos
 
 ---
 

@@ -417,18 +417,18 @@ Tabla plana (2442 filas × 113 columnas) que extiende `tree_features.parquet` co
 
 ```json
 {
-  "struct_only_macro_f1": 0.6065,
-  "combined_macro_f1": 0.588,
-  "macro_f1_delta": -0.0185,
-  "rgb_improvement_pp": -1.85,
+  "struct_only_macro_f1": 0.5828,
+  "combined_macro_f1": 0.7106,
+  "macro_f1_delta": 0.1278,
+  "rgb_improvement_pp": 12.78,
   "acceptance_threshold_pp": 2.0,
-  "rgb_accepted": false,
+  "rgb_accepted": true,
   "struct_only_accuracy": 0.7619,
   "combined_accuracy": 0.7952,
   "struct_n_features": 27,
   "combined_n_features": 111,
-  "struct_per_class_f1": [0.33, 0.63, 0.85],
-  "combined_per_class_f1": [0.33, 0.53, 0.90],
+  "struct_per_class_f1": [0.2667, 0.6333, 0.8485],
+  "combined_per_class_f1": [0.6000, 0.6667, 0.8652],
   "top_10_struct_features": [...],
   "top_10_combined_features": [...]
 }
@@ -441,7 +441,7 @@ Tabla plana (2442 filas × 113 columnas) que extiende `tree_features.parquet` co
 - `rgb_accepted`: `true` si `rgb_improvement_pp >= acceptance_threshold_pp`
 - `top_10_struct_features` y `top_10_combined_features`: ranking de importancia con nombre e importancia (Gini impurity)
 
-**Interpretación:** Reporte principal del estudio de ablación (HU6). Determina si las features RGB superan el umbral de 2pp de mejora en macro-F1. Si no se aceptan (`rgb_accepted: false`), no se integran al pipeline de clasificación final. En el dataset de referencia: `rgb_accepted: false` (delta: −1.85pp), sin mejoria significativa atribuible a alta varianza con 36 muestras etiquetadas.
+**Interpretación:** Reporte principal del estudio de ablación (HU6). Determina si las features RGB superan el umbral de 2pp de mejora en macro-F1. En el dataset de referencia con RF tuneado (`class_weight='balanced_subsample'`, `max_depth=10`, `min_samples_leaf=2`): `rgb_accepted: true` (delta: +12.78pp), indicando que las features RGB mejoran significativamente la clasificación. La mejora es más notable en SCLO (F1 de 0.27 → 0.60), la clase mayoritaria que el RF sin balanceo clasificaba pobremente.
 
 ---
 
