@@ -101,12 +101,17 @@ def run_pipeline(
     spectral_cols: list[str] | None = None,
     n_splits: int = 5,
     threshold_pp: float = 2.0,
+    class_weight: str | dict | None = "balanced_subsample",
+    max_depth: int | None = 10,
+    min_samples_leaf: int = 2,
 ) -> dict[str, Any]:
     X_struct, X_spectral, y = load_labeled_features(
         feature_path, join_path, struct_cols, spectral_cols
     )
     result_struct, result_combined = run_ablation(
-        X_struct, X_spectral, y, n_splits=n_splits
+        X_struct, X_spectral, y, n_splits=n_splits,
+        class_weight=class_weight, max_depth=max_depth,
+        min_samples_leaf=min_samples_leaf,
     )
     report = build_ablation_report(
         result_struct, result_combined, threshold_pp=threshold_pp
@@ -137,6 +142,9 @@ if __name__ == "__main__":
     parser.add_argument("--output-path", required=True)
     parser.add_argument("--n-splits", type=int, default=5)
     parser.add_argument("--threshold-pp", type=float, default=2.0)
+    parser.add_argument("--class-weight", default="balanced_subsample")
+    parser.add_argument("--max-depth", type=int, default=10)
+    parser.add_argument("--min-samples-leaf", type=int, default=2)
     args = parser.parse_args()
     run_pipeline(
         args.feature_path,
@@ -144,4 +152,7 @@ if __name__ == "__main__":
         args.output_path,
         n_splits=args.n_splits,
         threshold_pp=args.threshold_pp,
+        class_weight=args.class_weight,
+        max_depth=args.max_depth,
+        min_samples_leaf=args.min_samples_leaf,
     )

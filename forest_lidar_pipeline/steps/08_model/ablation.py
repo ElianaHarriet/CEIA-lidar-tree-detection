@@ -23,11 +23,18 @@ def run_ablation(
     y: pd.Series,
     n_splits: int = 5,
     random_state: int = 42,
+    class_weight: str | dict | None = "balanced_subsample",
+    max_depth: int | None = None,
+    min_samples_leaf: int = 1,
 ) -> tuple[dict[str, Any], dict[str, Any]]:
     X_combined = pd.concat([X_struct, X_spectral], axis=1)
 
-    cv_s = evaluate_cv(X_struct, y, n_splits=n_splits, random_state=random_state)
-    model_s = train_rf(X_struct, y, random_state=random_state)
+    cv_s = evaluate_cv(X_struct, y, n_splits=n_splits, random_state=random_state,
+                       class_weight=class_weight, max_depth=max_depth,
+                       min_samples_leaf=min_samples_leaf)
+    model_s = train_rf(X_struct, y, random_state=random_state,
+                       class_weight=class_weight, max_depth=max_depth,
+                       min_samples_leaf=min_samples_leaf)
     fi_s = extract_feature_importances(model_s, X_struct.columns)
 
     result_struct = {
@@ -40,8 +47,12 @@ def run_ablation(
         "per_class_f1": cv_s["per_class_f1"],
     }
 
-    cv_c = evaluate_cv(X_combined, y, n_splits=n_splits, random_state=random_state)
-    model_c = train_rf(X_combined, y, random_state=random_state)
+    cv_c = evaluate_cv(X_combined, y, n_splits=n_splits, random_state=random_state,
+                       class_weight=class_weight, max_depth=max_depth,
+                       min_samples_leaf=min_samples_leaf)
+    model_c = train_rf(X_combined, y, random_state=random_state,
+                       class_weight=class_weight, max_depth=max_depth,
+                       min_samples_leaf=min_samples_leaf)
     fi_c = extract_feature_importances(model_c, X_combined.columns)
 
     result_combined = {

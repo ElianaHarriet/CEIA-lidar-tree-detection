@@ -14,6 +14,8 @@ def train_rf(
     y: pd.Series,
     n_estimators: int = 100,
     max_depth: int | None = None,
+    min_samples_leaf: int = 1,
+    class_weight: str | dict | None = "balanced_subsample",
     random_state: int = 42,
     **kwargs: Any,
 ) -> RandomForestClassifier:
@@ -23,6 +25,8 @@ def train_rf(
     model = RandomForestClassifier(
         n_estimators=n_estimators,
         max_depth=max_depth,
+        min_samples_leaf=min_samples_leaf,
+        class_weight=class_weight,
         random_state=random_state,
         **kwargs,
     )
@@ -35,6 +39,9 @@ def evaluate_cv(
     y: pd.Series,
     n_splits: int = 5,
     random_state: int = 42,
+    class_weight: str | dict | None = "balanced_subsample",
+    max_depth: int | None = None,
+    min_samples_leaf: int = 1,
 ) -> dict[str, Any]:
     class_counts = y.value_counts()
     rare_classes = class_counts[class_counts < n_splits].index
@@ -66,7 +73,9 @@ def evaluate_cv(
         X_train, X_val = X.iloc[train_idx], X.iloc[val_idx]
         y_train, y_val = y.iloc[train_idx], y.iloc[val_idx]
 
-        model = train_rf(X_train, y_train, random_state=random_state)
+        model = train_rf(X_train, y_train, random_state=random_state,
+                         class_weight=class_weight, max_depth=max_depth,
+                         min_samples_leaf=min_samples_leaf)
         y_pred = model.predict(X_val)
 
         macro_f1_scores.append(f1_score(y_val, y_pred, average="macro"))
