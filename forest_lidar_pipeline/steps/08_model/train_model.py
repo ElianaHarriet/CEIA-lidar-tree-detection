@@ -45,6 +45,17 @@ def evaluate_cv(
         y = y.reset_index(drop=True)
         X = X.reset_index(drop=True)
 
+    if len(y) < 2 or len(y.unique()) < 2:
+        return {
+            "macro_f1": 0.0,
+            "macro_f1_std": 0.0,
+            "accuracy": 0.0,
+            "accuracy_std": 0.0,
+            "cv_scores": [],
+            "per_class_f1": [],
+            "classes": [],
+        }
+
     skf = StratifiedKFold(n_splits=n_splits, shuffle=True, random_state=random_state)
     macro_f1_scores: list[float] = []
     accuracy_scores: list[float] = []

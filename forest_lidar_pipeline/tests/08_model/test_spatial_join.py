@@ -85,3 +85,15 @@ class TestSpatialJoin:
         result = spatial_join(labels, apices)
         expected_cols = {"Arbol", "Especie", "treeID", "distance_m"}
         assert expected_cols.issubset(set(result.columns))
+
+    def test_null_geometry_skipped(self):
+        labels_gdf = gpd.GeoDataFrame(
+            {"Arbol": [1], "Especie": ["SCLO"], "Perimetro": 1.5, "Altura": 5, "Calidad": 1},
+            geometry=[None],
+            crs="EPSG:5346",
+        )
+        apices = _make_apices([(100, 200, 42)])
+        result = spatial_join(labels_gdf, apices)
+        assert len(result) == 1
+        assert pd.isna(result.iloc[0]["treeID"])
+        assert pd.isna(result.iloc[0]["distance_m"])

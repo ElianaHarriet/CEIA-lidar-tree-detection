@@ -1,6 +1,6 @@
 # Guía De Reportes Del Pipeline
 
-> **Last Updated:** 2026-06-30
+> **Last Updated:** 2026-07-07
 > **Purpose:** referencia consolidada de los reportes generados en `forest_lidar_pipeline/data/06_reporting/`.
 
 Esta guía documenta los **20 reportes JSON** y los **5 archivos de datos** usados como salidas operativas del pipeline.
@@ -32,6 +32,7 @@ Esta guía documenta los **20 reportes JSON** y los **5 archivos de datos** usad
 | `features_dictionary.yaml` | `extract_features` | diccionario de variables estructurales (HU5) |
 | `features_qc_report.json` | `extract_features` | control de calidad de features estructurales |
 | `rgb_qc_report.json` | `integrate_rgb` | control de calidad de features espectrales RGB (HU6) |
+| `ablation_report.json` | `train_model` | resultados del estudio de ablación RGB vs estructural (HU6) |
 
 **Archivos de datos asociados:**
 
@@ -41,6 +42,7 @@ Esta guía documenta los **20 reportes JSON** y los **5 archivos de datos** usad
 - `tree_features.parquet`
 - `tree_features.csv`
 - `tree_features_with_rgb.parquet`
+- `spatial_join.csv`
 - `features_correlation_matrix.csv`
 - `features_correlation_heatmap.png`
 - `features_distributions.png`
@@ -405,23 +407,49 @@ Tabla plana (2442 filas × 29 columnas) lista para modelado. Contiene 24 feature
 
 ### `tree_features_with_rgb.parquet`
 
-Tabla plana (2442 filas × 59 columnas) que extiende `tree_features.parquet` con 27 features espectrales RGB (media, desvío, percentiles, ratios por canal R/G/B). Lista para modelado multi-modal.
+Tabla plana (2442 filas × 113 columnas) que extiende `tree_features.parquet` con 84 features espectrales RGB (HU6 + Bloque 2 extendido). Lista para modelado multi-modal.
 
 ---
 
-## 20) Outputs de análisis exploratorio (HU5)
+## 22) `ablation_report.json`
 
-### `features_correlation_matrix.csv`
+**Schema resumido**
 
-Matriz de correlación de Pearson (26 features numéricas) exportada por `explore_features.py`.
+```json
+{
+  "struct_only_macro_f1": 0.6065,
+  "combined_macro_f1": 0.588,
+  "macro_f1_delta": -0.0185,
+  "rgb_improvement_pp": -1.85,
+  "acceptance_threshold_pp": 2.0,
+  "rgb_accepted": false,
+  "struct_only_accuracy": 0.7619,
+  "combined_accuracy": 0.7952,
+  "struct_n_features": 27,
+  "combined_n_features": 111,
+  "struct_per_class_f1": [0.33, 0.63, 0.85],
+  "combined_per_class_f1": [0.33, 0.53, 0.90],
+  "top_10_struct_features": [...],
+  "top_10_combined_features": [...]
+}
+```
 
-### `features_correlation_heatmap.png`
+**Campos clave**
 
-Heatmap triangular de la matriz de correlación.
+- `struct_only_macro_f1`, `combined_macro_f1`: macro-F1 promedio en 5-fold CV
+- `macro_f1_delta`, `rgb_improvement_pp`: diferencia (positiva = RGB mejora)
+- `rgb_accepted`: `true` si `rgb_improvement_pp >= acceptance_threshold_pp`
+- `top_10_struct_features` y `top_10_combined_features`: ranking de importancia con nombre e importancia (Gini impurity)
 
-### `features_distributions.png`
+**Interpretación:** Reporte principal del estudio de ablación (HU6). Determina si las features RGB superan el umbral de 2pp de mejora en macro-F1. Si no se aceptan (`rgb_accepted: false`), no se integran al pipeline de clasificación final. En el dataset de referencia: `rgb_accepted: false` (delta: −1.85pp), sin mejoria significativa atribuible a alta varianza con 36 muestras etiquetadas.
 
-Grid de histogramas para todas las features numéricas (26 features, 5×N grilla).
+---
+
+## Archivos de datos tabulares (HU6)
+
+### `spatial_join.csv`
+
+Tabla plana (48 filas × 4 columnas) que mapea los IDs de campo (`Arbol`) a los IDs del pipeline (`treeID`) por vecino más cercano (umbral 5 m). Columnas: `Arbol`, `Especie`, `treeID`, `distance_m`. Las filas sin match tienen `treeID = null`.
 
 ---
 
@@ -430,4 +458,5 @@ Grid de histogramas para todas las features numéricas (26 features, 5×N grilla
 - Ver metodología de rasterización: [../05_rasterization/metodologia.md](../05_rasterization/metodologia.md)
 - Ver metodología de segmentación: [../04_segmentation/metodologia.md](../04_segmentation/metodologia.md)
 - Ver metodología de extracción de features: [../07_features/metodologia.md](../07_features/metodologia.md)
+- Ver metodología de ablación: [../08_model/metodologia.md](../08_model/metodologia.md)
 - Ver resumen de sitio: [../06_site_summary/site_summary.md](../06_site_summary/site_summary.md)

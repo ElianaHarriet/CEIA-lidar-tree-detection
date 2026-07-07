@@ -91,7 +91,7 @@ def join_path(tmp_path):
 
 class TestLoadLabeledFeatures:
     def test_returns_dataframe_with_species(self, feature_path, join_path):
-        X_struct, X_spectral, y, _, _ = load_labeled_features(
+        X_struct, X_spectral, y = load_labeled_features(
             feature_path, join_path, STRUTURAL_COLS, RGB_COLS
         )
         assert isinstance(X_struct, pd.DataFrame)
@@ -100,13 +100,13 @@ class TestLoadLabeledFeatures:
         assert "SCLO" in y.values
 
     def test_struct_columns_match(self, feature_path, join_path):
-        X_struct, _, _, _, _ = load_labeled_features(
+        X_struct, _, _ = load_labeled_features(
             feature_path, join_path, STRUTURAL_COLS, RGB_COLS
         )
         assert set(X_struct.columns) == set(STRUTURAL_COLS)
 
     def test_spectral_columns_match(self, feature_path, join_path):
-        _, X_spectral, _, _, _ = load_labeled_features(
+        _, X_spectral, _ = load_labeled_features(
             feature_path, join_path, STRUTURAL_COLS, RGB_COLS
         )
         assert set(X_spectral.columns) == set(RGB_COLS)

@@ -4,10 +4,13 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import logging
 from pathlib import Path
 from typing import Any
 
 import pandas as pd
+
+logger = logging.getLogger(__name__)
 
 _spec_ablation = importlib.util.spec_from_file_location(
     "ablation",
@@ -67,7 +70,7 @@ def load_labeled_features(
     join_path: str | Path,
     struct_cols: list[str] | None = None,
     spectral_cols: list[str] | None = None,
-) -> tuple[pd.DataFrame, pd.DataFrame, pd.Series, pd.DataFrame, pd.Series]:
+) -> tuple[pd.DataFrame, pd.DataFrame, pd.Series]:
     if struct_cols is None:
         struct_cols = STRUCTURAL_FEATURES
     if spectral_cols is None:
@@ -83,7 +86,7 @@ def load_labeled_features(
     X_spectral = joined[spectral_cols]
     y = joined["Especie"].astype(str)
 
-    return X_struct, X_spectral, y, joined, y
+    return X_struct, X_spectral, y
 
 
 def run_pipeline(
@@ -95,7 +98,7 @@ def run_pipeline(
     n_splits: int = 5,
     threshold_pp: float = 2.0,
 ) -> dict[str, Any]:
-    X_struct, X_spectral, y, _, _ = load_labeled_features(
+    X_struct, X_spectral, y = load_labeled_features(
         feature_path, join_path, struct_cols, spectral_cols
     )
     result_struct, result_combined = run_ablation(
@@ -110,10 +113,19 @@ def run_pipeline(
     with open(output_path, "w") as f:
         json.dump(report, f, indent=2)
 
+    logger.info(
+        "Ablation complete: structural macro-F1=%.4f, combined=%.4f, delta=%.4fpp, accepted=%s",
+        report["struct_only_macro_f1"],
+        report["combined_macro_f1"],
+        report["rgb_improvement_pp"],
+        report["rgb_accepted"],
+    )
+
     return report
 
 
 if __name__ == "__main__":
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s")
     import argparse
     parser = argparse.ArgumentParser()
     parser.add_argument("--feature-path", required=True)

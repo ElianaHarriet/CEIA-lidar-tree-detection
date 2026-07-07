@@ -1,10 +1,12 @@
 from __future__ import annotations
 
+import logging
 from pathlib import Path
 
 import geopandas as gpd
 import pandas as pd
-from shapely.geometry import Point
+
+logger = logging.getLogger(__name__)
 
 
 def spatial_join(
@@ -20,6 +22,17 @@ def spatial_join(
 
     rows: list[dict] = []
     for _, label_row in labels_gdf.iterrows():
+        if label_row.geometry is None or label_row.geometry.is_empty:
+            logger.warning("Skipping Arbol %s: null geometry", label_row.get("Arbol"))
+            rows.append(
+                {
+                    "Arbol": label_row.get("Arbol"),
+                    "Especie": None,
+                    "treeID": None,
+                    "distance_m": None,
+                }
+            )
+            continue
         distances = apices_gdf.distance(label_row.geometry)
         min_dist = distances.min()
         if min_dist <= max_distance_m:
@@ -46,6 +59,7 @@ def spatial_join(
 
 
 if __name__ == "__main__":
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s")
     import argparse
 
     parser = argparse.ArgumentParser()
@@ -63,6 +77,6 @@ if __name__ == "__main__":
     output_path = Path(args.output_path)
     output_path.parent.mkdir(parents=True, exist_ok=True)
     result.to_csv(output_path, index=False)
-    matched = result["treeID"].notna().sum()
+    matched = int(result["treeID"].notna().sum())
     total = len(result)
-    print(f"Spatial join complete: {matched}/{total} labels matched, saved to {output_path}")
+    logger.info("Spatial join complete: %d/%d labels matched, saved to %s", matched, total, output_path)
