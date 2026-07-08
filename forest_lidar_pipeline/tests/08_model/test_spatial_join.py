@@ -64,7 +64,7 @@ class TestSpatialJoin:
         apices = _make_apices([(200, 200, 42)])
         result = spatial_join(labels, apices, max_distance_m=5.0)
         assert len(result) == 1
-        assert result.iloc[0]["treeID"] == -1
+        assert pd.isna(result.iloc[0]["treeID"])
         assert pd.isna(result.iloc[0]["Especie"])
 
     def test_empty_labels(self):
@@ -95,5 +95,5 @@ class TestSpatialJoin:
         apices = _make_apices([(100, 200, 42)])
         result = spatial_join(labels_gdf, apices)
         assert len(result) == 1
-        assert result.iloc[0]["treeID"] == -1
+        assert pd.isna(result.iloc[0]["treeID"])
         assert pd.isna(result.iloc[0]["distance_m"])
