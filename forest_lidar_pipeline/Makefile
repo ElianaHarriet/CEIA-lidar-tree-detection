@@ -1,5 +1,5 @@
 .PHONY: push pull remote-size local-size setup ingest status test test-cov test-fast help
-.PHONY: tiling eda denoise repro dag visualize
+.PHONY: tiling eda denoise repro dag visualize spatial-join train-model
 
 help:
 	@echo "Available commands for DVC data management:"
@@ -15,6 +15,8 @@ help:
 	@echo "  make eda          - Run EDA stage (analyze tile quality)"
 	@echo "  make denoise      - Run denoise stage (clean tiles)"
 	@echo "  make repro        - Run entire pipeline (all stages)"
+	@echo "  make spatial-join - Run spatial join stage (link field labels to treeIDs)"
+	@echo "  make train-model  - Run ablation study stage (RF training + evaluation)"
 	@echo "  make dag          - Show pipeline DAG"
 	@echo "  make visualize    - Generate EDA visualizations"
 	@echo ""
@@ -130,6 +132,14 @@ eda:
 denoise:
 	@echo "🧹 Running DVC denoise stage..."
 	uv run python -m dvc repro denoise
+
+spatial-join:
+	@echo "🔗 Running DVC spatial join stage..."
+	uv run python -m dvc repro spatial_join
+
+train-model:
+	@echo "🤖 Running DVC train_model stage (ablation study)..."
+	uv run python -m dvc repro train_model
 
 repro:
 	@echo "🔄 Running entire DVC pipeline..."

@@ -1,6 +1,6 @@
 # Decisiones De Diseño
 
-> **Last Updated:** 2026-06-05
+> **Last Updated:** 2026-07-07
 > **Purpose:** registrar decisiones técnicas clave, alternativas evaluadas y trade-offs para soporte de tesis.
 
 ---
@@ -208,6 +208,54 @@ Usar reportes JSON por stage como contrato de handoff y control de calidad.
 ### Trade-offs
 
 - Requiere mantener esquema estable y documentado de reportes.
+
+---
+## 9. Ablación RGB (HU6)
+
+### Decisión
+
+**Integrar features espectrales RGB** al pipeline de clasificación. El estudio de ablación con RF tuneado (`class_weight='balanced_subsample'`, `max_depth=10`, `min_samples_leaf=2`) mostró una mejora de **+12.78 pp en macro-F1** frente a features estructurales solas, superando ampliamente el umbral de aceptación de 2 pp.
+
+### Alternativas evaluadas
+
+- No extraer features RGB (solo lidar) — **descartado**
+- Extraer RGB sin balanceo de clases — mostró delta negativo (−1.85 pp) por sesgo del RF contra la clase mayoritaria
+- Extraer RGB con RF tuneado — **seleccionado**
+
+### Justificación
+
+1. El estudio de ablación con 36 árboles etiquetados (3 clases, 5-fold CV, RF tuneado) arrojó:
+   - macro-F1 estructural: 0.5828
+   - macro-F1 combinado: 0.7106
+   - Mejora de **+12.78 pp**, muy por encima del umbral de 2 pp
+2. La mejora es más notable en SCLO (la clase más abundante: de F1=0.27 a F1=0.60), que el RF sin `class_weight` clasificaba significativamente peor que las clases minoritarias
+3. Cuatro features RGB (`ratio_rb`, `ratio_gb`, `corr_hag_b`, `saturation_mean`) aparecen entre las 10 más importantes en el modelo combinado
+4. El RF sin hiperparámetros adecuados (`class_weight=None`, árboles sin poda) daba resultados engañosos donde RGB parecía empeorar la clasificación
+
+### Trade-offs
+
+- La limitación principal sigue siendo el tamaño muestral: 36 árboles es insuficiente para conclusiones robustas
+- Solo 3 especies sobreviven al filtro de rareza (HAIM y ANCO con <5 muestras se excluyen)
+- Las features RGB incrementan la dimensionalidad (111 vs 27), pero el RF es robusto a features irrelevantes
+- Resultado debe re-validarse cuando haya más etiquetas de campo o con modelos 3D (PointNet++, HU7)
+
+---
+
+## 10. Tren de commits (Bloque 3)
+
+### Decisión
+
+Usar 9 commits atómicos en rama `feat/hu6-ablation-rgb`, cada uno con un cambio revisable de forma independiente (spatial join → RF training → ablation module → train pipeline → DVC wiring → rare-class fix → code quality → docs → dvc.lock).
+
+### Alternativas evaluadas
+
+- Un solo commit masivo con todo el Bloque 3
+
+### Justificación
+
+1. Facilita revisión por cambio individual.
+2. Permite revertir parcialmente sin perder el resto del bloque.
+3. Cada commit pasa los tests de `tests/08_model/` (38 tests).
 
 ---
 

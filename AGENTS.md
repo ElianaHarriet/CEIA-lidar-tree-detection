@@ -30,6 +30,8 @@ This file provides guidance to WARP (warp.dev) when working with code in this re
   - `generate_dtm`, `generate_dsm`, `cleanup_classified`
   - `param_sweep`, `segment_trees`, `validate_segmentation`
   - `consolidate_global_ids`, `generate_tree_outputs`, `clean_border_tiles`
+  - `extract_features`, `integrate_rgb`
+  - `spatial_join`, `train_model`
   - `generate_site_summary`
 - Inspect pipeline status and graph:
   - `uv run dvc status` (or `make status`)
@@ -73,8 +75,17 @@ The `forest_lidar_pipeline` project is a stage-based LiDAR workflow orchestrated
    - downstream validation and ID consolidation ensure metric quality and global ID integrity.
    - `generate_tree_outputs.py` creates `trees.gpkg` (`apices` + `crowns`) and dedup metadata.
    - `clean_border_tiles.py` applies dedup decisions back into tile-level LAZ outputs.
-6. Site summary (`steps/06_site_summary/`):
-   - computes site/table aggregates (count, density, canopy coverage) and quality consistency checks.
+7. Feature extraction and RGB integration (`steps/07_features/`):
+   - `extract_features.py` computes 27 structural features per tree (height metrics, crown shape, intensity, returns).
+   - `rgb_integration.py` adds 84 RGB spectral features per tree (per-channel stats, vegetation indices, texture, vertical stratification).
+   - `feature_dictionary.py` holds the schema for all 111 features + 5 base columns.
+   - Outputs: `tree_features.parquet` (structural), `tree_features_with_rgb.parquet` (structural + RGB).
+8. Ablation study (`steps/08_model/`):
+   - `spatial_join.py` links field labels (Arboles.shp) to pipeline `treeID` via nearest-neighbor spatial join.
+   - `train_model.py` provides Random Forest training, stratified k-fold CV evaluation, and feature importance extraction.
+   - `ablation.py` orchestrates the ablation study (structural-only vs structural+RGB).
+   - `train.py` is the end-to-end DVC stage entry point: loads features, joins labels, runs ablation, writes `ablation_report.json`.
+   - Output: `data/06_reporting/ablation_report.json`, `data/06_reporting/spatial_join.csv`.
 
 ### Artifact conventions
 - Main stage outputs are in:
@@ -97,6 +108,7 @@ The `forest_lidar_pipeline` project is a stage-based LiDAR workflow orchestrated
   - rasterization resolution/method
   - segmentation hyperparameters and dedup distance
   - site summary expectation thresholds
+  - train: spatial join distance and ablation parameters (n_splits, threshold_pp, n_estimators)
 
 ## Existing instruction files check
 - No existing `AGENTS.md` or `WARP.md` was found in this repository when this file was created.
