@@ -7,7 +7,7 @@
 
 ## Objetivo
 
-Determinar la contribución incremental de las features espectrales RGB (HU6) frente a las features estructurales (HU5) en la clasificación supervisada de 5 especies arbóreas del Bosque Los Monges (48 individuos etiquetados en campo).
+Determinar la contribución incremental de las features espectrales RGB (HU6) frente a las features estructurales (HU5) en la clasificación supervisada de especies arbóreas del Bosque Los Monges (48 individuos etiquetados en campo, 5 especies). Del total, 36 individuos se vincularon por join espacial y 3 especies (SCLO, CAPA, ASQU) tienen suficientes muestras (≥5) para stratified k-fold; HAIM y ANCO (1 muestra cada una) se excluyen por rareza.
 
 **Criterio de aceptación (HU6):** RGB debe mejorar macro-F1 ≥ 2pp. Si no, las features RGB no se integran al pipeline de clasificación final.
 
@@ -102,7 +102,9 @@ tree_features_with_rgb.parquet ────────────────�
 | Campo | Descripción |
 |---|---|
 | `struct_only_macro_f1` | macro-F1 con solo features estructurales |
+| `struct_only_macro_f1_std` | desvío estándar del macro-F1 estructural entre folds |
 | `combined_macro_f1` | macro-F1 con struct + RGB |
+| `combined_macro_f1_std` | desvío estándar del macro-F1 combinado entre folds |
 | `macro_f1_delta` | diferencia (combined - struct) |
 | `rgb_improvement_pp` | delta en puntos porcentuales (×100) |
 | `acceptance_threshold_pp` | umbral de aceptación (default 2.0) |
@@ -119,7 +121,7 @@ tree_features_with_rgb.parquet ────────────────�
 | Métrica | Solo Estructural | Estructural + RGB |
 |---|---|---|
 | macro-F1 | 0.5828 | 0.7106 |
-| Accuracy | 0.7619 | 0.7952 |
+| Accuracy | 0.7619 | 0.8190 |
 | n features | 27 | 111 |
 | n clases | 3 | 3 |
 
@@ -141,6 +143,22 @@ tree_features_with_rgb.parquet ────────────────�
 - Los resultados son prometedores pero deben validarse con más datos
 
 ---
+
+---
+
+## Downstream: clasificación 3D con PointNet++ (HU7)
+
+Los siguientes outputs de HU6 están listos para ser consumidos por HU7:
+
+| Output | Formato | Rol en HU7 |
+|---|---|---|
+| `segmented_tiles_dedup/` (54 LAZ) | LAZ con treeID por punto | Nubes de puntos por árbol (X,Y,Z,R,G,B,HAG) |
+| `tree_features_with_rgb.parquet` | Parquet (2442 × 113) | Baseline tabular para comparación RF vs 3D |
+| `spatial_join.csv` | CSV (48 × 4), treeID int64 | Mapping treeID → especie para 36 árboles etiquetados |
+| `ablation_report.json` | JSON | Decisión documentada: RGB accepted (+12.78pp) |
+| `params.yaml` | YAML | `train.model_type: pointnet2`, `batch_size`, `lr`, `epochs` |
+
+HU7 implementará PointNet++ sobre nubes de puntos por árbol (extraídas de `segmented_tiles_dedup/`), usando `spatial_join.csv` como ground truth y comparando contra `tree_features_with_rgb.parquet` como baseline RF.
 
 ## Dependencias
 
