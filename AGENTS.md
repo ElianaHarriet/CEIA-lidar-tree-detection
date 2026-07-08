@@ -108,7 +108,7 @@ The `forest_lidar_pipeline` project is a stage-based LiDAR workflow orchestrated
   - rasterization resolution/method
   - segmentation hyperparameters and dedup distance
   - site summary expectation thresholds
-  - train: spatial join distance and ablation parameters (n_splits, threshold_pp, n_estimators)
+  - train: spatial join distance and ablation parameters (n_splits, threshold_pp, n_estimators, random_state, class_weight, max_depth, min_samples_leaf)
 
 ## Existing instruction files check
 - No existing `AGENTS.md` or `WARP.md` was found in this repository when this file was created.

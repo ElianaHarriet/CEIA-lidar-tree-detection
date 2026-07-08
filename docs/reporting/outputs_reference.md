@@ -424,7 +424,7 @@ Tabla plana (2442 filas × 113 columnas) que extiende `tree_features.parquet` co
   "acceptance_threshold_pp": 2.0,
   "rgb_accepted": true,
   "struct_only_accuracy": 0.7619,
-  "combined_accuracy": 0.7952,
+  "combined_accuracy": 0.8190,
   "struct_n_features": 27,
   "combined_n_features": 111,
   "struct_per_class_f1": [0.2667, 0.6333, 0.8485],
