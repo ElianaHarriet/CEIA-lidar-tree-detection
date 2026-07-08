@@ -449,7 +449,7 @@ Tabla plana (2442 filas × 113 columnas) que extiende `tree_features.parquet` co
 
 ### `spatial_join.csv`
 
-Tabla plana (48 filas × 4 columnas) que mapea los IDs de campo (`Arbol`) a los IDs del pipeline (`treeID`) por vecino más cercano (umbral 5 m). Columnas: `Arbol`, `Especie`, `treeID`, `distance_m`. Las filas sin match tienen `treeID = null`.
+Tabla plana (48 filas × 4 columnas) que mapea los IDs de campo (`Arbol`) a los IDs del pipeline (`treeID`) por vecino más cercano (umbral 5 m). Columnas: `Arbol`, `Especie`, `treeID`, `distance_m`. Las filas sin match tienen `treeID = -1` (sentinel, dtype int64).
 
 ---
 

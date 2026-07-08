@@ -144,6 +144,22 @@ tree_features_with_rgb.parquet ────────────────�
 
 ---
 
+---
+
+## Downstream: clasificación 3D con PointNet++ (HU7)
+
+Los siguientes outputs de HU6 están listos para ser consumidos por HU7:
+
+| Output | Formato | Rol en HU7 |
+|---|---|---|
+| `segmented_tiles_dedup/` (54 LAZ) | LAZ con treeID por punto | Nubes de puntos por árbol (X,Y,Z,R,G,B,HAG) |
+| `tree_features_with_rgb.parquet` | Parquet (2442 × 113) | Baseline tabular para comparación RF vs 3D |
+| `spatial_join.csv` | CSV (48 × 4), treeID int64 | Mapping treeID → especie para 36 árboles etiquetados |
+| `ablation_report.json` | JSON | Decisión documentada: RGB accepted (+12.78pp) |
+| `params.yaml` | YAML | `train.model_type: pointnet2`, `batch_size`, `lr`, `epochs` |
+
+HU7 implementará PointNet++ sobre nubes de puntos por árbol (extraídas de `segmented_tiles_dedup/`), usando `spatial_join.csv` como ground truth y comparando contra `tree_features_with_rgb.parquet` como baseline RF.
+
 ## Dependencias
 
 - `scikit-learn >= 1.6.0` — Random Forest + StratifiedKFold
