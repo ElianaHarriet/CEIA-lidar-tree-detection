@@ -41,7 +41,7 @@ def spatial_join(
                 {
                     "Arbol": label_row.get("Arbol"),
                     "Especie": None,
-                    "treeID": None,
+                    "treeID": -1,
                     "distance_m": None,
                 }
             )
@@ -59,14 +59,14 @@ def spatial_join(
                 }
             )
         else:
-            rows.append(
-                {
-                    "Arbol": label_row.get("Arbol"),
-                    "Especie": None,
-                    "treeID": None,
-                    "distance_m": round(float(min_dist), 3),
-                }
-            )
+                rows.append(
+                    {
+                        "Arbol": label_row.get("Arbol"),
+                        "Especie": None,
+                        "treeID": -1,
+                        "distance_m": round(float(min_dist), 3),
+                    }
+                )
 
     return pd.DataFrame(rows)
 

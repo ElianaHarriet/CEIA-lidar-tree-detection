@@ -101,6 +101,12 @@ The `forest_lidar_pipeline` project is a stage-based LiDAR workflow orchestrated
   - output building + dedup helpers (`generate_tree_outputs.py`, `border_dedup.py`, `tree_data_collector.py`, `report_utils.py`)
 - `steps/06_site_summary/generate_site_summary.py` consumes both tile data and `trees.gpkg`, then cross-checks counts against `tree_outputs_report.json`.
 
+### HU7 (planned)
+- `steps/09_pointnet/` will contain the PointNet++ implementation: data loading, model definition, training, and evaluation.
+- Planned stages (to be wired in `dvc.yaml`):
+  - `load_tree_clouds` — extract per-tree point clouds from `segmented_tiles_dedup/`
+  - `train_pointnet` — PointNet++ training + evaluation + comparison against RF baseline
+
 ### Configuration
 - `params.yaml` is the single source for operational thresholds and algorithm settings:
   - classification classes/thresholds
@@ -108,7 +114,8 @@ The `forest_lidar_pipeline` project is a stage-based LiDAR workflow orchestrated
   - rasterization resolution/method
   - segmentation hyperparameters and dedup distance
   - site summary expectation thresholds
-  - train: spatial join distance and ablation parameters (n_splits, threshold_pp, n_estimators)
+  - train: spatial join distance and ablation parameters (n_splits, threshold_pp, n_estimators, random_state, class_weight, max_depth, min_samples_leaf)
+  - train: model_type, batch_size, learning_rate, epochs, validation_split, device (pre-wired for HU7)
 
 ## Existing instruction files check
 - No existing `AGENTS.md` or `WARP.md` was found in this repository when this file was created.
