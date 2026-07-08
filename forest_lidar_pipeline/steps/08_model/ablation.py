@@ -22,6 +22,7 @@ def run_ablation(
     X_spectral: pd.DataFrame,
     y: pd.Series,
     n_splits: int = 5,
+    n_estimators: int = 100,
     random_state: int = 42,
     class_weight: str | dict | None = "balanced_subsample",
     max_depth: int | None = None,
@@ -29,10 +30,10 @@ def run_ablation(
 ) -> tuple[dict[str, Any], dict[str, Any]]:
     X_combined = pd.concat([X_struct, X_spectral], axis=1)
 
-    cv_s = evaluate_cv(X_struct, y, n_splits=n_splits, random_state=random_state,
+    cv_s = evaluate_cv(X_struct, y, n_splits=n_splits, n_estimators=n_estimators, random_state=random_state,
                        class_weight=class_weight, max_depth=max_depth,
                        min_samples_leaf=min_samples_leaf)
-    model_s = train_rf(X_struct, y, random_state=random_state,
+    model_s = train_rf(X_struct, y, n_estimators=n_estimators, random_state=random_state,
                        class_weight=class_weight, max_depth=max_depth,
                        min_samples_leaf=min_samples_leaf)
     fi_s = extract_feature_importances(model_s, X_struct.columns)
@@ -47,10 +48,10 @@ def run_ablation(
         "per_class_f1": cv_s["per_class_f1"],
     }
 
-    cv_c = evaluate_cv(X_combined, y, n_splits=n_splits, random_state=random_state,
+    cv_c = evaluate_cv(X_combined, y, n_splits=n_splits, n_estimators=n_estimators, random_state=random_state,
                        class_weight=class_weight, max_depth=max_depth,
                        min_samples_leaf=min_samples_leaf)
-    model_c = train_rf(X_combined, y, random_state=random_state,
+    model_c = train_rf(X_combined, y, n_estimators=n_estimators, random_state=random_state,
                        class_weight=class_weight, max_depth=max_depth,
                        min_samples_leaf=min_samples_leaf)
     fi_c = extract_feature_importances(model_c, X_combined.columns)
@@ -74,7 +75,8 @@ def build_ablation_report(
     threshold_pp: float = 2.0,
 ) -> dict[str, Any]:
     delta = result_combined["macro_f1"] - result_struct["macro_f1"]
-    rgb_improvement_pp = round(delta * 100, 2)
+    delta_pp = delta * 100
+    rgb_improvement_pp = round(delta_pp, 2)
     struct_imp = result_struct["feature_importances"]
     combined_imp = result_combined["feature_importances"]
 
@@ -86,7 +88,7 @@ def build_ablation_report(
         "macro_f1_delta": round(delta, 4),
         "rgb_improvement_pp": rgb_improvement_pp,
         "acceptance_threshold_pp": threshold_pp,
-        "rgb_accepted": rgb_improvement_pp >= threshold_pp,
+        "rgb_accepted": delta_pp >= threshold_pp,
         "struct_only_accuracy": round(result_struct["accuracy"], 4),
         "combined_accuracy": round(result_combined["accuracy"], 4),
         "struct_n_features": result_struct["n_features"],

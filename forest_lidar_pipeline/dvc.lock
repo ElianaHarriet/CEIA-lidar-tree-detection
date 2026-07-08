@@ -640,7 +640,7 @@ stages:
     cmd: uv run python steps/08_model/spatial_join.py --labels-path 
       data/02_external/Arboles/Arboles.shp --apices-path 
       data/06_reporting/trees.gpkg --output-path 
-      data/06_reporting/spatial_join.csv
+      data/06_reporting/spatial_join.csv --max-distance-m 5.0
     deps:
     - path: data/02_external/Arboles/Arboles.shp
       hash: md5
@@ -652,8 +652,8 @@ stages:
       size: 1761280
     - path: steps/08_model/spatial_join.py
       hash: md5
-      md5: 92dd107a9efb9ee44b4ddcb7235b799a
-      size: 2784
+      md5: 1dc2b56de85b0318135819482b80824c
+      size: 3199
     params:
       params.yaml:
         train.spatial_join:
@@ -668,7 +668,8 @@ stages:
       data/04_features/tree_features_with_rgb.parquet --join-path 
       data/06_reporting/spatial_join.csv --output-path 
       data/06_reporting/ablation_report.json --n-splits 5 --threshold-pp 2.0 
-      --class-weight balanced_subsample --max-depth 10 --min-samples-leaf 2
+      --n-estimators 100 --random-state 42 --class-weight balanced_subsample 
+      --max-depth 10 --min-samples-leaf 2
     deps:
     - path: data/04_features/tree_features_with_rgb.parquet
       hash: md5
@@ -680,16 +681,16 @@ stages:
       size: 901
     - path: steps/08_model/ablation.py
       hash: md5
-      md5: 31e33db11522803acd70f7e503ce76c8
-      size: 4041
+      md5: a763593cb85c88b02aec994327e6c4b4
+      size: 4192
     - path: steps/08_model/train.py
       hash: md5
-      md5: e92e1daf307fa79f8ac668f645e429cb
-      size: 5293
+      md5: 90a86af086ae5d28b9eec261efd8e4b2
+      size: 5584
     - path: steps/08_model/train_model.py
       hash: md5
-      md5: 494b9644945a48ea6048f6e37a9b754d
-      size: 3399
+      md5: fa80b824ffc3256fdf951594f52fef0c
+      size: 3489
     params:
       params.yaml:
         train.ablation:

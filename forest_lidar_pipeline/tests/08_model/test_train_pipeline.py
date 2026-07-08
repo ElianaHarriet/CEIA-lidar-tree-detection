@@ -21,7 +21,8 @@ _spec.loader.exec_module(mod)
 load_labeled_features = mod.load_labeled_features
 run_pipeline = mod.run_pipeline
 
-STRUTURAL_COLS = [
+STRUCTURAL_COLS = [
+
     "height_m", "area_m2", "n_points", "crown_volume_m3",
     "point_density_2d", "point_density_3d",
     "h_p10", "h_p25", "h_p50", "h_p75", "h_p90", "h_p95",
@@ -61,6 +62,7 @@ RGB_COLS = [
     "crown_base_height", "ground_fraction_under_crown",
     "intensity_corrected_mean",
 ]
+STRUTURAL_COLS = STRUCTURAL_COLS  # backward-compatible alias
 
 
 @pytest.fixture

@@ -29,7 +29,7 @@ Output:
 ```
 
 Parámetros:
-- `max_distance_m: 5.0` — umbral de匹配. Etiquetas sin ápice dentro de 5m quedan sin match.
+- `max_distance_m: 5.0` — umbral de matching. Etiquetas sin ápice dentro de 5m quedan sin match.
 - Resultado real: 36/48 labels matched. 11 sin match por distancia > 5m, 1 sin geometría.
 
 ### `train_model`

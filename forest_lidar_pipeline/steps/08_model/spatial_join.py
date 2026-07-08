@@ -9,6 +9,16 @@ import pandas as pd
 logger = logging.getLogger(__name__)
 
 
+def _validate_crs(gdf: gpd.GeoDataFrame, name: str) -> None:
+    if gdf.crs is None:
+        raise ValueError(f"{name} has no CRS defined")
+    if not gdf.crs.is_projected:
+        raise ValueError(
+            f"{name} CRS is geographic (EPSG:{gdf.crs.to_epsg()}), "
+            "expected projected CRS with meter units"
+        )
+
+
 def spatial_join(
     labels_gdf: gpd.GeoDataFrame,
     apices_gdf: gpd.GeoDataFrame,
@@ -16,6 +26,9 @@ def spatial_join(
 ) -> pd.DataFrame:
     if len(labels_gdf) == 0:
         return pd.DataFrame(columns=["Arbol", "Especie", "treeID", "distance_m"])
+
+    _validate_crs(labels_gdf, "labels")
+    _validate_crs(apices_gdf, "apices")
 
     if labels_gdf.crs != apices_gdf.crs:
         apices_gdf = apices_gdf.to_crs(labels_gdf.crs)

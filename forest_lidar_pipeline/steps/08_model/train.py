@@ -81,7 +81,6 @@ def load_labeled_features(
         buf = f.read()
     features = pd.read_parquet(io.BytesIO(buf))
     join_df = pd.read_csv(join_path)
-    join_df = pd.read_csv(join_path)
 
     joined = features.merge(join_df, on="treeID", how="inner")
     joined = joined.dropna(subset=["Especie"])
@@ -101,6 +100,8 @@ def run_pipeline(
     spectral_cols: list[str] | None = None,
     n_splits: int = 5,
     threshold_pp: float = 2.0,
+    n_estimators: int = 100,
+    random_state: int = 42,
     class_weight: str | dict | None = "balanced_subsample",
     max_depth: int | None = 10,
     min_samples_leaf: int = 2,
@@ -110,6 +111,7 @@ def run_pipeline(
     )
     result_struct, result_combined = run_ablation(
         X_struct, X_spectral, y, n_splits=n_splits,
+        n_estimators=n_estimators, random_state=random_state,
         class_weight=class_weight, max_depth=max_depth,
         min_samples_leaf=min_samples_leaf,
     )
@@ -142,6 +144,8 @@ if __name__ == "__main__":
     parser.add_argument("--output-path", required=True)
     parser.add_argument("--n-splits", type=int, default=5)
     parser.add_argument("--threshold-pp", type=float, default=2.0)
+    parser.add_argument("--n-estimators", type=int, default=100)
+    parser.add_argument("--random-state", type=int, default=42)
     parser.add_argument("--class-weight", default="balanced_subsample")
     parser.add_argument("--max-depth", type=int, default=10)
     parser.add_argument("--min-samples-leaf", type=int, default=2)
@@ -152,6 +156,8 @@ if __name__ == "__main__":
         args.output_path,
         n_splits=args.n_splits,
         threshold_pp=args.threshold_pp,
+        n_estimators=args.n_estimators,
+        random_state=args.random_state,
         class_weight=args.class_weight,
         max_depth=args.max_depth,
         min_samples_leaf=args.min_samples_leaf,

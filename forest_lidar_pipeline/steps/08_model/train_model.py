@@ -38,6 +38,7 @@ def evaluate_cv(
     X: pd.DataFrame,
     y: pd.Series,
     n_splits: int = 5,
+    n_estimators: int = 100,
     random_state: int = 42,
     class_weight: str | dict | None = "balanced_subsample",
     max_depth: int | None = None,
@@ -73,14 +74,14 @@ def evaluate_cv(
         X_train, X_val = X.iloc[train_idx], X.iloc[val_idx]
         y_train, y_val = y.iloc[train_idx], y.iloc[val_idx]
 
-        model = train_rf(X_train, y_train, random_state=random_state,
+        model = train_rf(X_train, y_train, n_estimators=n_estimators, random_state=random_state,
                          class_weight=class_weight, max_depth=max_depth,
                          min_samples_leaf=min_samples_leaf)
         y_pred = model.predict(X_val)
 
-        macro_f1_scores.append(f1_score(y_val, y_pred, average="macro"))
+        macro_f1_scores.append(f1_score(y_val, y_pred, average="macro", zero_division=0))
         accuracy_scores.append(accuracy_score(y_val, y_pred))
-        per_class_f1 = f1_score(y_val, y_pred, labels=classes, average=None)
+        per_class_f1 = f1_score(y_val, y_pred, labels=classes, average=None, zero_division=0)
         per_class_f1_scores.append(per_class_f1)
 
     per_class_f1_arr = np.array(per_class_f1_scores)
