@@ -652,8 +652,8 @@ stages:
       size: 1761280
     - path: steps/08_model/spatial_join.py
       hash: md5
-      md5: 1dc2b56de85b0318135819482b80824c
-      size: 3199
+      md5: 4d80457cbf3bdbc36a05c72f256dd703
+      size: 3227
     params:
       params.yaml:
         train.spatial_join:
@@ -661,8 +661,8 @@ stages:
     outs:
     - path: data/06_reporting/spatial_join.csv
       hash: md5
-      md5: 3c55f3dccecec25eef8d75a67f479988
-      size: 901
+      md5: 11ff17f84d879a493347829dffee6e6d
+      size: 853
   train_model:
     cmd: uv run python steps/08_model/train.py --feature-path 
       data/04_features/tree_features_with_rgb.parquet --join-path 
@@ -677,8 +677,8 @@ stages:
       size: 1897529
     - path: data/06_reporting/spatial_join.csv
       hash: md5
-      md5: 3c55f3dccecec25eef8d75a67f479988
-      size: 901
+      md5: 11ff17f84d879a493347829dffee6e6d
+      size: 853
     - path: steps/08_model/ablation.py
       hash: md5
       md5: a763593cb85c88b02aec994327e6c4b4
