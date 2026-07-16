@@ -271,8 +271,22 @@ stages:
     - data/06_reporting/spatial_join.csv:
         cache: false
 
+  spatial_split:
+    desc: 'Step 20 (HU7): Assign k=3 spatial contiguous folds (Y-bands) to labeled trees'
+    cmd: uv run python steps/08_model/spatial_split.py --join-path data/06_reporting/spatial_join.csv --apices-path data/06_reporting/trees.gpkg --raw-path data/01_raw/IA_LIDAR_Data_001.las --output-path data/06_reporting/fold_assignments.csv --n-folds ${train.spatial_split.n_folds} --method ${train.spatial_split.method} --seed ${train.spatial_split.random_state}
+    deps:
+    - data/06_reporting/spatial_join.csv
+    - data/06_reporting/trees.gpkg
+    - data/01_raw/IA_LIDAR_Data_001.las
+    - steps/08_model/spatial_split.py
+    params:
+    - train.spatial_split
+    outs:
+    - data/06_reporting/fold_assignments.csv:
+        cache: false
+
   train_model:
-    desc: 'Step 20 (HU6): Train RF classifier and run ablation study (structural vs RGB features)'
+    desc: 'Step 21 (HU6): Train RF classifier and run ablation study (structural vs RGB features)'
     cmd: uv run python steps/08_model/train.py --feature-path data/04_features/tree_features_with_rgb.parquet --join-path data/06_reporting/spatial_join.csv --output-path data/06_reporting/ablation_report.json --n-splits ${train.ablation.n_splits} --threshold-pp ${train.ablation.threshold_pp} --n-estimators ${train.ablation.n_estimators} --random-state ${train.ablation.random_state} --class-weight ${train.ablation.class_weight} --max-depth ${train.ablation.max_depth} --min-samples-leaf ${train.ablation.min_samples_leaf}
     deps:
     - data/04_features/tree_features_with_rgb.parquet

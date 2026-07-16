@@ -452,7 +452,7 @@ stages:
       size: 4416
     - path: data/06_reporting/trees.gpkg
       hash: md5
-      md5: cca65fcf969d818bad994be402ec5698
+      md5: 1024e6783dffb490cd7dfd7304e6de5b
       size: 1761280
   clean_border_tiles:
     cmd: uv run python steps/05_segmentation/clean_border_tiles.py
@@ -648,7 +648,7 @@ stages:
       size: 1804
     - path: data/06_reporting/trees.gpkg
       hash: md5
-      md5: cca65fcf969d818bad994be402ec5698
+      md5: 1024e6783dffb490cd7dfd7304e6de5b
       size: 1761280
     - path: steps/08_model/spatial_join.py
       hash: md5
@@ -706,3 +706,37 @@ stages:
       hash: md5
       md5: 004af1eff46c41a147bcf56a5b9b7f4a
       size: 1962
+  spatial_split:
+    cmd: uv run python steps/08_model/spatial_split.py --join-path 
+      data/06_reporting/spatial_join.csv --apices-path 
+      data/06_reporting/trees.gpkg --raw-path data/01_raw/IA_LIDAR_Data_001.las 
+      --output-path data/06_reporting/fold_assignments.csv --n-folds 3 --method 
+      y_contiguous --seed 42
+    deps:
+    - path: data/01_raw/IA_LIDAR_Data_001.las
+      hash: md5
+      md5: d79879e54ccf31b3325ce4d2b2b5f452
+      size: 4464261021
+    - path: data/06_reporting/spatial_join.csv
+      hash: md5
+      md5: 11ff17f84d879a493347829dffee6e6d
+      size: 853
+    - path: data/06_reporting/trees.gpkg
+      hash: md5
+      md5: 1024e6783dffb490cd7dfd7304e6de5b
+      size: 1761280
+    - path: steps/08_model/spatial_split.py
+      hash: md5
+      md5: 1b9f069a4eb3259f332ad4815f197d44
+      size: 3497
+    params:
+      params.yaml:
+        train.spatial_split:
+          n_folds: 3
+          method: y_contiguous
+          random_state: 42
+    outs:
+    - path: data/06_reporting/fold_assignments.csv
+      hash: md5
+      md5: d17bdb7267f32927d48b9ca523a245c6
+      size: 613
