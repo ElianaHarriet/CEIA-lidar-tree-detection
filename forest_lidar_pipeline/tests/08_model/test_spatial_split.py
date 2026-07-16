@@ -4,6 +4,7 @@ import importlib.util
 from pathlib import Path
 import sys
 
+import pandas as pd
 import pytest
 
 sys.path.insert(0, str(Path(__file__).parent.parent.parent))
@@ -16,6 +17,7 @@ mod = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(mod)
 get_primary_tile = mod.get_primary_tile
 assign_fold = mod.assign_fold
+main = mod.main
 
 
 class TestGetTileIndex:
@@ -64,6 +66,31 @@ class TestAssignFold:
         result = assign_fold(trees, n_folds=3, method="y_contiguous")
         folds = [t["fold_id"] for t in sorted(result, key=lambda t: t["y"])]
         assert folds == sorted(folds)
+
+    def test_unknown_method_raises(self):
+        with pytest.raises(ValueError, match="Unknown method"):
+            assign_fold([], method="invalid")
+
+
+class TestSpatialSplitCLI:
+    def test_integration_via_main(self, tmp_path):
+        args = [
+            "--join-path", "data/06_reporting/spatial_join.csv",
+            "--apices-path", "data/06_reporting/trees.gpkg",
+            "--raw-path", "data/01_raw/IA_LIDAR_Data_001.las",
+            "--output-path", str(tmp_path / "fold_assignments.csv"),
+            "--n-folds", "3",
+            "--method", "y_contiguous",
+            "--seed", "42",
+        ]
+        main(args)
+
+        df = pd.read_csv(tmp_path / "fold_assignments.csv")
+        assert list(df.columns) == ["treeID", "fold_id", "tile_i", "tile_j", "Especie"]
+        assert len(df) >= 36
+        assert df["fold_id"].nunique() == 3
+        assert len(df[df["Especie"].notna()]) == 36
+        assert df[df["Especie"].notna()]["treeID"].nunique() == 35
 
     def test_folds_ascending_by_y(self):
         trees = [

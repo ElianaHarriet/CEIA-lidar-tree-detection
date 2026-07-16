@@ -35,3 +35,89 @@ def assign_fold(
         tree["fold_id"] = fold
 
     return sorted_trees
+
+
+def load_origin(raw_path: str) -> tuple[float, float]:
+    with laspy.open(raw_path) as f:
+        h = f.header
+    return h.x_min, h.y_min
+
+
+def build_fold_assignments(
+    join_path: str,
+    apices_path: str,
+    raw_path: str,
+    n_folds: int,
+    method: str,
+    seed: int,
+) -> pd.DataFrame:
+    join = pd.read_csv(join_path)
+    matched = join[join["treeID"] != -1].copy()
+    matched["treeID"] = matched["treeID"].astype(int)
+
+    apices = gpd.read_file(apices_path, layer="apices")
+    apices = apices[apices["treeID"].notna()].copy()
+    apices["treeID"] = apices["treeID"].astype(int)
+
+    labeled = matched.merge(apices[["treeID", "geometry"]], on="treeID", how="left")
+    labeled = gpd.GeoDataFrame(labeled, geometry="geometry")
+    has_geom = labeled.geometry.notna() & labeled.geometry.is_valid
+    labeled = labeled[has_geom].copy()
+    labeled["x"] = labeled.geometry.x
+    labeled["y"] = labeled.geometry.y
+
+    origin_x, origin_y = load_origin(raw_path)
+
+    trees = []
+    for _, row in labeled.iterrows():
+        i, j = get_primary_tile(row["x"], row["y"], origin_x, origin_y)
+        trees.append({
+            "treeID": int(row["treeID"]),
+            "y": float(row["y"]),
+            "i": i,
+            "j": j,
+            "Especie": row["Especie"],
+        })
+
+    trees = assign_fold(trees, n_folds, method)
+
+    result = pd.DataFrame([
+        {
+            "treeID": t["treeID"],
+            "fold_id": t["fold_id"],
+            "tile_i": t["i"],
+            "tile_j": t["j"],
+            "Especie": t["Especie"],
+        }
+        for t in trees
+    ])
+    return result
+
+
+def main(argv: list[str] | None = None) -> None:
+    parser = argparse.ArgumentParser(
+        description="Assign spatial folds to labeled trees"
+    )
+    parser.add_argument("--join-path", required=True)
+    parser.add_argument("--apices-path", required=True)
+    parser.add_argument("--raw-path", required=True)
+    parser.add_argument("--output-path", required=True)
+    parser.add_argument("--n-folds", type=int, default=3)
+    parser.add_argument("--method", default="y_contiguous")
+    parser.add_argument("--seed", type=int, default=42)
+    args = parser.parse_args(argv)
+
+    result = build_fold_assignments(
+        args.join_path,
+        args.apices_path,
+        args.raw_path,
+        args.n_folds,
+        args.method,
+        args.seed,
+    )
+    result.to_csv(args.output_path, index=False)
+    logger.info("Wrote %d rows to %s", len(result), args.output_path)
+
+
+if __name__ == "__main__":
+    main()
