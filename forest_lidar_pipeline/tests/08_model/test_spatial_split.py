@@ -15,6 +15,7 @@ _spec = importlib.util.spec_from_file_location(
 mod = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(mod)
 get_primary_tile = mod.get_primary_tile
+assign_fold = mod.assign_fold
 
 
 class TestGetTileIndex:
@@ -38,3 +39,40 @@ class TestGetTileIndex:
         )
         assert i == 3
         assert j == 5
+
+
+class TestAssignFold:
+    def test_three_contiguous_bands(self):
+        trees = [
+            {"treeID": 1, "y": 10},
+            {"treeID": 2, "y": 20},
+            {"treeID": 3, "y": 30},
+            {"treeID": 4, "y": 40},
+            {"treeID": 5, "y": 50},
+            {"treeID": 6, "y": 60},
+        ]
+        result = assign_fold(trees, n_folds=3, method="y_contiguous")
+        assert result[0]["fold_id"] == 0
+        assert result[1]["fold_id"] == 0
+        assert result[2]["fold_id"] == 1
+        assert result[3]["fold_id"] == 1
+        assert result[4]["fold_id"] == 2
+        assert result[5]["fold_id"] == 2
+
+    def test_contiguity_preserved_when_y_is_ordered(self):
+        trees = [{"treeID": i, "y": y} for i, y in enumerate([10, 20, 30, 40, 50])]
+        result = assign_fold(trees, n_folds=3, method="y_contiguous")
+        folds = [t["fold_id"] for t in sorted(result, key=lambda t: t["y"])]
+        assert folds == sorted(folds)
+
+    def test_folds_ascending_by_y(self):
+        trees = [
+            {"treeID": i, "y": y}
+            for i, y in enumerate([100, 200, 50, 150, 250, 300])
+        ]
+        result = assign_fold(trees, n_folds=3, method="y_contiguous")
+        for t in result:
+            assert 0 <= t["fold_id"] < 3
+        y_sorted = sorted(t["y"] for t in result)
+        folds_sorted = [t["fold_id"] for t in sorted(result, key=lambda t: t["y"])]
+        assert folds_sorted == sorted(folds_sorted)
