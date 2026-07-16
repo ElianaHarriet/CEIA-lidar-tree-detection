@@ -740,3 +740,32 @@ stages:
       hash: md5
       md5: d17bdb7267f32927d48b9ca523a245c6
       size: 613
+  load_tree_clouds_labeled:
+    cmd: uv run python steps/09_pointnet/load_tree_clouds.py --tile-dir 
+      data/04_features/segmented_tiles_dedup --fold-path 
+      data/06_reporting/fold_assignments.csv --output-dir 
+      data/04_features/tree_clouds_labeled
+    deps:
+    - path: data/04_features/segmented_tiles_dedup/
+      hash: md5
+      md5: eb92e5dcb2321ca2d6349d594b26060a.dir
+      size: 3377754464
+      nfiles: 54
+    - path: data/06_reporting/fold_assignments.csv
+      hash: md5
+      md5: d17bdb7267f32927d48b9ca523a245c6
+      size: 613
+    - path: steps/09_pointnet/__init__.py
+      hash: md5
+      md5: d41d8cd98f00b204e9800998ecf8427e
+      size: 0
+    - path: steps/09_pointnet/load_tree_clouds.py
+      hash: md5
+      md5: 5ad63fd59a40444616d7eb822ac30906
+      size: 5299
+    outs:
+    - path: data/04_features/tree_clouds_labeled/
+      hash: md5
+      md5: 158e36b39258d8747e2b8556b9e516fb.dir
+      size: 32414491
+      nfiles: 35

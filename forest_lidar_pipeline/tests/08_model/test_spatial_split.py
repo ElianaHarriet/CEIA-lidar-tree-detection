@@ -100,6 +100,49 @@ class TestSpatialSplitCLI:
         result = assign_fold(trees, n_folds=3, method="y_contiguous")
         for t in result:
             assert 0 <= t["fold_id"] < 3
+        folds_sorted = [t["fold_id"] for t in sorted(result, key=lambda t: t["y"])]
+        assert folds_sorted == sorted(folds_sorted)
+
+
+class TestFoldAssignmentsOutput:
+    OUTPUT = "data/06_reporting/fold_assignments.csv"
+
+    def test_duplicate_treeid_1932_has_both_species(self):
+        df = pd.read_csv(self.OUTPUT)
+        dup = df[df["treeID"] == 1932]
+        assert len(dup) == 2
+        assert set(dup["Especie"]) == {"SCLO", "CAPA"}
+
+    def test_same_fold_for_duplicate_treeid(self):
+        df = pd.read_csv(self.OUTPUT)
+        dup = df[df["treeID"] == 1932]
+        assert dup["fold_id"].nunique() == 1
+
+    def test_all_folds_have_labeled_trees(self):
+        df = pd.read_csv(self.OUTPUT)
+        labeled = df[df["Especie"].notna()]
+        for fold in range(3):
+            assert len(labeled[labeled["fold_id"] == fold]) > 0, f"Fold {fold} empty"
+
+    def test_fold_balance(self):
+        df = pd.read_csv(self.OUTPUT)
+        counts = df["fold_id"].value_counts().sort_index()
+        assert (counts.max() - counts.min()) <= 1
+
+    def test_no_negative_fold_ids(self):
+        df = pd.read_csv(self.OUTPUT)
+        assert (df["fold_id"] >= 0).all()
+
+    def test_all_treeids_positive(self):
+        df = pd.read_csv(self.OUTPUT)
+        assert (df["treeID"] > 0).all()
+        trees = [
+            {"treeID": i, "y": y}
+            for i, y in enumerate([100, 200, 50, 150, 250, 300])
+        ]
+        result = assign_fold(trees, n_folds=3, method="y_contiguous")
+        for t in result:
+            assert 0 <= t["fold_id"] < 3
         y_sorted = sorted(t["y"] for t in result)
         folds_sorted = [t["fold_id"] for t in sorted(result, key=lambda t: t["y"])]
         assert folds_sorted == sorted(folds_sorted)
