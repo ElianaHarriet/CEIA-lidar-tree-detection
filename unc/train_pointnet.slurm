@@ -1,0 +1,29 @@
+#!/bin/bash
+#SBATCH --job-name=pointnet_h7
+#SBATCH --partition=multi
+#SBATCH --nodes=1
+#SBATCH --ntasks=1
+#SBATCH --cpus-per-task=10
+#SBATCH --gres=gpu:1
+#SBATCH --time=1-00:00:00
+#SBATCH --mail-type=ALL
+## Uncomment and set your email to get job notifications:
+#SBATCH --mail-user=eharriet@fi.uba.ar
+
+. /etc/profile
+
+# Activate conda environment
+eval "$(~/miniconda3/bin/conda shell.bash hook)"
+conda activate pointnet
+
+cd ~/ceia-proyecto/forest_lidar_pipeline
+
+# Train PointNet++ with spatial CV
+python steps/09_pointnet/train.py \
+    --cloud-dir data/04_features/tree_clouds_labeled \
+    --fold-path data/06_reporting/fold_assignments.csv \
+    --feature-path data/06_reporting/labeled_features.parquet \
+    --output-dir data/06_reporting/pointnet_results \
+    --epochs 100 \
+    --batch-size 8 \
+    --lr 0.001
