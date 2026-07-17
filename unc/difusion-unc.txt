@@ -1,0 +1,61 @@
+Acceso a UNC Supercómputo
+Para estudiantes y docentes de @lse.posgrado de la FIUBA
+
+💡 ¿Qué es UNC Supercómputo?
+UNC Supercómputo es el Centro de Computación de Alto Desempeño de la Universidad Nacional de
+Córdoba (UNC). Éste cuenta con recursos de computación de alto rendimiento (HPC) como clusters con
+múltiples cores, grandes cantidades de RAM y GPUs potentes, disponibles para tareas intensivas en
+cómputo.
+Más información sobre el equipamiento:
+https://supercomputo.unc.edu.ar/equipamiento/
+
+👉
+
+🎓 ¿Quiénes pueden usarlo?
+Estudiantes de posgrado de la @lse.posgrados de la Facultad de Ingeniería de la UBA que estén
+realizando trabajos finales, así como docentes interesados en explorar prácticas educativas o proyectos
+que requieran gran capacidad de cómputo.
+
+🤝 ¿Cómo funciona esta colaboración?
+Los alumnos del posgrado cuentan con acceso es gratuito con la limitación de que solo pueden
+acceder el 20% del tiempo disponible, con el compromiso de citar los recursos del UNC
+Supercómputo cuando se publique o presente el trabajo realizado.
+Para cualquier otro caso o si quiere prioridad, puede comprar horas-core u horas-GPU. Mientras
+tenga crédito disponible, tendrá prioridad en la cola.
+
+✅ ¿Qué necesito para comenzar?
+Solicitar una cuenta en el CCAD:
+https://wiki.ccad.unc.edu.ar/empezar/abrir-cuenta.html
+(Se requiere un breve formulario, con aval de docente/director de trabajo)
+
+👉
+
+Citar el uso del CCAD en tu trabajo:
+https://supercomputo.unc.edu.ar/equipamiento/citar-recursos/
+(Esto es importante para mantener la colaboración activa)
+
+👉
+
+Contactos para dudas o apoyo técnico:
+Coordinación académica de IA:
+Federico G. Zacchigna
+Email: coordinacion.academica.ia.lse@fi.uba.ar
+Consultas generales CCAD-UNC:
+Nicolás Wolovick
+Email: nwolovick@unc.edu.ar
+Consulta técnicas CCAD-UNC:
+https://supercomputo.unc.edu.ar/ccad/personal/
+Email: soporte@ccad.unc.edu.ar
+
+🚀 ¿Para qué se puede usar?
+Entrenamiento de modelos de inteligencia artificial
+Simulaciones numéricas intensivas
+Optimización matemática a gran escala
+Análisis de datos complejos en bioinformática, ingeniería, etc.
+Y mucho más...
+
+📢 ¡Empezamos ahora!
+Aunque el acuerdo institucional se está tramitando, ya es posible usar UNC Supercómputo. Aprovechá
+esta oportunidad para potenciar tu trabajo final o proyectos de posgrado.
+
+
