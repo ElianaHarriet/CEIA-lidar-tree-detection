@@ -232,7 +232,7 @@ Obligatorio para publicaciones. Incluir en toda comunicación:
 
 - Wiki: https://wiki.ccad.unc.edu.ar/
 - Dashboard: https://stats.ccad.unc.edu.ar/
-- Zulip (chat): https://ccadunc.zulipchat.com/join/mz45hkijjnu75f2vo2wn7756
+- Zulip (chat): https://ccadunc.zulipchat.com/ (solicitar invitación a soporte@ccad.unc.edu.ar)
 - Estado del servicio: https://stats.uptimerobot.com/eLhTV5CMni
 - Soporte: soporte@ccad.unc.edu.ar
 - Coordinación académica IA FIUBA: coordinacion.academica.ia.lse@fi.uba.ar (Federico G. Zacchigna)
