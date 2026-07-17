@@ -94,6 +94,19 @@ def build_fold_assignments(
     return result
 
 
+def build_labeled_features(
+    fold_path: str, feature_path: str, output_path: str
+) -> None:
+    folds = pd.read_csv(fold_path)
+    labeled = folds[folds["Especie"].notna()].copy()
+    features = pd.read_parquet(feature_path)
+    merged = labeled.merge(features, on="treeID", how="inner")
+    merged.to_parquet(output_path, index=False)
+    logger.info(
+        "Wrote %d rows x %d cols to %s", len(merged), len(merged.columns), output_path
+    )
+
+
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(
         description="Assign spatial folds to labeled trees"
@@ -105,7 +118,15 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--n-folds", type=int, default=3)
     parser.add_argument("--method", default="y_contiguous")
     parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument("--feature-path", help="Path to tree_features_with_rgb.parquet")
+    parser.add_argument(
+        "--features-output",
+        default="data/06_reporting/labeled_features.parquet",
+        help="Output path for merged labeled features Parquet",
+    )
     args = parser.parse_args(argv)
+
+    np.random.seed(args.seed)
 
     result = build_fold_assignments(
         args.join_path,
@@ -117,6 +138,11 @@ def main(argv: list[str] | None = None) -> None:
     )
     result.to_csv(args.output_path, index=False)
     logger.info("Wrote %d rows to %s", len(result), args.output_path)
+
+    if args.feature_path:
+        build_labeled_features(
+            args.output_path, args.feature_path, args.features_output
+        )
 
 
 if __name__ == "__main__":

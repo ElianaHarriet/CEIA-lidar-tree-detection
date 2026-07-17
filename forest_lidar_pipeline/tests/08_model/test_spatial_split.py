@@ -17,6 +17,7 @@ mod = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(mod)
 get_primary_tile = mod.get_primary_tile
 assign_fold = mod.assign_fold
+build_labeled_features = mod.build_labeled_features
 main = mod.main
 
 
@@ -136,6 +137,21 @@ class TestFoldAssignmentsOutput:
     def test_all_treeids_positive(self):
         df = pd.read_csv(self.OUTPUT)
         assert (df["treeID"] > 0).all()
+
+
+class TestBuildLabeledFeatures:
+    def test_merge_produces_parquet_with_fold_id(self, tmp_path):
+        out = tmp_path / "labeled_features.parquet"
+        build_labeled_features(
+            "data/06_reporting/fold_assignments.csv",
+            "data/04_features/tree_features_with_rgb.parquet",
+            str(out),
+        )
+        df = pd.read_parquet(out)
+        assert "fold_id" in df.columns
+        assert "treeID" in df.columns
+        assert len(df) >= 30  # at least 30 labeled trees matched
+        assert df["fold_id"].nunique() == 3
         trees = [
             {"treeID": i, "y": y}
             for i, y in enumerate([100, 200, 50, 150, 250, 300])

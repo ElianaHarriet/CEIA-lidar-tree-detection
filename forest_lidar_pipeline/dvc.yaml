@@ -273,16 +273,19 @@ stages:
 
   spatial_split:
     desc: 'Step 20 (HU7): Assign k=3 spatial contiguous folds (Y-bands) to labeled trees'
-    cmd: uv run python steps/08_model/spatial_split.py --join-path data/06_reporting/spatial_join.csv --apices-path data/06_reporting/trees.gpkg --raw-path data/01_raw/IA_LIDAR_Data_001.las --output-path data/06_reporting/fold_assignments.csv --n-folds ${train.spatial_split.n_folds} --method ${train.spatial_split.method} --seed ${train.spatial_split.random_state}
+    cmd: uv run python steps/08_model/spatial_split.py --join-path data/06_reporting/spatial_join.csv --apices-path data/06_reporting/trees.gpkg --raw-path data/01_raw/IA_LIDAR_Data_001.las --output-path data/06_reporting/fold_assignments.csv --n-folds ${train.spatial_split.n_folds} --method ${train.spatial_split.method} --seed ${train.spatial_split.random_state} --feature-path data/04_features/tree_features_with_rgb.parquet
     deps:
     - data/06_reporting/spatial_join.csv
     - data/06_reporting/trees.gpkg
     - data/01_raw/IA_LIDAR_Data_001.las
+    - data/04_features/tree_features_with_rgb.parquet
     - steps/08_model/spatial_split.py
     params:
     - train.spatial_split
     outs:
     - data/06_reporting/fold_assignments.csv:
+        cache: false
+    - data/06_reporting/labeled_features.parquet:
         cache: false
 
   load_tree_clouds_labeled:
