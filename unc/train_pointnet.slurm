@@ -7,6 +7,7 @@
 #SBATCH --gres=gpu:1
 #SBATCH --time=1-00:00:00
 #SBATCH --mail-type=ALL
+## Uncomment and set your email to get job notifications:
 #SBATCH --mail-user=eharriet@fi.uba.ar
 
 . /etc/profile

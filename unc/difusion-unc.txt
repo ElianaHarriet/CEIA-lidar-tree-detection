@@ -36,7 +36,7 @@ https://supercomputo.unc.edu.ar/equipamiento/citar-recursos/
 
 👉
 
-Contactos para dudas o apoyo técnico:
+Contactos para dudas o apoyo técnico:
 Coordinación académica de IA:
 Federico G. Zacchigna
 Email: coordinacion.academica.ia.lse@fi.uba.ar
@@ -58,4 +58,3 @@ Y mucho más...
 Aunque el acuerdo institucional se está tramitando, ya es posible usar UNC Supercómputo. Aprovechá
 esta oportunidad para potenciar tu trabajo final o proyectos de posgrado.
 
-

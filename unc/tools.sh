@@ -13,8 +13,9 @@
 
 set -euo pipefail
 
+: "${UNC_USER:=eharriet}"
 KEY="${HOME}/.ssh/id_ed25519_ceia"
-HOST="eharriet@mendieta.ccad.unc.edu.ar"
+HOST="${UNC_USER}@mendieta.ccad.unc.edu.ar"
 SSH="ssh -i $KEY -o LogLevel=ERROR $HOST"
 
 case "${1:-help}" in
@@ -57,7 +58,7 @@ case "${1:-help}" in
         if [ ! -f "$SCRIPT" ]; then echo "No existe: $SCRIPT"; exit 1; fi
         REMOTE_SCRIPT=$(basename "$SCRIPT")
         rsync -avz --rsh="ssh -i $KEY" --quiet "$SCRIPT" "$HOST:~/$REMOTE_SCRIPT"
-        JOBID=$($SSH "sbatch $REMOTE_SCRIPT" | grep -oP '\d+')
+        JOBID=$($SSH "sbatch $REMOTE_SCRIPT" | awk '{print $NF}')
         echo "Job $JOBID submitted!"
         echo "Monitor: ./tools.sh status $JOBID"
         echo "Logs:    ./tools.sh logs $JOBID"

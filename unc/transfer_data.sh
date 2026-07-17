@@ -4,9 +4,10 @@
 
 set -euo pipefail
 
+: "${UNC_USER:=eharriet}"
 KEY="${HOME}/.ssh/id_ed25519_ceia"
 CLUSTER="mendieta"
-REMOTE_HOST="eharriet@${CLUSTER}.ccad.unc.edu.ar"
+REMOTE_HOST="${UNC_USER}@${CLUSTER}.ccad.unc.edu.ar"
 REMOTE_DIR="~/ceia-proyecto"
 PIPELINE_DIR="forest_lidar_pipeline"
 RSH="ssh -i ${KEY}"
