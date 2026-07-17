@@ -83,6 +83,9 @@ def _write_laz(path: Path, points: np.ndarray) -> None:
 def extract_labeled_tree_clouds(
     tile_dir: str, fold_path: str, output_dir: str
 ) -> None:
+    # NOTE: treeID 1932 has 2 label rows (SCLO + CAPA) in fold_assignments.csv.
+    # Only one LAZ is written per treeID. The PointNet++ DataLoader must handle
+    # this multi-label case by loading the cloud once and associating both species.
     tile_dir = Path(tile_dir)
     output_dir = Path(output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -98,7 +101,9 @@ def extract_labeled_tree_clouds(
         with laspy.open(laz_path) as f:
             for chunk in f.chunk_iterator(1_000_000):
                 tids = np.asarray(chunk["treeID"])
-                for tid in target_ids:
+                unique_in_chunk = np.unique(tids)
+                present = unique_in_chunk[np.isin(unique_in_chunk, list(target_ids))]
+                for tid in present:
                     mask = tids == tid
                     if mask.any():
                         n = int(mask.sum())

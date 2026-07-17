@@ -535,7 +535,7 @@ stages:
       nfiles: 54
     - path: data/06_reporting/trees.gpkg
       hash: md5
-      md5: cca65fcf969d818bad994be402ec5698
+      md5: 1024e6783dffb490cd7dfd7304e6de5b
       size: 1761280
     - path: steps/07_features/extract_features.py
       hash: md5
@@ -588,7 +588,7 @@ stages:
       size: 19817
     - path: data/06_reporting/features_qc_report.json
       hash: md5
-      md5: 1bd8426618d85c91d914b233241f2bcb
+      md5: 4059504ec517a3163fd90c23d5b1ef6e
       size: 4459
   integrate_rgb:
     cmd: uv run python steps/07_features/rgb_integration.py
@@ -770,11 +770,11 @@ stages:
       size: 0
     - path: steps/09_pointnet/load_tree_clouds.py
       hash: md5
-      md5: 5ad63fd59a40444616d7eb822ac30906
-      size: 5299
+      md5: 5a6d035561bbd8abdc886d73884dc850
+      size: 5564
     outs:
     - path: data/04_features/tree_clouds_labeled/
       hash: md5
-      md5: 158e36b39258d8747e2b8556b9e516fb.dir
+      md5: b91263e0bdfd0b686d17593873b81f06.dir
       size: 32414491
       nfiles: 35
