@@ -93,6 +93,26 @@ class TestSpatialSplitCLI:
         assert len(df[df["Especie"].notna()]) == 36
         assert df[df["Especie"].notna()]["treeID"].nunique() == 35
 
+    def test_integration_via_main_with_feature_path(self, tmp_path):
+        args = [
+            "--join-path", "data/06_reporting/spatial_join.csv",
+            "--apices-path", "data/06_reporting/trees.gpkg",
+            "--raw-path", "data/01_raw/IA_LIDAR_Data_001.las",
+            "--output-path", str(tmp_path / "fold_assignments.csv"),
+            "--feature-path", "data/04_features/tree_features_with_rgb.parquet",
+            "--features-output", str(tmp_path / "labeled_features.parquet"),
+            "--n-folds", "3",
+            "--method", "y_contiguous",
+            "--seed", "42",
+        ]
+        main(args)
+
+        feat = pd.read_parquet(tmp_path / "labeled_features.parquet")
+        assert "fold_id" in feat.columns
+        assert "treeID" in feat.columns
+        assert len(feat) >= 30
+        assert feat["fold_id"].nunique() == 3
+
     def test_folds_ascending_by_y(self):
         trees = [
             {"treeID": i, "y": y}

@@ -31,6 +31,7 @@ def _get_field(chunk, name: str, default=None):
 
 
 def extract_tree_points(tile_path: str, tree_id: int) -> np.ndarray:
+    buffers: list[np.ndarray] = []
     with laspy.open(tile_path) as f:
         for chunk in f.chunk_iterator(1_000_000):
             tids = np.asarray(chunk["treeID"])
@@ -52,18 +53,10 @@ def extract_tree_points(tile_path: str, tree_id: int) -> np.ndarray:
                 out["green"] = green[mask] if green is not None else 0
                 blue = _get_field(chunk, "blue")
                 out["blue"] = blue[mask] if blue is not None else 0
-                return out
+                buffers.append(out)
+    if buffers:
+        return np.concatenate(buffers)
     return np.empty(0, dtype=_OUTPUT_DTYPE)
-
-
-def _build_output_array(points: np.ndarray) -> np.ndarray:
-    out = np.empty(len(points), dtype=_OUTPUT_DTYPE)
-    for field in _OUTPUT_DTYPE.names:
-        if field in points.dtype.names:
-            out[field] = points[field]
-        else:
-            out[field] = 0
-    return out
 
 
 _EXTRA_DIMS = [
