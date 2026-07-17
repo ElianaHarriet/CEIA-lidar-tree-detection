@@ -92,8 +92,9 @@ def extract_labeled_tree_clouds(
 
     folds = pd.read_csv(fold_path)
     labeled = folds[folds["Especie"].notna()]
-    target_ids = set(labeled["treeID"].unique())
-    logger.info("Extracting %d labeled trees", len(target_ids))
+    target_id_set = set(labeled["treeID"].unique())
+    target_id_arr = np.array(list(target_id_set))
+    logger.info("Extracting %d labeled trees", len(target_id_set))
 
     tree_buffers: dict[int, list[np.ndarray]] = defaultdict(list)
 
@@ -102,7 +103,7 @@ def extract_labeled_tree_clouds(
             for chunk in f.chunk_iterator(1_000_000):
                 tids = np.asarray(chunk["treeID"])
                 unique_in_chunk = np.unique(tids)
-                present = unique_in_chunk[np.isin(unique_in_chunk, list(target_ids))]
+                present = unique_in_chunk[np.isin(unique_in_chunk, target_id_arr)]
                 for tid in present:
                     mask = tids == tid
                     if mask.any():
@@ -132,7 +133,7 @@ def extract_labeled_tree_clouds(
         _write_laz(out_path, points)
         wrote += 1
 
-    logger.info("Wrote %d/%d tree clouds to %s", wrote, len(target_ids), output_dir)
+    logger.info("Wrote %d/%d tree clouds to %s", wrote, len(target_id_set), output_dir)
 
 
 def main(argv: list[str] | None = None) -> None:

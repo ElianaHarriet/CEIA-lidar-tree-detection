@@ -31,8 +31,8 @@ This file provides guidance to WARP (warp.dev) when working with code in this re
   - `param_sweep`, `segment_trees`, `validate_segmentation`
   - `consolidate_global_ids`, `generate_tree_outputs`, `clean_border_tiles`
   - `extract_features`, `integrate_rgb`
-   - `spatial_join`, `train_model`, `spatial_split`, `load_tree_clouds_labeled`
-   - `generate_site_summary`
+  - `spatial_join`, `train_model`, `spatial_split`, `load_tree_clouds_labeled`
+  - `generate_site_summary`
 - Inspect pipeline status and graph:
   - `uv run dvc status` (or `make status`)
   - `uv run dvc dag` (or `make dag`)

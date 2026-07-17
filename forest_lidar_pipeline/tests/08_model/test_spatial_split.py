@@ -9,6 +9,14 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 
+_has_cli_data = (
+    Path("data/06_reporting/spatial_join.csv").exists()
+    and Path("data/06_reporting/trees.gpkg").exists()
+    and Path("data/01_raw/IA_LIDAR_Data_001.las").exists()
+)
+_has_outputs = Path("data/06_reporting/fold_assignments.csv").exists()
+_has_features = Path("data/04_features/tree_features_with_rgb.parquet").exists()
+
 _spec = importlib.util.spec_from_file_location(
     "spatial_split",
     Path(__file__).parent.parent.parent / "steps" / "08_model" / "spatial_split.py",
@@ -74,6 +82,7 @@ class TestAssignFold:
 
 
 class TestSpatialSplitCLI:
+    @pytest.mark.skipif(not _has_cli_data, reason="requires pipeline artifacts")
     def test_integration_via_main(self, tmp_path):
         args = [
             "--join-path", "data/06_reporting/spatial_join.csv",
@@ -93,6 +102,7 @@ class TestSpatialSplitCLI:
         assert len(df[df["Especie"].notna()]) == 36
         assert df[df["Especie"].notna()]["treeID"].nunique() == 35
 
+    @pytest.mark.skipif(not _has_cli_data or not _has_features, reason="requires pipeline artifacts")
     def test_integration_via_main_with_feature_path(self, tmp_path):
         args = [
             "--join-path", "data/06_reporting/spatial_join.csv",
@@ -125,6 +135,7 @@ class TestSpatialSplitCLI:
         assert folds_sorted == sorted(folds_sorted)
 
 
+@pytest.mark.skipif(not _has_outputs, reason="requires pipeline outputs")
 class TestFoldAssignmentsOutput:
     OUTPUT = "data/06_reporting/fold_assignments.csv"
 
@@ -159,6 +170,7 @@ class TestFoldAssignmentsOutput:
         assert (df["treeID"] > 0).all()
 
 
+@pytest.mark.skipif(not _has_outputs or not _has_features, reason="requires pipeline outputs")
 class TestBuildLabeledFeatures:
     def test_merge_produces_parquet_with_fold_id(self, tmp_path):
         out = tmp_path / "labeled_features.parquet"

@@ -25,14 +25,14 @@ def assign_fold(
 ) -> list[dict]:
     if method != "y_contiguous":
         raise ValueError(f"Unknown method: {method}")
+    if n_folds < 1:
+        raise ValueError(f"n_folds must be >= 1, got {n_folds}")
 
     sorted_trees = sorted(trees, key=lambda t: t["y"])
     n = len(sorted_trees)
-    fold_size = max(n // n_folds, 1)
 
     for idx, tree in enumerate(sorted_trees):
-        fold = min(idx // fold_size, n_folds - 1)
-        tree["fold_id"] = fold
+        tree["fold_id"] = idx * n_folds // n if n > 0 else 0
 
     return sorted_trees
 
@@ -49,7 +49,6 @@ def build_fold_assignments(
     raw_path: str,
     n_folds: int,
     method: str,
-    seed: int,
 ) -> pd.DataFrame:
     join = pd.read_csv(join_path)
     matched = join[join["treeID"] != -1].copy()
@@ -134,7 +133,6 @@ def main(argv: list[str] | None = None) -> None:
         args.raw_path,
         args.n_folds,
         args.method,
-        args.seed,
     )
     result.to_csv(args.output_path, index=False)
     logger.info("Wrote %d rows to %s", len(result), args.output_path)
