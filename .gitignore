@@ -80,7 +80,8 @@ data/
 *.swo
 *~
 
-# UNC account info (contains semi-private invite links)
+# UNC account info (original PDFs + extracted account mail contain semi-private info)
+unc/*.pdf
 unc/creacion-cuenta-unc.txt
 
 # Temporary files
