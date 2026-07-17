@@ -67,6 +67,10 @@ site_summary:
   expected_min_coverage_pct: 70.0
   export_geojson: true
 train:
+  spatial_split:
+    n_folds: 3
+    method: y_contiguous
+    random_state: 42
   spatial_join:
     max_distance_m: 5.0
   ablation:

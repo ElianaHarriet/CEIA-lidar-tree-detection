@@ -31,7 +31,7 @@ This file provides guidance to WARP (warp.dev) when working with code in this re
   - `param_sweep`, `segment_trees`, `validate_segmentation`
   - `consolidate_global_ids`, `generate_tree_outputs`, `clean_border_tiles`
   - `extract_features`, `integrate_rgb`
-  - `spatial_join`, `train_model`
+  - `spatial_join`, `train_model`, `spatial_split`, `load_tree_clouds_labeled`
   - `generate_site_summary`
 - Inspect pipeline status and graph:
   - `uv run dvc status` (or `make status`)
@@ -101,11 +101,15 @@ The `forest_lidar_pipeline` project is a stage-based LiDAR workflow orchestrated
   - output building + dedup helpers (`generate_tree_outputs.py`, `border_dedup.py`, `tree_data_collector.py`, `report_utils.py`)
 - `steps/06_site_summary/generate_site_summary.py` consumes both tile data and `trees.gpkg`, then cross-checks counts against `tree_outputs_report.json`.
 
-### HU7 (planned)
+### HU7 — Species classification with spatial CV
+- `steps/08_model/spatial_split.py` builds spatial CV folds (Y-contiguous bands) and merges labels with features.
+  - DVC stage: `spatial_split`
+  - Outputs: `fold_assignments.csv` (fold per tree), `labeled_features.parquet` (features + fold_id).
 - `steps/09_pointnet/` will contain the PointNet++ implementation: data loading, model definition, training, and evaluation.
-- Planned stages (to be wired in `dvc.yaml`):
-  - `load_tree_clouds` — extract per-tree point clouds from `segmented_tiles_dedup/`
-  - `train_pointnet` — PointNet++ training + evaluation + comparison against RF baseline
+- Implemented stages:
+  - `spatial_split` — spatial CV fold assignment + labeled feature merge
+  - `load_tree_clouds_labeled` — extract per-tree point clouds from `segmented_tiles_dedup/`
+  - `train_pointnet` (planned) — PointNet++ training + evaluation + comparison against baselines
 
 ### Configuration
 - `params.yaml` is the single source for operational thresholds and algorithm settings:
