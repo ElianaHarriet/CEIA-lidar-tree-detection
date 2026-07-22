@@ -24,6 +24,9 @@ python steps/09_pointnet/train.py \
     --fold-path data/06_reporting/fold_assignments.csv \
     --feature-path data/06_reporting/labeled_features.parquet \
     --output-dir data/06_reporting/pointnet_results \
+    --n-points 2048 \
+    --n-folds 3 \
     --epochs 100 \
     --batch-size 8 \
-    --lr 0.001
+    --lr 0.001 \
+    --device cuda

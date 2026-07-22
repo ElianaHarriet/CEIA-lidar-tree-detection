@@ -1,16 +1,21 @@
 from __future__ import annotations
 
+import json
 import logging
 import sys
 from pathlib import Path
 from typing import Any, Callable
 
+import numpy as np
 import torch
+import yaml
 from torch import nn
 from torch.utils.data import DataLoader, Dataset
 
 sys.path.insert(0, str(Path(__file__).parent))
 import utils  # noqa: E402
+from dataset import TreePointCloudDataset  # noqa: E402
+from model import PointNetPlusPlus  # noqa: E402
 
 EarlyStopping = utils.EarlyStopping
 compute_metrics = utils.compute_metrics
@@ -79,7 +84,12 @@ def train_with_spatial_cv(
     weight_decay: float = 1e-4,
     patience: int = 10,
     device: torch.device = torch.device("cpu"),
+    output_dir: str | Path | None = None,
 ) -> dict[str, Any]:
+    output_dir = Path(output_dir) if output_dir else None
+    if output_dir:
+        output_dir.mkdir(parents=True, exist_ok=True)
+
     fold_results: list[dict[str, Any]] = []
 
     for fold_id in range(n_folds):
@@ -101,6 +111,7 @@ def train_with_spatial_cv(
         early_stopping = EarlyStopping(patience=patience)
 
         best_val_f1 = 0.0
+        best_model_state: dict[str, torch.Tensor] | None = None
         for epoch in range(epochs):
             train_loss = train_epoch(model, train_loader, optimizer, criterion, device)
             val_metrics = validate(model, val_loader, criterion, dataset.num_classes, device)
@@ -108,6 +119,9 @@ def train_with_spatial_cv(
 
             if val_f1 > best_val_f1:
                 best_val_f1 = val_f1
+                best_model_state = {
+                    k: v.cpu().clone() for k, v in model.state_dict().items()
+                }
 
             if not early_stopping.step(val_f1):
                 logger.info(
@@ -123,19 +137,146 @@ def train_with_spatial_cv(
                 )
 
         val_metrics = validate(model, val_loader, criterion, dataset.num_classes, device)
-        fold_results.append({
+        fold_result = {
             "fold_id": fold_id,
-            "val_metrics": val_metrics,
+            "val_metrics": {
+                "macro_f1": val_metrics["macro_f1"],
+                "accuracy": val_metrics["accuracy"],
+                "loss": val_metrics["loss"],
+                "per_class_f1": val_metrics["per_class_f1"],
+                "confusion_matrix": val_metrics["confusion_matrix"].tolist(),
+            },
             "best_val_f1": best_val_f1,
-        })
-        logger.info("Fold %d best val macro-F1: %.4f", fold_id, best_val_f1)
+            "n_train": len(train_subset),
+            "n_val": len(val_subset),
+        }
+        fold_results.append(fold_result)
+        logger.info(
+            "Fold %d — best val macro-F1: %.4f — train: %d, val: %d",
+            fold_id, best_val_f1, len(train_subset), len(val_subset),
+        )
+
+        if output_dir and best_model_state is not None:
+            ckpt_path = output_dir / f"fold_{fold_id}_best.pt"
+            torch.save(best_model_state, ckpt_path)
+            logger.info("Saved best model to %s", ckpt_path)
 
     f1_scores = [fr["best_val_f1"] for fr in fold_results]
-    return {
+    results: dict[str, Any] = {
         "fold_results": fold_results,
-        "mean_macro_f1": float(sum(f1_scores) / len(f1_scores)),
-        "std_macro_f1": float(
-            (sum((f - sum(f1_scores) / len(f1_scores)) ** 2 for f in f1_scores)
-             / len(f1_scores)) ** 0.5
-        ),
+        "mean_macro_f1": float(np.mean(f1_scores)),
+        "std_macro_f1": float(np.std(f1_scores)),
+        "config": {
+            "n_folds": n_folds,
+            "epochs": epochs,
+            "batch_size": batch_size,
+            "lr": lr,
+            "weight_decay": weight_decay,
+            "patience": patience,
+            "device": str(device),
+        },
     }
+
+    if output_dir:
+        metrics_path = output_dir / "metrics.json"
+        with open(metrics_path, "w") as f:
+            json.dump(results, f, indent=2)
+        logger.info("Saved metrics to %s", metrics_path)
+
+        cm_path = output_dir / "confusion_matrices.csv"
+        with open(cm_path, "w") as f:
+            f.write("fold,actual_class,predicted_class,count\n")
+            for fr in fold_results:
+                cm = fr["val_metrics"]["confusion_matrix"]
+                for i in range(len(cm)):
+                    for j in range(len(cm[i])):
+                        f.write(f"{fr['fold_id']},{i},{j},{cm[i][j]}\n")
+        logger.info("Saved confusion matrices to %s", cm_path)
+
+    return results
+
+
+def load_params(params_path: str = "params.yaml") -> dict[str, Any]:
+    with open(params_path) as f:
+        cfg = yaml.safe_load(f)
+    return cfg.get("train", {})
+
+
+def main(argv: list[str] | None = None) -> dict[str, Any]:
+    import argparse
+    parser = argparse.ArgumentParser(
+        description="Train PointNet++ with spatial CV for tree species classification"
+    )
+    parser.add_argument("--cloud-dir", required=True, help="Path to tree_clouds_labeled/")
+    parser.add_argument("--fold-path", required=True, help="Path to fold_assignments.csv")
+    parser.add_argument("--output-dir", required=True, help="Directory for results")
+    parser.add_argument("--feature-path", help="Path to labeled_features.parquet (baseline comparison)")
+    parser.add_argument("--n-points", type=int, default=2048, help="Points per tree")
+    parser.add_argument("--use-rgb", action="store_true", help="Include RGB channels")
+    parser.add_argument("--epochs", type=int, default=None, help="Training epochs")
+    parser.add_argument("--batch-size", type=int, default=None, help="Batch size")
+    parser.add_argument("--lr", type=float, default=None, help="Learning rate")
+    parser.add_argument("--n-folds", type=int, default=3, help="Spatial CV folds")
+    parser.add_argument("--device", default=None, help="Device (cuda/cpu, default: auto)")
+    parser.add_argument("--params", default="params.yaml", help="Path to params.yaml")
+    args = parser.parse_args(argv)
+
+    params = load_params(args.params)
+
+    device_str = args.device
+    if device_str is None:
+        device_str = params.get("device", "cuda" if torch.cuda.is_available() else "cpu")
+    device = torch.device(device_str)
+    logger.info("Using device: %s", device)
+
+    epochs = args.epochs or params.get("epochs", 100)
+    batch_size = args.batch_size or params.get("batch_size", 32)
+    lr = args.lr or params.get("learning_rate", 0.001)
+
+    logger.info(
+        "Config: epochs=%d, batch_size=%d, lr=%.5f, n_folds=%d, n_points=%d, use_rgb=%s",
+        epochs, batch_size, lr, args.n_folds, args.n_points, args.use_rgb,
+    )
+
+    ds = TreePointCloudDataset(
+        cloud_dir=args.cloud_dir,
+        fold_path=args.fold_path,
+        n_points=args.n_points,
+        use_rgb=args.use_rgb,
+    )
+    logger.info(
+        "Dataset: %d entries, %d classes, %s",
+        len(ds), ds.num_classes, ds.species_mapping,
+    )
+
+    def model_fn() -> nn.Module:
+        in_channels = 6 if args.use_rgb else 3
+        return PointNetPlusPlus(
+            num_classes=ds.num_classes,
+            in_channels=in_channels,
+        )
+
+    results = train_with_spatial_cv(
+        model_fn=model_fn,
+        dataset=ds,
+        n_folds=args.n_folds,
+        epochs=epochs,
+        batch_size=batch_size,
+        lr=lr,
+        device=device,
+        output_dir=args.output_dir,
+    )
+
+    logger.info(
+        "Training complete — mean macro-F1: %.4f ± %.4f",
+        results["mean_macro_f1"], results["std_macro_f1"],
+    )
+    return results
+
+
+if __name__ == "__main__":
+    logging.basicConfig(
+        level=logging.INFO,
+        format="%(asctime)s - %(levelname)s - %(message)s",
+    )
+    main()
