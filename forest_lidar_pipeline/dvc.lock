@@ -832,3 +832,39 @@ stages:
       md5: aee319bd88aa3c0266273760cff718f9.dir
       size: 4117493
       nfiles: 5
+  train_baselines:
+    cmd: uv run python steps/08_model/train_baselines.py --feature-path 
+      data/04_features/tree_features_with_rgb.parquet --fold-path 
+      data/06_reporting/fold_assignments.csv --output-dir 
+      data/06_reporting/baseline_results --n-estimators 100 --seed 42
+    deps:
+    - path: data/04_features/tree_features_with_rgb.parquet
+      hash: md5
+      md5: 67bc634933cdd3f5a39c6301841107cf
+      size: 1897529
+    - path: data/06_reporting/fold_assignments.csv
+      hash: md5
+      md5: d17bdb7267f32927d48b9ca523a245c6
+      size: 613
+    - path: steps/08_model/train_baselines.py
+      hash: md5
+      md5: 46954d77b986dfacc508298cb1570c58
+      size: 4665
+    - path: steps/08_model/train_model.py
+      hash: md5
+      md5: 04788f059805fce4134fcf1786992319
+      size: 9615
+    params:
+      params.yaml:
+        train.baselines:
+          n_estimators: 100
+          random_state: 42
+          class_weight: balanced
+          max_depth: 10
+          min_samples_leaf: 2
+    outs:
+    - path: data/06_reporting/baseline_results/
+      hash: md5
+      md5: 56070ff58c5fb432d88130967cfaf592.dir
+      size: 1392
+      nfiles: 4

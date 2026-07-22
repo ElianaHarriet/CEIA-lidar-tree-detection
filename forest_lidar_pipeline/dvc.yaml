@@ -337,3 +337,16 @@ stages:
     - train.device
     outs:
     - data/06_reporting/pointnet_results/
+
+  train_baselines:
+    desc: 'Step 24 (HU7): Train RF/XGBoost/LightGBM baselines with spatial CV for species classification'
+    cmd: uv run python steps/08_model/train_baselines.py --feature-path data/04_features/tree_features_with_rgb.parquet --fold-path data/06_reporting/fold_assignments.csv --output-dir data/06_reporting/baseline_results --n-estimators ${train.baselines.n_estimators} --seed ${train.baselines.random_state}
+    deps:
+    - data/04_features/tree_features_with_rgb.parquet
+    - data/06_reporting/fold_assignments.csv
+    - steps/08_model/train_baselines.py
+    - steps/08_model/train_model.py
+    params:
+    - train.baselines
+    outs:
+    - data/06_reporting/baseline_results/
