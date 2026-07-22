@@ -1,0 +1,117 @@
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import pytest
+
+sys.path.insert(0, str(Path(__file__).parent.parent.parent))
+
+
+@pytest.fixture
+def synthetic_data(temp_dir):
+    np.random.seed(42)
+    n = 30
+    tree_ids = list(range(n))
+    fold_ids = [0] * 10 + [1] * 10 + [2] * 10
+    species = ["SCLO"] * 10 + ["CAPA"] * 10 + ["ASQU"] * 10
+
+    fold_path = Path(temp_dir) / "fold_assignments.csv"
+    pd.DataFrame({
+        "treeID": tree_ids,
+        "fold_id": fold_ids,
+        "Especie": species,
+    }).to_csv(fold_path, index=False)
+
+    feature_data = {f"f{i}": np.random.randn(n) for i in range(4)}
+    feature_data["treeID"] = tree_ids
+    feature_path = Path(temp_dir) / "features.parquet"
+    pd.DataFrame(feature_data).to_parquet(feature_path, index=False)
+
+    return str(feature_path), str(fold_path), str(temp_dir)
+
+
+class TestTrainBaselinesCli:
+    def test_runs_rf_model(self, synthetic_data):
+        import subprocess
+        feature_path, fold_path, tmp_dir = synthetic_data
+        output_dir = Path(tmp_dir) / "baseline_results"
+        cli = Path(__file__).parent.parent.parent / "steps" / "08_model" / "train_baselines.py"
+
+        result = subprocess.run(
+            [
+                sys.executable, str(cli),
+                "--feature-path", feature_path,
+                "--fold-path", fold_path,
+                "--output-dir", str(output_dir),
+                "--models", "rf",
+                "--seed", "42",
+            ],
+            capture_output=True, text=True,
+            timeout=30,
+        )
+        assert result.returncode == 0, f"stderr: {result.stderr}"
+        assert output_dir.exists()
+
+    def test_outputs_metrics_json_per_model(self, synthetic_data):
+        import subprocess
+        import json
+        feature_path, fold_path, tmp_dir = synthetic_data
+        output_dir = Path(tmp_dir) / "baseline_results"
+        cli = Path(__file__).parent.parent.parent / "steps" / "08_model" / "train_baselines.py"
+
+        result = subprocess.run(
+            [
+                sys.executable, str(cli),
+                "--feature-path", feature_path,
+                "--fold-path", fold_path,
+                "--output-dir", str(output_dir),
+                "--models", "rf", "xgb",
+                "--seed", "42",
+            ],
+            capture_output=True, text=True,
+            timeout=60,
+        )
+        assert result.returncode == 0, f"stderr: {result.stderr}"
+
+        rf_path = output_dir / "rf_metrics.json"
+        xgb_path = output_dir / "xgb_metrics.json"
+        assert rf_path.exists()
+        assert xgb_path.exists()
+
+        with open(rf_path) as f:
+            rf_data = json.load(f)
+        assert "mean_macro_f1" in rf_data
+        assert rf_data["model_type"] == "rf"
+
+    def test_outputs_summary_json(self, synthetic_data):
+        import subprocess
+        import json
+        feature_path, fold_path, tmp_dir = synthetic_data
+        output_dir = Path(tmp_dir) / "baseline_results"
+        cli = Path(__file__).parent.parent.parent / "steps" / "08_model" / "train_baselines.py"
+
+        result = subprocess.run(
+            [
+                sys.executable, str(cli),
+                "--feature-path", feature_path,
+                "--fold-path", fold_path,
+                "--output-dir", str(output_dir),
+                "--models", "rf", "lgbm",
+                "--seed", "42",
+            ],
+            capture_output=True, text=True,
+            timeout=60,
+        )
+        assert result.returncode == 0, f"stderr: {result.stderr}"
+
+        summary_path = output_dir / "summary.json"
+        assert summary_path.exists()
+
+        with open(summary_path) as f:
+            summary = json.load(f)
+        assert "models" in summary
+        assert "best" in summary
+        assert "rf" in summary["models"]
