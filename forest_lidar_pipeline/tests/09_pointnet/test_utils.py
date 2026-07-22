@@ -4,7 +4,6 @@ import importlib.util
 from pathlib import Path
 import sys
 
-import numpy as np
 import pytest
 import torch
 
@@ -19,7 +18,6 @@ mod = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(mod)
 compute_metrics = mod.compute_metrics
 EarlyStopping = mod.EarlyStopping
-farthest_point_sample = mod.farthest_point_sample
 
 
 class TestComputeMetrics:
@@ -87,31 +85,3 @@ class TestEarlyStopping:
     def test_default_patience(self):
         es = EarlyStopping()
         assert es.patience == 10
-
-
-class TestFarthestPointSample:
-    def test_returns_correct_number_of_points(self):
-        xyz = torch.randn(1, 1000, 3)
-        idx = farthest_point_sample(xyz, 128)
-        assert idx.shape == (1, 128)
-
-    def test_indices_are_unique_within_batch(self):
-        xyz = torch.randn(2, 500, 3)
-        idx = farthest_point_sample(xyz, 100)
-        for b in range(2):
-            assert len(torch.unique(idx[b])) == 100
-
-    def test_single_batch(self):
-        xyz = torch.randn(1, 100, 3)
-        idx = farthest_point_sample(xyz, 10)
-        assert idx.shape == (1, 10)
-
-    def test_sample_all_points(self):
-        xyz = torch.randn(1, 50, 3)
-        idx = farthest_point_sample(xyz, 50)
-        assert len(torch.unique(idx[0])) == 50
-
-    def test_multi_batch(self):
-        xyz = torch.randn(3, 200, 3)
-        idx = farthest_point_sample(xyz, 50)
-        assert idx.shape == (3, 50)

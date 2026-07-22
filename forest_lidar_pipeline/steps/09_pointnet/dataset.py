@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 from pathlib import Path
 
 import laspy
@@ -7,6 +8,8 @@ import numpy as np
 import pandas as pd
 import torch
 from torch.utils.data import Dataset
+
+logger = logging.getLogger(__name__)
 
 
 class TreePointCloudDataset(Dataset):
@@ -76,6 +79,11 @@ class TreePointCloudDataset(Dataset):
             coords = np.column_stack([coords, rgb])
 
         n_pts = coords.shape[0]
+        if n_pts == 0:
+            raise ValueError(
+                f"Tree {entry['treeID']} at {laz_path} has 0 points. "
+                "Cannot sample from empty point cloud."
+            )
         if n_pts >= self.n_points:
             rng = np.random.RandomState(seed=entry["treeID"])
             chosen = rng.choice(n_pts, self.n_points, replace=False)
@@ -113,6 +121,14 @@ class TreePointCloudDataset(Dataset):
             raise ValueError(
                 f"Fold {fold_id} resulted in empty train or val set. "
                 f"Train: {len(train_indices)}, Val: {len(val_indices)}"
+            )
+
+        val_species = [self.entries[i]["species_idx"] for i in val_indices]
+        if len(set(val_species)) == 1:
+            logger.warning(
+                "Fold %d validation set has only one class (%d entries). "
+                "Macro-F1 will be degenerate.",
+                fold_id, len(val_indices),
             )
 
         train_ds = _Subset(self, train_indices)

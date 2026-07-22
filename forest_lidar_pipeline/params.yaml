@@ -67,6 +67,7 @@ site_summary:
   expected_min_coverage_pct: 70.0
   export_geojson: true
 train:
+  n_points: 2048
   spatial_split:
     n_folds: 3
     method: y_contiguous
@@ -81,9 +82,10 @@ train:
     class_weight: balanced_subsample
     max_depth: 10
     min_samples_leaf: 2
-  model_type: pointnet2
   batch_size: 32
   learning_rate: 0.001
   epochs: 100
-  validation_split: 0.2
+  dropout: 0.5
+  weight_decay: 0.0001
+  patience: 10
   device: cuda

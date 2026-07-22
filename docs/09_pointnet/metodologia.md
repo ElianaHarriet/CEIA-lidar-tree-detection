@@ -79,18 +79,55 @@ Usa LayerNorm en lugar de BatchNorm para soportar batch_size=1 (útil en inferen
 
 - `compute_metrics(y_pred, y_true, num_classes)`: macro-F1, accuracy, per-class F1, matriz de confusión
 - `EarlyStopping(patience=10)`: detiene training si no hay mejora
-- `farthest_point_sample(xyz, npoint)`: FPS via `torch_cluster.fps`
 
-### `steps/09_pointnet/train.py` — Training loop
+### `steps/09_pointnet/train.py` — Training loop + CLI
 
 ```python
-train_with_spatial_cv(model_fn, dataset, n_folds=3, epochs=50, ...)
+train_with_spatial_cv(model_fn, dataset, n_folds=3, epochs=100, ...)
 ```
 - Por cada fold: entrena en 2 folds, valida en 1 fold
 - Optimizer: Adam (lr=1e-3, weight_decay=1e-4)
 - Loss: CrossEntropy con class weights balanceados
 - Early stopping: patience=10 épocas
 - Retorna métricas agregadas (mean/std macro-F1) y por fold
+- Persiste `metrics.json`, `confusion_matrices.csv`, checkpoints `fold_{id}_best.pt`
+
+#### CLI flags
+
+| Flag | Default | Descripción |
+|------|---------|-------------|
+| `--cloud-dir` | (requerido) | Directorio con LAZ por árbol |
+| `--fold-path` | (requerido) | CSV con fold assignments |
+| `--output-dir` | (requerido) | Directorio de resultados |
+| `--n-points` | 2048 | Puntos por árbol |
+| `--use-rgb` | False | Incluir canales RGB |
+| `--epochs` | 100 | Épocas de entrenamiento |
+| `--batch-size` | 32 | Batch size |
+| `--lr` | 0.001 | Learning rate |
+| `--dropout` | 0.5 | Dropout rate |
+| `--weight-decay` | 1e-4 | Weight decay (Adam) |
+| `--patience` | 10 | Paciencia early stopping |
+| `--seed` | None | Semilla aleatoria |
+| `--n-folds` | 3 | Folds de CV espacial |
+| `--device` | auto-detect | cuda/cpu |
+| `--params` | params.yaml | Ruta a configuración |
+
+Los valores se resuelven por cascada: CLI flag > params.yaml > default de código.
+
+#### Outputs
+
+```
+data/06_reporting/pointnet_results/
+├── metrics.json              # macro-F1 por fold + agregado
+│   ├── fold_results[].val_metrics  # macro_f1, accuracy, loss, per_class_f1, confusion_matrix
+│   ├── mean_macro_f1              # promedio entre folds
+│   ├── std_macro_f1               # desviación estándar
+│   └── config                     # hiperparámetros usados
+├── confusion_matrices.csv   # matriz en formato tidy: fold,actual_class,predicted_class,count
+├── fold_0_best.pt           # mejores pesos fold 0
+├── fold_1_best.pt           # mejores pesos fold 1
+└── fold_2_best.pt           # mejores pesos fold 2
+```
 
 ---
 
@@ -98,10 +135,12 @@ train_with_spatial_cv(model_fn, dataset, n_folds=3, epochs=50, ...)
 
 | Especie | Código | Count | % |
 |---------|--------|-------|---|
-| _Schingosi_ (sombra de toro) | SCLO | 21 | 61.8% |
-| _Capsicum_ (ají del monte) | CAPA | 8 | 23.5% |
-| _Astronium_ (urunday) | ASQU | 5 | 14.7% |
-| **Total** | | **34** | **100%** |
+| _Schingosi_ (sombra de toro) | SCLO | 21 | 58.3% |
+| _Capsicum_ (ají del monte) | CAPA | 8 | 22.2% |
+| _Astronium_ (urunday) | ASQU | 5 | 13.9% |
+| _Anadenanthera_ (cebil) | ANCO | 1 | 2.8% |
+| _Handroanthus_ (lapacho) | HAIM | 1 | 2.8% |
+| **Total** | | **36** | **100%** |
 
 Desbalance significativo. Se usan class weights en la loss.
 
@@ -110,14 +149,6 @@ Desbalance significativo. Se usan class weights en la loss.
 ## Validación espacial
 
 k=3 folds contiguos por banda Y (Fold 0: Y baja, Fold 1: Y media, Fold 2: Y alta). Cada fold retiene ~12 árboles para validación. La partición Y-contigua asegura que árboles cercanos espacialmente no estén en train y val a la vez, evitando data leakage.
-
----
-
-## Dependencias
-
-Agregadas a `pyproject.toml`:
-- `torch-geometric>=2.6.0` — utilidades para nubes de puntos
-- `torch-cluster>=1.6.0` — farthest point sampling (FPS)
 
 ---
 

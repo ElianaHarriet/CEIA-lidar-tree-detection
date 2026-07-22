@@ -189,3 +189,110 @@ class TestTreePointCloudDataset:
         for i in range(len(ds)):
             pts, _, _, _ = ds[i]
             assert pts.shape[0] == 64
+
+
+class TestEdgeCases:
+    def test_raises_error_when_cloud_dir_empty(self, temp_dir):
+        tree_clouds_data = _tree_clouds_setup(temp_dir, create_laz=False)
+        with pytest.raises(FileNotFoundError, match="No labeled tree clouds"):
+            TreePointCloudDataset(
+                cloud_dir=tree_clouds_data["cloud_dir"],
+                fold_path=tree_clouds_data["fold_path"],
+                n_points=64,
+            )
+
+    def test_raises_error_when_laz_has_zero_points(self, temp_dir):
+        tree_clouds_data = _tree_clouds_setup(temp_dir, n_pts=0)
+        ds = TreePointCloudDataset(
+            cloud_dir=tree_clouds_data["cloud_dir"],
+            fold_path=tree_clouds_data["fold_path"],
+            n_points=64,
+        )
+        with pytest.raises(ValueError, match="has 0 points"):
+            ds[0]
+
+    def test_raises_error_on_empty_fold(self, temp_dir):
+        records = [
+            {"treeID": 100, "fold_id": 0, "tile_i": 0, "tile_j": 0, "Especie": "SCLO"},
+            {"treeID": 200, "fold_id": 1, "tile_i": 0, "tile_j": 0, "Especie": "CAPA"},
+        ]
+        tree_clouds_data = _tree_clouds_setup_from_records(temp_dir, records)
+        ds = TreePointCloudDataset(
+            cloud_dir=tree_clouds_data["cloud_dir"],
+            fold_path=tree_clouds_data["fold_path"],
+            n_points=64,
+        )
+        # fold_id=2 has no trees assigned -> empty val set
+        with pytest.raises(ValueError, match="empty train or val"):
+            ds.get_fold(2)
+
+
+def _write_single_laz(path: Path, tid: int, n_pts: int, rng=None):
+    if rng is None:
+        rng = np.random.RandomState(42)
+    n_pts = max(n_pts, 0)
+    if n_pts == 0:
+        # Write a valid LAZ with 0 points
+        header = laspy.LasHeader(point_format=7, version="1.4")
+        header.scales = [0.001, 0.001, 0.001]
+        header.offsets = [0.0, 0.0, 0.0]
+        with laspy.open(path, mode="w", header=header) as writer:
+            writer.write_points(laspy.ScaleAwarePointRecord.zeros(0, header=header))
+        return
+    out = np.empty(n_pts, dtype=[
+        ("X", "f8"), ("Y", "f8"), ("Z", "f8"),
+        ("treeID", "i8"), ("HeightAboveGround", "f8"),
+        ("red", "u2"), ("green", "u2"), ("blue", "u2"),
+    ])
+    out["X"] = rng.uniform(4444200, 4444300, n_pts)
+    out["Y"] = rng.uniform(7514300, 7514400, n_pts)
+    out["Z"] = rng.uniform(300, 350, n_pts)
+    out["treeID"] = tid
+    out["HeightAboveGround"] = rng.uniform(5, 25, n_pts)
+    out["red"] = rng.randint(0, 65535, n_pts)
+    out["green"] = rng.randint(0, 65535, n_pts)
+    out["blue"] = rng.randint(0, 65535, n_pts)
+    header = laspy.LasHeader(point_format=7, version="1.4")
+    header.scales = [0.001, 0.001, 0.001]
+    header.offsets = [0.0, 0.0, 0.0]
+    header.add_extra_dim(
+        laspy.ExtraBytesParams(name="HeightAboveGround", type=np.dtype("f8"))
+    )
+    header.add_extra_dim(
+        laspy.ExtraBytesParams(name="treeID", type=np.dtype("i8"))
+    )
+    record = laspy.ScaleAwarePointRecord.zeros(n_pts, header=header)
+    for field in out.dtype.names:
+        setattr(record, field, out[field])
+    with laspy.open(path, mode="w", header=header) as writer:
+        writer.write_points(record)
+
+
+def _tree_clouds_setup(temp_dir, create_laz=True, n_pts=100):
+    cloud_dir = temp_dir / "tree_clouds_labeled"
+    cloud_dir.mkdir()
+    rng = np.random.RandomState(42)
+    species_map = {"SCLO": 0, "CAPA": 1, "ASQU": 2}
+    records = []
+    tree_ids = [100, 200, 300]
+    for tid in tree_ids:
+        if create_laz:
+            _write_single_laz(cloud_dir / f"{tid}.laz", tid, n_pts, rng)
+        fold_id = [0, 1, 2][tid // 100 - 1]
+        species = ["SCLO", "ASQU", "CAPA"][tid // 100 - 1]
+        records.append({"treeID": tid, "fold_id": fold_id, "tile_i": 0, "tile_j": 0, "Especie": species})
+    fold_path = temp_dir / "fold_assignments.csv"
+    pd.DataFrame(records).to_csv(fold_path, index=False)
+    return {"cloud_dir": str(cloud_dir), "fold_path": str(fold_path), "species_map": species_map}
+
+
+def _tree_clouds_setup_from_records(temp_dir, records):
+    cloud_dir = temp_dir / "tree_clouds_labeled"
+    cloud_dir.mkdir()
+    rng = np.random.RandomState(42)
+    for rec in records:
+        tid = rec["treeID"]
+        _write_single_laz(cloud_dir / f"{tid}.laz", tid, 100, rng)
+    fold_path = temp_dir / "fold_assignments.csv"
+    pd.DataFrame(records).to_csv(fold_path, index=False)
+    return {"cloud_dir": str(cloud_dir), "fold_path": str(fold_path), "species_map": {}}

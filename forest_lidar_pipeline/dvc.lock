@@ -490,7 +490,7 @@ stages:
       size: 4416
     - path: data/06_reporting/trees.gpkg
       hash: md5
-      md5: cca65fcf969d818bad994be402ec5698
+      md5: 1024e6783dffb490cd7dfd7304e6de5b
       size: 1761280
     - path: steps/06_site_summary/crown_coverage_calculator.py
       hash: md5
@@ -732,8 +732,8 @@ stages:
       size: 1761280
     - path: steps/08_model/spatial_split.py
       hash: md5
-      md5: 6a5240b5742dfe0ad60b78b9cd04835c
-      size: 4393
+      md5: 3601c15b266701654d8ad360238ac990
+      size: 4387
     params:
       params.yaml:
         train.spatial_split:
@@ -766,15 +766,69 @@ stages:
       size: 613
     - path: steps/09_pointnet/__init__.py
       hash: md5
-      md5: d41d8cd98f00b204e9800998ecf8427e
-      size: 0
+      md5: d1e1d5cfa6cb213358dbffef27fd61f5
+      size: 369
     - path: steps/09_pointnet/load_tree_clouds.py
       hash: md5
-      md5: 5a6d035561bbd8abdc886d73884dc850
-      size: 5564
+      md5: 2021b0eb994b311c0e5949b1191fc86d
+      size: 5620
     outs:
     - path: data/04_features/tree_clouds_labeled/
       hash: md5
-      md5: b91263e0bdfd0b686d17593873b81f06.dir
+      md5: 84e75287b0cacffb25077d93efb7f932.dir
       size: 32414491
       nfiles: 35
+  train_pointnet:
+    cmd: uv run python steps/09_pointnet/train.py --cloud-dir 
+      data/04_features/tree_clouds_labeled --fold-path 
+      data/06_reporting/fold_assignments.csv --output-dir 
+      data/06_reporting/pointnet_results --n-points 2048 --n-folds 3 --epochs 
+      100 --batch-size 32 --lr 0.001 --dropout 0.5 --weight-decay 0.0001 
+      --patience 10 --device cuda
+    deps:
+    - path: data/04_features/tree_clouds_labeled/
+      hash: md5
+      md5: 84e75287b0cacffb25077d93efb7f932.dir
+      size: 32414491
+      nfiles: 35
+    - path: data/06_reporting/fold_assignments.csv
+      hash: md5
+      md5: d17bdb7267f32927d48b9ca523a245c6
+      size: 613
+    - path: steps/09_pointnet/__init__.py
+      hash: md5
+      md5: d1e1d5cfa6cb213358dbffef27fd61f5
+      size: 369
+    - path: steps/09_pointnet/dataset.py
+      hash: md5
+      md5: 27bafc8e83015c27544b08ae442332f5
+      size: 5283
+    - path: steps/09_pointnet/model.py
+      hash: md5
+      md5: 0f40f639fa589cb899dc136cc3642948
+      size: 1916
+    - path: steps/09_pointnet/train.py
+      hash: md5
+      md5: aa770693c40c15fd7856777484afb385
+      size: 11061
+    - path: steps/09_pointnet/utils.py
+      hash: md5
+      md5: 8095a719cd869a9513aca2c55a8af8c3
+      size: 1664
+    params:
+      params.yaml:
+        train.batch_size: 32
+        train.device: cuda
+        train.dropout: 0.5
+        train.epochs: 100
+        train.learning_rate: 0.001
+        train.n_points: 2048
+        train.patience: 10
+        train.spatial_split.n_folds: 3
+        train.weight_decay: 0.0001
+    outs:
+    - path: data/06_reporting/pointnet_results/
+      hash: md5
+      md5: aee319bd88aa3c0266273760cff718f9.dir
+      size: 4117493
+      nfiles: 5

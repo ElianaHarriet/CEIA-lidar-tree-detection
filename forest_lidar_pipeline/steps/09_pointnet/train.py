@@ -10,7 +10,7 @@ import numpy as np
 import torch
 import yaml
 from torch import nn
-from torch.utils.data import DataLoader, Dataset
+from torch.utils.data import DataLoader
 
 sys.path.insert(0, str(Path(__file__).parent))
 import utils  # noqa: E402
@@ -85,6 +85,7 @@ def train_with_spatial_cv(
     patience: int = 10,
     device: torch.device = torch.device("cpu"),
     output_dir: str | Path | None = None,
+    seed: int | None = None,
 ) -> dict[str, Any]:
     output_dir = Path(output_dir) if output_dir else None
     if output_dir:
@@ -156,9 +157,13 @@ def train_with_spatial_cv(
             fold_id, best_val_f1, len(train_subset), len(val_subset),
         )
 
-        if output_dir and best_model_state is not None:
+        if output_dir:
+            if best_model_state is not None:
+                state = best_model_state
+            else:
+                state = {k: v.cpu().clone() for k, v in model.state_dict().items()}
             ckpt_path = output_dir / f"fold_{fold_id}_best.pt"
-            torch.save(best_model_state, ckpt_path)
+            torch.save(state, ckpt_path)
             logger.info("Saved best model to %s", ckpt_path)
 
     f1_scores = [fr["best_val_f1"] for fr in fold_results]
@@ -174,6 +179,7 @@ def train_with_spatial_cv(
             "weight_decay": weight_decay,
             "patience": patience,
             "device": str(device),
+            "seed": seed,
         },
     }
 
@@ -210,12 +216,15 @@ def main(argv: list[str] | None = None) -> dict[str, Any]:
     parser.add_argument("--cloud-dir", required=True, help="Path to tree_clouds_labeled/")
     parser.add_argument("--fold-path", required=True, help="Path to fold_assignments.csv")
     parser.add_argument("--output-dir", required=True, help="Directory for results")
-    parser.add_argument("--feature-path", help="Path to labeled_features.parquet (baseline comparison)")
     parser.add_argument("--n-points", type=int, default=2048, help="Points per tree")
     parser.add_argument("--use-rgb", action="store_true", help="Include RGB channels")
     parser.add_argument("--epochs", type=int, default=None, help="Training epochs")
     parser.add_argument("--batch-size", type=int, default=None, help="Batch size")
     parser.add_argument("--lr", type=float, default=None, help="Learning rate")
+    parser.add_argument("--dropout", type=float, default=None, help="Dropout rate")
+    parser.add_argument("--weight-decay", type=float, default=None, help="Weight decay")
+    parser.add_argument("--patience", type=int, default=None, help="Early stopping patience")
+    parser.add_argument("--seed", type=int, default=None, help="Random seed for reproducibility")
     parser.add_argument("--n-folds", type=int, default=3, help="Spatial CV folds")
     parser.add_argument("--device", default=None, help="Device (cuda/cpu, default: auto)")
     parser.add_argument("--params", default="params.yaml", help="Path to params.yaml")
@@ -225,17 +234,32 @@ def main(argv: list[str] | None = None) -> dict[str, Any]:
 
     device_str = args.device
     if device_str is None:
-        device_str = params.get("device", "cuda" if torch.cuda.is_available() else "cpu")
+        device_str = params.get("device")
+    if device_str is None:
+        device_str = "cuda" if torch.cuda.is_available() else "cpu"
+    elif device_str.startswith("cuda") and not torch.cuda.is_available():
+        logger.warning("CUDA requested but not available; falling back to CPU")
+        device_str = "cpu"
     device = torch.device(device_str)
     logger.info("Using device: %s", device)
 
     epochs = args.epochs or params.get("epochs", 100)
     batch_size = args.batch_size or params.get("batch_size", 32)
     lr = args.lr or params.get("learning_rate", 0.001)
+    weight_decay = args.weight_decay if args.weight_decay is not None else params.get("weight_decay", 1e-4)
+    patience = args.patience if args.patience is not None else params.get("patience", 10)
+    dropout = args.dropout if args.dropout is not None else params.get("dropout", 0.5)
+    seed = args.seed or params.get("seed")
+
+    if seed is not None:
+        torch.manual_seed(seed)
+        np.random.seed(seed)
 
     logger.info(
-        "Config: epochs=%d, batch_size=%d, lr=%.5f, n_folds=%d, n_points=%d, use_rgb=%s",
-        epochs, batch_size, lr, args.n_folds, args.n_points, args.use_rgb,
+        "Config: epochs=%d, batch_size=%d, lr=%.5f, dropout=%.2f, "
+        "weight_decay=%.6f, patience=%d, n_folds=%d, n_points=%d, use_rgb=%s, seed=%s",
+        epochs, batch_size, lr, dropout, weight_decay, patience,
+        args.n_folds, args.n_points, args.use_rgb, seed,
     )
 
     ds = TreePointCloudDataset(
@@ -254,6 +278,7 @@ def main(argv: list[str] | None = None) -> dict[str, Any]:
         return PointNetPlusPlus(
             num_classes=ds.num_classes,
             in_channels=in_channels,
+            dropout=dropout,
         )
 
     results = train_with_spatial_cv(
@@ -263,8 +288,11 @@ def main(argv: list[str] | None = None) -> dict[str, Any]:
         epochs=epochs,
         batch_size=batch_size,
         lr=lr,
+        weight_decay=weight_decay,
+        patience=patience,
         device=device,
         output_dir=args.output_dir,
+        seed=seed,
     )
 
     logger.info(

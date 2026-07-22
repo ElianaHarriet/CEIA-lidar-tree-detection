@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import torch
-from torch_cluster import fps
 
 
 def compute_metrics(
@@ -56,10 +55,4 @@ class EarlyStopping:
         return self.counter < self.patience
 
 
-def farthest_point_sample(xyz: torch.Tensor, npoint: int) -> torch.Tensor:
-    B, N, C = xyz.shape
-    batch = torch.arange(B, device=xyz.device).repeat_interleave(N)
-    flat_xyz = xyz.reshape(-1, C)
-    ratio = npoint / N
-    indices = fps(flat_xyz, batch=batch, ratio=ratio)
-    return indices.reshape(B, -1)
+
