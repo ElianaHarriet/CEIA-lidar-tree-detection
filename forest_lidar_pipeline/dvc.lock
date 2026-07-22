@@ -681,16 +681,16 @@ stages:
       size: 853
     - path: steps/08_model/ablation.py
       hash: md5
-      md5: 6d086ffe476f059f34c9d1975e2eea4c
-      size: 4605
+      md5: a763593cb85c88b02aec994327e6c4b4
+      size: 4192
     - path: steps/08_model/train.py
       hash: md5
       md5: 90a86af086ae5d28b9eec261efd8e4b2
       size: 5584
     - path: steps/08_model/train_model.py
       hash: md5
-      md5: 9e4ffef1bc02b5a4d77a94f7762bdae8
-      size: 11944
+      md5: fa80b824ffc3256fdf951594f52fef0c
+      size: 3489
     params:
       params.yaml:
         train.ablation:
@@ -704,8 +704,8 @@ stages:
     outs:
     - path: data/06_reporting/ablation_report.json
       hash: md5
-      md5: c1326811e85f794f55be728b53a21f16
-      size: 2045
+      md5: 004af1eff46c41a147bcf56a5b9b7f4a
+      size: 1962
   spatial_split:
     cmd: uv run python steps/08_model/spatial_split.py --join-path 
       data/06_reporting/spatial_join.csv --apices-path 
@@ -783,9 +783,8 @@ stages:
       data/04_features/tree_clouds_labeled --fold-path 
       data/06_reporting/fold_assignments.csv --output-dir 
       data/06_reporting/pointnet_results --n-points 2048 --n-folds 3 --epochs 
-      100 --batch-size 32 --lr 0.001 --dropout 0.7 --weight-decay 0.001 
-      --patience 10 --device cuda --hidden-channels 32 64 128 256 --use-rgb true
-      --gpu-available true
+      100 --batch-size 32 --lr 0.001 --dropout 0.5 --weight-decay 0.0001 
+      --patience 10 --device cuda
     deps:
     - path: data/04_features/tree_clouds_labeled/
       hash: md5
@@ -802,39 +801,36 @@ stages:
       size: 369
     - path: steps/09_pointnet/dataset.py
       hash: md5
-      md5: 72a51a769eab262fd30b11fca29ccd9f
-      size: 5782
+      md5: 27bafc8e83015c27544b08ae442332f5
+      size: 5283
     - path: steps/09_pointnet/model.py
       hash: md5
-      md5: 82c4ba69c9876b0db940e5583f62f9ee
-      size: 2176
+      md5: 0f40f639fa589cb899dc136cc3642948
+      size: 1916
     - path: steps/09_pointnet/train.py
       hash: md5
-      md5: ba3aade0c1a7f47f930e2105253faa27
-      size: 13329
+      md5: aa770693c40c15fd7856777484afb385
+      size: 11061
     - path: steps/09_pointnet/utils.py
       hash: md5
-      md5: 136a4dea41e113e306073812bb33d798
-      size: 2038
+      md5: 8095a719cd869a9513aca2c55a8af8c3
+      size: 1664
     params:
       params.yaml:
         train.batch_size: 32
         train.device: cuda
-        train.dropout: 0.7
+        train.dropout: 0.5
         train.epochs: 100
-        train.gpu_available: true
-        train.hidden_channels: 32 64 128 256
         train.learning_rate: 0.001
         train.n_points: 2048
         train.patience: 10
         train.spatial_split.n_folds: 3
-        train.use_rgb: true
-        train.weight_decay: 0.001
+        train.weight_decay: 0.0001
     outs:
     - path: data/06_reporting/pointnet_results/
       hash: md5
-      md5: 24716058478d5cd2ba1d07945548c1d3.dir
-      size: 967214
+      md5: aee319bd88aa3c0266273760cff718f9.dir
+      size: 4117493
       nfiles: 5
   train_baselines:
     cmd: uv run python steps/08_model/train_baselines.py --feature-path 
@@ -852,12 +848,12 @@ stages:
       size: 613
     - path: steps/08_model/train_baselines.py
       hash: md5
-      md5: 6f9fa46125c0677ddcc011dc9be010d7
-      size: 7938
+      md5: 46954d77b986dfacc508298cb1570c58
+      size: 4665
     - path: steps/08_model/train_model.py
       hash: md5
-      md5: 9e4ffef1bc02b5a4d77a94f7762bdae8
-      size: 11944
+      md5: 04788f059805fce4134fcf1786992319
+      size: 9615
     params:
       params.yaml:
         train.baselines:
@@ -866,108 +862,9 @@ stages:
           class_weight: balanced
           max_depth: 10
           min_samples_leaf: 2
-          learning_rate: 0.1
     outs:
     - path: data/06_reporting/baseline_results/
       hash: md5
-      md5: f8183e3dc9982cdcb7cecf4e3842a3e0.dir
-      size: 583263
-      nfiles: 7
-  predict_species:
-    cmd: uv run python steps/08_model/predict_species.py --feature-path 
-      data/04_features/tree_features_with_rgb.parquet --model-dir 
-      data/06_reporting/baseline_results --output-dir 
-      data/06_reporting/species_predictions
-    deps:
-    - path: data/04_features/tree_features_with_rgb.parquet
-      hash: md5
-      md5: 67bc634933cdd3f5a39c6301841107cf
-      size: 1897529
-    - path: data/06_reporting/baseline_results/
-      hash: md5
-      md5: f8183e3dc9982cdcb7cecf4e3842a3e0.dir
-      size: 583263
-      nfiles: 7
-    - path: steps/08_model/predict_species.py
-      hash: md5
-      md5: ef129351a6b2aa3355426975646ae99d
-      size: 3757
-    - path: steps/08_model/train_model.py
-      hash: md5
-      md5: 9e4ffef1bc02b5a4d77a94f7762bdae8
-      size: 11944
-    outs:
-    - path: data/06_reporting/species_predictions/
-      hash: md5
-      md5: e35e130c0563dcf4a67055548efc7d4a.dir
-      size: 162263
-      nfiles: 2
-  organize_results:
-    cmd: uv run python steps/08_model/organize_results.py --results-dir 
-      data/06_reporting --feature-path 
-      data/04_features/tree_features_with_rgb.parquet --output-dir 
-      data/06_reporting/model_results
-    deps:
-    - path: data/04_features/tree_features_with_rgb.parquet
-      hash: md5
-      md5: 67bc634933cdd3f5a39c6301841107cf
-      size: 1897529
-    - path: data/06_reporting/ablation_report.json
-      hash: md5
-      md5: c1326811e85f794f55be728b53a21f16
-      size: 2045
-    - path: data/06_reporting/baseline_results/
-      hash: md5
-      md5: f8183e3dc9982cdcb7cecf4e3842a3e0.dir
-      size: 583263
-      nfiles: 7
-    - path: data/06_reporting/pointnet_results/
-      hash: md5
-      md5: 24716058478d5cd2ba1d07945548c1d3.dir
-      size: 967214
-      nfiles: 5
-    - path: steps/08_model/compare_models.py
-      hash: md5
-      md5: 449222acd8fc9c3be11f79b9fd2a6a75
-      size: 3793
-    - path: steps/08_model/organize_results.py
-      hash: md5
-      md5: 045df725da8e43fa880b43c3753e5e29
-      size: 2973
-    - path: steps/08_model/predict_species.py
-      hash: md5
-      md5: ef129351a6b2aa3355426975646ae99d
-      size: 3757
-    - path: steps/08_model/train_model.py
-      hash: md5
-      md5: 9e4ffef1bc02b5a4d77a94f7762bdae8
-      size: 11944
-    outs:
-    - path: data/06_reporting/model_results/
-      hash: md5
-      md5: 219404b60bc32fe15197325e24a0ff77.dir
-      size: 1277365
-      nfiles: 10
-  export_predictions:
-    cmd: uv run python steps/08_model/export_predictions.py --predictions-path 
-      data/06_reporting/species_predictions/predictions.csv --geometries-path 
-      data/06_reporting/trees.gpkg --output-path 
-      data/06_reporting/species_predictions.gpkg
-    deps:
-    - path: data/06_reporting/species_predictions/predictions.csv
-      hash: md5
-      md5: 758a6deac6a13f0baa4a312e01323a73
-      size: 162080
-    - path: data/06_reporting/trees.gpkg
-      hash: md5
-      md5: 1024e6783dffb490cd7dfd7304e6de5b
-      size: 1761280
-    - path: steps/08_model/export_predictions.py
-      hash: md5
-      md5: 6fb4369641b6bb28d51d54c08f9173ae
-      size: 1944
-    outs:
-    - path: data/06_reporting/species_predictions.gpkg
-      hash: md5
-      md5: c75f9e97011fd5e1456f4931975d3013
-      size: 503808
+      md5: 56070ff58c5fb432d88130967cfaf592.dir
+      size: 1392
+      nfiles: 4
