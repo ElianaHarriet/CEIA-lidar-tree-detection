@@ -10,7 +10,7 @@ import numpy as np
 import torch
 import yaml
 from torch import nn
-from torch.utils.data import DataLoader
+from torch.utils.data import DataLoader, Dataset
 
 sys.path.insert(0, str(Path(__file__).parent))
 import utils  # noqa: E402
@@ -137,15 +137,17 @@ def train_with_spatial_cv(
                     epoch + 1, epochs, train_loss, val_f1,
                 )
 
-        val_metrics = validate(model, val_loader, criterion, dataset.num_classes, device)
+        if best_model_state is not None:
+            model.load_state_dict(best_model_state)
+        best_metrics = validate(model, val_loader, criterion, dataset.num_classes, device)
         fold_result = {
             "fold_id": fold_id,
             "val_metrics": {
-                "macro_f1": val_metrics["macro_f1"],
-                "accuracy": val_metrics["accuracy"],
-                "loss": val_metrics["loss"],
-                "per_class_f1": val_metrics["per_class_f1"],
-                "confusion_matrix": val_metrics["confusion_matrix"].tolist(),
+                "macro_f1": best_metrics["macro_f1"],
+                "accuracy": best_metrics["accuracy"],
+                "loss": best_metrics["loss"],
+                "per_class_f1": best_metrics["per_class_f1"],
+                "confusion_matrix": best_metrics["confusion_matrix"].tolist(),
             },
             "best_val_f1": best_val_f1,
             "n_train": len(train_subset),

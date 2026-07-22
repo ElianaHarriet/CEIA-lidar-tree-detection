@@ -39,6 +39,7 @@ class TreePointCloudDataset(Dataset):
             tid = int(row["treeID"])
             laz_path = cloud_dir / f"{tid}.laz"
             if not laz_path.exists():
+                logger.warning("Missing LAZ for treeID %d at %s — skipping", tid, laz_path)
                 continue
             self.entries.append({
                 "treeID": tid,
@@ -84,6 +85,22 @@ class TreePointCloudDataset(Dataset):
                 f"Tree {entry['treeID']} at {laz_path} has 0 points. "
                 "Cannot sample from empty point cloud."
             )
+
+        # Normalize only spatial dimensions (XYZ), leave RGB as-is
+        if self.use_rgb:
+            xyz = coords[:, :3]
+            rgb = coords[:, 3:]
+            xyz = xyz - xyz.mean(axis=0, keepdims=True)
+            dist = np.max(np.linalg.norm(xyz, axis=1))
+            if dist > 0:
+                xyz = xyz / dist
+            coords = np.column_stack([xyz, rgb])
+        else:
+            coords = coords - coords.mean(axis=0, keepdims=True)
+            dist = np.max(np.linalg.norm(coords[:, :3], axis=1))
+            if dist > 0:
+                coords = coords / dist
+
         if n_pts >= self.n_points:
             rng = np.random.RandomState(seed=entry["treeID"])
             chosen = rng.choice(n_pts, self.n_points, replace=False)
@@ -91,11 +108,6 @@ class TreePointCloudDataset(Dataset):
             rng = np.random.RandomState(seed=entry["treeID"])
             chosen = rng.choice(n_pts, self.n_points, replace=True)
         coords = coords[chosen]
-
-        coords = coords - coords.mean(axis=0, keepdims=True)
-        dist = np.max(np.linalg.norm(coords[:, :3], axis=1))
-        if dist > 0:
-            coords = coords / dist
 
         points_tensor = torch.from_numpy(coords)
 

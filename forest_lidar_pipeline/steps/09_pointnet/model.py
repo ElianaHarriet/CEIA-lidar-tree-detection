@@ -5,14 +5,16 @@ from torch import nn
 
 
 class PointNetPlusPlus(nn.Module):
-    """PointNet++ style classifier for tree species from point clouds.
+    """PointNet-style classifier for tree species from point clouds.
 
-    Uses set abstraction layers with multi-scale grouping.
-    For small datasets, the architecture uses shared MLPs with batch
-    normalization and global max pooling for permutation invariance.
+    Uses per-point shared MLPs with LayerNorm, global max pooling for
+    permutation invariance, and a 3-layer classifier head with dropout.
+
+    Note: This is a PointNet-style architecture (per-point MLP + global pooling),
+    not a full PointNet++ with set abstraction / FPS / ball-query grouping.
 
     Args:
-        num_classes: Number of output classes (default 3: SCLO, CAPA, ASQU).
+        num_classes: Number of output classes.
         in_channels: Input point channels (3 for XYZ, 6 for XYZRGB).
         dropout: Dropout probability for classifier head.
     """
