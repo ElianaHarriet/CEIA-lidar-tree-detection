@@ -19,11 +19,16 @@ conda activate pointnet
 cd ~/ceia-proyecto/forest_lidar_pipeline
 
 # Train PointNet++ with spatial CV
+# batch_size=8 for GPU memory (A30 24GB); DVC uses 32 from params.yaml for CPU
 python steps/09_pointnet/train.py \
     --cloud-dir data/04_features/tree_clouds_labeled \
     --fold-path data/06_reporting/fold_assignments.csv \
-    --feature-path data/06_reporting/labeled_features.parquet \
     --output-dir data/06_reporting/pointnet_results \
+    --n-points 2048 \
+    --n-folds 3 \
     --epochs 100 \
     --batch-size 8 \
-    --lr 0.001
+    --lr 0.001 \
+    --dropout 0.5 \
+    --seed 42 \
+    --device cuda
