@@ -203,25 +203,24 @@ python steps/09_pointnet/train.py \
     --seed 42 --device cuda
 ```
 
-### Instrucciones de ejecución
+### Instrucciones de ejecución (usando tools de `unc/`)
 
 ```bash
-# 1. En local: pushear branch y rsync datos
-git push origin hu7-block3-baselines
-rsync -avz forest_lidar_pipeline/ mendieta:~/ceia-proyecto/forest_lidar_pipeline/
+# 1. Transferir datos + código a Mendieta
+./unc/transfer_data.sh
 
-# 2. En Mendieta: submit job
-ssh mendieta
-cd ~/ceia-proyecto/forest_lidar_pipeline
-sbatch unc/train_pointnet.slurm
+# 2. Encolar el trabajo
+./unc/tools.sh submit unc/train_pointnet.slurm
 
 # 3. Monitorear
-squeue -u $USER
-tail -f slurm-*.out
+./unc/tools.sh jobs          # listar jobs activos
+./unc/tools.sh status JOBID  # detalle de un job
+./unc/tools.sh logs JOBID    # ver output del job
 
-# 4. En local: bajar resultados
-rsync -avz mendieta:~/ceia-proyecto/forest_lidar_pipeline/data/06_reporting/pointnet_results/ \
-  forest_lidar_pipeline/data/06_reporting/pointnet_results/
+# 4. Bajar resultados (post-ejecución)
+rsync -avz -e "ssh -i ~/.ssh/id_ed25519_ceia" \
+    eharriet@mendieta.ccad.unc.edu.ar:~/ceia-proyecto/data/06_reporting/pointnet_results/ \
+    forest_lidar_pipeline/data/06_reporting/pointnet_results/
 ```
 
 ### Outputs esperados

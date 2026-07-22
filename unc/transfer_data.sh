@@ -39,4 +39,17 @@ rsync -avz --rsh="$RSH" $DRY_RUN \
     "${PIPELINE_DIR}/steps/09_pointnet/" \
     "${REMOTE_HOST}:${REMOTE_DIR}/steps/09_pointnet/"
 
+# Baseline models code
+echo ">>> steps/08_model/"
+rsync -avz --rsh="$RSH" $DRY_RUN \
+    "${PIPELINE_DIR}/steps/08_model/" \
+    "${REMOTE_HOST}:${REMOTE_DIR}/steps/08_model/"
+
+# SLURM scripts
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+echo ">>> train_pointnet.slurm"
+rsync -avz --rsh="$RSH" $DRY_RUN \
+    "${SCRIPT_DIR}/train_pointnet.slurm" \
+    "${REMOTE_HOST}:~/ceia-proyecto/unc/train_pointnet.slurm"
+
 echo "=== Done ==="
