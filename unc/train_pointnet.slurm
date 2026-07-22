@@ -29,6 +29,8 @@ python steps/09_pointnet/train.py \
     --epochs 100 \
     --batch-size 8 \
     --lr 0.001 \
+    --weight-decay 0.0001 \
     --dropout 0.5 \
+    --patience 10 \
     --seed 42 \
     --device cuda

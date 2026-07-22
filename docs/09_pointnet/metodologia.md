@@ -152,9 +152,100 @@ k=3 folds contiguos por banda Y (Fold 0: Y baja, Fold 1: Y media, Fold 2: Y alta
 
 ---
 
-## Próximos pasos (Block 3)
+## Baselines tabulares (Block 3)
 
-1. Entrenar baselines tabulares con spatial CV (RF/XGBoost/LightGBM)
-2. Entrenar PointNet++ en Mendieta vía SLURM
-3. Comparar macro-F1 por modelo + matriz de confusión agregada
-4. Seleccionar mejor modelo
+### Módulos
+
+- `steps/08_model/train_model.py`:
+  - `train_rf()`, `train_xgb()`, `train_lgbm()` — entrenamiento individual
+  - `evaluate_spatial_cv(X, y, fold_path, model_type)` — CV espacial con los mismos 3 folds Y-contiguos que PointNet++
+  - `_XGBWrapper` — wrapper que decodifica labels para compatibilidad con XGBoost en folds parciales
+- `steps/08_model/train_baselines.py` — CLI que entrena modelos seleccionados y persiste métricas
+
+### Resultados (36 árboles, 3 folds espaciales, n_estimators=100)
+
+| Modelo | macro-F1 |
+|--------|----------|
+| Random Forest | 0.51 |
+| XGBoost | **0.54** |
+| LightGBM | 0.19 |
+| **Mejor** | **XGBoost** |
+
+Resultados preliminares. El desbalance de clases (SCLO=21, CAPA=8, ASQU=5, ANCO=1, HAIM=1) limita el rendimiento.
+
+### DVC Stage
+
+```yaml
+train_baselines:
+  cmd: uv run python steps/08_model/train_baselines.py ...
+  deps:
+    - data/04_features/tree_features_with_rgb.parquet
+    - data/06_reporting/fold_assignments.csv
+  outs:
+    - data/06_reporting/baseline_results/
+```
+
+Output: `baseline_results/{rf,xgb,lgbm}_metrics.json` + `summary.json`
+
+---
+
+## PointNet++ en Mendieta
+
+### SLURM script: `unc/train_pointnet.slurm`
+
+```bash
+python steps/09_pointnet/train.py \
+    --cloud-dir data/04_features/tree_clouds_labeled \
+    --fold-path data/06_reporting/fold_assignments.csv \
+    --output-dir data/06_reporting/pointnet_results \
+    --n-points 2048 --n-folds 3 --epochs 100 \
+    --batch-size 8 --lr 0.001 --dropout 0.5 \
+    --seed 42 --device cuda
+```
+
+### Instrucciones de ejecución
+
+```bash
+# 1. En local: pushear branch y rsync datos
+git push origin hu7-block3-baselines
+rsync -avz forest_lidar_pipeline/ mendieta:~/ceia-proyecto/forest_lidar_pipeline/
+
+# 2. En Mendieta: submit job
+ssh mendieta
+cd ~/ceia-proyecto/forest_lidar_pipeline
+sbatch unc/train_pointnet.slurm
+
+# 3. Monitorear
+squeue -u $USER
+tail -f slurm-*.out
+
+# 4. En local: bajar resultados
+rsync -avz mendieta:~/ceia-proyecto/forest_lidar_pipeline/data/06_reporting/pointnet_results/ \
+  forest_lidar_pipeline/data/06_reporting/pointnet_results/
+```
+
+### Outputs esperados
+
+```
+data/06_reporting/pointnet_results/
+├── metrics.json              # macro-F1 por fold + agregado
+├── confusion_matrices.csv    # matriz en formato tidy
+├── fold_0_best.pt            # checkpoint fold 0
+├── fold_1_best.pt            # checkpoint fold 1
+└── fold_2_best.pt            # checkpoint fold 2
+```
+
+---
+
+## Comparación de modelos
+
+Luego de obtener los resultados de PointNet++, se compararán los 4 modelos:
+
+| Modelo | Tipo | Datos | macro-F1 |
+|--------|------|-------|----------|
+| Random Forest | Tabular | 116 features (estructura + RGB) | 0.51 |
+| XGBoost | Tabular | 116 features | 0.54 |
+| LightGBM | Tabular | 116 features | 0.19 |
+| PointNet++ | 3D | Nubes de puntos (XYZ) | *pendiente* |
+
+**Criterio de aceptación HU7:** macro-F1 ≥ 0.70.
