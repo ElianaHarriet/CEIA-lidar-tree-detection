@@ -83,6 +83,9 @@ data/
 # Agent instructions (local context, not for repo)
 AGENTS.md
 
+# Temporary scope/task files
+.tmp/
+
 # UNC account info (original PDFs + extracted account mail contain semi-private info)
 unc/*.pdf
 unc/creacion-cuenta-unc.txt
