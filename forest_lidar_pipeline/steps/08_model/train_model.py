@@ -1,12 +1,11 @@
 from __future__ import annotations
 
-from pathlib import Path
 from typing import Any
 
 import numpy as np
 import pandas as pd
 from sklearn.ensemble import RandomForestClassifier
-from sklearn.metrics import accuracy_score, balanced_accuracy_score, confusion_matrix, f1_score
+from sklearn.metrics import accuracy_score, f1_score
 from sklearn.model_selection import StratifiedKFold
 
 
@@ -60,8 +59,6 @@ def evaluate_cv(
             "macro_f1_std": 0.0,
             "accuracy": 0.0,
             "accuracy_std": 0.0,
-            "balanced_accuracy": 0.0,
-            "balanced_accuracy_std": 0.0,
             "cv_scores": [],
             "per_class_f1": [],
             "classes": [],
@@ -70,7 +67,6 @@ def evaluate_cv(
     skf = StratifiedKFold(n_splits=n_splits, shuffle=True, random_state=random_state)
     macro_f1_scores: list[float] = []
     accuracy_scores: list[float] = []
-    balanced_accuracy_scores: list[float] = []
     per_class_f1_scores: list[list[float]] = []
     classes = sorted(y.unique())
 
@@ -85,7 +81,6 @@ def evaluate_cv(
 
         macro_f1_scores.append(f1_score(y_val, y_pred, average="macro", zero_division=0))
         accuracy_scores.append(accuracy_score(y_val, y_pred))
-        balanced_accuracy_scores.append(balanced_accuracy_score(y_val, y_pred))
         per_class_f1 = f1_score(y_val, y_pred, labels=classes, average=None, zero_division=0)
         per_class_f1_scores.append(per_class_f1)
 
@@ -97,8 +92,6 @@ def evaluate_cv(
         "macro_f1_std": float(np.std(macro_f1_scores)),
         "accuracy": float(np.mean(accuracy_scores)),
         "accuracy_std": float(np.std(accuracy_scores)),
-        "balanced_accuracy": float(np.mean(balanced_accuracy_scores)),
-        "balanced_accuracy_std": float(np.std(balanced_accuracy_scores)),
         "cv_scores": macro_f1_scores,
         "per_class_f1": per_class_f1_mean,
         "classes": classes,
@@ -125,10 +118,8 @@ def evaluate_spatial_cv(
     else:
         merged = X.merge(fold_df[["treeID", "fold_id"]], on="treeID", how="inner")
         if len(merged) == 0:
-            return {"macro_f1": 0.0, "macro_f1_std": 0.0, "accuracy": 0.0, "accuracy_std": 0.0, "balanced_accuracy": 0.0, "balanced_accuracy_std": 0.0, "per_class_f1": [], "classes": [], "confusion_matrix": []}
-        y_index_by_treeid = dict(zip(X["treeID"], y.index))
-        aligned_indices = [y_index_by_treeid[tid] for tid in merged["treeID"]]
-        y_aligned = y.loc[aligned_indices].reset_index(drop=True)
+            return {"macro_f1": 0.0, "macro_f1_std": 0.0, "accuracy": 0.0, "accuracy_std": 0.0, "per_class_f1": [], "classes": []}
+        y_aligned = y.loc[merged.index].reset_index(drop=True)
         X_clean = merged.drop(columns=["treeID", "fold_id"]).reset_index(drop=True)
         fold_ids_clean = merged["fold_id"].reset_index(drop=True)
 
@@ -141,7 +132,7 @@ def evaluate_spatial_cv(
         fold_ids_clean = fold_ids_clean[mask].reset_index(drop=True)
 
     if len(y_aligned) < 2 or y_aligned.nunique() < 2:
-        return {"macro_f1": 0.0, "macro_f1_std": 0.0, "accuracy": 0.0, "accuracy_std": 0.0, "balanced_accuracy": 0.0, "balanced_accuracy_std": 0.0, "per_class_f1": [], "classes": [], "confusion_matrix": []}
+        return {"macro_f1": 0.0, "macro_f1_std": 0.0, "accuracy": 0.0, "accuracy_std": 0.0, "per_class_f1": [], "classes": []}
 
     classes = sorted(y_aligned.unique())
 
@@ -152,9 +143,7 @@ def evaluate_spatial_cv(
     unique_folds = sorted(fold_ids_clean.unique())
     macro_f1_scores: list[float] = []
     accuracy_scores: list[float] = []
-    balanced_accuracy_scores: list[float] = []
     per_class_f1_scores: list[list[float]] = []
-    conf_mat = np.zeros((len(classes), len(classes)), dtype=int)
 
     if model_type == "rf":
         train_fn = train_rf
@@ -197,10 +186,8 @@ def evaluate_spatial_cv(
 
         macro_f1_scores.append(f1_score(y_val, y_pred, average="macro", zero_division=0))
         accuracy_scores.append(accuracy_score(y_val, y_pred))
-        balanced_accuracy_scores.append(balanced_accuracy_score(y_val, y_pred))
         per_class_f1 = f1_score(y_val, y_pred, labels=classes, average=None, zero_division=0)
         per_class_f1_scores.append(per_class_f1)
-        conf_mat += confusion_matrix(y_val, y_pred, labels=classes)
 
     per_class_f1_arr = np.array(per_class_f1_scores)
     per_class_f1_mean = per_class_f1_arr.mean(axis=0).tolist()
@@ -210,11 +197,8 @@ def evaluate_spatial_cv(
         "macro_f1_std": float(np.std(macro_f1_scores)),
         "accuracy": float(np.mean(accuracy_scores)),
         "accuracy_std": float(np.std(accuracy_scores)),
-        "balanced_accuracy": float(np.mean(balanced_accuracy_scores)),
-        "balanced_accuracy_std": float(np.std(balanced_accuracy_scores)),
         "per_class_f1": per_class_f1_mean,
         "classes": classes,
-        "confusion_matrix": conf_mat.tolist(),
     }
 
 
@@ -265,17 +249,6 @@ class _XGBWrapper:
         pred_enc = self.model.predict(X)
         return self._classes[pred_enc.astype(int)]
 
-    def predict_proba(self, X: pd.DataFrame) -> np.ndarray:
-        return self.model.predict_proba(X)
-
-    @property
-    def classes_(self) -> np.ndarray:
-        return self._classes
-
-    @property
-    def feature_importances_(self) -> np.ndarray:
-        return self.model.feature_importances_
-
 
 def train_lgbm(
     X: pd.DataFrame,
@@ -308,37 +281,8 @@ def train_lgbm(
     return model
 
 
-def train_on_all(
-    X: pd.DataFrame,
-    y: pd.Series,
-    model_type: str = "rf",
-    n_estimators: int = 100,
-    random_state: int = 42,
-    **kwargs: Any,
-) -> Any:
-    n_classes = y.nunique()
-    if n_classes < 2:
-        raise ValueError(
-            f"train_on_all requires at least 2 classes, got {n_classes} "
-            f"(labels: {sorted(set(y))}). Check labeled data."
-        )
-    if len(y) < n_classes:
-        raise ValueError(
-            f"train_on_all requires at least as many samples as classes, "
-            f"got {len(y)} samples for {n_classes} classes"
-        )
-    if model_type == "rf":
-        return train_rf(X, y, n_estimators=n_estimators, random_state=random_state, **kwargs)
-    elif model_type == "xgb":
-        return train_xgb(X, y, n_estimators=n_estimators, random_state=random_state, **kwargs)
-    elif model_type == "lgbm":
-        return train_lgbm(X, y, n_estimators=n_estimators, random_state=random_state, **kwargs)
-    else:
-        raise ValueError(f"Unsupported model_type: {model_type}")
-
-
 def extract_feature_importances(
-    model: Any,
+    model: RandomForestClassifier,
     feature_names: pd.Index,
 ) -> pd.Series:
     importances = model.feature_importances_
