@@ -98,6 +98,189 @@ def evaluate_cv(
     }
 
 
+def evaluate_spatial_cv(
+    X: pd.DataFrame,
+    y: pd.Series,
+    fold_path: str | Path,
+    model_type: str = "rf",
+    n_estimators: int = 100,
+    random_state: int = 42,
+    class_weight: str | dict | None = "balanced_subsample",
+    max_depth: int | None = None,
+    min_samples_leaf: int = 1,
+    learning_rate: float = 0.1,
+) -> dict[str, Any]:
+    fold_df = pd.read_csv(fold_path)
+    if "fold_id" in X.columns:
+        y_aligned = y.reset_index(drop=True)
+        X_clean = X.drop(columns=["treeID", "fold_id"]).reset_index(drop=True)
+        fold_ids_clean = X["fold_id"].reset_index(drop=True)
+    else:
+        merged = X.merge(fold_df[["treeID", "fold_id"]], on="treeID", how="inner")
+        if len(merged) == 0:
+            return {"macro_f1": 0.0, "macro_f1_std": 0.0, "accuracy": 0.0, "accuracy_std": 0.0, "per_class_f1": [], "classes": []}
+        y_aligned = y.loc[merged.index].reset_index(drop=True)
+        X_clean = merged.drop(columns=["treeID", "fold_id"]).reset_index(drop=True)
+        fold_ids_clean = merged["fold_id"].reset_index(drop=True)
+
+    class_counts = y_aligned.value_counts()
+    rare_classes = class_counts[class_counts < fold_df["fold_id"].nunique()].index
+    if len(rare_classes) > 0:
+        mask = ~y_aligned.isin(rare_classes)
+        X_clean = X_clean[mask].reset_index(drop=True)
+        y_aligned = y_aligned[mask].reset_index(drop=True)
+        fold_ids_clean = fold_ids_clean[mask].reset_index(drop=True)
+
+    if len(y_aligned) < 2 or y_aligned.nunique() < 2:
+        return {"macro_f1": 0.0, "macro_f1_std": 0.0, "accuracy": 0.0, "accuracy_std": 0.0, "per_class_f1": [], "classes": []}
+
+    classes = sorted(y_aligned.unique())
+
+    cw = class_weight
+    if model_type in ("xgb", "lgbm") and cw == "balanced_subsample":
+        cw = "balanced"
+
+    unique_folds = sorted(fold_ids_clean.unique())
+    macro_f1_scores: list[float] = []
+    accuracy_scores: list[float] = []
+    per_class_f1_scores: list[list[float]] = []
+
+    if model_type == "rf":
+        train_fn = train_rf
+        model_kwargs = {
+            "n_estimators": n_estimators,
+            "random_state": random_state,
+            "class_weight": cw,
+            "max_depth": max_depth,
+            "min_samples_leaf": min_samples_leaf,
+        }
+    elif model_type == "xgb":
+        train_fn = train_xgb
+        model_kwargs = {
+            "n_estimators": n_estimators,
+            "random_state": random_state,
+            "class_weight": cw,
+            "max_depth": max_depth,
+            "learning_rate": learning_rate,
+        }
+    elif model_type == "lgbm":
+        train_fn = train_lgbm
+        model_kwargs = {
+            "n_estimators": n_estimators,
+            "random_state": random_state,
+            "class_weight": cw,
+            "max_depth": max_depth,
+            "learning_rate": learning_rate,
+        }
+    else:
+        raise ValueError(f"Unsupported model_type: {model_type}")
+
+    for val_fold in unique_folds:
+        train_mask = fold_ids_clean != val_fold
+        val_mask = fold_ids_clean == val_fold
+        X_train, X_val = X_clean[train_mask], X_clean[val_mask]
+        y_train, y_val = y_aligned[train_mask], y_aligned[val_mask]
+
+        model = train_fn(X_train, y_train, **model_kwargs)
+        y_pred = model.predict(X_val)
+
+        macro_f1_scores.append(f1_score(y_val, y_pred, average="macro", zero_division=0))
+        accuracy_scores.append(accuracy_score(y_val, y_pred))
+        per_class_f1 = f1_score(y_val, y_pred, labels=classes, average=None, zero_division=0)
+        per_class_f1_scores.append(per_class_f1)
+
+    per_class_f1_arr = np.array(per_class_f1_scores)
+    per_class_f1_mean = per_class_f1_arr.mean(axis=0).tolist()
+
+    return {
+        "macro_f1": float(np.mean(macro_f1_scores)),
+        "macro_f1_std": float(np.std(macro_f1_scores)),
+        "accuracy": float(np.mean(accuracy_scores)),
+        "accuracy_std": float(np.std(accuracy_scores)),
+        "per_class_f1": per_class_f1_mean,
+        "classes": classes,
+    }
+
+
+def train_xgb(
+    X: pd.DataFrame,
+    y: pd.Series,
+    n_estimators: int = 100,
+    max_depth: int | None = 6,
+    learning_rate: float = 0.1,
+    random_state: int = 42,
+    class_weight: str | dict | None = "balanced",
+    **kwargs: Any,
+) -> Any:
+    if len(y) < 2 or len(set(y)) < 2:
+        raise ValueError("y must have at least 2 samples with at least 2 classes")
+
+    try:
+        import xgboost as xgb
+    except ImportError:
+        raise ImportError("xgboost is required. Install it with: pip install xgboost")
+
+    from sklearn.preprocessing import LabelEncoder
+
+    le = LabelEncoder()
+    y_enc = le.fit_transform(y)
+    classes = le.classes_
+
+    model = xgb.XGBClassifier(
+        n_estimators=n_estimators,
+        max_depth=max_depth,
+        learning_rate=learning_rate,
+        random_state=random_state,
+        **kwargs,
+    )
+    model.fit(X, y_enc)
+
+    return _XGBWrapper(model, classes)
+
+
+class _XGBWrapper:
+    def __init__(self, model: Any, classes: np.ndarray) -> None:
+        self.model = model
+        self._classes = classes
+        self.n_estimators = model.n_estimators
+        self.max_depth = model.max_depth
+
+    def predict(self, X: pd.DataFrame) -> np.ndarray:
+        pred_enc = self.model.predict(X)
+        return self._classes[pred_enc.astype(int)]
+
+
+def train_lgbm(
+    X: pd.DataFrame,
+    y: pd.Series,
+    n_estimators: int = 100,
+    max_depth: int | None = -1,
+    learning_rate: float = 0.1,
+    random_state: int = 42,
+    class_weight: str | dict | None = "balanced",
+    **kwargs: Any,
+) -> Any:
+    if len(y) < 2 or len(set(y)) < 2:
+        raise ValueError("y must have at least 2 samples with at least 2 classes")
+
+    try:
+        import lightgbm as lgbm
+    except ImportError:
+        raise ImportError("lightgbm is required. Install it with: pip install lightgbm")
+
+    model = lgbm.LGBMClassifier(
+        n_estimators=n_estimators,
+        max_depth=max_depth,
+        learning_rate=learning_rate,
+        random_state=random_state,
+        class_weight=class_weight,
+        verbose=-1,
+        **kwargs,
+    )
+    model.fit(X, y)
+    return model
+
+
 def extract_feature_importances(
     model: RandomForestClassifier,
     feature_names: pd.Index,

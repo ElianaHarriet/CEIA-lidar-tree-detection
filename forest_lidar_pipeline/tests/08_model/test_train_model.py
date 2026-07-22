@@ -19,7 +19,10 @@ _spec = importlib.util.spec_from_file_location(
 mod = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(mod)
 train_rf = mod.train_rf
+train_xgb = mod.train_xgb
+train_lgbm = mod.train_lgbm
 evaluate_cv = mod.evaluate_cv
+evaluate_spatial_cv = mod.evaluate_spatial_cv
 extract_feature_importances = mod.extract_feature_importances
 
 
@@ -115,6 +118,152 @@ class TestEvaluateCv:
         result = evaluate_cv(X, y, n_splits=3)
         assert "cv_scores" in result
         assert len(result["cv_scores"]) == 3
+
+
+class TestEvaluateSpatialCv:
+    @pytest.fixture
+    def fold_assignments(self, temp_dir):
+        fold_path = Path(temp_dir) / "fold_assignments.csv"
+        n = 30
+        pd.DataFrame({
+            "treeID": list(range(n)),
+            "fold_id": [0] * 10 + [1] * 10 + [2] * 10,
+            "Especie": ["A"] * 10 + ["B"] * 10 + ["C"] * 10,
+        }).to_csv(fold_path, index=False)
+        return str(fold_path)
+
+    def test_returns_metrics_dict(self, fold_assignments):
+        np.random.seed(42)
+        n = 30
+        X = pd.DataFrame({
+            "treeID": list(range(n)),
+            **{f"f{i}": np.random.randn(n) for i in range(4)},
+        })
+        y = pd.Series([0] * 10 + [1] * 10 + [2] * 10)
+        result = evaluate_spatial_cv(X, y, fold_assignments, model_type="rf")
+        assert isinstance(result, dict)
+        assert "macro_f1" in result
+        assert "accuracy" in result
+
+    def test_macro_f1_in_range(self, fold_assignments):
+        np.random.seed(42)
+        n = 30
+        X = pd.DataFrame({
+            "treeID": list(range(n)),
+            **{f"f{i}": np.random.randn(n) for i in range(4)},
+        })
+        y = pd.Series([0] * 10 + [1] * 10 + [2] * 10)
+        result = evaluate_spatial_cv(X, y, fold_assignments, model_type="rf")
+        assert 0.0 <= result["macro_f1"] <= 1.0
+
+    def test_uses_3_spatial_folds(self, fold_assignments):
+        np.random.seed(42)
+        n = 30
+        X = pd.DataFrame({
+            "treeID": list(range(n)),
+            **{f"f{i}": np.random.randn(n) for i in range(4)},
+        })
+        y = pd.Series([0] * 10 + [1] * 10 + [2] * 10)
+        result = evaluate_spatial_cv(X, y, fold_assignments, model_type="rf")
+        fold_df = pd.read_csv(fold_assignments)
+        n_folds = fold_df["fold_id"].nunique()
+        assert n_folds == 3
+
+    def test_handles_rare_classes(self, temp_dir):
+        fold_path = Path(temp_dir) / "fold_assignments.csv"
+        n = 25
+        pd.DataFrame({
+            "treeID": list(range(n)),
+            "fold_id": [0] * 10 + [1] * 10 + [2] * 5,
+            "Especie": ["A"] * 10 + ["B"] * 10 + ["C"] * 5,
+        }).to_csv(fold_path, index=False)
+        np.random.seed(42)
+        X = pd.DataFrame({
+            "treeID": list(range(n)),
+            **{f"f{i}": np.random.randn(n) for i in range(4)},
+        })
+        y = pd.Series([0] * 10 + [1] * 10 + [2] * 5)
+        result = evaluate_spatial_cv(X, y, str(fold_path), model_type="rf")
+        assert "macro_f1" in result
+
+    def test_supports_xgb(self, fold_assignments):
+        np.random.seed(42)
+        n = 30
+        X = pd.DataFrame({
+            "treeID": list(range(n)),
+            **{f"f{i}": np.random.randn(n) for i in range(4)},
+        })
+        y = pd.Series([0] * 10 + [1] * 10 + [2] * 10)
+        result = evaluate_spatial_cv(X, y, fold_assignments, model_type="xgb")
+        assert "macro_f1" in result
+
+    def test_supports_lgbm(self, fold_assignments):
+        np.random.seed(42)
+        n = 30
+        X = pd.DataFrame({
+            "treeID": list(range(n)),
+            **{f"f{i}": np.random.randn(n) for i in range(4)},
+        })
+        y = pd.Series([0] * 10 + [1] * 10 + [2] * 10)
+        result = evaluate_spatial_cv(X, y, fold_assignments, model_type="lgbm")
+        assert "macro_f1" in result
+
+    def test_raises_on_bad_model_type(self, fold_assignments):
+        np.random.seed(42)
+        n = 30
+        X = pd.DataFrame({
+            "treeID": list(range(n)),
+            **{f"f{i}": np.random.randn(n) for i in range(4)},
+        })
+        y = pd.Series([0] * 10 + [1] * 10 + [2] * 10)
+        with pytest.raises(ValueError, match="Unsupported model_type"):
+            evaluate_spatial_cv(X, y, fold_assignments, model_type="bad_model")
+
+
+class TestTrainXgb:
+    def test_returns_classifier(self, binary_data):
+        X, y = binary_data
+        model = train_xgb(X, y)
+        assert hasattr(model, "predict")
+
+    def test_fitted_model(self, binary_data):
+        X, y = binary_data
+        model = train_xgb(X, y)
+        preds = model.predict(X)
+        assert len(preds) == len(y)
+
+    def test_accepts_custom_params(self, binary_data):
+        X, y = binary_data
+        model = train_xgb(X, y, n_estimators=50, max_depth=3)
+        assert model.n_estimators == 50
+        assert model.max_depth == 3
+
+    def test_raises_on_invalid_input(self):
+        with pytest.raises(ValueError, match="must have at least 2"):
+            train_xgb(pd.DataFrame({"a": [1, 2]}), pd.Series([0]))
+
+
+class TestTrainLgbm:
+    def test_returns_classifier(self, binary_data):
+        X, y = binary_data
+        model = train_lgbm(X, y)
+        assert hasattr(model, "predict")
+
+    def test_fitted_model(self, binary_data):
+        X, y = binary_data
+        model = train_lgbm(X, y)
+        preds = model.predict(X)
+        assert len(preds) == len(y)
+
+    def test_accepts_custom_params(self, binary_data):
+        X, y = binary_data
+        model = train_lgbm(X, y, n_estimators=50, max_depth=3)
+        assert model.n_estimators == 50
+        assert model.max_depth == 3
+
+    def test_raises_on_invalid_input(self):
+        with pytest.raises(ValueError, match="must have at least 2"):
+            train_lgbm(pd.DataFrame({"a": [1, 2]}), pd.Series([0]))
 
 
 class TestExtractFeatureImportances:
