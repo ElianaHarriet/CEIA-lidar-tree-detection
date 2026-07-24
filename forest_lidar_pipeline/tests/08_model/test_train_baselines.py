@@ -34,6 +34,122 @@ def synthetic_data(temp_dir):
 
 
 class TestTrainBaselinesCli:
+    def test_saves_joblib_model(self, synthetic_data):
+        import subprocess
+        feature_path, fold_path, tmp_dir = synthetic_data
+        output_dir = Path(tmp_dir) / "baseline_results"
+        cli = Path(__file__).parent.parent.parent / "steps" / "08_model" / "train_baselines.py"
+
+        result = subprocess.run(
+            [
+                sys.executable, str(cli),
+                "--feature-path", feature_path,
+                "--fold-path", fold_path,
+                "--output-dir", str(output_dir),
+                "--models", "rf",
+                "--seed", "42",
+            ],
+            capture_output=True, text=True,
+            timeout=60,
+        )
+        assert result.returncode == 0, f"stderr: {result.stderr}"
+        model_file = output_dir / "rf_model.joblib"
+        assert model_file.exists()
+
+    def test_metrics_json_contains_model_path(self, synthetic_data):
+        import subprocess
+        import json
+        feature_path, fold_path, tmp_dir = synthetic_data
+        output_dir = Path(tmp_dir) / "baseline_results"
+        cli = Path(__file__).parent.parent.parent / "steps" / "08_model" / "train_baselines.py"
+
+        result = subprocess.run(
+            [
+                sys.executable, str(cli),
+                "--feature-path", feature_path,
+                "--fold-path", fold_path,
+                "--output-dir", str(output_dir),
+                "--models", "rf",
+                "--seed", "42",
+            ],
+            capture_output=True, text=True,
+            timeout=60,
+        )
+        assert result.returncode == 0, f"stderr: {result.stderr}"
+        with open(output_dir / "rf_metrics.json") as f:
+            data = json.load(f)
+        assert "model_path" in data
+        assert str(output_dir / "rf_model.joblib") == data["model_path"]
+
+    def test_saved_model_can_predict(self, synthetic_data):
+        import subprocess
+        import joblib
+        import numpy as np
+        feature_path, fold_path, tmp_dir = synthetic_data
+        output_dir = Path(tmp_dir) / "baseline_results"
+        cli = Path(__file__).parent.parent.parent / "steps" / "08_model" / "train_baselines.py"
+
+        result = subprocess.run(
+            [
+                sys.executable, str(cli),
+                "--feature-path", feature_path,
+                "--fold-path", fold_path,
+                "--output-dir", str(output_dir),
+                "--models", "rf",
+                "--seed", "42",
+            ],
+            capture_output=True, text=True,
+            timeout=60,
+        )
+        assert result.returncode == 0, f"stderr: {result.stderr}"
+
+        model = joblib.load(output_dir / "rf_model.joblib")
+        sample = pd.DataFrame({f"f{i}": np.random.randn(1, 1).flatten() for i in range(4)})
+        preds = model.predict(sample)
+        assert len(preds) == 1
+
+    def test_saves_xgb_model(self, synthetic_data):
+        import subprocess
+        feature_path, fold_path, tmp_dir = synthetic_data
+        output_dir = Path(tmp_dir) / "baseline_results"
+        cli = Path(__file__).parent.parent.parent / "steps" / "08_model" / "train_baselines.py"
+
+        result = subprocess.run(
+            [
+                sys.executable, str(cli),
+                "--feature-path", feature_path,
+                "--fold-path", fold_path,
+                "--output-dir", str(output_dir),
+                "--models", "xgb",
+                "--seed", "42",
+            ],
+            capture_output=True, text=True,
+            timeout=60,
+        )
+        assert result.returncode == 0, f"stderr: {result.stderr}"
+        assert (output_dir / "xgb_model.joblib").exists()
+
+    def test_saves_lgbm_model(self, synthetic_data):
+        import subprocess
+        feature_path, fold_path, tmp_dir = synthetic_data
+        output_dir = Path(tmp_dir) / "baseline_results"
+        cli = Path(__file__).parent.parent.parent / "steps" / "08_model" / "train_baselines.py"
+
+        result = subprocess.run(
+            [
+                sys.executable, str(cli),
+                "--feature-path", feature_path,
+                "--fold-path", fold_path,
+                "--output-dir", str(output_dir),
+                "--models", "lgbm",
+                "--seed", "42",
+            ],
+            capture_output=True, text=True,
+            timeout=60,
+        )
+        assert result.returncode == 0, f"stderr: {result.stderr}"
+        assert (output_dir / "lgbm_model.joblib").exists()
+
     def test_runs_rf_model(self, synthetic_data):
         import subprocess
         feature_path, fold_path, tmp_dir = synthetic_data
