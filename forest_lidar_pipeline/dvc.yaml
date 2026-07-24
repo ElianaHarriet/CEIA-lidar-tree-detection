@@ -361,3 +361,18 @@ stages:
     - steps/08_model/train_model.py
     outs:
     - data/06_reporting/species_predictions/
+
+  organize_results:
+    desc: 'Step 26 (HU7): Organize model results into per-model folders with unified comparison'
+    cmd: uv run python steps/08_model/organize_results.py --results-dir data/06_reporting --feature-path data/04_features/tree_features_with_rgb.parquet --output-dir data/06_reporting/model_results
+    deps:
+    - data/04_features/tree_features_with_rgb.parquet
+    - data/06_reporting/ablation_report.json
+    - data/06_reporting/baseline_results/
+    - data/06_reporting/pointnet_results/
+    - steps/08_model/organize_results.py
+    - steps/08_model/predict_species.py
+    - steps/08_model/compare_models.py
+    - steps/08_model/train_model.py
+    outs:
+    - data/06_reporting/model_results/
