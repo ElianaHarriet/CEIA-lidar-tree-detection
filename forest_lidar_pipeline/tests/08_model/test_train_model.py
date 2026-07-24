@@ -220,6 +220,22 @@ class TestEvaluateSpatialCv:
         with pytest.raises(ValueError, match="Unsupported model_type"):
             evaluate_spatial_cv(X, y, fold_assignments, model_type="bad_model")
 
+    def test_returns_confusion_matrix(self, fold_assignments):
+        np.random.seed(42)
+        n = 30
+        X = pd.DataFrame({
+            "treeID": list(range(n)),
+            **{f"f{i}": np.random.randn(n) for i in range(4)},
+        })
+        y = pd.Series([0] * 10 + [1] * 10 + [2] * 10)
+        result = evaluate_spatial_cv(X, y, fold_assignments, model_type="rf")
+        assert "confusion_matrix" in result
+        cm = result["confusion_matrix"]
+        n_classes = len(result["classes"])
+        assert len(cm) == n_classes
+        assert all(len(row) == n_classes for row in cm)
+        assert sum(sum(row) for row in cm) > 0
+
 
 class TestTrainXgb:
     def test_returns_classifier(self, binary_data):
