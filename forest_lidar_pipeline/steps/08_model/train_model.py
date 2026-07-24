@@ -5,7 +5,7 @@ from typing import Any
 import numpy as np
 import pandas as pd
 from sklearn.ensemble import RandomForestClassifier
-from sklearn.metrics import accuracy_score, f1_score
+from sklearn.metrics import accuracy_score, confusion_matrix, f1_score
 from sklearn.model_selection import StratifiedKFold
 
 
@@ -118,7 +118,7 @@ def evaluate_spatial_cv(
     else:
         merged = X.merge(fold_df[["treeID", "fold_id"]], on="treeID", how="inner")
         if len(merged) == 0:
-            return {"macro_f1": 0.0, "macro_f1_std": 0.0, "accuracy": 0.0, "accuracy_std": 0.0, "per_class_f1": [], "classes": []}
+            return {"macro_f1": 0.0, "macro_f1_std": 0.0, "accuracy": 0.0, "accuracy_std": 0.0, "per_class_f1": [], "classes": [], "confusion_matrix": []}
         y_aligned = y.loc[merged.index].reset_index(drop=True)
         X_clean = merged.drop(columns=["treeID", "fold_id"]).reset_index(drop=True)
         fold_ids_clean = merged["fold_id"].reset_index(drop=True)
@@ -132,7 +132,7 @@ def evaluate_spatial_cv(
         fold_ids_clean = fold_ids_clean[mask].reset_index(drop=True)
 
     if len(y_aligned) < 2 or y_aligned.nunique() < 2:
-        return {"macro_f1": 0.0, "macro_f1_std": 0.0, "accuracy": 0.0, "accuracy_std": 0.0, "per_class_f1": [], "classes": []}
+        return {"macro_f1": 0.0, "macro_f1_std": 0.0, "accuracy": 0.0, "accuracy_std": 0.0, "per_class_f1": [], "classes": [], "confusion_matrix": []}
 
     classes = sorted(y_aligned.unique())
 
@@ -144,6 +144,7 @@ def evaluate_spatial_cv(
     macro_f1_scores: list[float] = []
     accuracy_scores: list[float] = []
     per_class_f1_scores: list[list[float]] = []
+    conf_mat = np.zeros((len(classes), len(classes)), dtype=int)
 
     if model_type == "rf":
         train_fn = train_rf
@@ -188,6 +189,7 @@ def evaluate_spatial_cv(
         accuracy_scores.append(accuracy_score(y_val, y_pred))
         per_class_f1 = f1_score(y_val, y_pred, labels=classes, average=None, zero_division=0)
         per_class_f1_scores.append(per_class_f1)
+        conf_mat += confusion_matrix(y_val, y_pred, labels=classes)
 
     per_class_f1_arr = np.array(per_class_f1_scores)
     per_class_f1_mean = per_class_f1_arr.mean(axis=0).tolist()
@@ -199,6 +201,7 @@ def evaluate_spatial_cv(
         "accuracy_std": float(np.std(accuracy_scores)),
         "per_class_f1": per_class_f1_mean,
         "classes": classes,
+        "confusion_matrix": conf_mat.tolist(),
     }
 
 
@@ -255,6 +258,10 @@ class _XGBWrapper:
     @property
     def classes_(self) -> np.ndarray:
         return self._classes
+
+    @property
+    def feature_importances_(self) -> np.ndarray:
+        return self.model.feature_importances_
 
 
 def train_lgbm(
@@ -318,7 +325,7 @@ def train_on_all(
 
 
 def extract_feature_importances(
-    model: RandomForestClassifier,
+    model: Any,
     feature_names: pd.Index,
 ) -> pd.Series:
     importances = model.feature_importances_

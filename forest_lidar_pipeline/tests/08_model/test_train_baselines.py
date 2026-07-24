@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import json
+import subprocess
 import sys
 from pathlib import Path
 
@@ -231,3 +233,33 @@ class TestTrainBaselinesCli:
         assert "models" in summary
         assert "best" in summary
         assert "rf" in summary["models"]
+
+    def test_metrics_json_contains_feature_importances(self, synthetic_data):
+        import json
+
+        feature_path, fold_path, tmp_dir = synthetic_data
+        output_dir = Path(tmp_dir) / "baseline_results"
+        cli = Path(__file__).parent.parent.parent / "steps" / "08_model" / "train_baselines.py"
+
+        result = subprocess.run(
+            [
+                sys.executable, str(cli),
+                "--feature-path", feature_path,
+                "--fold-path", fold_path,
+                "--output-dir", str(output_dir),
+                "--models", "rf",
+                "--seed", "42",
+            ],
+            capture_output=True, text=True,
+            timeout=60,
+        )
+        assert result.returncode == 0, f"stderr: {result.stderr}"
+
+        with open(output_dir / "rf_metrics.json") as f:
+            data = json.load(f)
+        assert "feature_importances" in data
+        fi = data["feature_importances"]
+        assert isinstance(fi, dict)
+        assert len(fi) == 4
+        assert all(isinstance(v, float) for v in fi.values())
+        assert abs(sum(fi.values()) - 1.0) < 1e-6

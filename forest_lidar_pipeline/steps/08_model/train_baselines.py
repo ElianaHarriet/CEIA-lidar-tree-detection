@@ -11,7 +11,7 @@ import pandas as pd
 import yaml
 
 sys.path.insert(0, str(Path(__file__).parent))
-from train_model import evaluate_spatial_cv, train_on_all  # noqa: E402
+from train_model import evaluate_spatial_cv, extract_feature_importances, train_on_all  # noqa: E402
 
 logger = logging.getLogger(__name__)
 
@@ -91,6 +91,10 @@ def train_baselines(
             X_all, y_all, model_type=model_type,
             **train_kwargs,
         )
+
+        importances = extract_feature_importances(trained, X_all.columns)
+        importances_dict = importances.to_dict()
+
         model_save_path = save_dir / f"{model_type}_model.joblib"
         joblib.dump(trained, model_save_path)
         logger.info("Saved %s model to %s", model_type, model_save_path)
@@ -102,6 +106,8 @@ def train_baselines(
             "accuracy": metrics["accuracy"],
             "accuracy_std": metrics["accuracy_std"],
             "per_class_f1": metrics["per_class_f1"],
+            "confusion_matrix": metrics.get("confusion_matrix", []),
+            "feature_importances": importances_dict,
             "classes": metrics["classes"],
             "config": {
                 "n_estimators": n_estimators,
