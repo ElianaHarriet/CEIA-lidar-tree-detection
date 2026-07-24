@@ -58,7 +58,7 @@ def predict_species(
     X_pred = X[feature_cols]
     preds = model.predict(X_pred)
 
-    classes = list(model.classes_) if hasattr(model, "classes_") else sorted(set(preds))
+    classes = sorted(model.classes_) if hasattr(model, "classes_") else sorted(set(preds))
 
     try:
         probas = model.predict_proba(X_pred)
