@@ -249,6 +249,13 @@ class _XGBWrapper:
         pred_enc = self.model.predict(X)
         return self._classes[pred_enc.astype(int)]
 
+    def predict_proba(self, X: pd.DataFrame) -> np.ndarray:
+        return self.model.predict_proba(X)
+
+    @property
+    def classes_(self) -> np.ndarray:
+        return self._classes
+
 
 def train_lgbm(
     X: pd.DataFrame,
@@ -279,6 +286,35 @@ def train_lgbm(
     )
     model.fit(X, y)
     return model
+
+
+def train_on_all(
+    X: pd.DataFrame,
+    y: pd.Series,
+    model_type: str = "rf",
+    n_estimators: int = 100,
+    random_state: int = 42,
+    **kwargs: Any,
+) -> Any:
+    n_classes = y.nunique()
+    if n_classes < 2:
+        raise ValueError(
+            f"train_on_all requires at least 2 classes, got {n_classes} "
+            f"(labels: {sorted(set(y))}). Check labeled data."
+        )
+    if len(y) < n_classes:
+        raise ValueError(
+            f"train_on_all requires at least as many samples as classes, "
+            f"got {len(y)} samples for {n_classes} classes"
+        )
+    if model_type == "rf":
+        return train_rf(X, y, n_estimators=n_estimators, random_state=random_state, **kwargs)
+    elif model_type == "xgb":
+        return train_xgb(X, y, n_estimators=n_estimators, random_state=random_state, **kwargs)
+    elif model_type == "lgbm":
+        return train_lgbm(X, y, n_estimators=n_estimators, random_state=random_state, **kwargs)
+    else:
+        raise ValueError(f"Unsupported model_type: {model_type}")
 
 
 def extract_feature_importances(
