@@ -88,6 +88,7 @@ train:
     class_weight: balanced
     max_depth: 10
     min_samples_leaf: 2
+    learning_rate: 0.1
   batch_size: 32
   learning_rate: 0.001
   epochs: 100

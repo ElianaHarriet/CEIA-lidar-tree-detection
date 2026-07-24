@@ -21,6 +21,7 @@ _spec.loader.exec_module(mod)
 train_rf = mod.train_rf
 train_xgb = mod.train_xgb
 train_lgbm = mod.train_lgbm
+train_on_all = mod.train_on_all
 evaluate_cv = mod.evaluate_cv
 evaluate_spatial_cv = mod.evaluate_spatial_cv
 extract_feature_importances = mod.extract_feature_importances
@@ -264,6 +265,62 @@ class TestTrainLgbm:
     def test_raises_on_invalid_input(self):
         with pytest.raises(ValueError, match="must have at least 2"):
             train_lgbm(pd.DataFrame({"a": [1, 2]}), pd.Series([0]))
+
+
+class TestTrainOnAll:
+    @pytest.fixture
+    def multi_data(self):
+        np.random.seed(42)
+        X = pd.DataFrame({f"f{i}": np.random.randn(30) for i in range(4)})
+        y = pd.Series([0] * 10 + [1] * 10 + [2] * 10)
+        return X, y
+
+    def test_returns_fitted_rf(self, binary_data):
+        X, y = binary_data
+        model = train_on_all(X, y, model_type="rf")
+        preds = model.predict(X)
+        assert len(preds) == len(y)
+
+    def test_returns_fitted_xgb(self, binary_data):
+        X, y = binary_data
+        model = train_on_all(X, y, model_type="xgb")
+        preds = model.predict(X)
+        assert len(preds) == len(y)
+
+    def test_returns_fitted_lgbm(self, binary_data):
+        X, y = binary_data
+        model = train_on_all(X, y, model_type="lgbm")
+        preds = model.predict(X)
+        assert len(preds) == len(y)
+
+    def test_raises_on_bad_model_type(self, binary_data):
+        X, y = binary_data
+        with pytest.raises(ValueError, match="Unsupported model_type"):
+            train_on_all(X, y, model_type="bad")
+
+    def test_raises_on_single_class(self):
+        X = pd.DataFrame({"a": [1, 2, 3]})
+        y = pd.Series([0, 0, 0])
+        with pytest.raises(ValueError, match="train_on_all requires at least 2"):
+            train_on_all(X, y, model_type="rf")
+
+    def test_forwards_kwargs_to_rf(self, binary_data):
+        X, y = binary_data
+        model = train_on_all(X, y, model_type="rf", n_estimators=50, max_depth=3)
+        assert model.n_estimators == 50
+        assert model.max_depth == 3
+
+    def test_forwards_kwargs_to_xgb(self, binary_data):
+        X, y = binary_data
+        model = train_on_all(X, y, model_type="xgb", n_estimators=50, max_depth=3)
+        assert model.n_estimators == 50
+        assert model.max_depth == 3
+
+    def test_prediction_dtype_matches_input(self, multi_data):
+        X, y = multi_data
+        model = train_on_all(X, y, model_type="rf")
+        preds = model.predict(X)
+        assert set(preds) <= {0, 1, 2}
 
 
 class TestExtractFeatureImportances:
