@@ -848,12 +848,12 @@ stages:
       size: 613
     - path: steps/08_model/train_baselines.py
       hash: md5
-      md5: 46954d77b986dfacc508298cb1570c58
-      size: 4665
+      md5: 530b8642fdcd6b25d58d577b0942c590
+      size: 7528
     - path: steps/08_model/train_model.py
       hash: md5
-      md5: 04788f059805fce4134fcf1786992319
-      size: 9615
+      md5: b9bf367dc3ad73f3afd1a04b432a9488
+      size: 10844
     params:
       params.yaml:
         train.baselines:
@@ -862,9 +862,39 @@ stages:
           class_weight: balanced
           max_depth: 10
           min_samples_leaf: 2
+          learning_rate: 0.1
     outs:
     - path: data/06_reporting/baseline_results/
       hash: md5
-      md5: 56070ff58c5fb432d88130967cfaf592.dir
-      size: 1392
-      nfiles: 4
+      md5: 6b994b95ebccfc4ac696379aae9ee690.dir
+      size: 572945
+      nfiles: 7
+  predict_species:
+    cmd: uv run python steps/08_model/predict_species.py --feature-path 
+      data/04_features/tree_features_with_rgb.parquet --model-dir 
+      data/06_reporting/baseline_results --output-dir 
+      data/06_reporting/species_predictions
+    deps:
+    - path: data/04_features/tree_features_with_rgb.parquet
+      hash: md5
+      md5: 67bc634933cdd3f5a39c6301841107cf
+      size: 1897529
+    - path: data/06_reporting/baseline_results/
+      hash: md5
+      md5: 6b994b95ebccfc4ac696379aae9ee690.dir
+      size: 572945
+      nfiles: 7
+    - path: steps/08_model/predict_species.py
+      hash: md5
+      md5: ef129351a6b2aa3355426975646ae99d
+      size: 3757
+    - path: steps/08_model/train_model.py
+      hash: md5
+      md5: b9bf367dc3ad73f3afd1a04b432a9488
+      size: 10844
+    outs:
+    - path: data/06_reporting/species_predictions/
+      hash: md5
+      md5: e35e130c0563dcf4a67055548efc7d4a.dir
+      size: 162263
+      nfiles: 2

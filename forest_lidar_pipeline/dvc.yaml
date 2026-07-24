@@ -350,3 +350,14 @@ stages:
     - train.baselines
     outs:
     - data/06_reporting/baseline_results/
+
+  predict_species:
+    desc: 'Step 25 (HU7): Predict species for all trees using best baseline model'
+    cmd: uv run python steps/08_model/predict_species.py --feature-path data/04_features/tree_features_with_rgb.parquet --model-dir data/06_reporting/baseline_results --output-dir data/06_reporting/species_predictions
+    deps:
+    - data/04_features/tree_features_with_rgb.parquet
+    - data/06_reporting/baseline_results/
+    - steps/08_model/predict_species.py
+    - steps/08_model/train_model.py
+    outs:
+    - data/06_reporting/species_predictions/
