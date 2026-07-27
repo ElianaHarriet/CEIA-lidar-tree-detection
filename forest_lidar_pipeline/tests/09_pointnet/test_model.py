@@ -88,3 +88,24 @@ class TestPointNetPlusPlus:
         x = torch.randn(1, 2048, 3)
         out = model(x)
         assert out.shape == (1, 3)
+
+    def test_hidden_channels_small(self):
+        model = PointNetPlusPlus(
+            num_classes=5, in_channels=6,
+            hidden_channels=[16, 32, 64],
+            dropout=0.7,
+        )
+        x = torch.randn(2, 512, 6)
+        out = model(x)
+        assert out.shape == (2, 5)
+
+    def test_hidden_channels_single_layer(self):
+        model = PointNetPlusPlus(
+            num_classes=3, in_channels=3,
+            hidden_channels=[128],
+        )
+        x = torch.randn(4, 1024, 3)
+        out = model(x)
+        assert out.shape == (4, 3)
+        params = sum(p.numel() for p in model.parameters())
+        assert params < 20000, f"Single-layer model should be small, got {params}"

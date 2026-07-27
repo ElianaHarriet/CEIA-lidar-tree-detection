@@ -76,11 +76,13 @@ python steps/09_pointnet/train.py \
     --epochs 100 \
     --batch-size 8 \
     --lr 0.001 \
-    --weight-decay 0.0001 \
-    --dropout 0.5 \
+    --weight-decay 0.001 \
+    --dropout 0.7 \
     --patience 10 \
     --seed 42 \
-    --device cuda
+    --device cuda \
+    --use-rgb \
+    --hidden-channels 32 64 128 256
 
 echo "=== Training complete ==="
 ls -la data/06_reporting/pointnet_results/

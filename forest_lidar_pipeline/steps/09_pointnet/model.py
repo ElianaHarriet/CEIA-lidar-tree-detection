@@ -8,7 +8,7 @@ class PointNetPlusPlus(nn.Module):
     """PointNet-style classifier for tree species from point clouds.
 
     Uses per-point shared MLPs with LayerNorm, global max pooling for
-    permutation invariance, and a 3-layer classifier head with dropout.
+    permutation invariance, and a classifier head with dropout.
 
     Note: This is a PointNet-style architecture (per-point MLP + global pooling),
     not a full PointNet++ with set abstraction / FPS / ball-query grouping.
@@ -16,6 +16,7 @@ class PointNetPlusPlus(nn.Module):
     Args:
         num_classes: Number of output classes.
         in_channels: Input point channels (3 for XYZ, 6 for XYZRGB).
+        hidden_channels: List of MLP channel sizes (default: [64, 128, 256, 512]).
         dropout: Dropout probability for classifier head.
     """
 
@@ -23,32 +24,33 @@ class PointNetPlusPlus(nn.Module):
         self,
         num_classes: int = 3,
         in_channels: int = 3,
+        hidden_channels: list[int] | None = None,
         dropout: float = 0.5,
     ):
         super().__init__()
 
-        self.mlp1 = _MLPBlock(in_channels, 64)
-        self.mlp2 = _MLPBlock(64, 128)
-        self.mlp3 = _MLPBlock(128, 256)
-        self.mlp4 = _MLPBlock(256, 512)
+        if hidden_channels is None:
+            hidden_channels = [64, 128, 256, 512]
 
+        self.mlp_blocks = nn.ModuleList()
+        prev_ch = in_channels
+        for ch in hidden_channels:
+            self.mlp_blocks.append(_MLPBlock(prev_ch, ch))
+            prev_ch = ch
+
+        h_last = hidden_channels[-1] if hidden_channels else in_channels
+        h_clf = max(128, h_last // 2)
         self.classifier = nn.Sequential(
-            nn.Linear(512, 256),
-            nn.LayerNorm(256),
+            nn.Linear(h_last, h_clf),
+            nn.LayerNorm(h_clf),
             nn.ReLU(inplace=True),
             nn.Dropout(dropout),
-            nn.Linear(256, 128),
-            nn.LayerNorm(128),
-            nn.ReLU(inplace=True),
-            nn.Dropout(dropout),
-            nn.Linear(128, num_classes),
+            nn.Linear(h_clf, num_classes),
         )
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
-        x = self.mlp1(x)
-        x = self.mlp2(x)
-        x = self.mlp3(x)
-        x = self.mlp4(x)
+        for block in self.mlp_blocks:
+            x = block(x)
         x = x.max(dim=1)[0]
         return self.classifier(x)
 

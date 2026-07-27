@@ -316,7 +316,7 @@ stages:
 
   train_pointnet:
     desc: 'Step 23 (HU7): Train PointNet++ with spatial CV for species classification'
-    cmd: uv run python steps/09_pointnet/train.py --cloud-dir data/04_features/tree_clouds_labeled --fold-path data/06_reporting/fold_assignments.csv --output-dir data/06_reporting/pointnet_results --n-points ${train.n_points} --n-folds ${train.spatial_split.n_folds} --epochs ${train.epochs} --batch-size ${train.batch_size} --lr ${train.learning_rate} --dropout ${train.dropout} --weight-decay ${train.weight_decay} --patience ${train.patience} --device ${train.device}
+    cmd: uv run python steps/09_pointnet/train.py --cloud-dir data/04_features/tree_clouds_labeled --fold-path data/06_reporting/fold_assignments.csv --output-dir data/06_reporting/pointnet_results --n-points ${train.n_points} --n-folds ${train.spatial_split.n_folds} --epochs ${train.epochs} --batch-size ${train.batch_size} --lr ${train.learning_rate} --dropout ${train.dropout} --weight-decay ${train.weight_decay} --patience ${train.patience} --device ${train.device} --hidden-channels ${train.hidden_channels} --use-rgb
     deps:
     - data/04_features/tree_clouds_labeled/
     - data/06_reporting/fold_assignments.csv

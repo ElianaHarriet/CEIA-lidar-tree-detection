@@ -86,6 +86,7 @@ def train_with_spatial_cv(
     device: torch.device = torch.device("cpu"),
     output_dir: str | Path | None = None,
     seed: int | None = None,
+    hidden_channels: list[int] | None = None,
 ) -> dict[str, Any]:
     output_dir = Path(output_dir) if output_dir else None
     if output_dir:
@@ -182,6 +183,7 @@ def train_with_spatial_cv(
             "patience": patience,
             "device": str(device),
             "seed": seed,
+            "hidden_channels": hidden_channels or [64, 128, 256, 512],
         },
     }
 
@@ -220,6 +222,7 @@ def main(argv: list[str] | None = None) -> dict[str, Any]:
     parser.add_argument("--output-dir", required=True, help="Directory for results")
     parser.add_argument("--n-points", type=int, default=2048, help="Points per tree")
     parser.add_argument("--use-rgb", action="store_true", help="Include RGB channels")
+    parser.add_argument("--hidden-channels", type=int, nargs="+", default=None, help="MLP channel sizes (e.g. 32 64 128 256)")
     parser.add_argument("--epochs", type=int, default=None, help="Training epochs")
     parser.add_argument("--batch-size", type=int, default=None, help="Batch size")
     parser.add_argument("--lr", type=float, default=None, help="Learning rate")
@@ -251,6 +254,14 @@ def main(argv: list[str] | None = None) -> dict[str, Any]:
     weight_decay = args.weight_decay if args.weight_decay is not None else params.get("weight_decay", 1e-4)
     patience = args.patience if args.patience is not None else params.get("patience", 10)
     dropout = args.dropout if args.dropout is not None else params.get("dropout", 0.5)
+    hidden_channels = args.hidden_channels
+    if hidden_channels is None:
+        hc_raw = params.get("hidden_channels")
+        if isinstance(hc_raw, str):
+            hidden_channels = [int(x) for x in hc_raw.split()]
+        elif isinstance(hc_raw, list):
+            hidden_channels = hc_raw
+    use_rgb = args.use_rgb or params.get("use_rgb", False)
     seed = args.seed or params.get("seed")
 
     if seed is not None:
@@ -259,27 +270,30 @@ def main(argv: list[str] | None = None) -> dict[str, Any]:
 
     logger.info(
         "Config: epochs=%d, batch_size=%d, lr=%.5f, dropout=%.2f, "
-        "weight_decay=%.6f, patience=%d, n_folds=%d, n_points=%d, use_rgb=%s, seed=%s",
+        "weight_decay=%.6f, patience=%d, n_folds=%d, n_points=%d, "
+        "use_rgb=%s, hidden_channels=%s, seed=%s",
         epochs, batch_size, lr, dropout, weight_decay, patience,
-        args.n_folds, args.n_points, args.use_rgb, seed,
+        args.n_folds, args.n_points, use_rgb, hidden_channels, seed,
     )
 
     ds = TreePointCloudDataset(
         cloud_dir=args.cloud_dir,
         fold_path=args.fold_path,
         n_points=args.n_points,
-        use_rgb=args.use_rgb,
+        use_rgb=use_rgb,
     )
     logger.info(
         "Dataset: %d entries, %d classes, %s",
         len(ds), ds.num_classes, ds.species_mapping,
     )
 
+    in_channels = 6 if use_rgb else 3
+
     def model_fn() -> nn.Module:
-        in_channels = 6 if args.use_rgb else 3
         return PointNetPlusPlus(
             num_classes=ds.num_classes,
             in_channels=in_channels,
+            hidden_channels=hidden_channels,
             dropout=dropout,
         )
 
@@ -295,6 +309,7 @@ def main(argv: list[str] | None = None) -> dict[str, Any]:
         device=device,
         output_dir=args.output_dir,
         seed=seed,
+        hidden_channels=hidden_channels,
     )
 
     logger.info(
