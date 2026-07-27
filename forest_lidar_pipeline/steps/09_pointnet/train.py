@@ -145,6 +145,7 @@ def train_with_spatial_cv(
             "fold_id": fold_id,
             "val_metrics": {
                 "macro_f1": best_metrics["macro_f1"],
+                "balanced_accuracy": best_metrics["balanced_accuracy"],
                 "accuracy": best_metrics["accuracy"],
                 "loss": best_metrics["loss"],
                 "per_class_f1": best_metrics["per_class_f1"],
@@ -170,10 +171,13 @@ def train_with_spatial_cv(
             logger.info("Saved best model to %s", ckpt_path)
 
     f1_scores = [fr["best_val_f1"] for fr in fold_results]
+    ba_scores = [fr["val_metrics"]["balanced_accuracy"] for fr in fold_results]
     results: dict[str, Any] = {
         "fold_results": fold_results,
         "mean_macro_f1": float(np.mean(f1_scores)),
         "std_macro_f1": float(np.std(f1_scores)),
+        "balanced_accuracy": float(np.mean(ba_scores)),
+        "balanced_accuracy_std": float(np.std(ba_scores)),
         "config": {
             "n_folds": n_folds,
             "epochs": epochs,
@@ -212,6 +216,14 @@ def load_params(params_path: str = "params.yaml") -> dict[str, Any]:
     return cfg.get("train", {})
 
 
+def _bool_arg(v: str) -> bool:
+    if v.lower() in ("true", "1", "yes"):
+        return True
+    if v.lower() in ("false", "0", "no"):
+        return False
+    raise argparse.ArgumentTypeError(f"Expected true/false, got '{v}'")
+
+
 def main(argv: list[str] | None = None) -> dict[str, Any]:
     import argparse
     parser = argparse.ArgumentParser(
@@ -221,7 +233,7 @@ def main(argv: list[str] | None = None) -> dict[str, Any]:
     parser.add_argument("--fold-path", required=True, help="Path to fold_assignments.csv")
     parser.add_argument("--output-dir", required=True, help="Directory for results")
     parser.add_argument("--n-points", type=int, default=2048, help="Points per tree")
-    parser.add_argument("--use-rgb", action="store_true", help="Include RGB channels")
+    parser.add_argument("--use-rgb", type=_bool_arg, default=None, help="Include RGB channels (true/false)")
     parser.add_argument("--hidden-channels", type=int, nargs="+", default=None, help="MLP channel sizes (e.g. 32 64 128 256)")
     parser.add_argument("--epochs", type=int, default=None, help="Training epochs")
     parser.add_argument("--batch-size", type=int, default=None, help="Batch size")
@@ -261,7 +273,7 @@ def main(argv: list[str] | None = None) -> dict[str, Any]:
             hidden_channels = [int(x) for x in hc_raw.split()]
         elif isinstance(hc_raw, list):
             hidden_channels = hc_raw
-    use_rgb = args.use_rgb or params.get("use_rgb", False)
+    use_rgb = args.use_rgb if args.use_rgb is not None else params.get("use_rgb", False)
     seed = args.seed or params.get("seed")
 
     if seed is not None:

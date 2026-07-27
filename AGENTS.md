@@ -56,6 +56,11 @@ No canonical lint command configured. Validation via pytest + DVC.
 - `load_tree_clouds_labeled` — per-tree LAZ extraction (`steps/09_pointnet/load_tree_clouds.py`)
 - `train_pointnet` — PointNet++ training with spatial CV, CLI, params.yaml wiring, result persistence, DVC stage (`steps/09_pointnet/train.py`)
 - `train_baselines` — RF/XGBoost/LightGBM with spatial CV (`steps/08_model/train_baselines.py`)
+- `predict_species` — inference on all 2,442 trees using best model (`steps/08_model/predict_species.py`)
+- `ablation` — RF structural vs structural+RGB comparison (`steps/08_model/ablation.py`)
+- `compare_models` — unified comparison table across all models (`steps/08_model/compare_models.py`)
+- `organize_results` — per-model folders + predictions + comparison (`steps/08_model/organize_results.py`)
+- `export_predictions` — GeoPackage export with tree geometries (`steps/08_model/export_predictions.py`)
 
 #### Implemented modules (`steps/08_model/train_model.py`)
 - `train_rf` — Random Forest classifier
@@ -72,16 +77,17 @@ No canonical lint command configured. Validation via pytest + DVC.
 - LGBM is pickled directly (LGBMClassifier)
 - Metrics JSON includes `model_path` field pointing to saved model
 
-#### Implemented stages (cont.)
-- `predict_species` — inference on all 2,442 trees (`steps/08_model/predict_species.py`)
-  - CLI: `--feature-path`, `--model-dir`, `--output-dir`, `--model-type` (optional, defaults to best from summary.json)
-  - Output: `predictions.csv` (treeID, predicted_species, proba columns) + `prediction_report.json`
-  - Uses best model from `summary.json` by default; specify `--model-type rf|xgb|lgbm` to override
-  - Handles `_XGBWrapper` pickle via `sys.path.insert` + import in the script itself
+#### predict_species
+- CLI: `--feature-path`, `--model-dir`, `--output-dir`, `--model-type` (optional, defaults to best from summary.json)
+- Output: `predictions.csv` (treeID, predicted_species, proba columns) + `prediction_report.json`
+- Uses best model from `summary.json` by default; specify `--model-type rf|xgb|lgbm` to override
+- Handles `_XGBWrapper` pickle via `sys.path.insert` + import in the script itself
 
 ## Configuration
 `params.yaml` is the single source for:
 - `train.spatial_split` — fold params
 - `train.ablation` — RF ablation params
 - `train.baselines` — baseline model params
+- `train.use_rgb` — enable RGB channels in PointNet++ (boolean, passed via `--use-rgb true/false`)
+- `train.hidden_channels` — PointNet++ MLP channel sizes (string, e.g. `"32 64 128 256"`)
 - `train.batch_size`, `learning_rate`, `epochs`, `dropout`, `weight_decay`, `patience`, `n_points`, `device` — pre-wired for HU7

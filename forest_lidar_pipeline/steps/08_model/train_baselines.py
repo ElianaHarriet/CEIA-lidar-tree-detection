@@ -105,6 +105,8 @@ def train_baselines(
             "std_macro_f1": metrics["macro_f1_std"],
             "accuracy": metrics["accuracy"],
             "accuracy_std": metrics["accuracy_std"],
+            "balanced_accuracy": metrics["balanced_accuracy"],
+            "balanced_accuracy_std": metrics["balanced_accuracy_std"],
             "per_class_f1": metrics["per_class_f1"],
             "confusion_matrix": metrics.get("confusion_matrix", []),
             "feature_importances": importances_dict,
