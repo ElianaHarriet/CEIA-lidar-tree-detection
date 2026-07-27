@@ -9,7 +9,7 @@ set -euo pipefail
 KEY="${HOME}/.ssh/id_ed25519_ceia"
 HOST="${UNC_USER}@mendieta.ccad.unc.edu.ar"
 SSH="ssh -i $KEY -o LogLevel=ERROR -o ConnectTimeout=10"
-JOB_ID="1161506"
+JOB_ID="1161986"
 
 check() {
     local load gpu_info job_info tarball

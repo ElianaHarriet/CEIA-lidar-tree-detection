@@ -327,6 +327,8 @@ stages:
     - steps/09_pointnet/__init__.py
     params:
     - train.n_points
+    - train.use_rgb
+    - train.hidden_channels
     - train.spatial_split.n_folds
     - train.epochs
     - train.batch_size
@@ -376,3 +378,14 @@ stages:
     - steps/08_model/train_model.py
     outs:
     - data/06_reporting/model_results/
+
+  export_predictions:
+    desc: 'Step 27 (HU7): Export species predictions as GeoPackage with geometries'
+    cmd: uv run python steps/08_model/export_predictions.py --predictions-path data/06_reporting/species_predictions/predictions.csv --geometries-path data/06_reporting/trees.gpkg --output-path data/06_reporting/species_predictions.gpkg
+    deps:
+    - data/06_reporting/species_predictions/predictions.csv
+    - data/06_reporting/trees.gpkg
+    - steps/08_model/export_predictions.py
+    outs:
+    - data/06_reporting/species_predictions.gpkg:
+        cache: false

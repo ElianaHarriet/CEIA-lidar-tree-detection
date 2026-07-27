@@ -31,9 +31,18 @@ def compute_metrics(
 
     macro_f1 = sum(per_class_f1) / num_classes if num_classes > 0 else 0.0
 
+    per_class_recall = []
+    for c in range(num_classes):
+        tp = conf[c, c].item()
+        fn = conf[c, :].sum().item() - tp
+        recall = tp / (tp + fn) if (tp + fn) > 0 else 0.0
+        per_class_recall.append(recall)
+    balanced_accuracy = sum(per_class_recall) / num_classes if num_classes > 0 else 0.0
+
     return {
         "macro_f1": float(macro_f1),
         "accuracy": float(accuracy),
+        "balanced_accuracy": float(balanced_accuracy),
         "per_class_f1": per_class_f1,
         "confusion_matrix": conf.numpy(),
     }

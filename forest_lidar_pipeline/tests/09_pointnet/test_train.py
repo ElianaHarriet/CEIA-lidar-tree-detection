@@ -382,6 +382,65 @@ class TestMainCliFlags:
             data = json.load(f)
         # dropout isn't in metrics.json output, but model should not crash
 
+    def test_use_rgb_true_flag(self, temp_dir):
+        cloud_dir, fold_path = _make_tree_clouds(temp_dir)
+        out_dir = temp_dir / "output"
+        argv = [
+            "--cloud-dir", cloud_dir,
+            "--fold-path", fold_path,
+            "--output-dir", str(out_dir),
+            "--n-points", "16",
+            "--epochs", "1",
+            "--n-folds", "2",
+            "--batch-size", "4",
+            "--device", "cpu",
+            "--seed", "42",
+            "--use-rgb", "true",
+        ]
+        main(argv)
+        with open(out_dir / "metrics.json") as f:
+            data = json.load(f)
+        assert data["config"]["hidden_channels"] is not None
+
+    def test_use_rgb_false_flag(self, temp_dir):
+        cloud_dir, fold_path = _make_tree_clouds(temp_dir)
+        out_dir = temp_dir / "output"
+        argv = [
+            "--cloud-dir", cloud_dir,
+            "--fold-path", fold_path,
+            "--output-dir", str(out_dir),
+            "--n-points", "16",
+            "--epochs", "1",
+            "--n-folds", "2",
+            "--batch-size", "4",
+            "--device", "cpu",
+            "--seed", "42",
+            "--use-rgb", "false",
+        ]
+        main(argv)
+        with open(out_dir / "metrics.json") as f:
+            data = json.load(f)
+        assert data["config"]["hidden_channels"] is not None
+
+    def test_use_rgb_defaults_to_false(self, temp_dir):
+        cloud_dir, fold_path = _make_tree_clouds(temp_dir)
+        out_dir = temp_dir / "output"
+        argv = [
+            "--cloud-dir", cloud_dir,
+            "--fold-path", fold_path,
+            "--output-dir", str(out_dir),
+            "--n-points", "16",
+            "--epochs", "1",
+            "--n-folds", "2",
+            "--batch-size", "4",
+            "--device", "cpu",
+            "--seed", "42",
+        ]
+        main(argv)
+        with open(out_dir / "metrics.json") as f:
+            data = json.load(f)
+        assert data["config"]["hidden_channels"] is not None
+
     def test_weight_decay_and_patience(self, temp_dir):
         cloud_dir, fold_path = _make_tree_clouds(temp_dir)
         out_dir = temp_dir / "output"

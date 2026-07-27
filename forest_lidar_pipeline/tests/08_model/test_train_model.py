@@ -107,6 +107,18 @@ class TestEvaluateCv:
         assert "per_class_f1" in results
         assert len(results["per_class_f1"]) == 3
 
+    def test_returns_balanced_accuracy(self, binary_data):
+        X, y = binary_data
+        results = evaluate_cv(X, y, n_splits=3)
+        assert "balanced_accuracy" in results
+        assert 0.0 <= results["balanced_accuracy"] <= 1.0
+
+    def test_balanced_accuracy_vs_accuracy(self, multiclass_data):
+        X, y = multiclass_data
+        results = evaluate_cv(X, y, n_splits=3)
+        assert "balanced_accuracy" in results
+        assert "accuracy" in results
+
     def test_custom_n_splits(self, binary_data):
         X, y = binary_data
         results_3 = evaluate_cv(X, y, n_splits=3)
@@ -219,6 +231,18 @@ class TestEvaluateSpatialCv:
         y = pd.Series([0] * 10 + [1] * 10 + [2] * 10)
         with pytest.raises(ValueError, match="Unsupported model_type"):
             evaluate_spatial_cv(X, y, fold_assignments, model_type="bad_model")
+
+    def test_returns_balanced_accuracy(self, fold_assignments):
+        np.random.seed(42)
+        n = 30
+        X = pd.DataFrame({
+            "treeID": list(range(n)),
+            **{f"f{i}": np.random.randn(n) for i in range(4)},
+        })
+        y = pd.Series([0] * 10 + [1] * 10 + [2] * 10)
+        result = evaluate_spatial_cv(X, y, fold_assignments, model_type="rf")
+        assert "balanced_accuracy" in result
+        assert 0.0 <= result["balanced_accuracy"] <= 1.0
 
     def test_returns_confusion_matrix(self, fold_assignments):
         np.random.seed(42)

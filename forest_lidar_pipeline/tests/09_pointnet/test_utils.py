@@ -54,6 +54,21 @@ class TestComputeMetrics:
         assert metrics["macro_f1"] == 1.0
         assert metrics["accuracy"] == 1.0
 
+    def test_balanced_accuracy_present(self):
+        y_true = torch.tensor([0, 1, 2])
+        y_pred = torch.tensor([0, 1, 2])
+        metrics = compute_metrics(y_pred, y_true, num_classes=3)
+        assert "balanced_accuracy" in metrics
+        assert metrics["balanced_accuracy"] == 1.0
+
+    def test_balanced_accuracy_imbalanced(self):
+        y_true = torch.tensor([0, 0, 0, 1, 2])
+        y_pred = torch.tensor([0, 0, 0, 0, 2])
+        metrics = compute_metrics(y_pred, y_true, num_classes=3)
+        assert 0 < metrics["balanced_accuracy"] < 1.0
+        assert metrics["balanced_accuracy"] != metrics["accuracy"]
+        assert abs(metrics["balanced_accuracy"] - 2.0 / 3.0) < 1e-6
+
 
 class TestEarlyStopping:
     def test_improvement_updates_best(self):
