@@ -76,6 +76,7 @@ def build_comparison(results_dir: str | Path) -> dict[str, Any]:
             "macro_f1": pointnet_m["mean_macro_f1"],
             "macro_f1_std": pointnet_m.get("std_macro_f1"),
             "balanced_accuracy": pointnet_m.get("balanced_accuracy", 0),
+            "balanced_accuracy_std": pointnet_m.get("balanced_accuracy_std", 0),
             "n_folds": pointnet_m.get("config", {}).get("n_folds", 3),
             "note": "PointNet++, spatial 3-fold CV",
         },

@@ -217,6 +217,7 @@ def load_params(params_path: str = "params.yaml") -> dict[str, Any]:
 
 
 def _bool_arg(v: str) -> bool:
+    import argparse
     if v.lower() in ("true", "1", "yes"):
         return True
     if v.lower() in ("false", "0", "no"):
