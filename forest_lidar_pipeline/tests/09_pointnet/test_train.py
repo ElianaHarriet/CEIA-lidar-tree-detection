@@ -20,6 +20,7 @@ train_epoch = _train_mod.train_epoch
 validate = _train_mod.validate
 train_with_spatial_cv = _train_mod.train_with_spatial_cv
 main = _train_mod.main
+_bool_arg = _train_mod._bool_arg
 
 
 class _SimplePointModel(nn.Module):
@@ -462,3 +463,28 @@ class TestMainCliFlags:
             data = json.load(f)
         assert data["config"]["weight_decay"] == 0.01
         assert data["config"]["patience"] == 5
+
+
+class TestBoolArg:
+    def test_true_strings(self):
+        assert _bool_arg("true") is True
+        assert _bool_arg("True") is True
+        assert _bool_arg("TRUE") is True
+        assert _bool_arg("1") is True
+        assert _bool_arg("yes") is True
+
+    def test_false_strings(self):
+        assert _bool_arg("false") is False
+        assert _bool_arg("False") is False
+        assert _bool_arg("FALSE") is False
+        assert _bool_arg("0") is False
+        assert _bool_arg("no") is False
+
+    def test_invalid_raises(self):
+        import argparse
+        with pytest.raises(argparse.ArgumentTypeError):
+            _bool_arg("maybe")
+        with pytest.raises(argparse.ArgumentTypeError):
+            _bool_arg("")
+        with pytest.raises(argparse.ArgumentTypeError):
+            _bool_arg("2")

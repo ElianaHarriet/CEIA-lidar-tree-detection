@@ -144,8 +144,6 @@ tree_features_with_rgb.parquet ────────────────�
 
 ---
 
----
-
 ## Downstream: clasificación 3D con PointNet++ (HU7)
 
 Los siguientes outputs de HU6 están listos para ser consumidos por HU7:
@@ -156,11 +154,39 @@ Los siguientes outputs de HU6 están listos para ser consumidos por HU7:
 | `tree_features_with_rgb.parquet` | Parquet (2442 × 113) | Baseline tabular para comparación RF vs 3D |
 | `spatial_join.csv` | CSV (48 × 4), treeID int64 | Mapping treeID → especie para 36 árboles etiquetados |
 | `ablation_report.json` | JSON | Decisión documentada: RGB accepted (+12.78pp) |
-| `params.yaml` | YAML | `train.model_type: pointnet2`, `batch_size`, `lr`, `epochs` |
+| `params.yaml` | YAML | `train.use_rgb`, `train.hidden_channels`, `batch_size`, `lr`, `epochs` |
 
-HU7 implementará PointNet++ sobre nubes de puntos por árbol (extraídas de `segmented_tiles_dedup/`), usando `spatial_join.csv` como ground truth y comparando contra `tree_features_with_rgb.parquet` como baseline RF.
+HU7 implementa PointNet++ sobre nubes de puntos por árbol (extraídas globalmente via `load_tree_clouds_labeled`), usando `spatial_join.csv` como ground truth y comparando contra `tree_features_with_rgb.parquet` como baseline RF/XGB/LightGBM. Ver `docs/09_pointnet/metodologia.md` para detalles.
 
-## Dependencias
+---
+
+## HU7 — Baselines Tabulares (RF/XGBoost/LightGBM)
+
+### `spatial_split`
+
+Asigna folds espaciales contiguos en Y (3 folds) a los árboles etiquetados. A diferencia del stratified K-fold de HU6, los folds son geográficamente contiguos para evitar leakage espacial entre train y validation.
+
+### `train_baselines`
+
+Entrena tres modelos con spatial CV (3 folds Y-contiguous):
+
+| Modelo | Librería | Hiperparámetros clave |
+|---|---|---|
+| Random Forest | sklearn | `n_estimators=100`, `max_depth=10`, `min_samples_leaf=2`, `class_weight=balanced` |
+| XGBoost | xgboost | `n_estimators=100`, `max_depth=6`, `learning_rate=0.1`, `class_weight=balanced` |
+| LightGBM | lightgbm | `n_estimators=100`, `max_depth=-1`, `learning_rate=0.1`, `class_weight=balanced` |
+
+Métrica primaria: macro-F1. Métricas secundarias: accuracy, balanced_accuracy.
+
+### `predict_species`
+
+Usa el mejor modelo (según macro-F1 en spatial CV) para inferir especie sobre los 2,442 árboles del dataset completo. Output: `predictions.csv` con columnas `treeID`, `predicted_species`, y proba por clase.
+
+### `organize_results` y `export_predictions`
+
+Organiza resultados por modelo en carpetas separadas, genera tabla comparativa unificada (`comparison.json`), y exporta predicciones como GeoPackage con geometrías de ápices.
+
+---
 
 - `scikit-learn >= 1.6.0` — Random Forest + StratifiedKFold
 - `geopandas` — join espacial

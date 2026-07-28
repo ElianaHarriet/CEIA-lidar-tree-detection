@@ -40,26 +40,20 @@ No canonical lint command configured. Validation via pytest + DVC.
 9. **Species classification (HU7)** — PointNet++ + baselines
 
 ### HU7 — Species classification with spatial CV
-#### Implemented stages
-- `spatial_split` — k=3 Y-contiguous folds + labeled feature merge (`steps/08_model/spatial_split.py`)
-- `load_tree_clouds_labeled` — per-tree LAZ extraction (`steps/09_pointnet/load_tree_clouds.py`)
-- `train_pointnet` — PointNet++ training with spatial CV, CLI, params.yaml wiring, result persistence, DVC stage (`steps/09_pointnet/train.py`)
-
 #### Implemented modules (`steps/09_pointnet/`)
 - `dataset.py` — `TreePointCloudDataset`: loads LAZ + fold assignments, sampling, normalization, multi-label, spatial CV split
 - `model.py` — `PointNetPlusPlus`: PointNet-style classifier with LayerNorm, configurable in_channels/dropout
 - `utils.py` — `compute_metrics`, `EarlyStopping`
 - `train.py` — `train_epoch`, `validate`, `train_with_spatial_cv`: k-fold CV training with Adam, early stopping
 
-#### Implemented stages
+#### Implemented DVC stages
 - `spatial_split` — k=3 Y-contiguous folds + labeled feature merge (`steps/08_model/spatial_split.py`)
 - `load_tree_clouds_labeled` — per-tree LAZ extraction (`steps/09_pointnet/load_tree_clouds.py`)
 - `train_pointnet` — PointNet++ training with spatial CV, CLI, params.yaml wiring, result persistence, DVC stage (`steps/09_pointnet/train.py`)
 - `train_baselines` — RF/XGBoost/LightGBM with spatial CV (`steps/08_model/train_baselines.py`)
+- `train_model` (ablation) — RF structural vs structural+RGB comparison (`steps/08_model/ablation.py`)
 - `predict_species` — inference on all 2,442 trees using best model (`steps/08_model/predict_species.py`)
-- `ablation` — RF structural vs structural+RGB comparison (`steps/08_model/ablation.py`)
-- `compare_models` — unified comparison table across all models (`steps/08_model/compare_models.py`)
-- `organize_results` — per-model folders + predictions + comparison (`steps/08_model/organize_results.py`)
+- `organize_results` — per-model folders + comparison (calls `compare_models` internally) (`steps/08_model/organize_results.py`)
 - `export_predictions` — GeoPackage export with tree geometries (`steps/08_model/export_predictions.py`)
 
 #### Implemented modules (`steps/08_model/train_model.py`)
