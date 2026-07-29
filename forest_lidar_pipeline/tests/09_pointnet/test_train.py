@@ -20,6 +20,7 @@ train_epoch = _train_mod.train_epoch
 validate = _train_mod.validate
 train_with_spatial_cv = _train_mod.train_with_spatial_cv
 main = _train_mod.main
+_bool_arg = _train_mod._bool_arg
 
 
 class _SimplePointModel(nn.Module):
@@ -382,6 +383,65 @@ class TestMainCliFlags:
             data = json.load(f)
         # dropout isn't in metrics.json output, but model should not crash
 
+    def test_use_rgb_true_flag(self, temp_dir):
+        cloud_dir, fold_path = _make_tree_clouds(temp_dir)
+        out_dir = temp_dir / "output"
+        argv = [
+            "--cloud-dir", cloud_dir,
+            "--fold-path", fold_path,
+            "--output-dir", str(out_dir),
+            "--n-points", "16",
+            "--epochs", "1",
+            "--n-folds", "2",
+            "--batch-size", "4",
+            "--device", "cpu",
+            "--seed", "42",
+            "--use-rgb", "true",
+        ]
+        main(argv)
+        with open(out_dir / "metrics.json") as f:
+            data = json.load(f)
+        assert data["config"]["hidden_channels"] is not None
+
+    def test_use_rgb_false_flag(self, temp_dir):
+        cloud_dir, fold_path = _make_tree_clouds(temp_dir)
+        out_dir = temp_dir / "output"
+        argv = [
+            "--cloud-dir", cloud_dir,
+            "--fold-path", fold_path,
+            "--output-dir", str(out_dir),
+            "--n-points", "16",
+            "--epochs", "1",
+            "--n-folds", "2",
+            "--batch-size", "4",
+            "--device", "cpu",
+            "--seed", "42",
+            "--use-rgb", "false",
+        ]
+        main(argv)
+        with open(out_dir / "metrics.json") as f:
+            data = json.load(f)
+        assert data["config"]["hidden_channels"] is not None
+
+    def test_use_rgb_defaults_to_false(self, temp_dir):
+        cloud_dir, fold_path = _make_tree_clouds(temp_dir)
+        out_dir = temp_dir / "output"
+        argv = [
+            "--cloud-dir", cloud_dir,
+            "--fold-path", fold_path,
+            "--output-dir", str(out_dir),
+            "--n-points", "16",
+            "--epochs", "1",
+            "--n-folds", "2",
+            "--batch-size", "4",
+            "--device", "cpu",
+            "--seed", "42",
+        ]
+        main(argv)
+        with open(out_dir / "metrics.json") as f:
+            data = json.load(f)
+        assert data["config"]["hidden_channels"] is not None
+
     def test_weight_decay_and_patience(self, temp_dir):
         cloud_dir, fold_path = _make_tree_clouds(temp_dir)
         out_dir = temp_dir / "output"
@@ -403,3 +463,75 @@ class TestMainCliFlags:
             data = json.load(f)
         assert data["config"]["weight_decay"] == 0.01
         assert data["config"]["patience"] == 5
+
+
+class TestBoolArg:
+    def test_true_strings(self):
+        assert _bool_arg("true") is True
+        assert _bool_arg("True") is True
+        assert _bool_arg("TRUE") is True
+        assert _bool_arg("1") is True
+        assert _bool_arg("yes") is True
+
+    def test_false_strings(self):
+        assert _bool_arg("false") is False
+        assert _bool_arg("False") is False
+        assert _bool_arg("FALSE") is False
+        assert _bool_arg("0") is False
+        assert _bool_arg("no") is False
+
+    def test_invalid_raises(self):
+        import argparse
+        with pytest.raises(argparse.ArgumentTypeError):
+            _bool_arg("maybe")
+        with pytest.raises(argparse.ArgumentTypeError):
+            _bool_arg("")
+        with pytest.raises(argparse.ArgumentTypeError):
+            _bool_arg("2")
+
+
+class TestGpuAvailableFlag:
+    def test_skip_creates_placeholder(self, temp_dir):
+        argv = [
+            "--cloud-dir", "/nonexistent",
+            "--fold-path", "/nonexistent/fold_assignments.csv",
+            "--output-dir", str(temp_dir / "pointnet_results"),
+            "--gpu-available", "false",
+        ]
+        results = main(argv)
+        assert results["mean_macro_f1"] == 0.0
+        assert results["note"] == "Skipped — no GPU available"
+        metrics_path = temp_dir / "pointnet_results" / "metrics.json"
+        assert metrics_path.exists()
+        with open(metrics_path) as f:
+            data = json.load(f)
+        assert data["mean_macro_f1"] == 0.0
+        assert data["note"] == "Skipped — no GPU available"
+
+    def test_skip_does_not_access_cloud_dir(self, temp_dir):
+        argv = [
+            "--cloud-dir", "/nonexistent",
+            "--fold-path", "/nonexistent/fold_assignments.csv",
+            "--output-dir", str(temp_dir / "pointnet_results"),
+            "--gpu-available", "false",
+        ]
+        main(argv)
+        assert (temp_dir / "pointnet_results" / "metrics.json").exists()
+
+    def test_gpu_available_true_proceeds_normally(self, temp_dir):
+        cloud_dir, fold_path = _make_tree_clouds(temp_dir)
+        out_dir = temp_dir / "output"
+        argv = [
+            "--cloud-dir", cloud_dir,
+            "--fold-path", fold_path,
+            "--output-dir", str(out_dir),
+            "--n-points", "16",
+            "--epochs", "1",
+            "--n-folds", "2",
+            "--batch-size", "4",
+            "--device", "cpu",
+            "--gpu-available", "true",
+        ]
+        results = main(argv)
+        assert "note" not in results
+        assert len(results["fold_results"]) == 2

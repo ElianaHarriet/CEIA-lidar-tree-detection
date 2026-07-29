@@ -4,8 +4,11 @@ import importlib.util
 from pathlib import Path
 import sys
 
+import geopandas as gpd
+import numpy as np
 import pandas as pd
 import pytest
+from shapely.geometry import Point
 
 sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 
@@ -23,6 +26,7 @@ _spec = importlib.util.spec_from_file_location(
 )
 mod = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(mod)
+build_fold_assignments = mod.build_fold_assignments
 get_primary_tile = mod.get_primary_tile
 assign_fold = mod.assign_fold
 build_labeled_features = mod.build_labeled_features
@@ -50,6 +54,44 @@ class TestGetTileIndex:
         )
         assert i == 3
         assert j == 5
+
+
+class TestBuildFoldAssignments:
+    def test_returns_dataframe_with_expected_columns(self, temp_dir):
+        import laspy
+
+        join_path = Path(temp_dir) / "join.csv"
+        gpkg_path = Path(temp_dir) / "trees.gpkg"
+        las_path = Path(temp_dir) / "origin.las"
+
+        pd.DataFrame([
+            {"treeID": 101, "treeID_apice": 101, "Especie": "SCLO"},
+            {"treeID": 102, "treeID_apice": 102, "Especie": "CAPA"},
+            {"treeID": 103, "treeID_apice": 103, "Especie": "ASQU"},
+        ]).to_csv(join_path, index=False)
+
+        apices = gpd.GeoDataFrame(
+            {"treeID": [101, 102, 103]},
+            geometry=[Point(4444300, 7514400), Point(4444400, 7514500), Point(4444500, 7514600)],
+            crs="EPSG:5346",
+        )
+        apices.to_file(str(gpkg_path), layer="apices", driver="GPKG")
+
+        header = laspy.LasHeader(point_format=0, version="1.2")
+        header.offsets = [4444222.98, 7514359.82, 300.0]
+        header.scales = [0.001, 0.001, 0.001]
+        with laspy.open(str(las_path), mode="w", header=header) as writer:
+            writer.write_points(laspy.ScaleAwarePointRecord.zeros(1, header=header))
+
+        result = build_fold_assignments(
+            str(join_path), str(gpkg_path), str(las_path),
+            n_folds=3, method="y_contiguous",
+        )
+        assert isinstance(result, pd.DataFrame)
+        assert list(result.columns) == ["treeID", "fold_id", "tile_i", "tile_j", "Especie"]
+        assert len(result) == 3
+        assert result["fold_id"].nunique() == 3
+        assert result["fold_id"].min() >= 0
 
 
 class TestAssignFold:
@@ -184,13 +226,3 @@ class TestBuildLabeledFeatures:
         assert "treeID" in df.columns
         assert len(df) >= 30  # at least 30 labeled trees matched
         assert df["fold_id"].nunique() == 3
-        trees = [
-            {"treeID": i, "y": y}
-            for i, y in enumerate([100, 200, 50, 150, 250, 300])
-        ]
-        result = assign_fold(trees, n_folds=3, method="y_contiguous")
-        for t in result:
-            assert 0 <= t["fold_id"] < 3
-        y_sorted = sorted(t["y"] for t in result)
-        folds_sorted = [t["fold_id"] for t in sorted(result, key=lambda t: t["y"])]
-        assert folds_sorted == sorted(folds_sorted)

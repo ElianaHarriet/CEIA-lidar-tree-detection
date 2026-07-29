@@ -1,0 +1,20 @@
+# Dependencies for HU7 PointNet++ training on Mendieta
+# Generated from pyproject.toml — keep in sync manually when adding deps
+# Install with:
+#   pip install -r requirements-mendieta.txt --extra-index-url https://download.pytorch.org/whl/cu118
+#
+# NOTE: --extra-index-url (not --index-url) keeps PyPI for non-torch packages.
+# torch, torchvision, torchaudio get cu118 builds from the extra index.
+
+laspy[lazrs]
+lightgbm
+numpy
+pandas
+pyarrow
+pyyaml
+scikit-learn
+scipy
+torch
+torchaudio
+torchvision
+xgboost

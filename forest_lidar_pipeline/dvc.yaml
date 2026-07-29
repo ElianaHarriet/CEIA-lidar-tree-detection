@@ -316,7 +316,7 @@ stages:
 
   train_pointnet:
     desc: 'Step 23 (HU7): Train PointNet++ with spatial CV for species classification'
-    cmd: uv run python steps/09_pointnet/train.py --cloud-dir data/04_features/tree_clouds_labeled --fold-path data/06_reporting/fold_assignments.csv --output-dir data/06_reporting/pointnet_results --n-points ${train.n_points} --n-folds ${train.spatial_split.n_folds} --epochs ${train.epochs} --batch-size ${train.batch_size} --lr ${train.learning_rate} --dropout ${train.dropout} --weight-decay ${train.weight_decay} --patience ${train.patience} --device ${train.device}
+    cmd: uv run python steps/09_pointnet/train.py --cloud-dir data/04_features/tree_clouds_labeled --fold-path data/06_reporting/fold_assignments.csv --output-dir data/06_reporting/pointnet_results --n-points ${train.n_points} --n-folds ${train.spatial_split.n_folds} --epochs ${train.epochs} --batch-size ${train.batch_size} --lr ${train.learning_rate} --dropout ${train.dropout} --weight-decay ${train.weight_decay} --patience ${train.patience} --device ${train.device} --hidden-channels ${train.hidden_channels} --use-rgb ${train.use_rgb} --gpu-available ${train.gpu_available}
     deps:
     - data/04_features/tree_clouds_labeled/
     - data/06_reporting/fold_assignments.csv
@@ -327,6 +327,9 @@ stages:
     - steps/09_pointnet/__init__.py
     params:
     - train.n_points
+    - train.gpu_available
+    - train.use_rgb
+    - train.hidden_channels
     - train.spatial_split.n_folds
     - train.epochs
     - train.batch_size
@@ -337,3 +340,53 @@ stages:
     - train.device
     outs:
     - data/06_reporting/pointnet_results/
+
+  train_baselines:
+    desc: 'Step 24 (HU7): Train RF/XGBoost/LightGBM baselines with spatial CV for species classification'
+    cmd: uv run python steps/08_model/train_baselines.py --feature-path data/04_features/tree_features_with_rgb.parquet --fold-path data/06_reporting/fold_assignments.csv --output-dir data/06_reporting/baseline_results --n-estimators ${train.baselines.n_estimators} --seed ${train.baselines.random_state}
+    deps:
+    - data/04_features/tree_features_with_rgb.parquet
+    - data/06_reporting/fold_assignments.csv
+    - steps/08_model/train_baselines.py
+    - steps/08_model/train_model.py
+    params:
+    - train.baselines
+    outs:
+    - data/06_reporting/baseline_results/
+
+  predict_species:
+    desc: 'Step 25 (HU7): Predict species for all trees using best baseline model'
+    cmd: uv run python steps/08_model/predict_species.py --feature-path data/04_features/tree_features_with_rgb.parquet --model-dir data/06_reporting/baseline_results --output-dir data/06_reporting/species_predictions
+    deps:
+    - data/04_features/tree_features_with_rgb.parquet
+    - data/06_reporting/baseline_results/
+    - steps/08_model/predict_species.py
+    - steps/08_model/train_model.py
+    outs:
+    - data/06_reporting/species_predictions/
+
+  organize_results:
+    desc: 'Step 26 (HU7): Organize model results into per-model folders with unified comparison'
+    cmd: uv run python steps/08_model/organize_results.py --results-dir data/06_reporting --feature-path data/04_features/tree_features_with_rgb.parquet --output-dir data/06_reporting/model_results
+    deps:
+    - data/04_features/tree_features_with_rgb.parquet
+    - data/06_reporting/ablation_report.json
+    - data/06_reporting/baseline_results/
+    - data/06_reporting/pointnet_results/
+    - steps/08_model/organize_results.py
+    - steps/08_model/predict_species.py
+    - steps/08_model/compare_models.py
+    - steps/08_model/train_model.py
+    outs:
+    - data/06_reporting/model_results/
+
+  export_predictions:
+    desc: 'Step 27 (HU7): Export species predictions as GeoPackage with geometries'
+    cmd: uv run python steps/08_model/export_predictions.py --predictions-path data/06_reporting/species_predictions/predictions.csv --geometries-path data/06_reporting/trees.gpkg --output-path data/06_reporting/species_predictions.gpkg
+    deps:
+    - data/06_reporting/species_predictions/predictions.csv
+    - data/06_reporting/trees.gpkg
+    - steps/08_model/export_predictions.py
+    outs:
+    - data/06_reporting/species_predictions.gpkg:
+        cache: false

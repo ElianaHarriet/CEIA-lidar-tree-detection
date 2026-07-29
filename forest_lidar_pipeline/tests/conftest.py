@@ -4,6 +4,8 @@ Pytest configuration and shared fixtures for all tests.
 Fixtures defined here are available to all test modules.
 """
 
+import sys
+
 import pytest
 import numpy as np
 import laspy
