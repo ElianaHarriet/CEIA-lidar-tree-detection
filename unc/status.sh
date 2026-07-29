@@ -2,6 +2,7 @@
 # HU7 Mendieta status check
 # Usage: ./status.sh [watch]
 #   watch   → re-run every 60s
+# Override JOB_ID via env: JOB_ID=123456 ./status.sh
 
 set -euo pipefail
 
@@ -9,7 +10,7 @@ set -euo pipefail
 KEY="${HOME}/.ssh/id_ed25519_ceia"
 HOST="${UNC_USER}@mendieta.ccad.unc.edu.ar"
 SSH="ssh -i $KEY -o LogLevel=ERROR -o ConnectTimeout=10"
-JOB_ID="1161986"
+: "${JOB_ID:=1161986}"
 
 check() {
     local load gpu_info job_info tarball

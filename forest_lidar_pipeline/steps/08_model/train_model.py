@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Any
 
 import numpy as np
@@ -125,7 +126,9 @@ def evaluate_spatial_cv(
         merged = X.merge(fold_df[["treeID", "fold_id"]], on="treeID", how="inner")
         if len(merged) == 0:
             return {"macro_f1": 0.0, "macro_f1_std": 0.0, "accuracy": 0.0, "accuracy_std": 0.0, "balanced_accuracy": 0.0, "balanced_accuracy_std": 0.0, "per_class_f1": [], "classes": [], "confusion_matrix": []}
-        y_aligned = y.loc[merged.index].reset_index(drop=True)
+        y_index_by_treeid = dict(zip(X["treeID"], y.index))
+        aligned_indices = [y_index_by_treeid[tid] for tid in merged["treeID"]]
+        y_aligned = y.loc[aligned_indices].reset_index(drop=True)
         X_clean = merged.drop(columns=["treeID", "fold_id"]).reset_index(drop=True)
         fold_ids_clean = merged["fold_id"].reset_index(drop=True)
 
