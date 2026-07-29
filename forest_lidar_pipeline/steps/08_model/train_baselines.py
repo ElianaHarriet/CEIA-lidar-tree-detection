@@ -109,6 +109,7 @@ def train_baselines(
             "balanced_accuracy_std": metrics["balanced_accuracy_std"],
             "per_class_f1": metrics["per_class_f1"],
             "confusion_matrix": metrics.get("confusion_matrix", []),
+            "fold_results": metrics.get("fold_results", []),
             "feature_importances": importances_dict,
             "classes": metrics["classes"],
             "config": {
@@ -180,6 +181,12 @@ def main(argv: list[str] | None = None) -> None:
     max_depth = args.max_depth if args.max_depth is not None else params.get("max_depth")
     min_samples_leaf = args.min_samples_leaf or params.get("min_samples_leaf", 1)
     learning_rate = args.learning_rate if args.learning_rate is not None else params.get("learning_rate", 0.1)
+
+    log_path = Path(args.output_dir) / "training.log"
+    log_path.parent.mkdir(parents=True, exist_ok=True)
+    fh = logging.FileHandler(str(log_path))
+    fh.setFormatter(logging.Formatter("%(asctime)s - %(levelname)s - %(message)s"))
+    logger.addHandler(fh)
 
     train_baselines(
         feature_path=args.feature_path,
