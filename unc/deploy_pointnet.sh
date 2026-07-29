@@ -21,14 +21,8 @@ REMOTE_PIPELINE="${REMOTE_DIR}/forest_lidar_pipeline"
 PIPELINE_DIR="forest_lidar_pipeline"
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 
-RAW_MODE="${1:-full}"
+MODE="${1:-full}"
 TIMESTAMP=$(date +%Y%m%d_%H%M%S)
-
-# Strip leading -- for case matching
-case "$RAW_MODE" in
-    --*) MODE="${RAW_MODE#--}" ;;
-    *)   MODE="$RAW_MODE" ;;
-esac
 
 info()  { printf "\033[1;34m[deploy-pn]\033[0m %s\n" "$*"; }
 ok()    { printf "\033[1;32m[  OK  ]\033[0m %s\n" "$*"; }
@@ -37,32 +31,6 @@ fail()  { printf "\033[1;31m[ FAIL ]\033[0m %s\n" "$*"; }
 # ─── Help ───
 if [ "${1:-}" = "--help" ] || [ "${1:-}" = "-h" ]; then
     head -10 "$0" | grep '^#'
-    exit 0
-fi
-
-# ─── Fetch-only mode ───
-if [ "$MODE" = "fetch" ]; then
-    RESULTS_DIR="results_${TIMESTAMP}"
-    JOB_ID="${JOB_ID:-}"
-    info "Downloading results to ${RESULTS_DIR}/..."
-    mkdir -p "${RESULTS_DIR}"
-
-    rsync -avz --rsh="$RSH" --progress \
-        "${HOST}:${REMOTE_PIPELINE}/data/06_reporting/pointnet_results/" \
-        "${RESULTS_DIR}/pointnet_results/" 2>/dev/null || {
-        fail "No pointnet_results found remotely"
-        exit 1
-    }
-
-    if [ -n "$JOB_ID" ]; then
-        rsync -avz --rsh="$RSH" \
-            "${HOST}:${REMOTE_DIR}/unc/slurm-${JOB_ID}.out" \
-            "${RESULTS_DIR}/slurm-${JOB_ID}.out" 2>/dev/null || true
-    fi
-
-    ok "Results downloaded to ${RESULTS_DIR}/"
-    echo ""
-    echo "  Next: ./integrate_pointnet.sh ${RESULTS_DIR}"
     exit 0
 fi
 

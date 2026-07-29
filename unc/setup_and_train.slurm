@@ -81,7 +81,8 @@ python steps/09_pointnet/train.py \
     --patience 10 \
     --seed 42 \
     --device cuda \
-    --use-rgb \
+    --use-rgb true \
+    --gpu-available true \
     --hidden-channels 32 64 128 256
 
 echo "=== Training complete ==="
