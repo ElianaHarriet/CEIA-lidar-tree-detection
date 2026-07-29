@@ -67,6 +67,7 @@ site_summary:
   expected_min_coverage_pct: 70.0
   export_geojson: true
 train:
+  gpu_available: true
   n_points: 2048
   use_rgb: true
   hidden_channels: "32 64 128 256"
