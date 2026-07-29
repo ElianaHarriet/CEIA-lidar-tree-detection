@@ -243,6 +243,7 @@ def main(argv: list[str] | None = None) -> dict[str, Any]:
     parser.add_argument("--weight-decay", type=float, default=None, help="Weight decay")
     parser.add_argument("--patience", type=int, default=None, help="Early stopping patience")
     parser.add_argument("--seed", type=int, default=None, help="Random seed for reproducibility")
+    parser.add_argument("--gpu-available", type=_bool_arg, default=None, help="If false, create placeholder output and skip training (true/false)")
     parser.add_argument("--n-folds", type=int, default=3, help="Spatial CV folds")
     parser.add_argument("--device", default=None, help="Device (cuda/cpu, default: auto)")
     parser.add_argument("--params", default="params.yaml", help="Path to params.yaml")
@@ -280,6 +281,25 @@ def main(argv: list[str] | None = None) -> dict[str, Any]:
     if seed is not None:
         torch.manual_seed(seed)
         np.random.seed(seed)
+
+    gpu_available = args.gpu_available
+    if gpu_available is None:
+        gpu_available = params.get("gpu_available", True)
+    if not gpu_available:
+        out_dir = Path(args.output_dir)
+        out_dir.mkdir(parents=True, exist_ok=True)
+        placeholder = {
+            "mean_macro_f1": 0.0,
+            "std_macro_f1": 0.0,
+            "balanced_accuracy": 0.0,
+            "balanced_accuracy_std": 0.0,
+            "fold_results": [],
+            "note": "Skipped — no GPU available",
+        }
+        with open(out_dir / "metrics.json", "w") as f:
+            json.dump(placeholder, f, indent=2)
+        logger.info("GPU not available — created placeholder output in %s", out_dir)
+        return placeholder
 
     logger.info(
         "Config: epochs=%d, batch_size=%d, lr=%.5f, dropout=%.2f, "

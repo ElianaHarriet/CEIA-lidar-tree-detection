@@ -2,6 +2,7 @@
 data/01_raw_tiles/
 data/03_interim/
 data/06_reporting/eda_report.json
+data/06_reporting/pointnet_results/
 
 # Large LAS/LAZ files (input data)
 data/01_raw/*.las
