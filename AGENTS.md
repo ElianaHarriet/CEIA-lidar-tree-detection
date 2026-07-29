@@ -77,8 +77,76 @@ No canonical lint command configured. Validation via pytest + DVC.
 - Uses best model from `summary.json` by default; specify `--model-type rf|xgb|lgbm` to override
 - Handles `_XGBWrapper` pickle via `sys.path.insert` + import in the script itself
 
+### HU7 — Deploy workflow (PointNet++ on GPU)
+
+The pipeline runs end-to-end on CPU except for PointNet++ training (needs GPU).
+Two scripts handle the GPU/CPU split:
+
+```
+                         ┌──────────────────────┐
+                         │  params.yaml          │
+                         │  gpu_available: false  │
+                         └───────┬──────────────┘
+                                 │
+                    ┌────────────┴────────────┐
+                    ▼                         ▼
+         CPU (local)                  GPU (Mendieta)
+         ┌──────────────────┐    ┌──────────────────────┐
+         │ dvc repro         │    │ ./deploy_pointnet.sh │
+         │ train_baselines   │    │                      │
+         │  (RF/XGB/LightGBM)│    │ 1. sync code+data    │
+         │ predict_species   │    │ 2. submit SLURM job  │
+         │  (baselines only) │    │ 3. wait for results  │
+         └──────────────────┘    │ 4. download to dir   │
+                                 └──────────┬───────────┘
+                                            │
+                              ┌─────────────┘
+                              ▼
+                    ┌─────────────────────────┐
+                    │ ./integrate_pointnet.sh  │
+                    │ <results-dir>            │
+                    │                          │
+                    │ 1. cp real results into  │
+                    │    pointnet_results/     │
+                    │ 2. dvc commit            │
+                    │    train_pointnet        │
+                    │ 3. dvc repro             │
+                    │    organize_results      │
+                    │    export_predictions    │
+                    └─────────────────────────┘
+```
+
+#### Scripts
+
+| Script | What it does |
+|---|---|
+| `unc/deploy_pointnet.sh` | Syncs code+data to Mendieta, submits `train_pointnet.slurm`, optionally watches+fetches |
+| `unc/integrate_pointnet.sh <dir>` | Copies downloaded results into `pointnet_results/`, runs `dvc commit`, then `dvc repro` downstream |
+
+#### Typical workflow
+
+```bash
+# 1. Run baselines locally (CPU)
+cd forest_lidar_pipeline
+uv run dvc repro train_baselines predict_species
+
+# 2. Set GPU flag for local skip
+#    params.yaml → train.gpu_available: false
+
+# 3. Run placeholder-able stages
+uv run dvc repro organize_results  # uses placeholder pointnet
+
+# 4. Deploy PointNet++ to Mendieta
+cd unc
+./deploy_pointnet.sh --watch
+
+# 5. Integrate results + complete pipeline
+./integrate_pointnet.sh results_20260728_120000/
+```
+
 ## Configuration
 `params.yaml` is the single source for:
+- `train.gpu_available` — set `false` to skip PointNet++ GPU training (creates placeholder output, lets `dvc repro` run fully on CPU)
 - `train.spatial_split` — fold params
 - `train.ablation` — RF ablation params
 - `train.baselines` — baseline model params
