@@ -72,7 +72,9 @@ def predict_species(
 
     pred_path = output_dir / "predictions.csv"
     result.to_csv(pred_path, index=False)
-    logger.info("Saved predictions to %s", pred_path)
+    pred_parquet = pred_path.with_suffix(".parquet")
+    result.to_parquet(pred_parquet, index=False)
+    logger.info("Saved predictions to %s and %s", pred_path, pred_parquet)
 
     prob_cols = [c for c in result.columns if c.startswith("prob_")]
     class_dist = result["predicted_species"].value_counts().to_dict()

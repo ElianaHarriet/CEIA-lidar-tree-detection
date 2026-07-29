@@ -167,6 +167,64 @@ class TestPredictSpecies:
         best = fn(str(md))
         assert best == "xgb"
 
+    def test_parquet_file_exists(self, labeled_forest):
+        ps = _import_func("predict_species")
+        feature_path, model_dir = labeled_forest
+        output_dir = Path(model_dir) / "predictions"
+        ps(
+            feature_path=feature_path,
+            model_dir=model_dir,
+            output_dir=str(output_dir),
+            model_type="rf",
+        )
+        parquet_path = output_dir / "predictions.parquet"
+        assert parquet_path.exists()
+
+    def test_parquet_has_same_columns_as_csv(self, labeled_forest):
+        ps = _import_func("predict_species")
+        feature_path, model_dir = labeled_forest
+        output_dir = Path(model_dir) / "predictions"
+        ps(
+            feature_path=feature_path,
+            model_dir=model_dir,
+            output_dir=str(output_dir),
+            model_type="rf",
+        )
+        csv_df = pd.read_csv(output_dir / "predictions.csv")
+        pq_df = pd.read_parquet(output_dir / "predictions.parquet")
+        assert list(csv_df.columns) == list(pq_df.columns)
+        assert len(csv_df) == len(pq_df)
+
+    def test_parquet_preserves_probability_sum(self, labeled_forest):
+        ps = _import_func("predict_species")
+        feature_path, model_dir = labeled_forest
+        output_dir = Path(model_dir) / "predictions"
+        ps(
+            feature_path=feature_path,
+            model_dir=model_dir,
+            output_dir=str(output_dir),
+            model_type="rf",
+        )
+        pq_df = pd.read_parquet(output_dir / "predictions.parquet")
+        prob_cols = [c for c in pq_df.columns if c.startswith("prob_")]
+        if prob_cols:
+            sums = pq_df[prob_cols].sum(axis=1)
+            assert np.allclose(sums, 1.0, atol=1e-6)
+
+    def test_parquet_csv_content_matches(self, labeled_forest):
+        ps = _import_func("predict_species")
+        feature_path, model_dir = labeled_forest
+        output_dir = Path(model_dir) / "predictions"
+        ps(
+            feature_path=feature_path,
+            model_dir=model_dir,
+            output_dir=str(output_dir),
+            model_type="rf",
+        )
+        csv_df = pd.read_csv(output_dir / "predictions.csv")
+        pq_df = pd.read_parquet(output_dir / "predictions.parquet")
+        pd.testing.assert_frame_equal(csv_df, pq_df)
+
 
 class TestPredictSpeciesXGB:
     def test_xgb_includes_proba_columns(self, temp_dir):
