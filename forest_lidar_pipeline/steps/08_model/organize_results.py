@@ -61,6 +61,21 @@ def organize_results(
             shutil.move(str(pred_csv), str(model_dir / "predictions.csv"))
             shutil.rmtree(str(pred_out), ignore_errors=True)
 
+    pn_pred_dir = rd / "pointnet_predictions"
+    pn_out = out / "pointnet"
+    pn_out.mkdir(parents=True, exist_ok=True)
+
+    pn_metrics_src = rd / "pointnet_results" / "metrics.json"
+    if pn_metrics_src.exists():
+        _copy(pn_metrics_src, pn_out / "metrics.json")
+
+    pn_pred_src = pn_pred_dir / "predictions.csv"
+    if pn_pred_src.exists():
+        _copy(pn_pred_src, pn_out / "predictions.csv")
+    pn_pred_pq = pn_pred_dir / "predictions.parquet"
+    if pn_pred_pq.exists():
+        _copy(pn_pred_pq, pn_out / "predictions.parquet")
+
     comparison = build_comparison(str(rd))
     with open(out / "comparison.json", "w") as f:
         json.dump(comparison, f, indent=2)
