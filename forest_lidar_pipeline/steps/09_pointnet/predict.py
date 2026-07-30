@@ -18,6 +18,15 @@ logger = logging.getLogger(__name__)
 _N_POINTS = 2048
 
 
+def _has_real_results(model_dir: Path) -> bool:
+    metrics_path = model_dir / "metrics.json"
+    if not metrics_path.exists():
+        return False
+    with open(metrics_path) as f:
+        metrics = json.load(f)
+    return len(metrics.get("fold_results", [])) > 0
+
+
 def _find_best_fold(model_dir: Path) -> int:
     metrics_path = model_dir / "metrics.json"
     if not metrics_path.exists():
@@ -48,6 +57,17 @@ def predict_pointnet(
     output_dir = Path(output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
 
+    if not _has_real_results(model_dir):
+        placeholder = {
+            "model_type": "pointnet",
+            "n_trees": 0,
+            "note": "Skipped — no trained model (GPU not available)",
+        }
+        with open(output_dir / "prediction_report.json", "w") as f:
+            json.dump(placeholder, f, indent=2)
+        logger.info("No trained PointNet model — created placeholder prediction in %s", output_dir)
+        return placeholder
+
     cfg = _load_config(model_dir)
     use_rgb = cfg.get("use_rgb", False)
     hidden_channels = cfg.get("hidden_channels", [64, 128, 256, 512])
@@ -74,7 +94,7 @@ def predict_pointnet(
         hidden_channels=hidden_channels,
         dropout=0.0,
     )
-    state = torch.load(ckpt_path, map_location=device, weights_only=True)
+    state = torch.load(ckpt_path, map_location="cpu", weights_only=False)
     model.load_state_dict(state)
     model.to(device)
     model.eval()

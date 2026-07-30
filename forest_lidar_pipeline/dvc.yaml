@@ -367,7 +367,7 @@ stages:
 
   predict_pointnet:
     desc: 'Step 25b (HU7): Predict species using PointNet++ on all labeled trees'
-    cmd: uv run python steps/09_pointnet/predict.py --cloud-dir data/04_features/tree_clouds_labeled --fold-path data/06_reporting/fold_assignments.csv --model-dir data/06_reporting/pointnet_results --output-dir data/06_reporting/pointnet_predictions --device ${train.device}
+    cmd: uv run python steps/09_pointnet/predict.py --cloud-dir data/04_features/tree_clouds_labeled --fold-path data/06_reporting/fold_assignments.csv --model-dir data/06_reporting/pointnet_results --output-dir data/06_reporting/pointnet_predictions --device cpu
     deps:
     - data/04_features/tree_clouds_labeled/
     - data/06_reporting/fold_assignments.csv
@@ -377,8 +377,6 @@ stages:
     - steps/09_pointnet/model.py
     - steps/09_pointnet/utils.py
     - steps/09_pointnet/__init__.py
-    params:
-    - train.device
     outs:
     - data/06_reporting/pointnet_predictions/
 
