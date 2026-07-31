@@ -73,12 +73,13 @@ def export_predicted_las(
         json.dump(species_to_idx, f, indent=2)
 
     tree_buffers: dict[int, list[np.ndarray]] = defaultdict(list)
+    pred_tids = np.asarray(sorted(pred_map.keys()), dtype=np.int64)
 
     for laz_path in sorted(tile_dir.glob("*.laz")):
         with laspy.open(laz_path) as f:
             for chunk in f.chunk_iterator(1_000_000):
                 tids = np.asarray(chunk["treeID"])
-                present = np.intersect1d(tids, list(pred_map.keys()))
+                present = np.intersect1d(tids, pred_tids)
                 for tid in present:
                     mask = tids == tid
                     n = int(mask.sum())

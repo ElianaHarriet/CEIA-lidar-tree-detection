@@ -132,7 +132,7 @@ def predict_pointnet(
     logger.info("Saved PointNet predictions to %s and %s", csv_path, pq_path)
 
     prob_cols = [c for c in result.columns if c.startswith("prob_")]
-    mean_conf = float(result[prob_cols].mean(axis=1).mean()) if prob_cols else None
+    mean_conf = float(result[prob_cols].max(axis=1).mean()) if prob_cols else None
     report = {
         "model_type": "pointnet",
         "n_trees": len(result),
@@ -144,6 +144,16 @@ def predict_pointnet(
         json.dump(report, f, indent=2)
 
     return report
+
+
+def _add_file_handler(log_path: Path) -> None:
+    log_path.parent.mkdir(parents=True, exist_ok=True)
+    for h in logger.handlers:
+        if isinstance(h, logging.FileHandler) and Path(h.baseFilename) == log_path:
+            return
+    fh = logging.FileHandler(str(log_path))
+    fh.setFormatter(logging.Formatter("%(asctime)s - %(levelname)s - %(message)s"))
+    logger.addHandler(fh)
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -158,11 +168,7 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--device", default="cpu")
     args = parser.parse_args(argv)
 
-    log_path = Path(args.output_dir) / "training.log"
-    log_path.parent.mkdir(parents=True, exist_ok=True)
-    fh = logging.FileHandler(str(log_path))
-    fh.setFormatter(logging.Formatter("%(asctime)s - %(levelname)s - %(message)s"))
-    logger.addHandler(fh)
+    _add_file_handler(Path(args.output_dir) / "training.log")
 
     report = predict_pointnet(
         cloud_dir=args.cloud_dir,

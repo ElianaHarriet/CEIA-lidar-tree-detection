@@ -229,6 +229,16 @@ def _bool_arg(v: str) -> bool:
     raise argparse.ArgumentTypeError(f"Expected true/false, got '{v}'")
 
 
+def _add_file_handler(log_path: Path) -> None:
+    log_path.parent.mkdir(parents=True, exist_ok=True)
+    for h in logger.handlers:
+        if isinstance(h, logging.FileHandler) and Path(h.baseFilename) == log_path:
+            return
+    fh = logging.FileHandler(str(log_path))
+    fh.setFormatter(logging.Formatter("%(asctime)s - %(levelname)s - %(message)s"))
+    logger.addHandler(fh)
+
+
 def main(argv: list[str] | None = None) -> dict[str, Any]:
     import argparse
     parser = argparse.ArgumentParser(
@@ -253,11 +263,7 @@ def main(argv: list[str] | None = None) -> dict[str, Any]:
     parser.add_argument("--params", default="params.yaml", help="Path to params.yaml")
     args = parser.parse_args(argv)
 
-    log_path = Path(args.output_dir) / "training.log"
-    log_path.parent.mkdir(parents=True, exist_ok=True)
-    fh = logging.FileHandler(str(log_path))
-    fh.setFormatter(logging.Formatter("%(asctime)s - %(levelname)s - %(message)s"))
-    logger.addHandler(fh)
+    _add_file_handler(Path(args.output_dir) / "training.log")
 
     params = load_params(args.params)
 

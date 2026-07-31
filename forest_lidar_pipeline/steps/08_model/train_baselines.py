@@ -154,6 +154,16 @@ def load_params(params_path: str = "params.yaml") -> dict[str, Any]:
     return cfg.get("train", {}).get("baselines", {})
 
 
+def _add_file_handler(log_path: Path) -> None:
+    log_path.parent.mkdir(parents=True, exist_ok=True)
+    for h in logger.handlers:
+        if isinstance(h, logging.FileHandler) and Path(h.baseFilename) == log_path:
+            return
+    fh = logging.FileHandler(str(log_path))
+    fh.setFormatter(logging.Formatter("%(asctime)s - %(levelname)s - %(message)s"))
+    logger.addHandler(fh)
+
+
 def main(argv: list[str] | None = None) -> None:
     import argparse
     parser = argparse.ArgumentParser(
@@ -182,11 +192,7 @@ def main(argv: list[str] | None = None) -> None:
     min_samples_leaf = args.min_samples_leaf or params.get("min_samples_leaf", 1)
     learning_rate = args.learning_rate if args.learning_rate is not None else params.get("learning_rate", 0.1)
 
-    log_path = Path(args.output_dir) / "training.log"
-    log_path.parent.mkdir(parents=True, exist_ok=True)
-    fh = logging.FileHandler(str(log_path))
-    fh.setFormatter(logging.Formatter("%(asctime)s - %(levelname)s - %(message)s"))
-    logger.addHandler(fh)
+    _add_file_handler(Path(args.output_dir) / "training.log")
 
     train_baselines(
         feature_path=args.feature_path,

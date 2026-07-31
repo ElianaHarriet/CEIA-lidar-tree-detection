@@ -20,8 +20,8 @@ for attempt in $(seq 1 $MAX_RETRIES); do
         info "Checking job $JOB_ID status..."
         JOB_STATE=$($RSH $HOST "squeue -j $JOB_ID -o '%T' --noheader 2>/dev/null" || echo "")
         if [ -n "$JOB_STATE" ]; then
-            info "Job $JOB_ID is still $JOB_STATE — waiting more..."
-            sleep 60
+            info "Job $JOB_ID is still $JOB_STATE — waiting 5 minutes..."
+            sleep 300
             continue
         fi
         info "Job $JOB_ID is done. Checking results..."
@@ -35,7 +35,9 @@ for attempt in $(seq 1 $MAX_RETRIES); do
             "${HOST}:${REMOTE_PATH}/" "/tmp/pn_results_${JOB_ID}/" 2>&1 | sed 's/^/  /'
         ok "Downloaded to /tmp/pn_results_${JOB_ID}/"
         info "Copying to pointnet_results/..."
-        cp /tmp/pn_results_${JOB_ID}/* "$PIPELINE_DIR/data/06_reporting/pointnet_results/"
+        rsync -avz --rsh="$RSH" \
+            "/tmp/pn_results_${JOB_ID}/" \
+            "$PIPELINE_DIR/data/06_reporting/pointnet_results/" 2>&1 | sed 's/^/  /'
         ok "Copied"
         info "Committing to DVC..."
         cd "$PIPELINE_DIR"
