@@ -16,8 +16,8 @@ Estos documentos sirven como base de redacción para la tesis y como referencia 
 | [`05_rasterization/`](05_rasterization/) | generación de DTM y DSM: algoritmos TIN y Max-Z binning, reportes por tile | ✅ Completo |
 | [`06_site_summary/`](06_site_summary/) | resumen por sitio: conteo, densidad, cobertura de copas y exportación GeoJSON | ✅ Completo |
 | [`07_features/`](07_features/) | extracción de features estructurales (HU5) y espectrales RGB (HU6) por árbol | ✅ Completo |
-| `06_model/` | entrenamiento y experimentación | 🔜 Pendiente |
-| `07_evaluation/` | evaluación y validación final | 🔜 Pendiente |
+| [`08_model/`](08_model/) | ablación RF estructural vs +RGB (HU6) y baselines tabulares con spatial CV (HU7) | ✅ Completo |
+| [`09_pointnet/`](09_pointnet/) | clasificación de especies con PointNet++ (HU7) + infraestructura UNC | 🟡 Parcial |
 
 ## Mapeo De Directorios
 
@@ -33,6 +33,8 @@ La numeración entre `steps/`, `data/` y `docs/` es histórica. Esta tabla clari
 | Site summary | `06_site_summary` | `06_reporting` | `06_site_summary` | `generate_site_summary` |
 | Feature extraction | `07_features` | `04_features`, `06_reporting` | `07_features` | `extract_features` |
 | RGB integration | `07_features` | `04_features`, `06_reporting` | `07_features` | `integrate_rgb` |
+| Modelado | `08_model` | `06_reporting` | `08_model` | `spatial_join`, `train_model` (ablación), `spatial_split`, `load_tree_clouds_labeled`, `train_baselines`, `predict_species`, `organize_results`, `export_predictions`, `export_predicted_las` |
+| Clasificación 3D | `09_pointnet` | `06_reporting` | `09_pointnet` | `train_pointnet`, `predict_pointnet` |
 
 **Nota:** `data/` usa nombres funcionales (`raw`, `interim`, `features`, `reporting`) mientras que `steps/` y `docs/` usan numeración secuencial.
 
@@ -44,6 +46,8 @@ La numeración entre `steps/`, `data/` y `docs/` es histórica. Esta tabla clari
 - continuar con [`03_preprocessing/`](03_preprocessing/) para ver la normalización HAG (HU3) y la generación de DTM/DSM (HU4)
 - continuar con [`04_segmentation/`](04_segmentation/) para ver la segmentación individual de árboles (HU5) y la validación contra etiquetas de campo
 - usar los README del pipeline solo como apoyo operativo
+- continuar con [`08_model/`](08_model/) para ver la ablación de features RGB (HU6) y los baselines tabulares con spatial CV (HU7)
+- continuar con [`09_pointnet/`](09_pointnet/) para ver la clasificación 3D con PointNet++ y el uso del cluster UNC
 
 ## Documentación De Apoyo
 
@@ -76,6 +80,8 @@ La documentación consolidada cubre:
 - **04_segmentation:** VWF pixel-level + watershed marker-controlled, F1=0.8163, 2442 árboles tras deduplicación
 - **05_rasterization:** DTM (TIN interpolation) y DSM (Max-Z binning), resolución 2 m
 - **06_site_summary:** tabla por sitio, densidad y cobertura de copas, exportación GeoJSON
-- **07_features:** 24 features estructurales (volumen, altura, forma, asimetría, intensidad, retornos) + 84 features espectrales RGB (media, desvío, percentiles, índices vegetación, textura, estratificación vertical, soleado/sombreado, correlaciones, base copa), QC 0 % faltantes, diccionario publicado, matriz de correlación + visualizaciones
+- **07_features:** 27 features estructurales (volumen, altura, forma, asimetría, intensidad, retornos) + 84 features espectrales RGB (media, desvío, percentiles, índices vegetación, textura, estratificación vertical, soleado/sombreado, correlaciones, base copa), QC 0 % faltantes, diccionario publicado, matriz de correlación + visualizaciones
+- **08_model:** ablación RF estructural vs estructural+RGB (HU6, RGB accepted +12.78pp) y baselines tabulares RF/XGBoost/LightGBM con spatial CV de 3 folds Y-contiguous (HU7)
+- **09_pointnet:** PointNet++ con spatial CV para clasificación de especies; entrenamiento GPU en cluster Mendieta (UNC); estado actual: placeholder local (sin GPU), pendiente resultados reales
 
-**Pendiente:** `06_model` y `07_evaluation`.
+**Pendiente:** resultados reales de PointNet++ (pendiente entrenamiento GPU en Mendieta) y evaluación final (HU8).

@@ -1,7 +1,7 @@
 # Bloque 08 — Ablación de Features RGB (HU6)
 
-> **Last Updated:** 2026-07-07
-> **Purpose:** Evaluar si 84 features espectrales RGB mejoran la clasificación taxonómica por especie arbórea (macro-F1) en ≥ 2 puntos porcentuales sobre features estructurales solas.
+> **Last Updated:** 2026-07-31
+> **Purpose:** Documentar la ablación de features RGB (HU6) y los baselines tabulares con spatial CV (HU7) para la clasificación taxonómica por especie arbórea.
 
 ---
 
@@ -177,6 +177,18 @@ Entrena tres modelos con spatial CV (3 folds Y-contiguous):
 | LightGBM | lightgbm | `n_estimators=100`, `max_depth=-1`, `learning_rate=0.1`, `class_weight=balanced` |
 
 Métrica primaria: macro-F1. Métricas secundarias: accuracy, balanced_accuracy.
+
+### Resultados (spatial CV, 3 folds Y-contiguous)
+
+| Modelo | macro-F1 | accuracy | balanced_accuracy |
+|---|---|---|---|
+| Random Forest | 0.5261 | 0.6742 | 0.5856 |
+| XGBoost | **0.5423** | 0.6995 | 0.6157 |
+| LightGBM | 0.1916 | 0.3308 | 0.3889 |
+
+XGBoost es el mejor baseline según macro-F1 en spatial CV y es el modelo usado por `predict_species` sobre los 2,442 árboles.
+
+> **Nota:** LightGBM obtiene macro-F1 muy inferior al resto. Con 36 muestras etiquetadas, los defaults de LightGBM (boosting de gradiente con `max_depth=-1`) tienden a sobreajustar y no generalizan a los folds espaciales no vistos; los hiperparámetros no fueron tuneados.
 
 ### `predict_species`
 

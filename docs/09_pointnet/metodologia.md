@@ -1,6 +1,6 @@
 # Bloque 09 — Clasificación de Especies con PointNet++ (HU7)
 
-> **Last Updated:** 2026-07-27
+> **Last Updated:** 2026-07-31
 > **Purpose:** Clasificar especies arbóreas a partir de nubes de puntos LiDAR 3D usando PointNet++ con validación cruzada espacial (3 folds Y-contiguous).
 
 ---
@@ -13,6 +13,7 @@
 | `model.py` | `PointNetPlusPlus` — red PointNet++ con LayerNorm, dropout configurable, in_channels variable (3 sin RGB, 6 con RGB) |
 | `utils.py` | `compute_metrics` (macro-F1, accuracy, balanced_accuracy, per-class F1, confusion matrix), `EarlyStopping` |
 | `train.py` | CLI + training loop con spatial CV, Adam, early stopping, persistence de checkpoints y métricas |
+| `predict.py` | Inferencia de especie sobre los árboles etiquetados (`tree_clouds_labeled/`) con el modelo entrenado |
 | `load_tree_clouds.py` | Extracción de nubes de puntos por árbol desde los tiles segmentados |
 
 ---
@@ -65,11 +66,11 @@ Canales ocultos configurables via `hidden_channels` (default: `32 64 128 256`).
 | `hidden_channels` | `32 64 128 256` | params.yaml |
 | `dropout` | 0.7 | params.yaml |
 | `learning_rate` | 0.001 | params.yaml |
-| `weight_decay` | 0.0001 | params.yaml |
+| `weight_decay` | 0.001 | params.yaml |
 | `batch_size` | 32 | params.yaml |
 | `epochs` | 100 | params.yaml |
 | `patience` | 10 | params.yaml |
-| `use_rgb` | false | params.yaml |
+| `use_rgb` | true | params.yaml |
 
 ### Regularización
 
@@ -115,18 +116,60 @@ Por cada fold se reportan:
 
 ---
 
-## Resultados Esperados
+## Resultados
 
 Dada la limitada cantidad de datos etiquetados (36 árboles, 3 especies después de filtrar rareza), el rendimiento de PointNet++ está acotado. Los baselines tabulares (RF/XGB/LightGBM) con el mismo split espacial sirven como cota superior de referencia.
 
-| Modelo | macro-F1 (spatial CV) | balanced_accuracy |
-|---|---|---|
-| RF | ~0.50 | — |
-| XGBoost | ~0.54 | — |
-| LightGBM | ~0.46 | — |
-| PointNet++ | ~0.11 | — |
+### Baselines tabulares (spatial CV, 3 folds)
 
-Resultados actualizados en `comparison.json` tras ejecutar `dvc repro`.
+| Modelo | macro-F1 | balanced_accuracy |
+|---|---|---|
+| RF | 0.5261 | 0.5856 |
+| XGBoost | **0.5423** | 0.6157 |
+| LightGBM | 0.1916 | 0.3889 |
+
+Valores reales de `data/06_reporting/baseline_results/` y `data/06_reporting/model_results/comparison.json`.
+
+### PointNet++ — estado actual
+
+| Estado | Detalle |
+|---|---|
+| Código | Implementado (`steps/09_pointnet/`), tests pasan |
+| Entrenamiento GPU | **Pendiente** — requiere cluster Mendieta (UNC) |
+| Resultados actuales | Placeholder (`mean_macro_f1=0.0`, note `Skipped — no GPU available`) |
+| Local | `train.gpu_available: false` en `params.yaml` → `dvc repro` corre completo en CPU |
+
+Los checkpoints existentes en Mendieta (2026-07-25) son de una arquitectura anterior e incompatibles con el modelo actual; deben reentrenarse con `deploy_pointnet.sh`.
+
+Resultados agregados en `data/06_reporting/model_results/comparison.json` tras ejecutar `dvc repro`.
+
+### Workflow de deploy (GPU en Mendieta)
+
+El pipeline corre completo en CPU excepto el entrenamiento de PointNet++ (requiere GPU). El split GPU/CPU se maneja con dos scripts:
+
+| Script | Rol |
+|---|---|
+| `unc/deploy_pointnet.sh --watch` | Sincroniza código+datos a Mendieta, envía `train_pointnet.slurm`, espera y baja resultados |
+| `unc/integrate_pointnet.sh <dir>` | Copia resultados reales a `pointnet_results/`, `dvc commit train_pointnet`, luego `dvc repro organize_results export_predictions` |
+| `unc/retry_fetch_and_integrate.sh` | Reintento resiliente de fetch+integración (útil si Mendieta se cae) |
+
+Flujo típico:
+
+```bash
+# 1. Baselines en local (CPU)
+cd forest_lidar_pipeline
+uv run dvc repro train_baselines predict_species
+
+# 2. Correr stages con placeholder de PointNet en CPU
+uv run dvc repro organize_results
+
+# 3. Deploy a Mendieta
+cd unc
+./deploy_pointnet.sh --watch
+
+# 4. Integrar resultados reales y completar pipeline
+./integrate_pointnet.sh results_20260731_120000/
+```
 
 ---
 
