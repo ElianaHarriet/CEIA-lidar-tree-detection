@@ -83,15 +83,11 @@ bash Miniconda3-latest-Linux-x86_64.sh -b -p ~/miniconda3
 ~/miniconda3/bin/conda create -y -n pointnet python=3.11
 ~/miniconda3/bin/conda activate pointnet
 
-# PyTorch con CUDA 11.8
-pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu118
-
-# PointNet++ deps
-pip install torch-cluster torch-scatter torch-sparse torch-geometric
-
-# LiDAR + data
-pip install laspy[lazrs] numpy pandas pyarrow scikit-learn
+# Dependencias del proyecto (ver unc/requirements-mendieta.txt)
+pip install -r requirements-mendieta.txt --extra-index-url https://download.pytorch.org/whl/cu118
 ```
+
+`requirements-mendieta.txt` incluye PyTorch con CUDA 11.8 (torch cu118 desde el extra index), laspy, numpy, pandas, pyarrow, scikit-learn, xgboost, lightgbm. El PointNet++ de este proyecto usa PyTorch plano — **no** requiere torch-geometric ni torch-cluster.
 
 ### Verificar entorno
 
@@ -174,27 +170,54 @@ Los datos necesarios en Mendieta (~63MB):
 ```bash
 # Datos
 rsync -avz --progress forest_lidar_pipeline/data/04_features/tree_clouds_labeled/ \
-    eharriet@mendieta.ccad.unc.edu.ar:~/ceia-proyecto/data/04_features/tree_clouds_labeled/
+    eharriet@mendieta.ccad.unc.edu.ar:~/ceia-proyecto/forest_lidar_pipeline/data/04_features/tree_clouds_labeled/
 
 rsync -avz forest_lidar_pipeline/data/06_reporting/fold_assignments.csv \
     forest_lidar_pipeline/data/06_reporting/labeled_features.parquet \
-    eharriet@mendieta.ccad.unc.edu.ar:~/ceia-proyecto/data/06_reporting/
+    eharriet@mendieta.ccad.unc.edu.ar:~/ceia-proyecto/forest_lidar_pipeline/data/06_reporting/
 
 # Código
 rsync -avz forest_lidar_pipeline/steps/09_pointnet/ \
-    eharriet@mendieta.ccad.unc.edu.ar:~/ceia-proyecto/steps/09_pointnet/
+    eharriet@mendieta.ccad.unc.edu.ar:~/ceia-proyecto/forest_lidar_pipeline/steps/09_pointnet/
 ```
 
 ---
 
 ## Cómo entrenar PointNet++
 
+El flujo recomendado usa los scripts de deploy automatizados:
+
+```bash
+# 1. Entrenar baselines y correr stages con placeholder en local (CPU)
+cd forest_lidar_pipeline
+uv run dvc repro train_baselines predict_species organize_results
+
+# 2. Deploy a Mendieta: sincroniza código+datos, envía el job, espera y baja resultados
+cd unc
+./deploy_pointnet.sh --watch
+
+# 3. Integrar resultados reales y completar el pipeline (organize_results, export_predictions)
+./integrate_pointnet.sh results_YYYYMMDD_HHMMSS/
+```
+
+Si Mendieta está caída o el job se interrumpe, reintentar con:
+
+```bash
+./retry_fetch_and_integrate.sh
+```
+
+### Manual
+
 1. **Conectarse** a Mendieta: `ssh eharriet@mendieta.ccad.unc.edu.ar`
-2. **Setup entorno** (una sola vez): `bash setup_env.sh`
+2. **Setup entorno** (una sola vez): `bash setup_env.sh` o `pip install -r requirements-mendieta.txt`
 3. **Transferir datos** (cada vez que cambien): desde local `./unc/transfer_data.sh`
 4. **Encolar trabajo**: `sbatch unc/train_pointnet.slurm`
 5. **Monitorear**: `squeue --me`, revisar `slurm-JOBID.out`
-6. **Bajar resultados**: `scp -r eharriet@mendieta.ccad.unc.edu.ar:~/ceia-proyecto/data/06_reporting/pointnet_results/ data/06_reporting/`
+6. **Bajar resultados**: `scp -r eharriet@mendieta.ccad.unc.edu.ar:~/ceia-proyecto/forest_lidar_pipeline/data/06_reporting/pointnet_results/ data/06_reporting/`
+
+### Placeholder local (CPU)
+
+El pipeline corre completo en CPU: con `train.gpu_available: false` en `params.yaml`, el stage `train_pointnet` genera un `metrics.json` placeholder (`mean_macro_f1=0.0`) y `dvc repro` continúa. El flag se pasa como `--gpu-available false` al `train.py`.
 
 ---
 
