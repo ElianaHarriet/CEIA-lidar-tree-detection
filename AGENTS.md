@@ -122,6 +122,7 @@ Two scripts handle the GPU/CPU split:
 |---|---|
 | `unc/deploy_pointnet.sh` | Syncs code+data to Mendieta, submits `train_pointnet.slurm`, optionally watches+fetches |
 | `unc/integrate_pointnet.sh <dir>` | Copies downloaded results into `pointnet_results/`, runs `dvc commit`, then `dvc repro` downstream |
+| `unc/retry_fetch_and_integrate.sh` | Resilient retry of fetch+integration (handles transient Mendieta outages) |
 
 #### Typical workflow
 
