@@ -833,9 +833,9 @@ stages:
     outs:
     - path: data/06_reporting/pointnet_results/
       hash: md5
-      md5: 5bfc2fd97a1cb44add167c75307c0625.dir
-      size: 4117813
-      nfiles: 6
+      md5: 24a778cb803157fd74ee7fbf09012999.dir
+      size: 347
+      nfiles: 2
   train_baselines:
     cmd: uv run python steps/08_model/train_baselines.py --feature-path 
       data/04_features/tree_features_with_rgb.parquet --fold-path 
@@ -923,13 +923,13 @@ stages:
       nfiles: 8
     - path: data/06_reporting/pointnet_predictions/
       hash: md5
-      md5: fb51324ce40583b06fa9cb20280c41fa.dir
+      md5: 1ee7ee96a61145959986f0c60d26b186.dir
       size: 327
       nfiles: 2
     - path: data/06_reporting/pointnet_results/
       hash: md5
-      md5: b3590ab199026724bc9bb1bf4ac65add.dir
-      size: 437
+      md5: 24a778cb803157fd74ee7fbf09012999.dir
+      size: 347
       nfiles: 2
     - path: steps/08_model/compare_models.py
       hash: md5
@@ -950,7 +950,7 @@ stages:
     outs:
     - path: data/06_reporting/model_results/
       hash: md5
-      md5: 769aab0e1e308137304ceaf798a3719d.dir
+      md5: e0eae484502ddb4b9c7be15f33f476a3.dir
       size: 1279681
       nfiles: 11
   export_predictions:
@@ -981,7 +981,7 @@ stages:
       data/04_features/tree_clouds_labeled --fold-path 
       data/06_reporting/fold_assignments.csv --model-dir 
       data/06_reporting/pointnet_results --output-dir 
-      data/06_reporting/pointnet_predictions --device cuda
+      data/06_reporting/pointnet_predictions --device cpu
     deps:
     - path: data/04_features/tree_clouds_labeled/
       hash: md5
@@ -994,8 +994,8 @@ stages:
       size: 613
     - path: data/06_reporting/pointnet_results/
       hash: md5
-      md5: b3590ab199026724bc9bb1bf4ac65add.dir
-      size: 437
+      md5: 24a778cb803157fd74ee7fbf09012999.dir
+      size: 347
       nfiles: 2
     - path: steps/09_pointnet/__init__.py
       hash: md5
@@ -1011,19 +1011,16 @@ stages:
       size: 2176
     - path: steps/09_pointnet/predict.py
       hash: md5
-      md5: 537d8b9539e71dc8697032491104cc3e
+      md5: 1220bf6934b59cc95895062f6adc6c9e
       size: 5914
     - path: steps/09_pointnet/utils.py
       hash: md5
       md5: 136a4dea41e113e306073812bb33d798
       size: 2038
-    params:
-      params.yaml:
-        train.device: cuda
     outs:
     - path: data/06_reporting/pointnet_predictions/
       hash: md5
-      md5: fb51324ce40583b06fa9cb20280c41fa.dir
+      md5: 1ee7ee96a61145959986f0c60d26b186.dir
       size: 327
       nfiles: 2
   export_predicted_las:
