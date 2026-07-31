@@ -13,7 +13,7 @@
 | `model.py` | `PointNetPlusPlus` — red PointNet++ con LayerNorm, dropout configurable, in_channels variable (3 sin RGB, 6 con RGB) |
 | `utils.py` | `compute_metrics` (macro-F1, accuracy, balanced_accuracy, per-class F1, confusion matrix), `EarlyStopping` |
 | `train.py` | CLI + training loop con spatial CV, Adam, early stopping, persistence de checkpoints y métricas |
-| `predict.py` | Inferencia de especie sobre todos los árboles con el modelo entrenado |
+| `predict.py` | Inferencia de especie sobre los árboles etiquetados (`tree_clouds_labeled/`) con el modelo entrenado |
 | `load_tree_clouds.py` | Extracción de nubes de puntos por árbol desde los tiles segmentados |
 
 ---
@@ -128,7 +128,7 @@ Dada la limitada cantidad de datos etiquetados (36 árboles, 3 especies después
 | XGBoost | **0.5423** | 0.6157 |
 | LightGBM | 0.1916 | 0.3889 |
 
-Valores reales de `baseline_results/` y `model_results/comparison.json`.
+Valores reales de `data/06_reporting/baseline_results/` y `data/06_reporting/model_results/comparison.json`.
 
 ### PointNet++ — estado actual
 
@@ -141,7 +141,7 @@ Valores reales de `baseline_results/` y `model_results/comparison.json`.
 
 Los checkpoints existentes en Mendieta (2026-07-25) son de una arquitectura anterior e incompatibles con el modelo actual; deben reentrenarse con `deploy_pointnet.sh`.
 
-Resultados agregados en `model_results/comparison.json` tras ejecutar `dvc repro`.
+Resultados agregados en `data/06_reporting/model_results/comparison.json` tras ejecutar `dvc repro`.
 
 ### Workflow de deploy (GPU en Mendieta)
 

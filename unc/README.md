@@ -84,7 +84,7 @@ bash Miniconda3-latest-Linux-x86_64.sh -b -p ~/miniconda3
 ~/miniconda3/bin/conda activate pointnet
 
 # Dependencias del proyecto (ver unc/requirements-mendieta.txt)
-pip install -r requirements-mendieta.txt --extra-index-url https://download.pytorch.org/whl/cu118
+pip install -r ~/ceia-proyecto/unc/requirements-mendieta.txt --extra-index-url https://download.pytorch.org/whl/cu118
 ```
 
 `requirements-mendieta.txt` incluye PyTorch con CUDA 11.8 (torch cu118 desde el extra index), laspy, numpy, pandas, pyarrow, scikit-learn, xgboost, lightgbm. El PointNet++ de este proyecto usa PyTorch plano — **no** requiere torch-geometric ni torch-cluster.
@@ -209,7 +209,7 @@ Si Mendieta está caída o el job se interrumpe, reintentar con:
 ### Manual
 
 1. **Conectarse** a Mendieta: `ssh eharriet@mendieta.ccad.unc.edu.ar`
-2. **Setup entorno** (una sola vez): `bash setup_env.sh` o `pip install -r requirements-mendieta.txt`
+2. **Setup entorno** (una sola vez): `bash setup_env.sh` o `pip install -r ~/ceia-proyecto/unc/requirements-mendieta.txt`
 3. **Transferir datos** (cada vez que cambien): desde local `./unc/transfer_data.sh`
 4. **Encolar trabajo**: `sbatch unc/train_pointnet.slurm`
 5. **Monitorear**: `squeue --me`, revisar `slurm-JOBID.out`
