@@ -234,6 +234,61 @@ class TestTrainBaselinesCli:
         assert "best" in summary
         assert "rf" in summary["models"]
 
+    def test_metrics_include_fold_results(self, synthetic_data):
+        import json
+        feature_path, fold_path, tmp_dir = synthetic_data
+        output_dir = Path(tmp_dir) / "baseline_results"
+        cli = Path(__file__).parent.parent.parent / "steps" / "08_model" / "train_baselines.py"
+
+        result = subprocess.run(
+            [
+                sys.executable, str(cli),
+                "--feature-path", feature_path,
+                "--fold-path", fold_path,
+                "--output-dir", str(output_dir),
+                "--models", "rf",
+                "--seed", "42",
+            ],
+            capture_output=True, text=True,
+            timeout=60,
+        )
+        assert result.returncode == 0, f"stderr: {result.stderr}"
+
+        with open(output_dir / "rf_metrics.json") as f:
+            data = json.load(f)
+        assert "fold_results" in data
+        assert isinstance(data["fold_results"], list)
+        assert len(data["fold_results"]) == 3
+        for fold in data["fold_results"]:
+            assert "fold_id" in fold
+            assert "macro_f1" in fold
+            assert "accuracy" in fold
+            assert "balanced_accuracy" in fold
+
+    def test_log_file_created(self, synthetic_data):
+        import json
+        feature_path, fold_path, tmp_dir = synthetic_data
+        output_dir = Path(tmp_dir) / "baseline_results"
+        cli = Path(__file__).parent.parent.parent / "steps" / "08_model" / "train_baselines.py"
+
+        result = subprocess.run(
+            [
+                sys.executable, str(cli),
+                "--feature-path", feature_path,
+                "--fold-path", fold_path,
+                "--output-dir", str(output_dir),
+                "--models", "rf",
+                "--seed", "42",
+            ],
+            capture_output=True, text=True,
+            timeout=60,
+        )
+        assert result.returncode == 0, f"stderr: {result.stderr}"
+        log_path = output_dir / "training.log"
+        assert log_path.exists()
+        content = log_path.read_text()
+        assert "Training rf with spatial CV" in content
+
     def test_metrics_json_contains_feature_importances(self, synthetic_data):
         import json
 

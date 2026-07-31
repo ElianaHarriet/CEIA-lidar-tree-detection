@@ -145,3 +145,23 @@ class TestOrganizeResults:
             comparison = json.load(f)
         pn = comparison["models"]["pointnet"]
         assert abs(pn["macro_f1"] - 0.10) < 1e-6
+
+    def test_pointnet_folder_has_predictions(self, results_data, temp_dir):
+        fn = _import_func("organize_results")
+        results_dir, feature_path = results_data
+
+        pn_pred_dir = Path(results_dir) / "pointnet_predictions"
+        pn_pred_dir.mkdir(exist_ok=True)
+        pred_df = pd.DataFrame({
+            "treeID": list(range(30)),
+            "predicted_species": ["SCLO"] * 30,
+        })
+        pred_df.to_csv(pn_pred_dir / "predictions.csv", index=False)
+
+        out = str(Path(temp_dir) / "model_results")
+        fn(results_dir=results_dir, feature_path=feature_path, output_dir=out)
+
+        pn_folder = Path(out) / "pointnet"
+        assert (pn_folder / "predictions.csv").exists()
+        df = pd.read_csv(pn_folder / "predictions.csv")
+        assert len(df) == 30

@@ -243,6 +243,7 @@ class TestMain:
             "--batch-size", "4",
             "--device", "cpu",
             "--seed", "42",
+            "--gpu-available", "true",
         ]
         results = main(argv)
         assert out_dir.exists()
@@ -267,6 +268,7 @@ class TestMain:
             "--batch-size", "4",
             "--device", "cpu",
             "--seed", "42",
+            "--gpu-available", "true",
         ]
         main(argv)
         ckpts = list(out_dir.glob("fold_*_best.pt"))
@@ -287,6 +289,7 @@ class TestCudaFallback:
             "--n-folds", "2",
             "--batch-size", "4",
             "--device", "cuda",
+            "--gpu-available", "true",
         ]
         # Should fall back to CPU without raising
         results = main(argv)
@@ -304,6 +307,7 @@ class TestCudaFallback:
             "--epochs", "1",
             "--n-folds", "2",
             "--batch-size", "4",
+            "--gpu-available", "true",
         ]
         results = main(argv)
         assert "cpu" in results["config"]["device"]
@@ -397,6 +401,7 @@ class TestMainCliFlags:
             "--device", "cpu",
             "--seed", "42",
             "--use-rgb", "true",
+            "--gpu-available", "true",
         ]
         main(argv)
         with open(out_dir / "metrics.json") as f:
@@ -417,6 +422,7 @@ class TestMainCliFlags:
             "--device", "cpu",
             "--seed", "42",
             "--use-rgb", "false",
+            "--gpu-available", "true",
         ]
         main(argv)
         with open(out_dir / "metrics.json") as f:
@@ -436,6 +442,7 @@ class TestMainCliFlags:
             "--batch-size", "4",
             "--device", "cpu",
             "--seed", "42",
+            "--gpu-available", "true",
         ]
         main(argv)
         with open(out_dir / "metrics.json") as f:
@@ -457,12 +464,56 @@ class TestMainCliFlags:
             "--weight-decay", "0.01",
             "--patience", "5",
             "--seed", "123",
+            "--gpu-available", "true",
         ]
         main(argv)
         with open(out_dir / "metrics.json") as f:
             data = json.load(f)
         assert data["config"]["weight_decay"] == 0.01
         assert data["config"]["patience"] == 5
+
+
+class TestSeedWiring:
+    def test_load_params_falls_back_to_project_seed(self, temp_dir):
+        params_path = Path(temp_dir) / "params.yaml"
+        params = {
+            "project": {"seed": 42},
+            "train": {"n_points": 2048, "use_rgb": False},
+        }
+        import yaml
+        with open(params_path, "w") as f:
+            yaml.dump(params, f)
+
+        from importlib import reload
+        train_params = _train_mod.load_params(str(params_path))
+        assert train_params.get("seed") == 42, f"Expected seed=42, got {train_params.get('seed')}"
+
+    def test_cli_seed_overrides_config(self, temp_dir):
+        params_path = Path(temp_dir) / "params.yaml"
+        params = {
+            "project": {"seed": 99},
+            "train": {"n_points": 2048, "use_rgb": False},
+        }
+        import yaml
+        with open(params_path, "w") as f:
+            yaml.dump(params, f)
+
+        cloud_dir, fold_path = _make_tree_clouds(temp_dir)
+        out_dir = temp_dir / "output"
+        argv = [
+            "--cloud-dir", cloud_dir,
+            "--fold-path", fold_path,
+            "--output-dir", str(out_dir),
+            "--n-points", "16",
+            "--epochs", "1",
+            "--n-folds", "2",
+            "--batch-size", "4",
+            "--device", "cpu",
+            "--seed", "123",
+            "--params", str(params_path),
+        ]
+        results = main(argv)
+        assert results["config"]["seed"] == 123
 
 
 class TestBoolArg:

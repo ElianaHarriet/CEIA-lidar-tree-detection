@@ -213,7 +213,11 @@ def train_with_spatial_cv(
 def load_params(params_path: str = "params.yaml") -> dict[str, Any]:
     with open(params_path) as f:
         cfg = yaml.safe_load(f)
-    return cfg.get("train", {})
+    train_cfg = cfg.get("train", {})
+    project_seed = cfg.get("project", {}).get("seed")
+    if project_seed is not None and "seed" not in train_cfg:
+        train_cfg["seed"] = project_seed
+    return train_cfg
 
 
 def _bool_arg(v: str) -> bool:
@@ -223,6 +227,16 @@ def _bool_arg(v: str) -> bool:
     if v.lower() in ("false", "0", "no"):
         return False
     raise argparse.ArgumentTypeError(f"Expected true/false, got '{v}'")
+
+
+def _add_file_handler(log_path: Path) -> None:
+    log_path.parent.mkdir(parents=True, exist_ok=True)
+    for h in logger.handlers:
+        if isinstance(h, logging.FileHandler) and Path(h.baseFilename) == log_path:
+            return
+    fh = logging.FileHandler(str(log_path))
+    fh.setFormatter(logging.Formatter("%(asctime)s - %(levelname)s - %(message)s"))
+    logger.addHandler(fh)
 
 
 def main(argv: list[str] | None = None) -> dict[str, Any]:
@@ -248,6 +262,8 @@ def main(argv: list[str] | None = None) -> dict[str, Any]:
     parser.add_argument("--device", default=None, help="Device (cuda/cpu, default: auto)")
     parser.add_argument("--params", default="params.yaml", help="Path to params.yaml")
     args = parser.parse_args(argv)
+
+    _add_file_handler(Path(args.output_dir) / "training.log")
 
     params = load_params(args.params)
 

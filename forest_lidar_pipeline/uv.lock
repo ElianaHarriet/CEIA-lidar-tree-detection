@@ -395,7 +395,7 @@ requires-dist = [
     { name = "laspy", extras = ["lazrs"], specifier = ">=2.6.1" },
     { name = "lightgbm", specifier = ">=4.7.0" },
     { name = "numpy", specifier = ">=2.4.1" },
-    { name = "pdal", specifier = ">=3.5.3" },
+    { name = "pdal", specifier = ">=3.5.4,<3.6" },
     { name = "pyarrow", specifier = ">=24.0.0" },
     { name = "pyyaml", specifier = ">=6.0" },
     { name = "rasterio", specifier = ">=1.3.10" },
@@ -2988,12 +2988,12 @@ wheels = [
 
 [[package]]
 name = "pdal"
-version = "3.5.3"
+version = "3.5.4"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "numpy" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/09/0d/0bd51e890e68eb1fee2bfea9d20e983a36467d5707f420452f3cd56c1cf1/pdal-3.5.3.tar.gz", hash = "sha256:1d8fb955b91b97ff927d99295d719f8dada16b2c85f778d5c38cf04dcd44f3cc", size = 113622, upload-time = "2025-09-03T16:44:27.742Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/5f/b0/e487d396235f0b2245427ce00e5a0699779fa024bbd5d2fb3a0d30d3ade5/pdal-3.5.4.tar.gz", hash = "sha256:4c877c216a044baa174a7cc34f8616e13b4690894ca22203e31004e5e205599a", size = 31588, upload-time = "2026-07-09T21:12:00.869Z" }
 
 [[package]]
 name = "pexpect"

@@ -365,6 +365,21 @@ stages:
     outs:
     - data/06_reporting/species_predictions/
 
+  predict_pointnet:
+    desc: 'Step 25b (HU7): Predict species using PointNet++ on all labeled trees'
+    cmd: uv run python steps/09_pointnet/predict.py --cloud-dir data/04_features/tree_clouds_labeled --fold-path data/06_reporting/fold_assignments.csv --model-dir data/06_reporting/pointnet_results --output-dir data/06_reporting/pointnet_predictions --device cpu
+    deps:
+    - data/04_features/tree_clouds_labeled/
+    - data/06_reporting/fold_assignments.csv
+    - data/06_reporting/pointnet_results/
+    - steps/09_pointnet/predict.py
+    - steps/09_pointnet/dataset.py
+    - steps/09_pointnet/model.py
+    - steps/09_pointnet/utils.py
+    - steps/09_pointnet/__init__.py
+    outs:
+    - data/06_reporting/pointnet_predictions/
+
   organize_results:
     desc: 'Step 26 (HU7): Organize model results into per-model folders with unified comparison'
     cmd: uv run python steps/08_model/organize_results.py --results-dir data/06_reporting --feature-path data/04_features/tree_features_with_rgb.parquet --output-dir data/06_reporting/model_results
@@ -373,12 +388,24 @@ stages:
     - data/06_reporting/ablation_report.json
     - data/06_reporting/baseline_results/
     - data/06_reporting/pointnet_results/
+    - data/06_reporting/pointnet_predictions/
     - steps/08_model/organize_results.py
     - steps/08_model/predict_species.py
     - steps/08_model/compare_models.py
     - steps/08_model/train_model.py
     outs:
     - data/06_reporting/model_results/
+
+  export_predicted_las:
+    desc: 'Step 28 (HU7): Export per-tree LAS files with species labels'
+    cmd: uv run python steps/08_model/export_predicted_las.py --tile-dir data/04_features/segmented_tiles_dedup --predictions-path data/06_reporting/species_predictions/predictions.csv --output-dir data/06_reporting/predicted_las
+    deps:
+    - data/04_features/segmented_tiles_dedup/
+    - data/06_reporting/species_predictions/predictions.csv
+    - steps/08_model/export_predicted_las.py
+    outs:
+    - data/06_reporting/predicted_las/:
+        cache: false
 
   export_predictions:
     desc: 'Step 27 (HU7): Export species predictions as GeoPackage with geometries'

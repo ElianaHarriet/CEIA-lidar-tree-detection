@@ -125,7 +125,7 @@ def evaluate_spatial_cv(
     else:
         merged = X.merge(fold_df[["treeID", "fold_id"]], on="treeID", how="inner")
         if len(merged) == 0:
-            return {"macro_f1": 0.0, "macro_f1_std": 0.0, "accuracy": 0.0, "accuracy_std": 0.0, "balanced_accuracy": 0.0, "balanced_accuracy_std": 0.0, "per_class_f1": [], "classes": [], "confusion_matrix": []}
+            return {"macro_f1": 0.0, "macro_f1_std": 0.0, "accuracy": 0.0, "accuracy_std": 0.0, "balanced_accuracy": 0.0, "balanced_accuracy_std": 0.0, "per_class_f1": [], "classes": [], "confusion_matrix": [], "fold_results": []}
         y_index_by_treeid = dict(zip(X["treeID"], y.index))
         aligned_indices = [y_index_by_treeid[tid] for tid in merged["treeID"]]
         y_aligned = y.loc[aligned_indices].reset_index(drop=True)
@@ -141,7 +141,7 @@ def evaluate_spatial_cv(
         fold_ids_clean = fold_ids_clean[mask].reset_index(drop=True)
 
     if len(y_aligned) < 2 or y_aligned.nunique() < 2:
-        return {"macro_f1": 0.0, "macro_f1_std": 0.0, "accuracy": 0.0, "accuracy_std": 0.0, "balanced_accuracy": 0.0, "balanced_accuracy_std": 0.0, "per_class_f1": [], "classes": [], "confusion_matrix": []}
+        return {"macro_f1": 0.0, "macro_f1_std": 0.0, "accuracy": 0.0, "accuracy_std": 0.0, "balanced_accuracy": 0.0, "balanced_accuracy_std": 0.0, "per_class_f1": [], "classes": [], "confusion_matrix": [], "fold_results": []}
 
     classes = sorted(y_aligned.unique())
 
@@ -215,6 +215,16 @@ def evaluate_spatial_cv(
         "per_class_f1": per_class_f1_mean,
         "classes": classes,
         "confusion_matrix": conf_mat.tolist(),
+        "fold_results": [
+            {
+                "fold_id": int(unique_folds[i]),
+                "macro_f1": macro_f1_scores[i],
+                "accuracy": accuracy_scores[i],
+                "balanced_accuracy": balanced_accuracy_scores[i],
+                "per_class_f1": per_class_f1_scores[i].tolist(),
+            }
+            for i in range(len(unique_folds))
+        ],
     }
 
 
