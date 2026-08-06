@@ -139,10 +139,10 @@ class TestSpatialSplitCLI:
 
         df = pd.read_csv(tmp_path / "fold_assignments.csv")
         assert list(df.columns) == ["treeID", "fold_id", "tile_i", "tile_j", "Especie"]
-        assert len(df) >= 36
+        assert len(df) >= 30
         assert df["fold_id"].nunique() == 3
-        assert len(df[df["Especie"].notna()]) == 36
-        assert df[df["Especie"].notna()]["treeID"].nunique() == 35
+        assert len(df[df["Especie"].notna()]) == 34
+        assert df[df["Especie"].notna()]["treeID"].nunique() == 34
 
     @pytest.mark.skipif(not _has_cli_data or not _has_features, reason="requires pipeline artifacts")
     def test_integration_via_main_with_feature_path(self, tmp_path):
@@ -181,16 +181,15 @@ class TestSpatialSplitCLI:
 class TestFoldAssignmentsOutput:
     OUTPUT = "data/06_reporting/fold_assignments.csv"
 
-    def test_duplicate_treeid_1932_has_both_species(self):
+    def test_ambiguous_treeid_1932_excluded(self):
         df = pd.read_csv(self.OUTPUT)
-        dup = df[df["treeID"] == 1932]
-        assert len(dup) == 2
-        assert set(dup["Especie"]) == {"SCLO", "CAPA"}
+        assert 1932 not in set(df["treeID"])
 
-    def test_same_fold_for_duplicate_treeid(self):
+    def test_no_duplicate_treeids(self):
         df = pd.read_csv(self.OUTPUT)
-        dup = df[df["treeID"] == 1932]
-        assert dup["fold_id"].nunique() == 1
+        labeled = df[df["Especie"].notna()]
+        assert labeled["treeID"].duplicated().sum() == 0
+        assert labeled["treeID"].nunique() == len(labeled)
 
     def test_all_folds_have_labeled_trees(self):
         df = pd.read_csv(self.OUTPUT)

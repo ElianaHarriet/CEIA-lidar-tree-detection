@@ -97,3 +97,33 @@ class TestSpatialJoin:
         assert len(result) == 1
         assert result.iloc[0]["treeID"] == -1
         assert pd.isna(result.iloc[0]["distance_m"])
+
+    def test_same_tree_two_species_dropped_as_ambiguous(self):
+        labels = _make_labels([(100, 200, 1, "SCLO"), (100.01, 200, 2, "CAPA")])
+        apices = _make_apices([(100.005, 200, 42)])
+        result = spatial_join(labels, apices, max_distance_m=5.0)
+        assert 42 not in set(result["treeID"])
+        assert list(result["treeID"]) == []
+        assert list(result["Especie"]) == []
+
+    def test_same_tree_same_species_keeps_closest(self):
+        labels = _make_labels([
+            (100, 200, 1, "SCLO"),
+            (100.2, 200, 2, "SCLO"),
+        ])
+        apices = _make_apices([(100.1, 200, 42)])
+        result = spatial_join(labels, apices, max_distance_m=5.0)
+        matched = result[result["treeID"] == 42]
+        assert len(matched) == 1
+        assert matched.iloc[0]["Arbol"] == 1
+
+    def test_same_tree_same_species_different_threshold(self):
+        labels = _make_labels([
+            (100, 200, 1, "SCLO"),
+            (100.2, 200, 2, "SCLO"),
+             (100.4, 200, 3, "SCLO"),
+        ])
+        apices = _make_apices([(100.1, 200, 42)])
+        result = spatial_join(labels, apices, max_distance_m=5.0)
+        matched = result[result["treeID"] == 42]
+        assert len(matched) == 1

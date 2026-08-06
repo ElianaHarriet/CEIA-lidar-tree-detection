@@ -68,7 +68,39 @@ def spatial_join(
                     }
                 )
 
-    return pd.DataFrame(rows)
+    return _resolve_conflicts(pd.DataFrame(rows))
+
+
+def _resolve_conflicts(result: pd.DataFrame) -> pd.DataFrame:
+    """Resolve one-to-many label→apex assignments.
+
+    A single detected tree (treeID) can receive more than one field label when
+    two labeled trees lie within ``max_distance_m`` of the same apex (e.g. a
+    segmentation merge). This creates an ambiguous, multi-species training
+    sample. Rule: drop every label assigned to a treeID that received labels
+    from >1 distinct species. When several labels of the *same* species map to
+    one treeID, keep only the closest one.
+    """
+    matched = result[result["treeID"] != -1].copy()
+    if matched.empty:
+        return result
+
+    species_per_tree = matched.groupby("treeID")["Especie"].nunique()
+    ambiguous = set(species_per_tree[species_per_tree > 1].index)
+
+    if ambiguous:
+        amb_ids = sorted(ambiguous)
+        logger.warning(
+            "Excluded %d ambiguous tree(s) matched to >1 species: %s",
+            len(amb_ids), amb_ids,
+        )
+
+    matched = matched[~matched["treeID"].isin(ambiguous)]
+    matched = matched.sort_values("distance_m").groupby("treeID").head(1)
+    matched.loc[:, "treeID"] = matched["treeID"].astype(int)
+
+    orphans = result[result["treeID"] == -1]
+    return pd.concat([matched, orphans], ignore_index=True)
 
 
 if __name__ == "__main__":
@@ -90,6 +122,6 @@ if __name__ == "__main__":
     output_path = Path(args.output_path)
     output_path.parent.mkdir(parents=True, exist_ok=True)
     result.to_csv(output_path, index=False)
-    matched = int(result["treeID"].notna().sum())
+    matched = int((result["treeID"] != -1).sum())
     total = len(result)
     logger.info("Spatial join complete: %d/%d labels matched, saved to %s", matched, total, output_path)
