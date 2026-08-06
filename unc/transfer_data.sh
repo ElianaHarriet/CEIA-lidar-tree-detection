@@ -89,6 +89,7 @@ info ">>> SLURM scripts"
 rsync -avz --rsh="$RSH" $RSYNC_EXTRA \
     "${SCRIPT_DIR}/train_pointnet.slurm" \
     "${SCRIPT_DIR}/setup_and_train.slurm" \
+    "${SCRIPT_DIR}/tune_pointnet.slurm" \
     "${HOST}:${REMOTE_DIR}/unc/"
 
 info ">>> params.yaml"
