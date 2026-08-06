@@ -7,7 +7,7 @@
 
 ## Objetivo
 
-Determinar la contribución incremental de las features espectrales RGB (HU6) frente a las features estructurales (HU5) en la clasificación supervisada de especies arbóreas del Bosque Los Monges (48 individuos etiquetados en campo, 5 especies). Del total, 36 individuos se vincularon por join espacial y 3 especies (SCLO, CAPA, ASQU) tienen suficientes muestras (≥5) para stratified k-fold; HAIM y ANCO (1 muestra cada una) se excluyen por rareza.
+Determinar la contribución incremental de las features espectrales RGB (HU6) frente a las features estructurales (HU5) en la clasificación supervisada de especies arbóreas del Bosque Los Monges (48 individuos etiquetados en campo, 5 especies). Del total, 34 individuos se vincularon por join espacial tras resolver ambigüedades y 3 especies (SCLO, CAPA, ASQU) tienen suficientes muestras para stratified k-fold; HAIM y ANCO (1 muestra cada una) se excluyen por rareza.
 
 **Criterio de aceptación (HU6):** RGB debe mejorar macro-F1 ≥ 2pp. Si no, las features RGB no se integran al pipeline de clasificación final.
 
@@ -30,7 +30,10 @@ Output:
 
 Parámetros:
 - `max_distance_m: 5.0` — umbral de matching. Etiquetas sin ápice dentro de 5m quedan sin match.
-- Resultado real: 36/48 labels matched. 11 sin match por distancia > 5m, 1 sin geometría.
+
+**Resolución de conflictos:** si dos etiquetas de campo de especie **distinta** se asignan al mismo árbol detectado (un ápice ambiguo por merge de segmentación), el árbol se excluye del entrenamiento como ambigüedad (`_resolve_conflicts`). Si mapean al mismo árbol con la misma especie, se conserva la más cercana. Esto ocurrió con el treeID 1932 (SCLO y CAPA a 2.53m/4.95m del mismo ápice) y se descartó.
+
+- Resultado real (con fix): 34/48 labels matched y sin ambigüedades → 34 árboles únicos en los folds.
 
 ### `train_model`
 
@@ -51,10 +54,13 @@ Output:
 
 | Archivo | Responsabilidad |
 |---|---|
-| `spatial_join.py` | Join espacial labels → treeID |
-| `train_model.py` | Random Forest + CV + feature importances |
+| `spatial_join.py` | Join espacial labels → treeID + resolución de ambigüedades |
+| `train_model.py` | Random Forest + XGB + LGBM + CVS espacial + feature importances |
 | `ablation.py` | Orquestación del estudio (struct vs struct+RGB) |
 | `train.py` | Pipeline E2E: carga de datos → ablación → JSON |
+| `train_baselines.py` | Entrena RF/XGB/LGBM baselines con spatial CV |
+| `tune_baselines.py` | Búsqueda Optuna de hiperparámetros (spatial CV) |
+| `select_features.py` | Análisis de dimensionalidad + selección de features |
 
 ### Flujo de datos
 
@@ -178,17 +184,37 @@ Entrena tres modelos con spatial CV (3 folds Y-contiguous):
 
 Métrica primaria: macro-F1. Métricas secundarias: accuracy, balanced_accuracy.
 
-### Resultados (spatial CV, 3 folds Y-contiguous)
+### `tune_baselines` (Optuna)
 
-| Modelo | macro-F1 | accuracy | balanced_accuracy |
-|---|---|---|---|
-| Random Forest | 0.5261 | 0.6742 | 0.5856 |
-| XGBoost | **0.5423** | 0.6995 | 0.6157 |
-| LightGBM | 0.1916 | 0.3308 | 0.3889 |
+Búsqueda de hiperparámetros con Optuna (TPESampler) sobre RF/XGB/LGBM, reutilizando exactamente el mismo `evaluate_spatial_cv` (folds espaciales fijos, métrica macro-F1).
 
-XGBoost es el mejor baseline según macro-F1 en spatial CV y es el modelo usado por `predict_species` sobre los 2,442 árboles.
+```
+tune_baselines.py --feature-path data/04_features/tree_features_with_rgb.parquet
+                  --fold-path data/06_reporting/fold_assignments.csv
+                  --output-dir data/06_reporting/tuning_results
+```
 
-> **Nota:** LightGBM obtiene macro-F1 muy inferior al resto. Con 36 muestras etiquetadas, los defaults de LightGBM (boosting de gradiente con `max_depth=-1`) tienden a sobreajustar y no generalizan a los folds espaciales no vistos; los hiperparámetros no fueron tuneados.
+Config de búsqueda (`params.yaml → train.tune`): `n_trials`, `seed`, espacios de búsqueda por modelo. Outputs: `summary.json` (mejor config por modelo) + `{model}_trials.csv`.
+
+### `select_features` (análisis de dimensionalidad)
+
+Con solo ~34 muestras etiquetadas frente a 111 features, el overfitting por altas dimensiones es la principal limitación — mayor que el tuning. `select_features.py` ranking features por importancia RF, poda alta correlación (>0.9) y evalúa subsets de tamaño creciente con spatial CV. Resultado clave: **el subset decorrelationado de 10 features supera a las 111**.
+
+### Resultados (spatial CV, 3 folds Y-contiguous, datos limpios)
+
+Tras el fix de `spatial_join` (se excluyen árboles ambiguos, ver más abajo), 34 árboles etiquetados quedan en los folds. Baselines con hiperparámetros por defecto:
+
+| Modelo | macro-F1 | 
+|---|---|
+| Random Forest | 0.4489 |
+| XGBoost | **0.4550** |
+| LightGBM | 0.1499 |
+
+Con tuning Optuna (valores de los defaults son irrepresentativos con 34 muestras; ver señal): Las mejora principales son RF (0.449→0.546) y XGB (0.455→0.504), especialmente RF con `n_estimators=375, max_depth=9, min_samples_leaf=1, class_weight=balanced_subsample`.
+
+XGBoost sigue siendo el mejor baseline según macro-F1 en spatial CV (con defaults) y es el modelo usado por `predict_species` sobre los 2,442 árboles.
+
+> **Nota:** LightGBM obtiene macro-F1 muy inferior al resto. Con pocas muestras etiquetadas, los defaults de LightGBM (boosting de gradiente con `max_depth=-1`) tienden a sobreajustar y no generalizan a los folds espaciales no vistos; los hiperparámetros fueron tuneados ver Fase infrarrojo.
 
 ### `predict_species`
 

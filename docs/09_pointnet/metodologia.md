@@ -1,6 +1,6 @@
 # Bloque 09 — Clasificación de Especies con PointNet++ (HU7)
 
-> **Last Updated:** 2026-07-31
+> **Last Updated:** 2026-08-05
 > **Purpose:** Clasificar especies arbóreas a partir de nubes de puntos LiDAR 3D usando PointNet++ con validación cruzada espacial (3 folds Y-contiguous).
 
 ---
@@ -13,6 +13,7 @@
 | `model.py` | `PointNetPlusPlus` — red PointNet++ con LayerNorm, dropout configurable, in_channels variable (3 sin RGB, 6 con RGB) |
 | `utils.py` | `compute_metrics` (macro-F1, accuracy, balanced_accuracy, per-class F1, confusion matrix), `EarlyStopping` |
 | `train.py` | CLI + training loop con spatial CV, Adam, early stopping, persistence de checkpoints y métricas |
+| `tune_pointnet.py` | Búsqueda Optuna de hiperparámetros (lr, dropout, batch, n_points, channels, use_rgb) |
 | `predict.py` | Inferencia de especie sobre los árboles etiquetados (`tree_clouds_labeled/`) con el modelo entrenado |
 | `load_tree_clouds.py` | Extracción de nubes de puntos por árbol desde los tiles segmentados |
 
@@ -135,13 +136,29 @@ Valores reales de `data/06_reporting/baseline_results/` y `data/06_reporting/mod
 | Estado | Detalle |
 |---|---|
 | Código | Implementado (`steps/09_pointnet/`), tests pasan |
-| Entrenamiento GPU | **Pendiente** — requiere cluster Mendieta (UNC) |
-| Resultados actuales | Placeholder (`mean_macro_f1=0.0`, note `Skipped — no GPU available`) |
+| Entrenamiento GPU | En ejecución en Mendieta (UNC) — cluster de nuevo operativo |
+| Resultados actuales | Solían ser placeholder; ahora se reentrenan checkpoints compatibles |
 | Local | `train.gpu_available: false` en `params.yaml` → `dvc repro` corre completo en CPU |
 
-Los checkpoints existentes en Mendieta (2026-07-25) son de una arquitectura anterior e incompatibles con el modelo actual; deben reentrenarse con `deploy_pointnet.sh`.
+Los checkpoints previos de Mendieta (2026-07-25) eran de una arquitectura anterior e incompatibles con el modelo actual; se reentrenan con `deploy_pointnet.sh`.
 
 Resultados agregados en `data/06_reporting/model_results/comparison.json` tras ejecutar `dvc repro`.
+
+### Tuning de hiperparámetros (Optuna)
+
+`steps/09_pointnet/tune_pointnet.py` corre una búsqueda Optuna (TPESampler) sobre la arquitectura y el entrenamiento, reutilizando `train_with_spatial_cv`:
+
+| Parámetro | Espacio de búsqueda |
+|---|---|
+| `lr` | log-uniform `[1e-4, 1e-2]` |
+| `weight_decay` | log-uniform `[1e-6, 1e-2]` |
+| `dropout` | `[0.2, 0.8]` |
+| `batch_size` | `{4, 8, 16}` |
+| `n_points` | `{1024, 2048, 4096}` |
+| `hidden_channels` | `{32 64 128 256, 64 128 256 512, 32 64 128}` |
+| `use_rgb` | `{true, false}` |
+
+Cada trial entrena los 3 folds espaciales (costo elevado — GPU). Se encola con `unc/tune_pointnet.slurm`, outputs en `data/06_reporting/pointnet_tuning/`.
 
 ### Workflow de deploy (GPU en Mendieta)
 
@@ -163,13 +180,17 @@ uv run dvc repro train_baselines predict_species
 # 2. Correr stages con placeholder de PointNet en CPU
 uv run dvc repro organize_results
 
-# 3. Deploy a Mendieta
+# 3. Deploy a Mendieta (entrenar o tunear)
 cd unc
-./deploy_pointnet.sh --watch
+./deploy_pointnet.sh --watch            # training estático train_pointnet
+sbatch tune_pointnet.slurm              # tuning Optuna en GPU
+sbatch train_pointnet.slurm              # entrenamiento con config final
 
 # 4. Integrar resultados reales y completar pipeline
 ./integrate_pointnet.sh results_20260731_120000/
 ```
+
+---
 
 ---
 
