@@ -132,13 +132,9 @@ def evaluate_spatial_cv(
         X_clean = merged.drop(columns=["treeID", "fold_id"]).reset_index(drop=True)
         fold_ids_clean = merged["fold_id"].reset_index(drop=True)
 
-    class_counts = y_aligned.value_counts()
-    rare_classes = class_counts[class_counts < fold_df["fold_id"].nunique()].index
-    if len(rare_classes) > 0:
-        mask = ~y_aligned.isin(rare_classes)
-        X_clean = X_clean[mask].reset_index(drop=True)
-        y_aligned = y_aligned[mask].reset_index(drop=True)
-        fold_ids_clean = fold_ids_clean[mask].reset_index(drop=True)
+    y_aligned = y_aligned.reset_index(drop=True)
+    X_clean = X_clean.reset_index(drop=True)
+    fold_ids_clean = fold_ids_clean.reset_index(drop=True)
 
     if len(y_aligned) < 2 or y_aligned.nunique() < 2:
         return {"macro_f1": 0.0, "macro_f1_std": 0.0, "accuracy": 0.0, "accuracy_std": 0.0, "balanced_accuracy": 0.0, "balanced_accuracy_std": 0.0, "per_class_f1": [], "classes": [], "confusion_matrix": [], "fold_results": []}
