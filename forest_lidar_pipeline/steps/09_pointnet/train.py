@@ -22,6 +22,8 @@ compute_metrics = utils.compute_metrics
 
 logger = logging.getLogger(__name__)
 
+_N_POINTS = 2048
+
 
 def train_epoch(
     model: nn.Module,
@@ -87,6 +89,8 @@ def train_with_spatial_cv(
     output_dir: str | Path | None = None,
     seed: int | None = None,
     hidden_channels: list[int] | None = None,
+    use_rgb: bool = False,
+    n_points: int = _N_POINTS,
 ) -> dict[str, Any]:
     output_dir = Path(output_dir) if output_dir else None
     if output_dir:
@@ -188,6 +192,8 @@ def train_with_spatial_cv(
             "device": str(device),
             "seed": seed,
             "hidden_channels": hidden_channels or [64, 128, 256, 512],
+            "use_rgb": use_rgb,
+            "n_points": n_points,
         },
     }
 
@@ -359,6 +365,8 @@ def main(argv: list[str] | None = None) -> dict[str, Any]:
         output_dir=args.output_dir,
         seed=seed,
         hidden_channels=hidden_channels,
+        use_rgb=use_rgb,
+        n_points=args.n_points,
     )
 
     logger.info(
