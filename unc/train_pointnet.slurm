@@ -1,11 +1,11 @@
 #!/bin/bash
 #SBATCH --job-name=pointnet_h7
-#SBATCH --partition=multi
+#SBATCH --partition=short
 #SBATCH --nodes=1
 #SBATCH --ntasks=1
 #SBATCH --cpus-per-task=10
 #SBATCH --gres=gpu:1
-#SBATCH --time=1-00:00:00
+#SBATCH --time=00:55:00
 #SBATCH --mail-type=ALL
 ## Uncomment and set your email to get job notifications:
 #SBATCH --mail-user=eharriet@fi.uba.ar
@@ -18,20 +18,20 @@ conda activate pointnet
 
 cd ~/ceia-proyecto/forest_lidar_pipeline
 
-# Train PointNet++ with spatial CV
-# batch_size=8 for GPU memory (A30 24GB); DVC uses 32 from params.yaml for CPU
+# Train PointNet++ with spatial CV — best config from Optuna tuning
+# (lr=1.12e-4, wd=2.7e-6, dropout=0.219, batch=4, n_points=1024, hidden=[32 64 128 256], use_rgb=true)
 python steps/09_pointnet/train.py \
     --cloud-dir data/04_features/tree_clouds_labeled \
     --fold-path data/06_reporting/fold_assignments.csv \
     --output-dir data/06_reporting/pointnet_results \
-    --n-points 2048 \
+    --n-points 1024 \
     --n-folds 3 \
-    --epochs 100 \
-    --batch-size 8 \
-    --lr 0.001 \
-    --weight-decay 0.001 \
-    --dropout 0.7 \
-    --patience 10 \
+    --epochs 60 \
+    --batch-size 4 \
+    --lr 0.0001124 \
+    --weight-decay 0.0000027 \
+    --dropout 0.219 \
+    --patience 12 \
     --seed 42 \
     --device cuda \
     --use-rgb true \

@@ -1,11 +1,11 @@
 #!/bin/bash
 #SBATCH --job-name=pn_tune_h7
-#SBATCH --partition=multi
+#SBATCH --partition=short
 #SBATCH --nodes=1
 #SBATCH --ntasks=1
 #SBATCH --cpus-per-task=10
 #SBATCH --gres=gpu:1
-#SBATCH --time=1-00:00:00
+#SBATCH --time=00:55:00
 #SBATCH --mail-type=ALL
 #SBATCH --mail-user=eharriet@fi.uba.ar
 
