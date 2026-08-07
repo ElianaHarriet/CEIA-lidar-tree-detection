@@ -202,19 +202,21 @@ Con solo ~34 muestras etiquetadas frente a 111 features, el overfitting por alta
 
 ### Resultados (spatial CV, 3 folds Y-contiguous, datos limpios)
 
-Tras el fix de `spatial_join` (se excluyen árboles ambiguos, ver más abajo), 34 árboles etiquetados quedan en los folds. Baselines con hiperparámetros por defecto:
+Tras el fix de `spatial_join` (se excluyen árboles ambiguos, ver más abajo), 34 árboles etiquetados quedan en los folds. Los baselines se entrenan con **las 5 especies etiquetadas** (SCLO, CAPA, ASQU, HAIM, ANCO) eliminando el filtro previo de clases raras, para que la cobertura coincida con PointNet++. HAIM y ANCO (con 1 muestra cada una) no alcanzan un F1 > 0 en spatial CV, pero quedan representadas como clases del modelo.
+
+Baselines con hiperparámetros por defecto (5 clases):
 
 | Modelo | macro-F1 | 
 |---|---|
-| Random Forest | 0.4489 |
-| XGBoost | **0.4550** |
-| LightGBM | 0.1499 |
+| Random Forest | 0.2988 |
+| XGBoost | **0.3910** |
+| LightGBM | 0.0864 |
 
-Con tuning Optuna (valores de los defaults son irrepresentativos con 34 muestras; ver señal): Las mejora principales son RF (0.449→0.546) y XGB (0.455→0.504), especialmente RF con `n_estimators=375, max_depth=9, min_samples_leaf=1, class_weight=balanced_subsample`.
+Con tuning Optuna (valores de los defaults son irrepresentativos con 34 muestras; ver señal): Las mejora principales son RF (0.449→0.546) y XGB (0.455→0.504) medidos sobre las 3 clases dominantes; al abrir a 5 clases los F1 de HAIM/ANCO son 0.
 
 XGBoost sigue siendo el mejor baseline según macro-F1 en spatial CV (con defaults) y es el modelo usado por `predict_species` sobre los 2,442 árboles.
 
-> **Nota:** LightGBM obtiene macro-F1 muy inferior al resto. Con pocas muestras etiquetadas, los defaults de LightGBM (boosting de gradiente con `max_depth=-1`) tienden a sobreajustar y no generalizan a los folds espaciales no vistos; los hiperparámetros fueron tuneados ver Fase infrarrojo.
+> **Nota:** LightGBM obtiene macro-F1 muy inferior al resto. Con pocas muestras etiquetadas, los defaults de LightGBM (boosting de gradiente con `max_depth=-1`) tienden a sobreajustar y no generalizan a los folds espaciales no vistos; los hiperparámetros fueron tuneados.
 
 ### `predict_species`
 
