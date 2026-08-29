@@ -92,6 +92,11 @@ train:
     max_depth: 10
     min_samples_leaf: 2
     learning_rate: 0.1
+  tune:
+    n_trials: 50
+    timeout: null
+    random_state: 42
+    models: [rf, xgb, lgbm]
   batch_size: 32
   learning_rate: 0.001
   epochs: 100

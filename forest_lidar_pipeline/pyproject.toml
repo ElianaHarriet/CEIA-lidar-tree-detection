@@ -12,6 +12,7 @@ dependencies = [
     "laspy[lazrs]>=2.6.1",
     "lightgbm>=4.7.0",
     "numpy>=2.4.1",
+    "optuna>=4.0.0",
     "pdal>=3.5.4,<3.6",
     "pyyaml>=6.0",
     "pyarrow>=24.0.0",

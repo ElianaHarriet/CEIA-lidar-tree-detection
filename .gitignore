@@ -97,3 +97,6 @@ unc/creacion-cuenta-unc.txt
 lab/data/*
 docs/plans/*
 .opencode/
+
+# Downloaded Mendieta results (binaries, DVC-managed)
+results_from_mendieta/
