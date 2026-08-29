@@ -18,8 +18,8 @@ conda activate pointnet
 
 cd ~/ceia-proyecto/forest_lidar_pipeline
 
-# Train PointNet++ with spatial CV — best config from Optuna tuning
-# (lr=1.12e-4, wd=2.7e-6, dropout=0.219, batch=4, n_points=1024, hidden=[32 64 128 256], use_rgb=true)
+# Train PointNet++ with spatial CV — HU7 grupo (2 clases, best from tune_pointnet_grupo)
+# Para HU8 especie: --taxonomy-level especie --output-dir data/06_reporting/pointnet_results_especie
 python steps/09_pointnet/train.py \
     --cloud-dir data/04_features/tree_clouds_labeled \
     --fold-path data/06_reporting/fold_assignments.csv \
@@ -36,4 +36,5 @@ python steps/09_pointnet/train.py \
     --device cuda \
     --use-rgb true \
     --gpu-available true \
-    --hidden-channels 32 64 128 256
+    --hidden-channels 32 64 128 256 \
+    --taxonomy-level grupo

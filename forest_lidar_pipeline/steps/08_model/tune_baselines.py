@@ -125,17 +125,21 @@ def tune_baselines(
     timeout: float | None = None,
     seed: int = 42,
     n_jobs: int = 1,
+    taxonomy_level: str | None = None,
 ) -> dict[str, Any]:
     if models is None:
         models = SUPPORTED_MODELS
     output_dir = Path(output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
 
-    X, y = prepare_data(feature_path, fold_path)
+    X, y = prepare_data(feature_path, fold_path, taxonomy_level=taxonomy_level)
+    from train_baselines import _resolve_target_col
+    _fold_df = pd.read_csv(fold_path)
+    _target_col = _resolve_target_col(_fold_df, taxonomy_level or "grupo")
     logger.info("Tuning on %d labeled samples (%d classes)", len(y), y.nunique())
 
     summary: dict[str, Any] = {
-        "config": {"n_trials": n_trials, "timeout": timeout, "seed": seed},
+        "config": {"n_trials": n_trials, "timeout": timeout, "seed": seed, "taxonomy_level": taxonomy_level or "grupo", "target_col": _target_col},
         "models": {},
     }
 
@@ -179,6 +183,7 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--timeout", type=str, default=None)
     parser.add_argument("--seed", type=int, default=None)
     parser.add_argument("--n-jobs", type=int, default=1)
+    parser.add_argument("--taxonomy-level", default=None, choices=["grupo", "familia", "especie"], help="Taxonomy level (HU7=grupo, HU8=especie)")
     parser.add_argument("--params", default="params.yaml")
     args = parser.parse_args(argv)
 
@@ -193,9 +198,21 @@ def main(argv: list[str] | None = None) -> None:
     else:
         timeout = float(timeout)
 
+    # resolve taxonomy_level from CLI or params.yaml
+    taxonomy_level = args.taxonomy_level
+    if taxonomy_level is None:
+        try:
+            import yaml as _yaml
+            with open(args.params) as _f:
+                _cfg = _yaml.safe_load(_f) or {}
+            taxonomy_level = _cfg.get("train", {}).get("taxonomy", {}).get("level", "grupo")
+        except Exception:
+            taxonomy_level = "grupo"
+
     logging.basicConfig(
         level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s"
     )
+    logger.info("Tuning taxonomy_level=%s", taxonomy_level)
     tune_baselines(
         feature_path=args.feature_path,
         fold_path=args.fold_path,
@@ -205,6 +222,7 @@ def main(argv: list[str] | None = None) -> None:
         timeout=timeout,
         seed=seed,
         n_jobs=args.n_jobs,
+        taxonomy_level=taxonomy_level,
     )
 
 
