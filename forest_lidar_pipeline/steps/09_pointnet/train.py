@@ -267,6 +267,8 @@ def main(argv: list[str] | None = None) -> dict[str, Any]:
     parser.add_argument("--n-folds", type=int, default=3, help="Spatial CV folds")
     parser.add_argument("--device", default=None, help="Device (cuda/cpu, default: auto)")
     parser.add_argument("--taxonomy-level", default=None, choices=["grupo", "familia", "especie"], help="Taxonomy level (HU7=grupo, HU8=especie)")
+    parser.add_argument("--checkpoint", default=None, help="Path to pretrained checkpoint for fine-tune")
+    parser.add_argument("--freeze-blocks", type=int, default=0, help="Number of mlp_blocks to freeze for fine-tune")
     parser.add_argument("--params", default="params.yaml", help="Path to params.yaml")
     args = parser.parse_args(argv)
 
@@ -351,12 +353,26 @@ def main(argv: list[str] | None = None) -> dict[str, Any]:
     in_channels = 6 if use_rgb else 3
 
     def model_fn() -> nn.Module:
-        return PointNetPlusPlus(
+        m = PointNetPlusPlus(
             num_classes=ds.num_classes,
             in_channels=in_channels,
             hidden_channels=hidden_channels,
             dropout=dropout,
         )
+        if args.checkpoint and Path(args.checkpoint).exists():
+            try:
+                state = torch.load(args.checkpoint, map_location="cpu", weights_only=False)
+                m.load_state_dict(state, strict=False)
+                logger.info("Loaded pretrained checkpoint %s for fine-tune", args.checkpoint)
+            except Exception as e:
+                logger.warning("Failed to load checkpoint %s: %s", args.checkpoint, e)
+        if args.freeze_blocks > 0:
+            for i, block in enumerate(m.mlp_blocks):
+                if i < args.freeze_blocks:
+                    for p in block.parameters():
+                        p.requires_grad = False
+            logger.info("Froze first %d mlp_blocks for fine-tune", args.freeze_blocks)
+        return m
 
     results = train_with_spatial_cv(
         model_fn=model_fn,
