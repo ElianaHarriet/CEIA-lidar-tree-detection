@@ -51,6 +51,7 @@ def predict_pointnet(
     model_dir: str | Path,
     output_dir: str | Path,
     device: str = "cpu",
+    taxonomy_level: str = "grupo",
 ) -> dict[str, Any]:
     cloud_dir = Path(cloud_dir)
     model_dir = Path(model_dir)
@@ -72,12 +73,14 @@ def predict_pointnet(
     use_rgb = cfg.get("use_rgb", False)
     hidden_channels = cfg.get("hidden_channels", [64, 128, 256, 512])
     n_points = cfg.get("n_points", _N_POINTS)
-
+    # taxonomy_level from model config or param
+    taxonomy_level = cfg.get("taxonomy_level", taxonomy_level)
     ds = TreePointCloudDataset(
         cloud_dir=str(cloud_dir),
         fold_path=str(fold_path),
         n_points=n_points,
         use_rgb=use_rgb,
+        taxonomy_level=taxonomy_level,
     )
     in_channels = 6 if use_rgb else 3
     num_classes = ds.num_classes
@@ -166,6 +169,7 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--model-dir", required=True)
     parser.add_argument("--output-dir", required=True)
     parser.add_argument("--device", default="cpu")
+    parser.add_argument("--taxonomy-level", default=None, choices=["grupo", "familia", "especie"], help="Taxonomy level")
     args = parser.parse_args(argv)
 
     _add_file_handler(Path(args.output_dir) / "training.log")
@@ -176,6 +180,7 @@ def main(argv: list[str] | None = None) -> None:
         model_dir=args.model_dir,
         output_dir=args.output_dir,
         device=args.device,
+        taxonomy_level=args.taxonomy_level or "grupo",
     )
     logger.info("Predicted species for %d trees using PointNet++", report["n_trees"])
 
