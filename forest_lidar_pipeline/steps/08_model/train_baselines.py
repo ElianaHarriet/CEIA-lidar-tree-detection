@@ -18,6 +18,19 @@ logger = logging.getLogger(__name__)
 SUPPORTED_MODELS = ["rf", "xgb", "lgbm"]
 
 
+def _resolve_target_col(fold_df: pd.DataFrame, level: str) -> str:
+    level = (level or "grupo").lower()
+    if level in ("grupo", "group", "habito"):
+        if "Grupo" in fold_df.columns and fold_df["Grupo"].notna().any():
+            return "Grupo"
+        logger.warning("Grupo column missing — falling back to Familia/Especie")
+    if level in ("familia", "family"):
+        if "Familia" in fold_df.columns and fold_df["Familia"].notna().any():
+            return "Familia"
+        logger.warning("Familia column missing — falling back to Especie")
+    return "Especie"
+
+
 def train_baselines(
     feature_path: str | Path,
     fold_path: str | Path,
@@ -30,6 +43,7 @@ def train_baselines(
     max_depth: int | None = None,
     min_samples_leaf: int = 1,
     learning_rate: float = 0.1,
+    taxonomy_level: str | None = None,
 ) -> dict[str, Any]:
     if models is None:
         models = SUPPORTED_MODELS
@@ -40,9 +54,25 @@ def train_baselines(
 
     features = pd.read_parquet(feature_path)
     fold_df = pd.read_csv(fold_path)
-    merged = features.merge(fold_df[["treeID", "fold_id", "Especie"]], on="treeID", how="inner")
-    merged = merged.dropna(subset=["Especie"])
-    merged = merged[merged["Especie"].astype(str).str.strip() != ""].reset_index(drop=True)
+    # Resolve HU7 (grupo) vs HU8 (especie) target
+    if taxonomy_level is None:
+        try:
+            import yaml as _yaml
+            with open("params.yaml") as _f:
+                _cfg = _yaml.safe_load(_f) or {}
+            taxonomy_level = _cfg.get("train", {}).get("taxonomy", {}).get("level", "grupo")
+        except Exception:
+            taxonomy_level = "grupo"
+    target_col = _resolve_target_col(fold_df, taxonomy_level)
+    logger.info("HU7/HU8 taxonomy_level=%s -> target_col=%s", taxonomy_level, target_col)
+    cols_to_merge = ["treeID", "fold_id", target_col]
+    # keep all taxonomy cols for traceability if present
+    for c in ["Especie", "Familia", "Grupo"]:
+        if c not in cols_to_merge and c in fold_df.columns:
+            cols_to_merge.append(c)
+    merged = features.merge(fold_df[cols_to_merge], on="treeID", how="inner")
+    merged = merged.dropna(subset=[target_col])
+    merged = merged[merged[target_col].astype(str).str.strip() != ""].reset_index(drop=True)
 
     exclude_cols = {"treeID"}
     feature_cols = [c for c in features.select_dtypes(include=["number"]).columns if c not in exclude_cols]
@@ -50,7 +80,7 @@ def train_baselines(
     if object_cols:
         logger.warning("Excluding non-numeric columns from features: %s", object_cols)
     X = merged[["treeID", "fold_id"] + feature_cols].copy()
-    y = merged["Especie"].astype(str)
+    y = merged[target_col].astype(str)
 
     X[feature_cols] = X[feature_cols].fillna(0)
 
@@ -151,7 +181,11 @@ def train_baselines(
 def load_params(params_path: str = "params.yaml") -> dict[str, Any]:
     with open(params_path) as f:
         cfg = yaml.safe_load(f)
-    return cfg.get("train", {}).get("baselines", {})
+    train_cfg = cfg.get("train", {})
+    baselines = train_cfg.get("baselines", {})
+    # expose taxonomy level for CLI defaults
+    baselines["_taxonomy_level"] = train_cfg.get("taxonomy", {}).get("level", "grupo")
+    return baselines
 
 
 def _add_file_handler(log_path: Path) -> None:
@@ -181,6 +215,7 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--max-depth", type=int, default=None, help="Max tree depth")
     parser.add_argument("--min-samples-leaf", type=int, default=None, help="Min samples per leaf")
     parser.add_argument("--learning-rate", type=float, default=None, help="Learning rate for XGB/LGBM")
+    parser.add_argument("--taxonomy-level", default=None, choices=["grupo", "familia", "especie"], help="Taxonomy level: grupo (HU7), familia, especie (HU8 draft)")
     parser.add_argument("--params", default="params.yaml", help="Path to params.yaml")
     args = parser.parse_args(argv)
 
@@ -191,6 +226,7 @@ def main(argv: list[str] | None = None) -> None:
     max_depth = args.max_depth if args.max_depth is not None else params.get("max_depth")
     min_samples_leaf = args.min_samples_leaf or params.get("min_samples_leaf", 1)
     learning_rate = args.learning_rate if args.learning_rate is not None else params.get("learning_rate", 0.1)
+    taxonomy_level = args.taxonomy_level or params.get("_taxonomy_level", "grupo")
 
     _add_file_handler(Path(args.output_dir) / "training.log")
 
@@ -206,6 +242,7 @@ def main(argv: list[str] | None = None) -> None:
         max_depth=max_depth,
         min_samples_leaf=min_samples_leaf,
         learning_rate=learning_rate,
+        taxonomy_level=taxonomy_level,
     )
 
 

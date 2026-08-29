@@ -266,6 +266,7 @@ def main(argv: list[str] | None = None) -> dict[str, Any]:
     parser.add_argument("--gpu-available", type=_bool_arg, default=None, help="If false, create placeholder output and skip training (true/false)")
     parser.add_argument("--n-folds", type=int, default=3, help="Spatial CV folds")
     parser.add_argument("--device", default=None, help="Device (cuda/cpu, default: auto)")
+    parser.add_argument("--taxonomy-level", default=None, choices=["grupo", "familia", "especie"], help="Taxonomy level (HU7=grupo, HU8=especie)")
     parser.add_argument("--params", default="params.yaml", help="Path to params.yaml")
     args = parser.parse_args(argv)
 
@@ -331,11 +332,16 @@ def main(argv: list[str] | None = None) -> dict[str, Any]:
         args.n_folds, args.n_points, use_rgb, hidden_channels, seed,
     )
 
+    taxonomy_level = args.taxonomy_level
+    if taxonomy_level is None:
+        taxonomy_level = params.get("taxonomy", {}).get("level", "grupo") if isinstance(params.get("taxonomy"), dict) else "grupo"
+    logger.info("HU7/HU8 taxonomy_level=%s", taxonomy_level)
     ds = TreePointCloudDataset(
         cloud_dir=args.cloud_dir,
         fold_path=args.fold_path,
         n_points=args.n_points,
         use_rgb=use_rgb,
+        taxonomy_level=taxonomy_level,
     )
     logger.info(
         "Dataset: %d entries, %d classes, %s",

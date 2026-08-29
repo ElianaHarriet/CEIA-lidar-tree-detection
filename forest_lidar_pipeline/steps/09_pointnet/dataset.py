@@ -20,15 +20,30 @@ class TreePointCloudDataset(Dataset):
         n_points: int = 2048,
         use_rgb: bool = False,
         transform=None,
+        taxonomy_level: str = "grupo",
+        target_col: str | None = None,
     ):
         self.n_points = n_points
         self.use_rgb = use_rgb
         self.transform = transform
+        self.taxonomy_level = taxonomy_level
 
         folds = pd.read_csv(fold_path)
-        labeled = folds[folds["Especie"].notna()].copy()
+        # Resolve target column: Grupo (HU7) > Familia > Especie (HU8 draft)
+        if target_col is None:
+            lvl = (taxonomy_level or "grupo").lower()
+            if lvl in ("grupo", "group", "habito") and "Grupo" in folds.columns and folds["Grupo"].notna().any():
+                target_col = "Grupo"
+            elif lvl in ("familia", "family") and "Familia" in folds.columns and folds["Familia"].notna().any():
+                target_col = "Familia"
+            else:
+                target_col = "Especie"
+        self._target_col = target_col
+        labeled = folds[folds[target_col].notna()].copy()
+        # drop empty strings
+        labeled = labeled[labeled[target_col].astype(str).str.strip() != ""].copy()
 
-        species_list = sorted(labeled["Especie"].unique())
+        species_list = sorted(labeled[target_col].unique())
         self._species_to_idx = {s: i for i, s in enumerate(species_list)}
         self._idx_to_species = {i: s for s, i in self._species_to_idx.items()}
 
@@ -43,7 +58,7 @@ class TreePointCloudDataset(Dataset):
                 continue
             self.entries.append({
                 "treeID": tid,
-                "species_idx": self._species_to_idx[row["Especie"]],
+                "species_idx": self._species_to_idx[row[target_col]],
                 "fold_id": int(row["fold_id"]),
                 "laz_path": str(laz_path),
             })

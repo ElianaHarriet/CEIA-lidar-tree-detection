@@ -22,15 +22,30 @@ optuna.logging.set_verbosity(optuna.logging.WARNING)
 def prepare_data(
     feature_path: str | Path,
     fold_path: str | Path,
+    taxonomy_level: str | None = None,
 ) -> tuple[pd.DataFrame, pd.Series]:
     """Load features, merge labels/folds, and return (X, y) for spatial CV."""
     features = pd.read_parquet(feature_path)
     fold_df = pd.read_csv(fold_path)
-    merged = features.merge(
-        fold_df[["treeID", "fold_id", "Especie"]], on="treeID", how="inner"
-    )
-    merged = merged.dropna(subset=["Especie"])
-    merged = merged[merged["Especie"].astype(str).str.strip() != ""].reset_index(drop=True)
+    if taxonomy_level is None:
+        try:
+            import yaml as _yaml
+            with open("params.yaml") as _f:
+                _cfg = _yaml.safe_load(_f) or {}
+            taxonomy_level = _cfg.get("train", {}).get("taxonomy", {}).get("level", "grupo")
+        except Exception:
+            taxonomy_level = "grupo"
+    # resolve column like train_baselines
+    from train_baselines import _resolve_target_col  # lazy import
+
+    target_col = _resolve_target_col(fold_df, taxonomy_level)
+    cols_to_merge = ["treeID", "fold_id", target_col]
+    for c in ["Especie", "Familia", "Grupo"]:
+        if c not in cols_to_merge and c in fold_df.columns:
+            cols_to_merge.append(c)
+    merged = features.merge(fold_df[cols_to_merge], on="treeID", how="inner")
+    merged = merged.dropna(subset=[target_col])
+    merged = merged[merged[target_col].astype(str).str.strip() != ""].reset_index(drop=True)
 
     exclude_cols = {"treeID"}
     feature_cols = [
@@ -41,7 +56,7 @@ def prepare_data(
         logger.warning("Excluding non-numeric columns from features: %s", object_cols)
 
     X = merged[["treeID", "fold_id"] + feature_cols].copy()
-    y = merged["Especie"].astype(str)
+    y = merged[target_col].astype(str)
     X[feature_cols] = X[feature_cols].fillna(0)
     return X, y
 
