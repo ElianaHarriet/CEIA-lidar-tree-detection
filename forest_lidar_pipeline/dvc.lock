@@ -732,8 +732,8 @@ stages:
       size: 1761280
     - path: steps/08_model/spatial_split.py
       hash: md5
-      md5: 3601c15b266701654d8ad360238ac990
-      size: 4387
+      md5: 86a0c6ba35d7a6233db6d4a7caf12803
+      size: 5746
     params:
       params.yaml:
         train.spatial_split:
@@ -743,12 +743,12 @@ stages:
     outs:
     - path: data/06_reporting/fold_assignments.csv
       hash: md5
-      md5: 692e0a5ded903d73052e7e2b8264be1f
-      size: 581
+      md5: 2b9a2d99f839004fb03e402b533df9d2
+      size: 1406
     - path: data/06_reporting/labeled_features.parquet
       hash: md5
-      md5: 35b9736f6f360f976e83ca7f32432eda
-      size: 94518
+      md5: 7c8493841589d02af0e6c97d29880274
+      size: 95658
   load_tree_clouds_labeled:
     cmd: uv run python steps/09_pointnet/load_tree_clouds.py --tile-dir 
       data/04_features/segmented_tiles_dedup --fold-path 
@@ -762,8 +762,8 @@ stages:
       nfiles: 54
     - path: data/06_reporting/fold_assignments.csv
       hash: md5
-      md5: 692e0a5ded903d73052e7e2b8264be1f
-      size: 581
+      md5: 2b9a2d99f839004fb03e402b533df9d2
+      size: 1406
     - path: steps/09_pointnet/__init__.py
       hash: md5
       md5: d1e1d5cfa6cb213358dbffef27fd61f5
@@ -794,24 +794,24 @@ stages:
       nfiles: 34
     - path: data/06_reporting/fold_assignments.csv
       hash: md5
-      md5: 692e0a5ded903d73052e7e2b8264be1f
-      size: 581
+      md5: 2b9a2d99f839004fb03e402b533df9d2
+      size: 1406
     - path: steps/09_pointnet/__init__.py
       hash: md5
       md5: d1e1d5cfa6cb213358dbffef27fd61f5
       size: 369
     - path: steps/09_pointnet/dataset.py
       hash: md5
-      md5: 72a51a769eab262fd30b11fca29ccd9f
-      size: 5782
+      md5: dbe0292dc9a5a25240d6584e15bf1740
+      size: 6581
     - path: steps/09_pointnet/model.py
       hash: md5
       md5: 82c4ba69c9876b0db940e5583f62f9ee
       size: 2176
     - path: steps/09_pointnet/train.py
       hash: md5
-      md5: 287af0b907bc8491f259efcd181b1012
-      size: 14164
+      md5: e5953ef73e729bff29f10418f5e04bb2
+      size: 14614
     - path: steps/09_pointnet/utils.py
       hash: md5
       md5: 136a4dea41e113e306073812bb33d798
@@ -833,14 +833,14 @@ stages:
     outs:
     - path: data/06_reporting/pointnet_results/
       hash: md5
-      md5: 836ff9441ca5652c98b88ddbf6d5d746.dir
-      size: 971529
-      nfiles: 6
+      md5: 9e7fd253aa6ddc32383ee730c47e40bd.dir
+      size: 967946
+      nfiles: 5
   train_baselines:
     cmd: uv run python steps/08_model/train_baselines.py --feature-path 
       data/04_features/tree_features_with_rgb.parquet --fold-path 
       data/06_reporting/fold_assignments.csv --output-dir 
-      data/06_reporting/baseline_results --n-estimators 100 --seed 42
+      data/06_reporting/baseline_results_grupo --n-estimators 100 --seed 42
     deps:
     - path: data/04_features/tree_features_with_rgb.parquet
       hash: md5
@@ -848,12 +848,12 @@ stages:
       size: 1897529
     - path: data/06_reporting/fold_assignments.csv
       hash: md5
-      md5: 692e0a5ded903d73052e7e2b8264be1f
-      size: 581
+      md5: 2b9a2d99f839004fb03e402b533df9d2
+      size: 1406
     - path: steps/08_model/train_baselines.py
       hash: md5
-      md5: 3532d62a5f2ecca21addeb8cc86de2a4
-      size: 8453
+      md5: 8d354a3b61f4d4216722dbfa91d3d6a6
+      size: 10310
     - path: steps/08_model/train_model.py
       hash: md5
       md5: e2671a6e55cfd0a97cb244c7cbef654c
@@ -868,25 +868,25 @@ stages:
           min_samples_leaf: 2
           learning_rate: 0.1
     outs:
-    - path: data/06_reporting/baseline_results/
+    - path: data/06_reporting/baseline_results_grupo/
       hash: md5
-      md5: c36db2de55b6684b763b137ed51e2609.dir
-      size: 567024
+      md5: 3c4047ad138b9b730db2b9867cb04e1b.dir
+      size: 224543
       nfiles: 8
   predict_species:
     cmd: uv run python steps/08_model/predict_species.py --feature-path 
       data/04_features/tree_features_with_rgb.parquet --model-dir 
-      data/06_reporting/baseline_results --output-dir 
+      data/06_reporting/baseline_results_grupo --output-dir 
       data/06_reporting/species_predictions
     deps:
     - path: data/04_features/tree_features_with_rgb.parquet
       hash: md5
       md5: 67bc634933cdd3f5a39c6301841107cf
       size: 1897529
-    - path: data/06_reporting/baseline_results/
+    - path: data/06_reporting/baseline_results_grupo/
       hash: md5
-      md5: c36db2de55b6684b763b137ed51e2609.dir
-      size: 567024
+      md5: 3c4047ad138b9b730db2b9867cb04e1b.dir
+      size: 224543
       nfiles: 8
     - path: steps/08_model/predict_species.py
       hash: md5
@@ -899,8 +899,8 @@ stages:
     outs:
     - path: data/06_reporting/species_predictions/
       hash: md5
-      md5: 589ddc36f8279d752b8e1beaccf46615.dir
-      size: 243551
+      md5: b2e0eedcc68a2f606c83e442794721e1.dir
+      size: 195065
       nfiles: 3
   organize_results:
     cmd: uv run python steps/08_model/organize_results.py --results-dir 
@@ -916,10 +916,10 @@ stages:
       hash: md5
       md5: 85c976c4e79c5ca088776578186f7f4e
       size: 2065
-    - path: data/06_reporting/baseline_results/
+    - path: data/06_reporting/baseline_results_grupo/
       hash: md5
-      md5: c36db2de55b6684b763b137ed51e2609.dir
-      size: 567024
+      md5: 3c4047ad138b9b730db2b9867cb04e1b.dir
+      size: 224543
       nfiles: 8
     - path: data/06_reporting/pointnet_predictions/
       hash: md5
@@ -928,17 +928,17 @@ stages:
       nfiles: 4
     - path: data/06_reporting/pointnet_results/
       hash: md5
-      md5: 836ff9441ca5652c98b88ddbf6d5d746.dir
-      size: 971529
-      nfiles: 6
+      md5: 9e7fd253aa6ddc32383ee730c47e40bd.dir
+      size: 967946
+      nfiles: 5
     - path: steps/08_model/compare_models.py
       hash: md5
-      md5: 449222acd8fc9c3be11f79b9fd2a6a75
-      size: 3793
+      md5: 53cc2e53720e85ca030907ea63ad8251
+      size: 4029
     - path: steps/08_model/organize_results.py
       hash: md5
-      md5: be2d3ff96a7ddfbec7244af303517f70
-      size: 3520
+      md5: 677c3ff52c2cae8b1292768af1a13601
+      size: 3747
     - path: steps/08_model/predict_species.py
       hash: md5
       md5: 439a1318e25e6aa135954dde0a646bda
@@ -950,8 +950,8 @@ stages:
     outs:
     - path: data/06_reporting/model_results/
       hash: md5
-      md5: 5d735dd57f76e2727ec0e39ff592527f.dir
-      size: 1270659
+      md5: 02e41b2228706c8e4a11228fcbf4663d.dir
+      size: 584670
       nfiles: 13
   export_predictions:
     cmd: uv run python steps/08_model/export_predictions.py --predictions-path 
@@ -961,8 +961,8 @@ stages:
     deps:
     - path: data/06_reporting/species_predictions/predictions.csv
       hash: md5
-      md5: 3690807d446d2e51a8f6bc3e889b837e
-      size: 163033
+      md5: 457bbc02a42ca69d86555cb9b7371cb5
+      size: 133495
     - path: data/06_reporting/trees.gpkg
       hash: md5
       md5: 1024e6783dffb490cd7dfd7304e6de5b
@@ -990,21 +990,21 @@ stages:
       nfiles: 34
     - path: data/06_reporting/fold_assignments.csv
       hash: md5
-      md5: 692e0a5ded903d73052e7e2b8264be1f
-      size: 581
+      md5: 2b9a2d99f839004fb03e402b533df9d2
+      size: 1406
     - path: data/06_reporting/pointnet_results/
       hash: md5
-      md5: 836ff9441ca5652c98b88ddbf6d5d746.dir
-      size: 971529
-      nfiles: 6
+      md5: 9e7fd253aa6ddc32383ee730c47e40bd.dir
+      size: 967946
+      nfiles: 5
     - path: steps/09_pointnet/__init__.py
       hash: md5
       md5: d1e1d5cfa6cb213358dbffef27fd61f5
       size: 369
     - path: steps/09_pointnet/dataset.py
       hash: md5
-      md5: 72a51a769eab262fd30b11fca29ccd9f
-      size: 5782
+      md5: dbe0292dc9a5a25240d6584e15bf1740
+      size: 6581
     - path: steps/09_pointnet/model.py
       hash: md5
       md5: 82c4ba69c9876b0db940e5583f62f9ee
@@ -1036,8 +1036,8 @@ stages:
       nfiles: 54
     - path: data/06_reporting/species_predictions/predictions.csv
       hash: md5
-      md5: 3690807d446d2e51a8f6bc3e889b837e
-      size: 163033
+      md5: 457bbc02a42ca69d86555cb9b7371cb5
+      size: 133495
     - path: steps/08_model/export_predicted_las.py
       hash: md5
       md5: e3b77d5b2158333dffe9f9b38474ed0f
@@ -1060,20 +1060,20 @@ stages:
       size: 1897529
     - path: data/06_reporting/fold_assignments.csv
       hash: md5
-      md5: 692e0a5ded903d73052e7e2b8264be1f
-      size: 581
+      md5: 2b9a2d99f839004fb03e402b533df9d2
+      size: 1406
     - path: steps/08_model/train_baselines.py
       hash: md5
-      md5: 3532d62a5f2ecca21addeb8cc86de2a4
-      size: 8453
+      md5: 8d354a3b61f4d4216722dbfa91d3d6a6
+      size: 10310
     - path: steps/08_model/train_model.py
       hash: md5
-      md5: 56ecb1e1ddd29a014cddf87ff1d0acb6
-      size: 12538
+      md5: e2671a6e55cfd0a97cb244c7cbef654c
+      size: 12306
     - path: steps/08_model/tune_baselines.py
       hash: md5
-      md5: 5084f1f798581a9db2f595b4f8a43803
-      size: 7092
+      md5: 840b2eae7583db6b1965313e4347747a
+      size: 8767
     params:
       params.yaml:
         train.tune:
