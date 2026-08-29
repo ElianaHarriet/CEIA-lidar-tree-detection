@@ -71,6 +71,12 @@ train:
   n_points: 2048
   use_rgb: true
   hidden_channels: "32 64 128 256"
+  taxonomy:
+    level: grupo  # HU7 principal: grupo (Dominante/Subdominante) | familia 1:1 con especie -> sin ganancia; HU8 draft: especie
+    mapping_path: config/taxonomy.yaml
+    species_col: Especie
+    family_col: Familia
+    group_col: Grupo
   spatial_split:
     n_folds: 3
     method: y_contiguous

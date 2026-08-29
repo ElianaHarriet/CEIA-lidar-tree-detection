@@ -88,10 +88,11 @@ class TestBuildFoldAssignments:
             n_folds=3, method="y_contiguous",
         )
         assert isinstance(result, pd.DataFrame)
-        assert list(result.columns) == ["treeID", "fold_id", "tile_i", "tile_j", "Especie"]
+        assert list(result.columns) == ["treeID", "fold_id", "tile_i", "tile_j", "Especie", "Familia", "Grupo"]
         assert len(result) == 3
         assert result["fold_id"].nunique() == 3
         assert result["fold_id"].min() >= 0
+        assert set(result["Grupo"].unique()).issubset({"Dominante", "Subdominante"})
 
 
 class TestAssignFold:
@@ -138,7 +139,9 @@ class TestSpatialSplitCLI:
         main(args)
 
         df = pd.read_csv(tmp_path / "fold_assignments.csv")
-        assert list(df.columns) == ["treeID", "fold_id", "tile_i", "tile_j", "Especie"]
+        assert list(df.columns)[:5] == ["treeID", "fold_id", "tile_i", "tile_j", "Especie"]
+        assert "Familia" in df.columns
+        assert "Grupo" in df.columns
         assert len(df) >= 30
         assert df["fold_id"].nunique() == 3
         assert len(df[df["Especie"].notna()]) == 34
