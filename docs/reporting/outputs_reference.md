@@ -455,9 +455,9 @@ Tabla plana (48 filas × 4 columnas) que mapea los IDs de campo (`Arbol`) a los 
 
 Tabla plana (34 filas × 7 columnas) generada por `spatial_split` (Y-contiguous 3 folds). Columnas: `treeID,fold_id,tile_i,tile_j,Especie,Familia,Grupo`. `Grupo` = `Dominante` (HAIM+SCLO, 21) o `Subdominante` (ASQU+ANCO+CAPA, 13) — target de HU7. `Familia` preserva la taxonomía 1:1 para futuro. HU8 usa `Especie` (5 clases).
 
-### `baseline_results/` vs `baseline_results_especie/`
+### `baseline_results_grupo/` vs `baseline_results_especie/`
 
-- `baseline_results/` (HU7, `Grupo`, 2 clases): `summary.json` con `rf 0.587`, `xgb 0.496`, `lgbm 0.37` (spatial CV 3 folds, `train.taxonomy.level=grupo`)
+- `baseline_results_grupo/` (HU7, `Grupo`, 2 clases): `summary.json` con `rf 0.587`, `xgb 0.496`, `lgbm 0.37` (spatial CV 3 folds, `train.taxonomy.level=grupo`)
 - `baseline_results_especie/` (HU8 draft, `Especie`, 5 clases): `summary.json` con `rf 0.298`, `xgb 0.391`, `lgbm 0.086` — preservado para INTA, reproducible con `--taxonomy-level especie`
 
 ### `species_predictions.csv` / `species_predictions.gpkg`

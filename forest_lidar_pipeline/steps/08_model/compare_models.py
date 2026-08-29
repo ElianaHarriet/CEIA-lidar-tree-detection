@@ -11,15 +11,26 @@ def _read_json(path: Path) -> dict[str, Any]:
         return json.load(f)
 
 
+def _resolve_baseline_dir(rd: Path) -> Path:
+    cand = rd / "baseline_results_grupo"
+    if cand.exists():
+        return cand
+    fallback = rd / "baseline_results"
+    if fallback.exists():
+        return fallback
+    return cand
+
+
 def build_comparison(results_dir: str | Path) -> dict[str, Any]:
     rd = Path(results_dir)
 
     ablation = _read_json(rd / "ablation_report.json")
-    summary = _read_json(rd / "baseline_results" / "summary.json")
+    baseline_dir = _resolve_baseline_dir(rd)
+    summary = _read_json(baseline_dir / "summary.json")
 
-    rf_m = _read_json(rd / "baseline_results" / "rf_metrics.json")
-    xgb_m = _read_json(rd / "baseline_results" / "xgb_metrics.json")
-    lgbm_m = _read_json(rd / "baseline_results" / "lgbm_metrics.json")
+    rf_m = _read_json(baseline_dir / "rf_metrics.json")
+    xgb_m = _read_json(baseline_dir / "xgb_metrics.json")
+    lgbm_m = _read_json(baseline_dir / "lgbm_metrics.json")
     pointnet_m = _read_json(rd / "pointnet_results" / "metrics.json")
 
     models: dict[str, Any] = {

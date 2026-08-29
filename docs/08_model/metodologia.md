@@ -98,9 +98,9 @@ Arboles.shp ─┐
 trees.gpkg ──┘                                               │
                                                              ├─→ spatial_split → fold_assignments.csv (Especie,Familia,Grupo)
 config/taxonomy.yaml ────────────────────────────────────────┘     │
-                                                                   ├──→ train_baselines (Grupo, HU7) → baseline_results/
+                                                                    ├──→ train_baselines (Grupo, HU7) → baseline_results_grupo/
 tree_features_with_rgb.parquet ───────────────────────────────────┤
-                                                                   └──→ train_baselines --taxonomy-level especie (HU8 draft) → baseline_results_especie/
+                                                                    └──→ train_baselines --taxonomy-level especie (HU8 draft) → baseline_results_especie/
 ```
 
 ### Configuración taxonómica
