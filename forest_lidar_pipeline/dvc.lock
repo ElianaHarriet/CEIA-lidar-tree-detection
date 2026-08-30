@@ -640,7 +640,7 @@ stages:
     cmd: uv run python steps/08_model/spatial_join.py --labels-path 
       data/02_external/Arboles/Arboles.shp --apices-path 
       data/06_reporting/trees.gpkg --output-path 
-      data/06_reporting/spatial_join.csv --max-distance-m 5.0
+      data/06_reporting/spatial_join.csv --max-distance-m 7.0
     deps:
     - path: data/02_external/Arboles/Arboles.shp
       hash: md5
@@ -657,12 +657,12 @@ stages:
     params:
       params.yaml:
         train.spatial_join:
-          max_distance_m: 5.0
+          max_distance_m: 7.0
     outs:
     - path: data/06_reporting/spatial_join.csv
       hash: md5
-      md5: 3d80816b1cddc3d2b5ff532e881093a5
-      size: 816
+      md5: e20de1335dbf1bcd4d3169de49d1b6af
+      size: 840
   train_model:
     cmd: uv run python steps/08_model/train.py --feature-path 
       data/04_features/tree_features_with_rgb.parquet --join-path 
@@ -724,8 +724,8 @@ stages:
       size: 1897529
     - path: data/06_reporting/spatial_join.csv
       hash: md5
-      md5: 3d80816b1cddc3d2b5ff532e881093a5
-      size: 816
+      md5: e20de1335dbf1bcd4d3169de49d1b6af
+      size: 840
     - path: data/06_reporting/trees.gpkg
       hash: md5
       md5: 1024e6783dffb490cd7dfd7304e6de5b
@@ -743,12 +743,12 @@ stages:
     outs:
     - path: data/06_reporting/fold_assignments.csv
       hash: md5
-      md5: 2b9a2d99f839004fb03e402b533df9d2
-      size: 1406
+      md5: 66a9c00429d63c4bfff2edba00a9508d
+      size: 1564
     - path: data/06_reporting/labeled_features.parquet
       hash: md5
-      md5: 7c8493841589d02af0e6c97d29880274
-      size: 95658
+      md5: 8b85ca12e5a884f9be37cc070f50d9a2
+      size: 98376
   load_tree_clouds_labeled:
     cmd: uv run python steps/09_pointnet/load_tree_clouds.py --tile-dir 
       data/04_features/segmented_tiles_dedup --fold-path 
@@ -848,8 +848,8 @@ stages:
       size: 1897529
     - path: data/06_reporting/fold_assignments.csv
       hash: md5
-      md5: 2b9a2d99f839004fb03e402b533df9d2
-      size: 1406
+      md5: 66a9c00429d63c4bfff2edba00a9508d
+      size: 1564
     - path: steps/08_model/train_baselines.py
       hash: md5
       md5: 8d354a3b61f4d4216722dbfa91d3d6a6
@@ -870,8 +870,8 @@ stages:
     outs:
     - path: data/06_reporting/baseline_results_grupo/
       hash: md5
-      md5: 3c4047ad138b9b730db2b9867cb04e1b.dir
-      size: 224543
+      md5: ceae514e695ab0a9f97e911fe75b5a67.dir
+      size: 230000
       nfiles: 8
   predict_species:
     cmd: uv run python steps/08_model/predict_species.py --feature-path 
