@@ -1060,8 +1060,8 @@ stages:
       size: 1897529
     - path: data/06_reporting/fold_assignments.csv
       hash: md5
-      md5: 2b9a2d99f839004fb03e402b533df9d2
-      size: 1406
+      md5: 66a9c00429d63c4bfff2edba00a9508d
+      size: 1564
     - path: steps/08_model/train_baselines.py
       hash: md5
       md5: 8d354a3b61f4d4216722dbfa91d3d6a6
