@@ -677,8 +677,8 @@ stages:
       size: 1897529
     - path: data/06_reporting/spatial_join.csv
       hash: md5
-      md5: 3d80816b1cddc3d2b5ff532e881093a5
-      size: 816
+      md5: e20de1335dbf1bcd4d3169de49d1b6af
+      size: 840
     - path: steps/08_model/ablation.py
       hash: md5
       md5: 6d086ffe476f059f34c9d1975e2eea4c
@@ -762,8 +762,8 @@ stages:
       nfiles: 54
     - path: data/06_reporting/fold_assignments.csv
       hash: md5
-      md5: 2b9a2d99f839004fb03e402b533df9d2
-      size: 1406
+      md5: 66a9c00429d63c4bfff2edba00a9508d
+      size: 1564
     - path: steps/09_pointnet/__init__.py
       hash: md5
       md5: d1e1d5cfa6cb213358dbffef27fd61f5
@@ -775,9 +775,9 @@ stages:
     outs:
     - path: data/04_features/tree_clouds_labeled/
       hash: md5
-      md5: ff1f69fd97d2d18b7b62b8ce2b9844fe.dir
-      size: 31045806
-      nfiles: 34
+      md5: fd30474c87c0f62d5bafab0b05bef7f7.dir
+      size: 35667108
+      nfiles: 38
   train_pointnet:
     cmd: uv run python steps/09_pointnet/train.py --cloud-dir 
       data/04_features/tree_clouds_labeled --fold-path 
@@ -885,8 +885,8 @@ stages:
       size: 1897529
     - path: data/06_reporting/baseline_results_grupo/
       hash: md5
-      md5: bdd69c57c13d9692087a85db2045b0a4.dir
-      size: 335309
+      md5: ceae514e695ab0a9f97e911fe75b5a67.dir
+      size: 230000
       nfiles: 8
     - path: steps/08_model/predict_species.py
       hash: md5
