@@ -30,9 +30,12 @@ def organize_results(
     ablation_src = rd / "ablation_report.json"
     if not ablation_src.exists():
         raise FileNotFoundError(f"Ablation report not found: {ablation_src}")
-    baseline_src = rd / "baseline_results"
+    # Prefer grupo (HU7) with fallback to legacy baseline_results for backward compat
+    baseline_src = rd / "baseline_results_grupo"
     if not baseline_src.exists():
-        raise FileNotFoundError(f"Baseline results not found: {baseline_src}")
+        baseline_src = rd / "baseline_results"
+    if not baseline_src.exists():
+        raise FileNotFoundError(f"Baseline results not found: {rd / 'baseline_results_grupo'} (fallback {rd / 'baseline_results'})")
     pointnet_src = rd / "pointnet_results"
     if not pointnet_src.exists():
         raise FileNotFoundError(f"PointNet results not found: {pointnet_src}")

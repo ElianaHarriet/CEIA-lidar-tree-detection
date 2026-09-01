@@ -1,7 +1,10 @@
 from __future__ import annotations
 
 import argparse
+import importlib.util
 import logging
+import sys
+from pathlib import Path
 
 import geopandas as gpd
 import laspy
@@ -10,6 +13,17 @@ import pandas as pd
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(message)s")
 logger = logging.getLogger(__name__)
+
+
+def _load_taxonomy_module():
+    tax_path = Path(__file__).parent / "taxonomy.py"
+    spec = importlib.util.spec_from_file_location("taxonomy_mod", tax_path)
+    if spec and spec.loader:
+        mod = importlib.util.module_from_spec(spec)
+        sys.modules["taxonomy_mod"] = mod
+        spec.loader.exec_module(mod)
+        return mod
+    return None
 
 
 def get_primary_tile(
@@ -49,6 +63,7 @@ def build_fold_assignments(
     raw_path: str,
     n_folds: int,
     method: str,
+    taxonomy_path: str | Path | None = None,
 ) -> pd.DataFrame:
     join = pd.read_csv(join_path)
     matched = join[join["treeID"] != -1].copy()
@@ -90,6 +105,16 @@ def build_fold_assignments(
         }
         for t in trees
     ])
+
+    # Enrich with Familia + Grupo for HU7 (grupo ecológico) while keeping Especie for HU8 draft
+    tax_mod = _load_taxonomy_module()
+    if tax_mod:
+        result = tax_mod.add_family_column(
+            result, species_col="Especie", family_col="Familia", taxonomy_path=taxonomy_path
+        )
+        result = tax_mod.add_group_column(
+            result, species_col="Especie", group_col="Grupo", taxonomy_path=taxonomy_path
+        )
     return result
 
 
@@ -97,7 +122,13 @@ def build_labeled_features(
     fold_path: str, feature_path: str, output_path: str
 ) -> None:
     folds = pd.read_csv(fold_path)
-    labeled = folds[folds["Especie"].notna()].copy()
+    # Prefer Grupo (HU7) if available, else Familia, else Especie
+    if "Grupo" in folds.columns and folds["Grupo"].notna().any():
+        labeled = folds[folds["Grupo"].notna()].copy()
+    elif "Familia" in folds.columns and folds["Familia"].notna().any():
+        labeled = folds[folds["Familia"].notna()].copy()
+    else:
+        labeled = folds[folds["Especie"].notna()].copy()
     features = pd.read_parquet(feature_path)
     merged = labeled.merge(features, on="treeID", how="inner")
     merged.to_parquet(output_path, index=False)
@@ -117,6 +148,7 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--n-folds", type=int, default=3)
     parser.add_argument("--method", default="y_contiguous")
     parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument("--taxonomy-path", default=None, help="Path to taxonomy.yaml")
     parser.add_argument("--feature-path", help="Path to tree_features_with_rgb.parquet")
     parser.add_argument(
         "--features-output",
@@ -133,6 +165,7 @@ def main(argv: list[str] | None = None) -> None:
         args.raw_path,
         args.n_folds,
         args.method,
+        taxonomy_path=args.taxonomy_path,
     )
     result.to_csv(args.output_path, index=False)
     logger.info("Wrote %d rows to %s", len(result), args.output_path)

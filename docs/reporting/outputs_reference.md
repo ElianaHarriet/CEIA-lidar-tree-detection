@@ -449,7 +449,20 @@ Tabla plana (2442 filas × 113 columnas) que extiende `tree_features.parquet` co
 
 ### `spatial_join.csv`
 
-Tabla plana (48 filas × 4 columnas) que mapea los IDs de campo (`Arbol`) a los IDs del pipeline (`treeID`) por vecino más cercano (umbral 5 m). Columnas: `Arbol`, `Especie`, `treeID`, `distance_m`. Las filas sin match tienen `treeID = -1` (sentinel, dtype int64).
+Tabla plana (48 filas × 4 columnas) que mapea los IDs de campo (`Arbol`) a los IDs del pipeline (`treeID`) por vecino más cercano (umbral 5 m). Columnas: `Arbol`, `Especie`, `treeID`, `distance_m`. Las filas sin match tienen `treeID = -1` (sentinel, dtype int64). `Especie` es el código de campo (ASQU/ANCO/SCLO/HAIM/CAPA); la traducción a `Familia`/`Grupo` se hace en `fold_assignments.csv` vía `config/taxonomy.yaml`.
+
+### `fold_assignments.csv` (HU7/HU8)
+
+Tabla plana (34 filas × 7 columnas) generada por `spatial_split` (Y-contiguous 3 folds). Columnas: `treeID,fold_id,tile_i,tile_j,Especie,Familia,Grupo`. `Grupo` = `Dominante` (HAIM+SCLO, 21) o `Subdominante` (ASQU+ANCO+CAPA, 13) — target de HU7. `Familia` preserva la taxonomía 1:1 para futuro. HU8 usa `Especie` (5 clases).
+
+### `baseline_results_grupo/` vs `baseline_results_especie/`
+
+- `baseline_results_grupo/` (HU7, `Grupo`, 2 clases): `summary.json` con `rf 0.587`, `xgb 0.496`, `lgbm 0.37` (spatial CV 3 folds, `train.taxonomy.level=grupo`)
+- `baseline_results_especie/` (HU8 draft, `Especie`, 5 clases): `summary.json` con `rf 0.298`, `xgb 0.391`, `lgbm 0.086` — preservado para INTA, reproducible con `--taxonomy-level especie`
+
+### `species_predictions.csv` / `species_predictions.gpkg`
+
+Predicciones para los 2442 árboles. Cuando `level=grupo`, `predicted_species` contiene `Dominante`/`Subdominante` y `prob_Dominante`/`prob_Subdominante` (1380/1062). El GeoPackage une con `trees.gpkg` (ápices) para mapa. HU8 draft usa `species_predictions_especie/` con `predicted_species` = especie (ASQU etc.).
 
 ---
 

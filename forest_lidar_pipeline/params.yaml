@@ -71,12 +71,18 @@ train:
   n_points: 2048
   use_rgb: true
   hidden_channels: "32 64 128 256"
+  taxonomy:
+    level: grupo  # HU7 principal: grupo (Dominante/Subdominante) | familia 1:1 con especie -> sin ganancia; HU8 draft: especie
+    mapping_path: config/taxonomy.yaml
+    species_col: Especie
+    family_col: Familia
+    group_col: Grupo
   spatial_split:
     n_folds: 3
     method: y_contiguous
     random_state: 42
   spatial_join:
-    max_distance_m: 5.0
+    max_distance_m: 7.0  # aumentado de 5.0 a 7.0 tras sweep 5-15m: 5m→34 matched/1 amb, 6m→35, 7m→38/1 amb (óptimo +4: 2 CAPA 2 SCLO), 8m→37/2 amb, 15m→33/7 amb — 7m maximiza n sin colisiones
   ablation:
     n_splits: 5
     threshold_pp: 2.0

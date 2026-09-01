@@ -46,6 +46,7 @@ def objective_factory(
     device: torch.device,
     seed: int,
     output_dir: str | Path,
+    taxonomy_level: str = "grupo",
 ) -> Any:
     def objective(trial: optuna.Trial) -> float:
         cfg = suggest_config(trial)
@@ -54,7 +55,8 @@ def objective_factory(
         in_channels = in_channels_no_rgb + (3 if cfg["use_rgb"] else 0)
 
         ds = TreePointCloudDataset(cloud_dir=cloud_dir, fold_path=fold_path,
-                                   n_points=cfg["n_points"], use_rgb=cfg["use_rgb"])
+                                   n_points=cfg["n_points"], use_rgb=cfg["use_rgb"],
+                                   taxonomy_level=taxonomy_level)
         trial_out = Path(output_dir) / f"trial_{trial.number}"
         trial_out.mkdir(parents=True, exist_ok=True)
 
@@ -98,6 +100,7 @@ def tune_pointnet(
     n_folds: int = 3,
     device: torch.device = torch.device("cpu"),
     n_jobs: int = 1,
+    taxonomy_level: str = "grupo",
 ) -> dict[str, Any]:
     output_dir = Path(output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -105,9 +108,10 @@ def tune_pointnet(
     ds = TreePointCloudDataset(
         cloud_dir=cloud_dir, fold_path=fold_path,
         n_points=n_points_default, use_rgb=use_rgb_default,
+        taxonomy_level=taxonomy_level,
     )
     n_classes = ds.num_classes
-    logger.info("Tuning PointNet++ on %s (%d classes)", device, n_classes)
+    logger.info("Tuning PointNet++ on %s (%d classes, level=%s)", device, n_classes, taxonomy_level)
 
     sampler = optuna.samplers.TPESampler(seed=seed)
     study = optuna.create_study(direction="maximize", sampler=sampler)
@@ -123,6 +127,7 @@ def tune_pointnet(
         device=device,
         seed=seed,
         output_dir=output_dir,
+        taxonomy_level=taxonomy_level,
     )
     study.optimize(objective, n_trials=n_trials, n_jobs=n_jobs)
 
@@ -161,15 +166,18 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--n-folds", type=int, default=3)
     parser.add_argument("--n-jobs", type=int, default=1)
     parser.add_argument("--device", default="cpu")
+    parser.add_argument("--taxonomy-level", default=None, choices=["grupo", "familia", "especie"], help="Taxonomy level")
     parser.add_argument("--params", default="params.yaml")
     args = parser.parse_args()
 
     with open(args.params) as f:
         cfg = yaml.safe_load(f)
     params = cfg.get("train", {}).get("tune_pointnet", {})
+    train_cfg = cfg.get("train", {}).get("taxonomy", {})
 
     device_str = args.device or params.get("device", "cuda" if torch.cuda.is_available() else "cpu")
     device = torch.device(device_str)
+    taxonomy_level = args.taxonomy_level or train_cfg.get("level", "grupo") if isinstance(train_cfg, dict) else "grupo"
 
     tune_pointnet(
         cloud_dir=args.cloud_dir,
@@ -182,6 +190,7 @@ def main(argv: list[str] | None = None) -> None:
         n_folds=args.n_folds or params.get("n_folds", 3),
         device=device,
         n_jobs=args.n_jobs or params.get("n_jobs", 1),
+        taxonomy_level=taxonomy_level,
     )
 
 

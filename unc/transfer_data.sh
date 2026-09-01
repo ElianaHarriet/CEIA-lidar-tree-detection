@@ -92,10 +92,20 @@ rsync -avz --rsh="$RSH" $RSYNC_EXTRA \
     "${SCRIPT_DIR}/tune_pointnet.slurm" \
     "${HOST}:${REMOTE_DIR}/unc/"
 
-info ">>> params.yaml"
+info ">>> params.yaml + taxonomy"
+rsync -avz --rsh="$RSH" $RSYNC_EXTRA \
+    "${PIPELINE_DIR}/params.yaml" \
+    "${PIPELINE_DIR}/config/taxonomy.yaml" \
+    "${HOST}:${REMOTE_PIPELINE}/params.yaml" \
+    "${HOST}:${REMOTE_PIPELINE}/config/taxonomy.yaml" 2>/dev/null || \
 rsync -avz --rsh="$RSH" $RSYNC_EXTRA \
     "${PIPELINE_DIR}/params.yaml" \
     "${HOST}:${REMOTE_PIPELINE}/params.yaml"
+# ensure taxonomy.yaml on remote (create dir if needed)
+ssh -i "$KEY" -o LogLevel=ERROR "$HOST" "mkdir -p ${REMOTE_PIPELINE}/config" 2>/dev/null || true
+rsync -avz --rsh="$RSH" $RSYNC_EXTRA \
+    "${PIPELINE_DIR}/config/taxonomy.yaml" \
+    "${HOST}:${REMOTE_PIPELINE}/config/taxonomy.yaml" 2>/dev/null || true
 
 info ">>> deploy.sh"
 rsync -avz --rsh="$RSH" $RSYNC_EXTRA \
