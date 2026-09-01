@@ -789,13 +789,13 @@ stages:
     deps:
     - path: data/04_features/tree_clouds_labeled/
       hash: md5
-      md5: ff1f69fd97d2d18b7b62b8ce2b9844fe.dir
-      size: 31045806
-      nfiles: 34
+      md5: fd30474c87c0f62d5bafab0b05bef7f7.dir
+      size: 35667108
+      nfiles: 38
     - path: data/06_reporting/fold_assignments.csv
       hash: md5
-      md5: 2b9a2d99f839004fb03e402b533df9d2
-      size: 1406
+      md5: 66a9c00429d63c4bfff2edba00a9508d
+      size: 1564
     - path: steps/09_pointnet/__init__.py
       hash: md5
       md5: d1e1d5cfa6cb213358dbffef27fd61f5
@@ -833,8 +833,8 @@ stages:
     outs:
     - path: data/06_reporting/pointnet_results/
       hash: md5
-      md5: b7e9b892dead7960988b543e4588b902.dir
-      size: 363616
+      md5: 31a547f959ea41248ef1036eae0eaf08.dir
+      size: 365633
       nfiles: 6
   train_baselines:
     cmd: uv run python steps/08_model/train_baselines.py --feature-path 
@@ -918,18 +918,18 @@ stages:
       size: 2065
     - path: data/06_reporting/baseline_results_grupo/
       hash: md5
-      md5: bdd69c57c13d9692087a85db2045b0a4.dir
-      size: 335309
+      md5: ceae514e695ab0a9f97e911fe75b5a67.dir
+      size: 230000
       nfiles: 8
     - path: data/06_reporting/pointnet_predictions/
       hash: md5
-      md5: ed898fb74b88e88d712cfdbaa8247ddc.dir
-      size: 5528
+      md5: 76df5d21af8a54cc806c5f2717893cf5.dir
+      size: 5444
       nfiles: 4
     - path: data/06_reporting/pointnet_results/
       hash: md5
-      md5: b7e9b892dead7960988b543e4588b902.dir
-      size: 363616
+      md5: 31a547f959ea41248ef1036eae0eaf08.dir
+      size: 365633
       nfiles: 6
     - path: steps/08_model/compare_models.py
       hash: md5
@@ -950,8 +950,8 @@ stages:
     outs:
     - path: data/06_reporting/model_results/
       hash: md5
-      md5: 32b08ea76c5133731e11a02b63895ba2.dir
-      size: 693323
+      md5: ae9238c8aa355f18b4a1ce3b4cf9723a.dir
+      size: 596387
       nfiles: 13
   export_predictions:
     cmd: uv run python steps/08_model/export_predictions.py --predictions-path 
@@ -985,17 +985,17 @@ stages:
     deps:
     - path: data/04_features/tree_clouds_labeled/
       hash: md5
-      md5: ff1f69fd97d2d18b7b62b8ce2b9844fe.dir
-      size: 31045806
-      nfiles: 34
+      md5: fd30474c87c0f62d5bafab0b05bef7f7.dir
+      size: 35667108
+      nfiles: 38
     - path: data/06_reporting/fold_assignments.csv
       hash: md5
-      md5: 2b9a2d99f839004fb03e402b533df9d2
-      size: 1406
+      md5: 66a9c00429d63c4bfff2edba00a9508d
+      size: 1564
     - path: data/06_reporting/pointnet_results/
       hash: md5
-      md5: b7e9b892dead7960988b543e4588b902.dir
-      size: 363616
+      md5: 31a547f959ea41248ef1036eae0eaf08.dir
+      size: 365633
       nfiles: 6
     - path: steps/09_pointnet/__init__.py
       hash: md5
@@ -1020,8 +1020,8 @@ stages:
     outs:
     - path: data/06_reporting/pointnet_predictions/
       hash: md5
-      md5: ed898fb74b88e88d712cfdbaa8247ddc.dir
-      size: 5528
+      md5: 76df5d21af8a54cc806c5f2717893cf5.dir
+      size: 5444
       nfiles: 4
   export_predicted_las:
     cmd: uv run python steps/08_model/export_predicted_las.py --tile-dir 
