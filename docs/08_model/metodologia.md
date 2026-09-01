@@ -255,25 +255,32 @@ Con solo ~34 muestras etiquetadas frente a 111 features, el overfitting por alta
 
 ### Resultados
 
-**HU7 — Grupos ecológicos (2 clases, spatial CV 3 folds, 34 muestras, 2026-08-29, `train.taxonomy.level=grupo`):**
+**HU7 — Grupos ecológicos (2 clases, spatial CV 3 folds, `n=38` con `max_distance_m 7.0`, 2026-08-30, `train.taxonomy.level=grupo`):**
 
-| Modelo | macro-F1 | balanced_accuracy | accuracy |
-|---|---|---|---|
-| Random Forest | **0.5877** ±0.13 | 0.7190 | 0.6162 |
-| XGBoost | 0.4966 ±0.20 | — | — |
-| LightGBM | 0.3700 | — | — |
+| Modelo | macro-F1 | std | bal_acc | n feats | nota |
+|---|---|---|---|---|---|
+| **RF (canónico, unbiased)** | **0.641** ±0.16 | 0.16 | 0.742 | 111 | `baseline_results_grupo/` — DVC outs, sin selección |
+| RF tuned `275/16/6` | 0.705 ±? | — | — | 111 | `tuning_results_grupo/` 50 trials |
+| **RF 10 feats (exploratorio, optimistic)** | **0.783** | — | 0.828 | 10 | `feature_selection_grupo:10` (`saturation_mean, intensity_cv, height_m, h_p90, ratio_gb, area_m2, h_mean, gradient_b, intensity_mean, mean_return_number`) — ranking sobre todos los folds, con leakage, no DVC canónico |
+| RF 15 feats | 0.686 | — | 0.790 | 15 | `baseline_results_grupo_finetuned/` (n=34, 0.686) |
+| XGBoost | 0.576 ±0.18 | — | 0.611 | 111 |  |
+| LightGBM | 0.386 | — | 0.500 | 111 |  |
+| PointNet tuned 12×60 | 0.593 | — | — | — | `pointnet_tuning_grupo/` 4096 pts, 32 64 128 |
+| PointNet final | 0.566 | 0.044 | 0.584 | — | `pointnet_results/` 60 epochs |
 
-RF es el mejor baseline para grupo y es el usado por `predict_species` (ahora `predicted_species` contiene `Dominante`/`Subdominante`, 1062/1380 en 2442 árboles).
+> **Canónico prolijo para tesis:** `0.641 (111 feats, unbiased)` queda como `baseline_results_grupo/` y `species_predictions` (Dominante 23/Subdominante 15 en train, 1062/1380 en 2442 para `0.617` con n=34, 1000/1442 con 10 feats). El `0.783 (10 feats)` se reporta como **upper bound exploratorio** con caveat de leakage (selección vista en todos los folds); para canónico con 10 feats haría falta nested CV.
 
-**HU8 draft — Especie (5 clases, mismo split, para referencia INTA):**
+**HU8 draft — Especie (5 clases, mismo split `n=38` 22 SCLO/9 CAPA/5 ASQU/1 HAIM/1 ANCO):**
 
 | Modelo | macro-F1 |
 |---|---|
-| Random Forest | 0.2988 |
-| XGBoost | **0.3910** |
-| LightGBM | 0.0864 |
+| RF tuned `425/14/8` | **0.543** |
+| XGB tuned | 0.523 |
+| RF default | 0.424 |
+| XGB default | **0.452** (vs 0.391 con n=34) |
+| LightGBM | 0.226 |
 
-Las 5 especies colapsan a 5 familias (1:1), por lo que familia no se reporta separada. HAIM/ANCO (n=1) obtienen F1=0 en spatial CV a nivel especie, pero quedan representadas como clases del modelo para trazabilidad.
+Las 5 especies colapsan a 5 familias (1:1), por lo que familia no se reporta separada. HAIM/ANCO (n=1) obtienen F1=0 en 2 folds, por eso macro-F1 bajo — draft para INTA, no SOTA.
 
 > **Nota:** LightGBM obtiene macro-F1 muy inferior al resto con pocas muestras; `max_depth=-1` sobreajusta a los folds espaciales.
 
