@@ -1090,3 +1090,55 @@ stages:
       md5: 0ca3b4d29629e8fa32d2202d314aaa67.dir
       size: 22319
       nfiles: 4
+  evaluate_holdout:
+    cmd: uv run python steps/08_model/evaluate_holdout.py --feature-path 
+      data/04_features/tree_features_with_rgb.parquet --holdout-path 
+      data/06_reporting/holdout_assignments.csv --output-path 
+      data/06_reporting/holdout_grupo_111_tuned.json --taxonomy-level grupo 
+      --model-type rf --n-estimators 275 --max-depth 16 --min-samples-leaf 6 
+      --class-weight balanced_subsample && uv run python 
+      steps/08_model/evaluate_holdout.py --feature-path 
+      data/04_features/tree_features_with_rgb.parquet --holdout-path 
+      data/06_reporting/holdout_assignments.csv --output-path 
+      data/06_reporting/holdout_especie_111.json --taxonomy-level especie 
+      --model-type rf --n-estimators 425 --max-depth 14 --min-samples-leaf 8 
+      --class-weight balanced
+    deps:
+    - path: data/04_features/tree_features_with_rgb.parquet
+      hash: md5
+      md5: 67bc634933cdd3f5a39c6301841107cf
+      size: 1897529
+    - path: data/06_reporting/fold_assignments.csv
+      hash: md5
+      md5: 66a9c00429d63c4bfff2edba00a9508d
+      size: 1564
+    - path: data/06_reporting/holdout_assignments.csv
+      hash: md5
+      md5: 7445ac674eff427cc089fd9417ad0aa4
+      size: 1786
+    - path: steps/08_model/evaluate_holdout.py
+      hash: md5
+      md5: ecc6fe6f50028c200eabf7940587cfec
+      size: 8146
+    - path: steps/08_model/train_model.py
+      hash: md5
+      md5: e2671a6e55cfd0a97cb244c7cbef654c
+      size: 12306
+    params:
+      params.yaml:
+        train.baselines:
+          n_estimators: 100
+          random_state: 42
+          class_weight: balanced
+          max_depth: 10
+          min_samples_leaf: 2
+          learning_rate: 0.1
+    outs:
+    - path: data/06_reporting/holdout_especie_111.json
+      hash: md5
+      md5: b7633402e662c26595e7afbfa553a268
+      size: 1386
+    - path: data/06_reporting/holdout_grupo_111_tuned.json
+      hash: md5
+      md5: 98c80fcf81a17f9f45f6f3a2cde27b23
+      size: 1261

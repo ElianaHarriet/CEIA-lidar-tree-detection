@@ -422,6 +422,23 @@ stages:
     - data/06_reporting/predicted_las/:
         cache: false
 
+  evaluate_holdout:
+    desc: 'Step 27b (HU7/HU8): Hold-out 26 train /12 test without leakage for final test'
+    cmd: uv run python steps/08_model/evaluate_holdout.py --feature-path data/04_features/tree_features_with_rgb.parquet --holdout-path data/06_reporting/holdout_assignments.csv --output-path data/06_reporting/holdout_grupo_111_tuned.json --taxonomy-level grupo --model-type rf --n-estimators 275 --max-depth 16 --min-samples-leaf 6 --class-weight balanced_subsample && uv run python steps/08_model/evaluate_holdout.py --feature-path data/04_features/tree_features_with_rgb.parquet --holdout-path data/06_reporting/holdout_assignments.csv --output-path data/06_reporting/holdout_especie_111.json --taxonomy-level especie --model-type rf --n-estimators 425 --max-depth 14 --min-samples-leaf 8 --class-weight balanced
+    deps:
+    - data/04_features/tree_features_with_rgb.parquet
+    - data/06_reporting/holdout_assignments.csv
+    - data/06_reporting/fold_assignments.csv
+    - steps/08_model/evaluate_holdout.py
+    - steps/08_model/train_model.py
+    params:
+    - train.baselines
+    outs:
+    - data/06_reporting/holdout_grupo_111_tuned.json:
+        cache: false
+    - data/06_reporting/holdout_especie_111.json:
+        cache: false
+
   export_predictions:
     desc: 'Step 27 (HU7): Export species predictions as GeoPackage with geometries'
     cmd: uv run python steps/08_model/export_predictions.py --predictions-path data/06_reporting/species_predictions/predictions.csv --geometries-path data/06_reporting/trees.gpkg --output-path data/06_reporting/species_predictions.gpkg

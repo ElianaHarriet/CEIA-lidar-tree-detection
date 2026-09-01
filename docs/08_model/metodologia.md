@@ -268,7 +268,9 @@ Con solo ~34 muestras etiquetadas frente a 111 features, el overfitting por alta
 | PointNet tuned 12×60 | 0.593 | — | — | — | `pointnet_tuning_grupo/` 4096 pts, 32 64 128 |
 | PointNet final | 0.566 | 0.044 | 0.584 | — | `pointnet_results/` 60 epochs |
 
-> **Canónico prolijo para tesis:** `0.641 (111 feats, unbiased)` queda como `baseline_results_grupo/` y `species_predictions` (Dominante 23/Subdominante 15 en train, 1062/1380 en 2442 para `0.617` con n=34, 1000/1442 con 10 feats). El `0.783 (10 feats)` se reporta como **upper bound exploratorio** con caveat de leakage (selección vista en todos los folds); para canónico con 10 feats haría falta nested CV.
+> **Canónico prolijo para tesis:** `0.641 (111 feats, unbiased, n=38)` queda como `baseline_results_grupo/` y `species_predictions` (Dominante 23/Subdominante 15 en train, 1062/1380 en 2442). El `0.783 (10 feats)` se reporta como **upper bound exploratorio** con caveat de leakage; el honesto con `10` es `0.587` nested.
+
+**Hold-out externo sin leakage** (`evaluate_holdout:26 train /12 test`, fold 2 Norte como test, `holdout_assignments.csv:38`): `111 tuned 275/16/6` → **grupo 0.580** `[[3,5],[0,4]]` y **especie 0.611** (8 SCLO/3 ASQU/1 CAPA en test) en `holdout_grupo_111_tuned.json` / `holdout_especie_111.json` — test nunca visto en tuning.
 
 **HU8 draft — Especie (5 clases, mismo split `n=38` 22 SCLO/9 CAPA/5 ASQU/1 HAIM/1 ANCO):**
 
@@ -293,6 +295,10 @@ Para especie (HU8 draft):
 uv run python steps/08_model/train_baselines.py --taxonomy-level especie --output-dir data/06_reporting/baseline_results_especie ...
 uv run python steps/08_model/predict_species.py --model-dir data/06_reporting/baseline_results_especie --output-dir data/06_reporting/species_predictions_especie
 ```
+
+### `evaluate_holdout` (test externo sin leakage)
+
+`holdout_assignments.csv:38` con `split` 26 train (15/11) /12 test (8/4) — fold 2 Norte como hold-out espacial. `evaluate_holdout.py:1` entrena solo en train y evalúa en test nunca visto, sin leakage de HP/features. DVC stage `evaluate_holdout` con outs `holdout_grupo_111_tuned.json` (0.580) y `holdout_especie_111.json` (0.611).
 
 ### `organize_results` y `export_predictions`
 
