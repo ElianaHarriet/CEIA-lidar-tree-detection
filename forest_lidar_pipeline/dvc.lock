@@ -1142,3 +1142,289 @@ stages:
       hash: md5
       md5: 98c80fcf81a17f9f45f6f3a2cde27b23
       size: 1261
+  predict_species_especie:
+    cmd: uv run python steps/08_model/predict_species.py --feature-path 
+      data/04_features/tree_features_with_rgb.parquet --model-dir 
+      data/06_reporting/baseline_results_especie --output-dir 
+      data/06_reporting/species_predictions_especie
+    deps:
+    - path: data/04_features/tree_features_with_rgb.parquet
+      hash: md5
+      md5: 67bc634933cdd3f5a39c6301841107cf
+      size: 1897529
+    - path: data/06_reporting/baseline_results_especie/
+      hash: md5
+      md5: 68d49d6da971cd3501401e4fede133c6.dir
+      size: 583218
+      nfiles: 8
+    - path: steps/08_model/predict_species.py
+      hash: md5
+      md5: 439a1318e25e6aa135954dde0a646bda
+      size: 3878
+    - path: steps/08_model/train_model.py
+      hash: md5
+      md5: e2671a6e55cfd0a97cb244c7cbef654c
+      size: 12306
+    outs:
+    - path: data/06_reporting/species_predictions_especie/
+      hash: md5
+      md5: 67804bbe07d948499d9f22c06f386266.dir
+      size: 245622
+      nfiles: 3
+  export_predictions_especie:
+    cmd: uv run python steps/08_model/export_predictions.py --predictions-path 
+      data/06_reporting/species_predictions_especie/predictions.csv 
+      --geometries-path data/06_reporting/trees.gpkg --output-path 
+      data/06_reporting/species_predictions_especie.gpkg
+    deps:
+    - path: data/06_reporting/species_predictions_especie/predictions.csv
+      hash: md5
+      md5: f80e5e365db49c3220e560997393352c
+      size: 163427
+    - path: data/06_reporting/trees.gpkg
+      hash: md5
+      md5: 1024e6783dffb490cd7dfd7304e6de5b
+      size: 1761280
+    - path: steps/08_model/export_predictions.py
+      hash: md5
+      md5: 6fb4369641b6bb28d51d54c08f9173ae
+      size: 1944
+    outs:
+    - path: data/06_reporting/species_predictions_especie.gpkg
+      hash: md5
+      md5: 8fcc7a0cc105dac53757098d84b04659
+      size: 503808
+  export_predicted_las_especie:
+    cmd: uv run python steps/08_model/export_predicted_las.py --tile-dir 
+      data/04_features/segmented_tiles_dedup --predictions-path 
+      data/06_reporting/species_predictions_especie/predictions.csv --output-dir
+      data/06_reporting/predicted_las_especie
+    deps:
+    - path: data/04_features/segmented_tiles_dedup/
+      hash: md5
+      md5: eb92e5dcb2321ca2d6349d594b26060a.dir
+      size: 3377754464
+      nfiles: 54
+    - path: data/06_reporting/species_predictions_especie/predictions.csv
+      hash: md5
+      md5: f80e5e365db49c3220e560997393352c
+      size: 163427
+    - path: steps/08_model/export_predicted_las.py
+      hash: md5
+      md5: e3b77d5b2158333dffe9f9b38474ed0f
+      size: 4659
+    outs:
+    - path: data/06_reporting/predicted_las_especie/
+      hash: md5
+      md5: 90ccbfca547dcaaa6a7316c4fd81f459.dir
+      size: 1716219015
+      nfiles: 2443
+  train_baselines_especie:
+    cmd: uv run python steps/08_model/train_baselines.py --feature-path 
+      data/04_features/tree_features_with_rgb.parquet --fold-path 
+      data/06_reporting/fold_assignments.csv --output-dir 
+      data/06_reporting/baseline_results_especie --n-estimators 100 --seed 42 
+      --taxonomy-level especie
+    deps:
+    - path: data/04_features/tree_features_with_rgb.parquet
+      hash: md5
+      md5: 67bc634933cdd3f5a39c6301841107cf
+      size: 1897529
+    - path: data/06_reporting/fold_assignments.csv
+      hash: md5
+      md5: 66a9c00429d63c4bfff2edba00a9508d
+      size: 1564
+    - path: steps/08_model/taxonomy.py
+      hash: md5
+      md5: d6fa546d2a555a3b38d420cd9107f9a4
+      size: 4163
+    - path: steps/08_model/train_baselines.py
+      hash: md5
+      md5: 8d354a3b61f4d4216722dbfa91d3d6a6
+      size: 10310
+    - path: steps/08_model/train_model.py
+      hash: md5
+      md5: e2671a6e55cfd0a97cb244c7cbef654c
+      size: 12306
+    params:
+      params.yaml:
+        train.baselines:
+          n_estimators: 100
+          random_state: 42
+          class_weight: balanced
+          max_depth: 10
+          min_samples_leaf: 2
+          learning_rate: 0.1
+        train.taxonomy:
+          level: grupo
+          mapping_path: config/taxonomy.yaml
+          species_col: Especie
+          family_col: Familia
+          group_col: Grupo
+    outs:
+    - path: data/06_reporting/baseline_results_especie/
+      hash: md5
+      md5: 68d49d6da971cd3501401e4fede133c6.dir
+      size: 583218
+      nfiles: 8
+  tune_baselines_especie:
+    cmd: uv run python steps/08_model/tune_baselines.py --feature-path 
+      data/04_features/tree_features_with_rgb.parquet --fold-path 
+      data/06_reporting/fold_assignments.csv --output-dir 
+      data/06_reporting/tuning_results_especie --n-trials 50 --timeout None 
+      --seed 42 --taxonomy-level especie
+    deps:
+    - path: data/04_features/tree_features_with_rgb.parquet
+      hash: md5
+      md5: 67bc634933cdd3f5a39c6301841107cf
+      size: 1897529
+    - path: data/06_reporting/fold_assignments.csv
+      hash: md5
+      md5: 66a9c00429d63c4bfff2edba00a9508d
+      size: 1564
+    - path: steps/08_model/train_baselines.py
+      hash: md5
+      md5: 8d354a3b61f4d4216722dbfa91d3d6a6
+      size: 10310
+    - path: steps/08_model/train_model.py
+      hash: md5
+      md5: e2671a6e55cfd0a97cb244c7cbef654c
+      size: 12306
+    - path: steps/08_model/tune_baselines.py
+      hash: md5
+      md5: 840b2eae7583db6b1965313e4347747a
+      size: 8767
+    params:
+      params.yaml:
+        train.taxonomy:
+          level: grupo
+          mapping_path: config/taxonomy.yaml
+          species_col: Especie
+          family_col: Familia
+          group_col: Grupo
+        train.tune:
+          n_trials: 50
+          timeout:
+          random_state: 42
+          models:
+          - rf
+          - xgb
+          - lgbm
+    outs:
+    - path: data/06_reporting/tuning_results_especie/
+      hash: md5
+      md5: 22ae2da5b81d99e18fa3223d2f367275.dir
+      size: 22194
+      nfiles: 4
+  train_pointnet_especie:
+    cmd: uv run python steps/09_pointnet/train.py --cloud-dir 
+      data/04_features/tree_clouds_labeled --fold-path 
+      data/06_reporting/fold_assignments.csv --output-dir 
+      data/06_reporting/pointnet_results_especie --n-points 2048 --n-folds 3 
+      --epochs 100 --batch-size 32 --lr 0.001 --dropout 0.7 --weight-decay 0.001
+      --patience 10 --device cuda --hidden-channels 32 64 128 256 --use-rgb true
+      --gpu-available false --taxonomy-level especie
+    deps:
+    - path: data/04_features/tree_clouds_labeled/
+      hash: md5
+      md5: fd30474c87c0f62d5bafab0b05bef7f7.dir
+      size: 35667108
+      nfiles: 38
+    - path: data/06_reporting/fold_assignments.csv
+      hash: md5
+      md5: 66a9c00429d63c4bfff2edba00a9508d
+      size: 1564
+    - path: steps/09_pointnet/__init__.py
+      hash: md5
+      md5: d1e1d5cfa6cb213358dbffef27fd61f5
+      size: 369
+    - path: steps/09_pointnet/dataset.py
+      hash: md5
+      md5: dbe0292dc9a5a25240d6584e15bf1740
+      size: 6581
+    - path: steps/09_pointnet/model.py
+      hash: md5
+      md5: 82c4ba69c9876b0db940e5583f62f9ee
+      size: 2176
+    - path: steps/09_pointnet/train.py
+      hash: md5
+      md5: d7ebc380d6d544feb03c5cbb56a5cf61
+      size: 15609
+    - path: steps/09_pointnet/utils.py
+      hash: md5
+      md5: 136a4dea41e113e306073812bb33d798
+      size: 2038
+    params:
+      params.yaml:
+        train.batch_size: 32
+        train.device: cuda
+        train.dropout: 0.7
+        train.epochs: 100
+        train.gpu_available: false
+        train.hidden_channels: 32 64 128 256
+        train.learning_rate: 0.001
+        train.n_points: 2048
+        train.patience: 10
+        train.spatial_split.n_folds: 3
+        train.taxonomy:
+          level: grupo
+          mapping_path: config/taxonomy.yaml
+          species_col: Especie
+          family_col: Familia
+          group_col: Grupo
+        train.use_rgb: true
+        train.weight_decay: 0.001
+    outs:
+    - path: data/06_reporting/pointnet_results_especie/
+      hash: md5
+      md5: cbf2afa86252596b9042e29b10c118de.dir
+      size: 968258
+      nfiles: 6
+  predict_pointnet_especie:
+    cmd: uv run python steps/09_pointnet/predict.py --cloud-dir 
+      data/04_features/tree_clouds_labeled --fold-path 
+      data/06_reporting/fold_assignments.csv --model-dir 
+      data/06_reporting/pointnet_results_especie --output-dir 
+      data/06_reporting/pointnet_predictions_especie --device cpu 
+      --taxonomy-level especie
+    deps:
+    - path: data/04_features/tree_clouds_labeled/
+      hash: md5
+      md5: fd30474c87c0f62d5bafab0b05bef7f7.dir
+      size: 35667108
+      nfiles: 38
+    - path: data/06_reporting/fold_assignments.csv
+      hash: md5
+      md5: 66a9c00429d63c4bfff2edba00a9508d
+      size: 1564
+    - path: data/06_reporting/pointnet_results_especie/
+      hash: md5
+      md5: cbf2afa86252596b9042e29b10c118de.dir
+      size: 968258
+      nfiles: 6
+    - path: steps/09_pointnet/__init__.py
+      hash: md5
+      md5: d1e1d5cfa6cb213358dbffef27fd61f5
+      size: 369
+    - path: steps/09_pointnet/dataset.py
+      hash: md5
+      md5: dbe0292dc9a5a25240d6584e15bf1740
+      size: 6581
+    - path: steps/09_pointnet/model.py
+      hash: md5
+      md5: 82c4ba69c9876b0db940e5583f62f9ee
+      size: 2176
+    - path: steps/09_pointnet/predict.py
+      hash: md5
+      md5: 96add5126ea3e77d20d534bd956dc5d2
+      size: 6464
+    - path: steps/09_pointnet/utils.py
+      hash: md5
+      md5: 136a4dea41e113e306073812bb33d798
+      size: 2038
+    outs:
+    - path: data/06_reporting/pointnet_predictions_especie/
+      hash: md5
+      md5: 9c35e10c1438ac7ebfde42f4691e5112.dir
+      size: 8138
+      nfiles: 4
