@@ -2,3 +2,6 @@
 	path = taller
 	url = git@github.com:ElianaHarriet/CEIA-taller-de-trabajo-final.git
 	branch = entrega-1
+[submodule "gestion_de_proyectos"]
+	path = gestion_de_proyectos
+	url = git@github.com:ElianaHarriet/CEIA-gestion_de_proyectos.git
