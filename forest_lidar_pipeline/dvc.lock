@@ -870,8 +870,8 @@ stages:
     outs:
     - path: data/06_reporting/baseline_results_grupo/
       hash: md5
-      md5: ceae514e695ab0a9f97e911fe75b5a67.dir
-      size: 230000
+      md5: 47b221eb27ae9dcd7efc2d11df224d17.dir
+      size: 341531
       nfiles: 8
   predict_species:
     cmd: uv run python steps/08_model/predict_species.py --feature-path 
@@ -885,8 +885,8 @@ stages:
       size: 1897529
     - path: data/06_reporting/baseline_results_grupo/
       hash: md5
-      md5: ceae514e695ab0a9f97e911fe75b5a67.dir
-      size: 230000
+      md5: 47b221eb27ae9dcd7efc2d11df224d17.dir
+      size: 341531
       nfiles: 8
     - path: steps/08_model/predict_species.py
       hash: md5
@@ -899,8 +899,8 @@ stages:
     outs:
     - path: data/06_reporting/species_predictions/
       hash: md5
-      md5: b2e0eedcc68a2f606c83e442794721e1.dir
-      size: 195065
+      md5: c97fa2e797a8d2ccdb1f02f473888522.dir
+      size: 197007
       nfiles: 3
   organize_results:
     cmd: uv run python steps/08_model/organize_results.py --results-dir 
@@ -918,8 +918,8 @@ stages:
       size: 2065
     - path: data/06_reporting/baseline_results_grupo/
       hash: md5
-      md5: ceae514e695ab0a9f97e911fe75b5a67.dir
-      size: 230000
+      md5: 47b221eb27ae9dcd7efc2d11df224d17.dir
+      size: 341531
       nfiles: 8
     - path: data/06_reporting/pointnet_predictions/
       hash: md5
@@ -950,8 +950,8 @@ stages:
     outs:
     - path: data/06_reporting/model_results/
       hash: md5
-      md5: ae9238c8aa355f18b4a1ce3b4cf9723a.dir
-      size: 596387
+      md5: 39cb3c0e66c6e08813026bca092e2cb8.dir
+      size: 708046
       nfiles: 13
   export_predictions:
     cmd: uv run python steps/08_model/export_predictions.py --predictions-path 
@@ -961,8 +961,8 @@ stages:
     deps:
     - path: data/06_reporting/species_predictions/predictions.csv
       hash: md5
-      md5: 457bbc02a42ca69d86555cb9b7371cb5
-      size: 133495
+      md5: 24ab7fbb659013189e029e3fd37f7791
+      size: 134410
     - path: data/06_reporting/trees.gpkg
       hash: md5
       md5: 1024e6783dffb490cd7dfd7304e6de5b
@@ -1036,8 +1036,8 @@ stages:
       nfiles: 54
     - path: data/06_reporting/species_predictions/predictions.csv
       hash: md5
-      md5: 457bbc02a42ca69d86555cb9b7371cb5
-      size: 133495
+      md5: 24ab7fbb659013189e029e3fd37f7791
+      size: 134410
     - path: steps/08_model/export_predicted_las.py
       hash: md5
       md5: e3b77d5b2158333dffe9f9b38474ed0f
@@ -1045,7 +1045,7 @@ stages:
     outs:
     - path: data/06_reporting/predicted_las/
       hash: md5
-      md5: 93c395eb6a5fb4adae201caa4fd82b3a.dir
+      md5: 4100a028e4f49c7794d1fb5ae6334ca3.dir
       size: 1716219002
       nfiles: 2443
   tune_baselines:
@@ -1154,8 +1154,8 @@ stages:
       size: 1897529
     - path: data/06_reporting/baseline_results_especie/
       hash: md5
-      md5: 68d49d6da971cd3501401e4fede133c6.dir
-      size: 583218
+      md5: ffde72c0d5d9cbbcf9d354e37be7868b.dir
+      size: 770132
       nfiles: 8
     - path: steps/08_model/predict_species.py
       hash: md5
@@ -1168,8 +1168,8 @@ stages:
     outs:
     - path: data/06_reporting/species_predictions_especie/
       hash: md5
-      md5: 67804bbe07d948499d9f22c06f386266.dir
-      size: 245622
+      md5: ea3fba2c18d6ada17d49f5873576cbe6.dir
+      size: 396774
       nfiles: 3
   export_predictions_especie:
     cmd: uv run python steps/08_model/export_predictions.py --predictions-path 
@@ -1179,8 +1179,8 @@ stages:
     deps:
     - path: data/06_reporting/species_predictions_especie/predictions.csv
       hash: md5
-      md5: f80e5e365db49c3220e560997393352c
-      size: 163427
+      md5: d866c58fef572895abbd2af8300d1150
+      size: 263496
     - path: data/06_reporting/trees.gpkg
       hash: md5
       md5: 1024e6783dffb490cd7dfd7304e6de5b
@@ -1207,8 +1207,8 @@ stages:
       nfiles: 54
     - path: data/06_reporting/species_predictions_especie/predictions.csv
       hash: md5
-      md5: f80e5e365db49c3220e560997393352c
-      size: 163427
+      md5: d866c58fef572895abbd2af8300d1150
+      size: 263496
     - path: steps/08_model/export_predicted_las.py
       hash: md5
       md5: e3b77d5b2158333dffe9f9b38474ed0f
@@ -1216,8 +1216,8 @@ stages:
     outs:
     - path: data/06_reporting/predicted_las_especie/
       hash: md5
-      md5: 90ccbfca547dcaaa6a7316c4fd81f459.dir
-      size: 1716219015
+      md5: e19170e2b5992157b5c324d75c5e3fe6.dir
+      size: 1716219028
       nfiles: 2443
   train_baselines_especie:
     cmd: uv run python steps/08_model/train_baselines.py --feature-path 
@@ -1264,8 +1264,8 @@ stages:
     outs:
     - path: data/06_reporting/baseline_results_especie/
       hash: md5
-      md5: 68d49d6da971cd3501401e4fede133c6.dir
-      size: 583218
+      md5: ffde72c0d5d9cbbcf9d354e37be7868b.dir
+      size: 770132
       nfiles: 8
   tune_baselines_especie:
     cmd: uv run python steps/08_model/tune_baselines.py --feature-path 
