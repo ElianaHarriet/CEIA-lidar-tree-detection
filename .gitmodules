@@ -1,0 +1,4 @@
+[submodule "taller"]
+	path = taller
+	url = git@github.com:ElianaHarriet/CEIA-taller-de-trabajo-final.git
+	branch = entrega-1
