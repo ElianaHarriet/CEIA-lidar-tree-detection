@@ -260,15 +260,14 @@ Con solo ~34 muestras etiquetadas frente a 111 features, el overfitting por alta
 | Modelo | macro-F1 | std | bal_acc | n feats | nota |
 |---|---|---|---|---|---|
 | **RF (canónico, unbiased)** | **0.641** ±0.16 | 0.16 | 0.742 | 111 | `baseline_results_grupo/` — DVC outs, sin selección |
-| RF tuned `275/16/6` | 0.705 ±? | — | — | 111 | `tuning_results_grupo/` 50 trials |
-| **RF 10 feats (exploratorio, optimistic)** | **0.783** | — | 0.828 | 10 | `feature_selection_grupo:10` (`saturation_mean, intensity_cv, height_m, h_p90, ratio_gb, area_m2, h_mean, gradient_b, intensity_mean, mean_return_number`) — ranking sobre todos los folds, con leakage, no DVC canónico |
-| RF 15 feats | 0.686 | — | 0.790 | 15 | `baseline_results_grupo_finetuned/` (n=34, 0.686) |
+| RF tuned `275/16/6` | **0.705** | — | — | 111 | `tuning_results_grupo/` 50 trials — **SOTA HU7** |
+| RF 15 feats | 0.686 | — | 0.790 | 15 | `baseline_results_grupo_finetuned/` (n=34) — con leakage, no canónico |
 | XGBoost | 0.576 ±0.18 | — | 0.611 | 111 |  |
 | LightGBM | 0.386 | — | 0.500 | 111 |  |
 | PointNet tuned 12×60 | 0.593 | — | — | — | `pointnet_tuning_grupo/` 4096 pts, 32 64 128 |
 | PointNet final | 0.566 | 0.044 | 0.584 | — | `pointnet_results/` 60 epochs |
 
-> **Canónico prolijo para tesis:** `0.641 (111 feats, unbiased, n=38)` queda como `baseline_results_grupo/` y `species_predictions` (Dominante 23/Subdominante 15 en train, 1062/1380 en 2442). El `0.783 (10 feats)` se reporta como **upper bound exploratorio** con caveat de leakage; el honesto con `10` es `0.587` nested.
+> **Canónico prolijo para tesis:** `0.641 (111 feats, unbiased, n=38)` queda como `baseline_results_grupo/` y `species_predictions` (Dominante 23/Subdominante 15 en train). El SOTA es `0.705` (111 tuned). `0.783 (10 feats)` queda fuera de tabla por leakage.
 
 **Hold-out externo sin leakage** (`evaluate_holdout:26 train /12 test`, fold 2 Norte como test, `holdout_assignments.csv:38`): `111 tuned 275/16/6` → **grupo 0.580** `[[3,5],[0,4]]` y **especie 0.611** (8 SCLO/3 ASQU/1 CAPA en test) en `holdout_grupo_111_tuned.json` / `holdout_especie_111.json` — test nunca visto en tuning.
 
