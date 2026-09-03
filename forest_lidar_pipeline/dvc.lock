@@ -1118,8 +1118,8 @@ stages:
       size: 1786
     - path: steps/08_model/evaluate_holdout.py
       hash: md5
-      md5: ecc6fe6f50028c200eabf7940587cfec
-      size: 8146
+      md5: 6b1f44a3ba5b98626795a950b8f67ad8
+      size: 9176
     - path: steps/08_model/train_model.py
       hash: md5
       md5: e2671a6e55cfd0a97cb244c7cbef654c
