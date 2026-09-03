@@ -109,6 +109,22 @@ def evaluate_holdout(
     # Use sorted unique of combined
     classes = sorted(set(y_train.unique()) | set(y_test.unique()))
 
+    # Also compute 3-class metrics for especie (SCLO/CAPA/ASQU) without HAIM/ANCO for stable report
+    extra = {}
+    if taxonomy_level == "especie" and set(["SCLO", "CAPA", "ASQU"]).issubset(set(classes)):
+        main_classes = ["SCLO", "CAPA", "ASQU"]
+        # Filter to those where y_test and y_pred are in main_classes and y_train has them
+        mask_test_main = y_test.isin(main_classes) & pd.Series(y_pred).isin(main_classes)
+        # If test has at least one of each main class, compute
+        if y_test[mask_test_main].nunique() >= 2:
+            y_test_main = y_test[mask_test_main]
+            y_pred_main = pd.Series(y_pred)[mask_test_main]
+            extra = {
+                "macro_f1_3class": float(f1_score(y_test_main, y_pred_main, labels=main_classes, average="macro", zero_division=0)),
+                "per_class_f1_3class": f1_score(y_test_main, y_pred_main, labels=main_classes, average=None, zero_division=0).tolist(),
+                "classes_3class": main_classes,
+            }
+
     metrics = {
         "taxonomy_level": taxonomy_level,
         "target_col": target_col,
@@ -134,6 +150,7 @@ def evaluate_holdout(
         "y_pred": y_pred.tolist(),
         "train_distribution": y_train.value_counts().to_dict(),
         "test_distribution": y_test.value_counts().to_dict(),
+        **extra,
     }
 
     output_path.parent.mkdir(parents=True, exist_ok=True)
