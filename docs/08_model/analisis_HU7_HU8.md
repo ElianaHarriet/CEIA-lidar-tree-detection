@@ -1,7 +1,7 @@
 # Análisis de Resultados y Matrices de Confusión — HU7 (Grupo) y HU8 (Especie)
 
-> **Branch:** `hu8-especie` sobre `main` `Hu7 grupo tuning (#43)` — `n=38` con `max_distance_m 7.0` (23 Dominante/15 Subdominante, 22 SCLO/9 CAPA/5 ASQU/1 HAIM/1 ANCO)
-> **Evaluación:** spatial CV 3 folds Y-contiguous + hold-out 26 train (folds 0+1) /12 test (fold 2 Norte, `holdout_assignments.csv:38`) sin leakage. Métrica primaria `macro-F1`, secundaria `balanced_accuracy`.
+> **Branch:** `feat/shap-grupo-reportes` sobre `main` `351d7c9` — `n=38` con `max_distance_m 7.0` (23 Dominante/15 Subdominante, 22 SCLO/9 CAPA/5 ASQU/1 HAIM/1 ANCO) `consolidated_report` `micro-F1` `P/R`
+> **Evaluación:** spatial CV 3 folds Y-contiguous + hold-out 26/12 Norte sin leakage + train 38 referencia. Métrica primaria `macro-F1` + `micro-F1` `P/R` `balanced_accuracy` + `CM`.
 
 ## 1. Resumen Ejecutivo
 
@@ -26,21 +26,21 @@
 | 1 | 13 (6/7) | **0.845** | [0.857, 0.833] | Centro, más balanceado |
 | 2 | 12 (8/4) | 0.580 | [0.545, 0.615] | Norte, hold-out más difícil `[[3,5],[0,4]]` — 5 Dominante → Subdominante |
 
-**Media CV:** `0.705` ±0.06, `confusion total [[14,9],[2,13]]` — 9 Dominante → Subdominante es el error principal (copas altas confundidas con intermedias).
+**Media CV:** `0.705` ±0.06 `micro 0.711` `P 0.875/0.591 R 0.609/0.867`, `confusion total [[14,9],[2,13]]` — 9 Dominante → Subdominante es el error principal (copas altas confundidas con intermedias).
 
-**Hold-out 26/12** (fold2 como test): `0.580` `[[3,5],[0,4]]` — 5 Dominante predichos como Subdominante, indica generalización Norte más baja que CV mean.
+**Hold-out 26/12** (fold2 como test): `0.580` `P 1.0/0.444 R 0.375/1.0` `[[3,5],[0,4]]` — 5 Dominante predichos como Subdominante, indica generalización Norte más baja que CV mean. **Train 38:** `0.974` `P 0.958/1.0` `[[23,0],[1,14]]` — overfit referencia.
 
 **PointNet grupo:** `tuning 0.593` → `final 0.566` (folds 0.566/0.512/0.621, `[[8,1],[3,1]]` etc.) — por debajo de RF, confirma que con `n=38` 3D no supera tabular.
 
-### 2.2 Feature Importances (RF 111, `baseline_results_grupo/rf_metrics.json`)
+### 2.2 Feature Importances / SHAP (RF 111, `baseline_results_grupo/rf_metrics.json` + `shap_grupo`)
 
-Top 5: `saturation_mean 0.12, intensity_cv 0.11, height_m 0.10, n_points 0.09, ratio_gb 0.08` — RGB `saturation` y `intensity` discriminan Dominante (emergente, más iluminado) vs Subdominante (sotobosque).
+Top 5 `mean|SHAP|`: `saturation_mean 0.029, intensity_cv 0.027, height_m 0.023, h_p95 0.022, h_mean 0.018` vs Gini `0.071/0.063/0.059` — SHAP corrige sesgo `height_m` continua; XGB gain `saturation_mean 0.112` confirma. `structural 0.207 vs RGB 0.198` `mean/feat 0.0077 vs 0.0024`.
 
-### 2.3 Errores Típicos
+### 2.3 Errores Típicos (Charter 8.5)
 
-- **Dominante → Subdominante (9 casos CV):** árboles emergentes de altura media (12-15m) con copa pequeña, confundidos con Subdominante intermedio.
-- **Subdominante → Dominante (2 casos):** CAPA/ASQU altos con `height_m` y `area_m2` grandes.
-- **Patrón espacial:** fold 2 Norte concentra `Subdominante` (CAPA) → más errores `Dominante→Subdominante`.
+- **Dominante → Subdominante (9 CV / 5 holdout):** `FP Subdominante / FN Dominante 5/12` en holdout, emergentes `15-20m 62%` `8` `380m²`, `density 150-220 44% n=9` — `holdout 12` + `CV 38` `cv_errors.gpkg` `96K` `tile (4,3)67% n=3`.
+- **Subdominante → Dominante (2 CV, 0 holdout):** CAPA/ASQU altos con `height_m` y `area_m2` grandes.
+- **Patrón espacial:** fold 2 Norte concentra `Subdominante` (CAPA) → más errores `Dominante→Subdominante` `error_map 48K n=12` `scatter 43K`.
 
 ## 3. HU8 Especie — 5 Clases (22 SCLO, 9 CAPA, 5 ASQU, 1 HAIM, 1 ANCO)
 
