@@ -237,6 +237,45 @@ def build_consolidated_report(
             normalize=True,
         )
 
+    # Train metrics (all 38) para referencia Charter 8.5 train/val/test — no usado para selección
+    train_metrics = None
+    try:
+        import joblib
+        import pandas as pd
+        from sklearn.metrics import accuracy_score, balanced_accuracy_score, f1_score, confusion_matrix
+        model_path = baseline_grupo_dir / "rf_model.joblib"
+        feat_path = rd.parent / "04_features" / "tree_features_with_rgb.parquet"
+        if not feat_path.exists():
+            feat_path = Path("data/04_features/tree_features_with_rgb.parquet")
+        fold_path = rd / "fold_assignments.csv"
+        if model_path.exists() and feat_path.exists() and fold_path.exists():
+            feats = pd.read_parquet(feat_path)
+            folds = pd.read_csv(fold_path)
+            tgt = "Grupo" if "Grupo" in folds.columns else "Especie"
+            merged = feats.merge(folds[["treeID", tgt]], on="treeID", how="inner").dropna(subset=[tgt])
+            feat_cols = [c for c in feats.select_dtypes(include=["number"]).columns if c not in {"treeID"}]
+            X = merged[feat_cols].fillna(0)
+            y = merged[tgt].astype(str)
+            mdl = joblib.load(model_path)
+            y_pred = mdl.predict(X)
+            cm = confusion_matrix(y, y_pred, labels=sorted(y.unique())).tolist()
+            prec, rec = _per_class_pr(cm)
+            train_metrics = {
+                "n": len(y),
+                "accuracy": float(accuracy_score(y, y_pred)),
+                "balanced_accuracy": float(balanced_accuracy_score(y, y_pred)),
+                "macro_f1": float(f1_score(y, y_pred, average="macro", zero_division=0)),
+                "micro_f1": float(f1_score(y, y_pred, average="micro", zero_division=0)),
+                "per_class_f1": f1_score(y, y_pred, labels=sorted(y.unique()), average=None, zero_division=0).tolist(),
+                "per_class_precision": prec,
+                "per_class_recall": rec,
+                "classes": sorted(y.unique().tolist()),
+                "confusion_matrix": cm,
+                "note": "Train all 38 (mismo set que SOTA) — referencia, no selección; CV/holdout son métricas de generalización",
+            }
+    except Exception as e:
+        logger.warning("Train metrics failed %s", e)
+
     report: dict[str, Any] = {
         "created": str(date.today()),
         "n_labeled": 38,
@@ -255,6 +294,7 @@ def build_consolidated_report(
             "grupo": holdout_grupo,
             "especie": holdout_especie,
         },
+        "train": train_metrics,
         "ablation": ablation,
         "best": {"model_id": best_id, "macro_f1": best_f1},
         "figures": [str(p.relative_to(out)) for p in figures_dir.glob("*.png")],
@@ -323,6 +363,17 @@ def build_consolidated_report(
                 f"`extra 3class SCLO/CAPA/ASQU {holdout_especie.get('macro_f1_3class','-')}`\n"
             )
         f.write("\n*Sin leakage: `evaluate_holdout.py:20` split `holdout_assignments.csv:38`.*\n\n")
+
+        if report.get("train"):
+            tr = report["train"]
+            f.write("### Train (all 38) — referencia\n\n")
+            f.write(
+                f"- **RF SOTA train 38:** `acc {tr['accuracy']:.3f}` `BA {tr['balanced_accuracy']:.3f}` "
+                f"`macro-F1 {tr['macro_f1']:.3f}` `micro-F1 {tr['micro_f1']:.3f}` "
+                f"`P {', '.join(f'{v:.3f}' for v in tr['per_class_precision'])}` "
+                f"`R {', '.join(f'{v:.3f}' for v in tr['per_class_recall'])}` "
+                f"`CM {tr['confusion_matrix']}` — _no usar para selección, solo train/val/test Charter 8.5_\n\n"
+            )
 
         f.write("## 2. HU8 especie draft (5 clases 22/9/5/1/1)\n\n")
         f.write("| Modelo | CV macro-F1 | micro-F1 | P per-class | R per-class | F1 per-class | Nota |\n|---|---|---|---|---|---|---|\n")
