@@ -1438,8 +1438,8 @@ stages:
       size: 1897529
     - path: data/06_reporting/consolidated_report/consolidated_report.json
       hash: md5
-      md5: f1cd0e398d7a4d487526381650b2a8e9
-      size: 19812
+      md5: 82bb11be71b38b5722e36164eb4ae86f
+      size: 20529
     - path: data/06_reporting/fold_assignments.csv
       hash: md5
       md5: 66a9c00429d63c4bfff2edba00a9508d
@@ -1476,8 +1476,8 @@ stages:
       size: 226825
     - path: data/06_reporting/consolidated_report/consolidated_report.json
       hash: md5
-      md5: f1cd0e398d7a4d487526381650b2a8e9
-      size: 19812
+      md5: 82bb11be71b38b5722e36164eb4ae86f
+      size: 20529
     - path: data/06_reporting/fold_assignments.csv
       hash: md5
       md5: 66a9c00429d63c4bfff2edba00a9508d
@@ -1544,8 +1544,8 @@ stages:
       nfiles: 6
     - path: steps/08_model/generate_consolidated_report.py
       hash: md5
-      md5: 29d3824e5de31a63a14caf75e54370cc
-      size: 17392
+      md5: 98ad0b13d50e1635bc5478a71550964b
+      size: 20296
     params:
       params.yaml:
         train.taxonomy:
@@ -1557,6 +1557,6 @@ stages:
     outs:
     - path: data/06_reporting/consolidated_report/
       hash: md5
-      md5: 1d30d31ff98cc79962b4971c00a8347d.dir
-      size: 181444
+      md5: 7a72ceb703f1ff6ef71219e2124260e8.dir
+      size: 182399
       nfiles: 6
