@@ -33,8 +33,8 @@ La numeración entre `steps/`, `data/` y `docs/` es histórica. Esta tabla clari
 | Site summary | `06_site_summary` | `06_reporting` | `06_site_summary` | `generate_site_summary` |
 | Feature extraction | `07_features` | `04_features`, `06_reporting` | `07_features` | `extract_features` |
 | RGB integration | `07_features` | `04_features`, `06_reporting` | `07_features` | `integrate_rgb` |
-| Modelado | `08_model` | `06_reporting` | `08_model` | `spatial_join`, `train_model` (ablación), `spatial_split`, `load_tree_clouds_labeled`, `train_baselines`, `predict_species`, `organize_results`, `export_predictions`, `export_predicted_las` |
-| Clasificación 3D | `09_pointnet` | `06_reporting` | `09_pointnet` | `train_pointnet`, `predict_pointnet` |
+| Modelado | `08_model` | `06_reporting` | `08_model` | `spatial_join`, `train_model` (ablación), `spatial_split`, `load_tree_clouds_labeled`, `train_baselines` (`_grupo` HU7 / `_especie` HU8), `predict_species` (`_especie`), `organize_results`, `export_predictions` (`_especie`), `export_predicted_las` (`_especie`), `evaluate_holdout` (26/12) |
+| Clasificación 3D | `09_pointnet` | `06_reporting` | `09_pointnet` | `train_pointnet` (`_especie`), `predict_pointnet` (`_especie`), `tune_pointnet` |
 
 **Nota:** `data/` usa nombres funcionales (`raw`, `interim`, `features`, `reporting`) mientras que `steps/` y `docs/` usan numeración secuencial.
 
@@ -81,7 +81,7 @@ La documentación consolidada cubre:
 - **05_rasterization:** DTM (TIN interpolation) y DSM (Max-Z binning), resolución 2 m
 - **06_site_summary:** tabla por sitio, densidad y cobertura de copas, exportación GeoJSON
 - **07_features:** 27 features estructurales (volumen, altura, forma, asimetría, intensidad, retornos) + 84 features espectrales RGB (media, desvío, percentiles, índices vegetación, textura, estratificación vertical, soleado/sombreado, correlaciones, base copa), QC 0 % faltantes, diccionario publicado, matriz de correlación + visualizaciones
-- **08_model:** ablación RF estructural vs estructural+RGB (HU6, RGB accepted +12.78pp) y baselines tabulares RF/XGBoost/LightGBM con spatial CV de 3 folds Y-contiguous (HU7 grupos Dominante/Subdominante, 2 clases, RF 0.587 macro-F1; HU8 especie draft 5 clases XGB 0.391 en `baseline_results_especie/`)
-- **09_pointnet:** PointNet++ con spatial CV y `taxonomy_level` (HU7 grupos 2 clases, HU8 draft 5 clases); entrenamiento GPU en Mendieta (UNC); `config/taxonomy.yaml` centraliza especie→familia/grupo
+- **08_model:** ablación RF estructural vs estructural+RGB (HU6, RGB accepted +12.78pp) y baselines tabulares RF/XGBoost/LightGBM con spatial CV 3 folds (`n=38` 7m, `max_distance 7.0` → 23 Dominante/15 Subdominante) — HU7 grupo **RF 0.705** tuned (`275/16/6`, 111 feats, SOTA unbiased) y hold-out 26/12 sin leakage **0.580** (`evaluate_holdout`); HU8 especie draft 5 clases **RF 0.543** tuned (`425/14/8`) y hold-out 0.611 (test sin HAIM/ANCO)
+- **09_pointnet:** PointNet++ con spatial CV y `taxonomy_level` (HU7 2 clases 0.566 final, 0.593 tuning; HU8 5 clases 0.137) — `config/taxonomy.yaml` centraliza especie→grupo; `pointnet_tuning`/`train` Mendieta `short` <1h con prioridad
 
-**Pendiente:** re-entrenamiento PointNet++ con `grupo` (2 clases) en Mendieta para cerrar métricas finales y export `species_predictions.gpkg` con `Dominante`/`Subdominante` (HU7) + `species_predictions_especie/` (HU8 draft).
+**Estado:** pipeline DVC limpio salvo `tune: always_changed`; `hu8-especie` con `HU8_factibilidad.md` y `holdout` como test externo.

@@ -1,5 +1,5 @@
 #!/bin/bash
-#SBATCH --job-name=pn_ft_grupo
+#SBATCH --job-name=pn_ft_grupo38
 #SBATCH --partition=short
 #SBATCH --nodes=1
 #SBATCH --ntasks=1
@@ -8,21 +8,20 @@
 #SBATCH --time=00:45:00
 #SBATCH --mail-type=ALL
 #SBATCH --mail-user=eharriet@fi.uba.ar
-
 . /etc/profile
 eval "$(~/miniconda3/bin/conda shell.bash hook)"
 conda activate pointnet
 cd ~/ceia-proyecto/forest_lidar_pipeline
-# Fine-tune PointNet grupo — best HP from tuning trial_9 (0.556) with frozen backbone and low LR
-# Uses 15-feat tabular best as reference; PointNet fine-tune with 2 frozen blocks, low LR 1e-4
+# Fine-tune PointNet grupo n=38 — best from new tune 0.593: lr 0.00015, 1024 pts, 32 64 128, no RGB, batch 8
+# Freeze 2 blocks, low LR 1e-4, 30 epochs
 python steps/09_pointnet/train.py \
     --cloud-dir data/04_features/tree_clouds_labeled \
     --fold-path data/06_reporting/fold_assignments.csv \
-    --output-dir data/06_reporting/pointnet_results_finetuned_grupo \
-    --n-points 4096 \
+    --output-dir data/06_reporting/pointnet_results_finetuned_grupo38 \
+    --n-points 1024 \
     --n-folds 3 \
     --epochs 30 \
-    --batch-size 4 \
+    --batch-size 8 \
     --lr 0.0001 \
     --weight-decay 0.0001 \
     --dropout 0.1 \
