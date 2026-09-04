@@ -128,7 +128,6 @@ def build_error_analysis(
             height_col = cand
             break
     if height_col is None:
-        # fallback any column containing height
         cands = [c for c in holdout_errors.columns if "height_m" in c]
         height_col = cands[0] if cands else None
     if height_col is not None:
@@ -138,6 +137,18 @@ def build_error_analysis(
         by_height["height_bin"] = by_height["height_bin"].astype(str)
     else:
         by_height = pd.DataFrame()
+
+    # Density bins (Charter 8.5 densidades)
+    density_col = next((c for c in ["point_density_2d", "point_density_2d_x", "point_density_2d_y"] if c in holdout_errors.columns), None)
+    if density_col is None:
+        density_col = next((c for c in holdout_errors.columns if "point_density" in c), None)
+    if density_col is not None:
+        dbins = [0, 150, 220, 300, 1000]
+        holdout_errors["density_bin"] = pd.cut(holdout_errors[density_col], bins=dbins)
+        by_density = holdout_errors.groupby("density_bin", observed=True).agg(n=("treeID", "size"), err=("correct", lambda s: 1 - s.mean())).reset_index()
+        by_density["density_bin"] = by_density["density_bin"].astype(str)
+    else:
+        by_density = pd.DataFrame()
 
     report = {
         "n_labeled": 38,
@@ -150,6 +161,7 @@ def build_error_analysis(
         "cv_per_fold": by_fold_cv,
         "by_tile": by_tile.to_dict(orient="records"),
         "by_height": by_height.to_dict(orient="records") if not by_height.empty else [],
+        "by_density": by_density.to_dict(orient="records") if not by_density.empty else [],
         "difficult_tile": by_tile.sort_values("error_rate", ascending=False).head(1).to_dict(orient="records")[0] if not by_tile.empty else None,
     }
     with open(out / "error_report.json", "w") as f:
@@ -223,6 +235,10 @@ def build_error_analysis(
             f.write("\n### Error por altura\n\n| bin | n | err |\n|---|---|---|\n")
             for _, row in by_height.iterrows():
                 f.write(f"| {row['height_bin']} | {row['n']} | {row['err']:.0%} |\n")
+        if not by_density.empty:
+            f.write("\n### Error por densidad (pts/m²)\n\n| bin | n | err |\n|---|---|---|\n")
+            for _, row in by_density.iterrows():
+                f.write(f"| {row['density_bin']} | {row['n']} | {row['err']:.0%} |\n")
         f.write("\n*Fuente: `consolidated_report.json` + `holdout_grupo_111_tuned.json` + `trees.gpkg` `holdout_assignments.csv:38`*\n")
     logger.info("Wrote %s", md)
     return report
