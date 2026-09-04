@@ -1438,8 +1438,8 @@ stages:
       size: 1897529
     - path: data/06_reporting/consolidated_report/consolidated_report.json
       hash: md5
-      md5: b21f4927a049696f0098ae2a68e68d3d
-      size: 19584
+      md5: f1cd0e398d7a4d487526381650b2a8e9
+      size: 19812
     - path: data/06_reporting/fold_assignments.csv
       hash: md5
       md5: 66a9c00429d63c4bfff2edba00a9508d
@@ -1455,9 +1455,9 @@ stages:
     outs:
     - path: data/06_reporting/error_analysis/
       hash: md5
-      md5: 1778bd16c6059cd581bbfcf391638b15.dir
-      size: 118803
-      nfiles: 6
+      md5: 520e89a1e964c5b34a2a6f0aa361d540.dir
+      size: 217114
+      nfiles: 7
   explain_shap_grupo:
     cmd: uv run python steps/08_model/shap_explain.py --feature-path 
       data/04_features/tree_features_with_rgb.parquet --fold-path 
@@ -1476,8 +1476,8 @@ stages:
       size: 226825
     - path: data/06_reporting/consolidated_report/consolidated_report.json
       hash: md5
-      md5: b21f4927a049696f0098ae2a68e68d3d
-      size: 19584
+      md5: f1cd0e398d7a4d487526381650b2a8e9
+      size: 19812
     - path: data/06_reporting/fold_assignments.csv
       hash: md5
       md5: 66a9c00429d63c4bfff2edba00a9508d
@@ -1544,8 +1544,8 @@ stages:
       nfiles: 6
     - path: steps/08_model/generate_consolidated_report.py
       hash: md5
-      md5: 80827d006267e422054c6eefe55e387b
-      size: 16849
+      md5: 29d3824e5de31a63a14caf75e54370cc
+      size: 17392
     params:
       params.yaml:
         train.taxonomy:
@@ -1557,6 +1557,6 @@ stages:
     outs:
     - path: data/06_reporting/consolidated_report/
       hash: md5
-      md5: 59b19cc53974aca9a5cb5e6b6405ae35.dir
-      size: 181121
+      md5: 1d30d31ff98cc79962b4971c00a8347d.dir
+      size: 181444
       nfiles: 6

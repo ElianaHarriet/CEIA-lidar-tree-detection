@@ -465,7 +465,7 @@ Tabla plana (34 filas × 7 columnas) generada por `spatial_split` (Y-contiguous 
 
 ### `consolidated_report.json` / `consolidated_report.md` (23)
 
-Consolidado generado por `generate_consolidated_report.py:1` desde `baseline_results_grupo/*_metrics.json:125` + `pointnet_results/metrics.json:406` + `holdout_*.json:210`. Campos: `models_grupo` (mean±std, per_class, CM, fold_results), `models_especie`, `holdout` (26/12), `best` `baseline_rf 0.705` por `macro_f1`, `figures` `confusion_rf_grupo_norm.png` etc. Markdown con tabla CV vs holdout y per-fold `fold2 Norte 0.580`.
+Consolidado generado por `generate_consolidated_report.py:1` desde `baseline_results_grupo/*_metrics.json:125` + `pointnet_results/metrics.json:406` + `holdout_*.json:210`. Campos: `models_grupo` (mean±std, micro-F1, per_class `P/R/F1`, CM, fold_results), `models_especie`, `holdout` (26/12, P/R por clase), `best` `baseline_rf 0.705` por `macro_f1`, `figures` `confusion_rf_grupo_norm.png` etc. Markdown con tabla CV `macro/micro-F1 P/R` vs holdout y per-fold `fold2 Norte 0.580` (Charter 8.5).
 
 ### `error_analysis/` (24)
 

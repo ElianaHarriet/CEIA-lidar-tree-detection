@@ -124,14 +124,23 @@ def build_consolidated_report(
     ablation = _read_json(rd / "ablation_report.json")
 
     # Build models table
+    def _micro_f1_from_cm(cm):
+        arr = np.array(cm, dtype=float)
+        tp = np.trace(arr)
+        total = arr.sum()
+        # micro-F1 = accuracy for single-label multiclass
+        return float(tp / total) if total > 0 else 0.0
+
     models: dict[str, Any] = {}
     for mid, m in [("baseline_rf", rf_m), ("baseline_xgb", xgb_m), ("baseline_lgbm", lgbm_m)]:
         if m:
             cm = m.get("confusion_matrix")
             prec, rec = _per_class_pr(cm) if cm else ([], [])
+            micro = _micro_f1_from_cm(cm) if cm else m.get("accuracy", 0)
             models[mid] = {
                 "macro_f1": m.get("mean_macro_f1"),
                 "macro_f1_std": m.get("std_macro_f1", 0),
+                "micro_f1": micro,
                 "accuracy": m.get("accuracy"),
                 "accuracy_std": m.get("accuracy_std", 0),
                 "balanced_accuracy": m.get("balanced_accuracy"),
@@ -165,9 +174,11 @@ def build_consolidated_report(
         if m:
             cm = m.get("confusion_matrix")
             prec, rec = _per_class_pr(cm) if cm else ([], [])
+            micro = _micro_f1_from_cm(cm) if cm else m.get("accuracy", 0)
             especie_models[mid] = {
                 "macro_f1": m.get("mean_macro_f1"),
                 "macro_f1_std": m.get("std_macro_f1", 0),
+                "micro_f1": micro,
                 "accuracy": m.get("accuracy"),
                 "balanced_accuracy": m.get("balanced_accuracy"),
                 "per_class_f1": m.get("per_class_f1"),
@@ -260,8 +271,8 @@ def build_consolidated_report(
         f.write("# Reporte consolidado de métricas — HU7 grupo / HU8 especie\n\n")
         f.write(f"*Generado {report['created']} — n=38, 111 feats, spatial 3-fold Y-contiguous, holdout 26/12 fold2 Norte*\n\n")
         f.write("## 1. Resumen HU7 grupo (Dominante/Subdominante)\n\n")
-        f.write("| Modelo | CV macro-F1 mean±std | BA mean±std | Acc mean±std | P per-class | R per-class | F1 per-class | Nota |\n")
-        f.write("|---|---:|---:|---:|---|---|---|---|\n")
+        f.write("| Modelo | CV macro-F1 mean±std | micro-F1 | BA mean±std | Acc mean±std | P per-class | R per-class | F1 per-class | Nota |\n")
+        f.write("|---|---:|---:|---:|---:|---|---|---|---|\n")
         for mid in ["baseline_rf", "baseline_xgb", "baseline_lgbm", "pointnet"]:
             m = models.get(mid)
             if not m:
@@ -274,7 +285,7 @@ def build_consolidated_report(
             per_r = ", ".join(f"{v:.3f}" for v in recs[:2]) if recs else "-"
             flag = " **SOTA**" if mid == best_id else (" (placeholder)" if m.get("placeholder") else "")
             f.write(
-                f"| {mid}{flag} | {m.get('macro_f1', 0):.3f} ±{m.get('macro_f1_std', 0):.3f} | "
+                f"| {mid}{flag} | {m.get('macro_f1', 0):.3f} ±{m.get('macro_f1_std', 0):.3f} | {m.get('micro_f1',0):.3f} | "
                 f"{m.get('balanced_accuracy', 0):.3f} ±{m.get('balanced_accuracy_std', 0):.3f} | "
                 f"{m.get('accuracy', 0):.3f} ±{m.get('accuracy_std', 0):.3f} | {per_p} | {per_r} | {per_f1} | {m.get('note','')} |\n"
             )
@@ -314,7 +325,7 @@ def build_consolidated_report(
         f.write("\n*Sin leakage: `evaluate_holdout.py:20` split `holdout_assignments.csv:38`.*\n\n")
 
         f.write("## 2. HU8 especie draft (5 clases 22/9/5/1/1)\n\n")
-        f.write("| Modelo | CV macro-F1 | P per-class | R per-class | F1 per-class | Nota |\n|---|---|---|---|---|---|\n")
+        f.write("| Modelo | CV macro-F1 | micro-F1 | P per-class | R per-class | F1 per-class | Nota |\n|---|---|---|---|---|---|---|\n")
         for mid, m in especie_models.items():
             f1s = m.get("per_class_f1", []) or []
             precs = m.get("per_class_precision", []) or []
@@ -322,7 +333,7 @@ def build_consolidated_report(
             per_f1 = ", ".join(f"{v:.2f}" for v in f1s) if f1s else "-"
             per_p = ", ".join(f"{v:.2f}" for v in precs) if precs else "-"
             per_r = ", ".join(f"{v:.2f}" for v in recs) if recs else "-"
-            f.write(f"| {mid} | {m.get('macro_f1',0):.3f} ±{m.get('macro_f1_std',0):.3f} | {per_p} | {per_r} | {per_f1} | {m.get('note','')} |\n")
+            f.write(f"| {mid} | {m.get('macro_f1',0):.3f} ±{m.get('macro_f1_std',0):.3f} | {m.get('micro_f1',0):.3f} | {per_p} | {per_r} | {per_f1} | {m.get('note','')} |\n")
         f.write("\n*HAIM/ANCO n=1 F1 0 no aprendible — ver `docs/08_model/HU8_factibilidad.md:27`.*\n\n")
 
         f.write("## 3. Tuning (Optuna 50 trials, spatial CV)\n\n")
