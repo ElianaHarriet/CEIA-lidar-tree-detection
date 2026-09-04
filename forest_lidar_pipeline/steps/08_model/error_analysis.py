@@ -59,7 +59,12 @@ def build_error_analysis(
     out.mkdir(parents=True, exist_ok=True)
 
     # Paths
-    final_report_path = rd / "final_report" / "final_report.json"
+    final_report_path = rd / "consolidated_report" / "consolidated_report.json"
+    # fallback legacy
+    if not final_report_path.exists():
+        alt = rd / "final_report" / "final_report.json"
+        if alt.exists():
+            final_report_path = alt
     fold_path = rd / "fold_assignments.csv"
     holdout_path = rd / "holdout_assignments.csv"
     holdout_json = rd / "holdout_grupo_111_tuned.json"
@@ -218,7 +223,7 @@ def build_error_analysis(
             f.write("\n### Error por altura\n\n| bin | n | err |\n|---|---|---|\n")
             for _, row in by_height.iterrows():
                 f.write(f"| {row['height_bin']} | {row['n']} | {row['err']:.0%} |\n")
-        f.write("\n*Fuente: `final_report.json` + `holdout_grupo_111_tuned.json` + `trees.gpkg` `holdout_assignments.csv:38`*\n")
+        f.write("\n*Fuente: `consolidated_report.json` + `holdout_grupo_111_tuned.json` + `trees.gpkg` `holdout_assignments.csv:38`*\n")
     logger.info("Wrote %s", md)
     return report
 

@@ -61,7 +61,7 @@ def plot_confusion(
     logger.info("Saved confusion %s", out_path)
 
 
-def build_final_report(
+def build_consolidated_report(
     results_dir: str | Path,
     output_dir: str | Path,
 ) -> dict[str, Any]:
@@ -229,14 +229,14 @@ def build_final_report(
     }
 
     # Write JSON
-    with open(out / "final_report.json", "w") as f:
+    with open(out / "consolidated_report.json", "w") as f:
         json.dump(report, f, indent=2)
-    logger.info("Wrote %s", out / "final_report.json")
+    logger.info("Wrote %s", out / "consolidated_report.json")
 
     # Write Markdown
-    md_path = out / "final_report.md"
+    md_path = out / "consolidated_report.md"
     with open(md_path, "w") as f:
-        f.write("# Reporte final de métricas — HU7 grupo / HU8 especie\n\n")
+        f.write("# Reporte consolidado de métricas — HU7 grupo / HU8 especie\n\n")
         f.write(f"*Generado {report['created']} — n=38, 111 feats, spatial 3-fold Y-contiguous, holdout 26/12 fold2 Norte*\n\n")
         f.write("## 1. Resumen HU7 grupo (Dominante/Subdominante)\n\n")
         f.write("| Modelo | CV macro-F1 mean±std | BA mean±std | Acc mean±std | F1 per-class | Nota |\n")
@@ -317,15 +317,20 @@ def build_final_report(
     return report
 
 
+def build_final_report(*args, **kwargs):
+    """Backward compat alias."""
+    return build_consolidated_report(*args, **kwargs)
+
+
 def main(argv: list[str] | None = None) -> None:
     import argparse
 
-    parser = argparse.ArgumentParser(description="Generate final consolidated report (CV+holdout+CM plots)")
+    parser = argparse.ArgumentParser(description="Generate consolidated report (CV+holdout+CM plots)")
     parser.add_argument("--results-dir", default="data/06_reporting", help="Results dir with baseline/pointnet/holdout")
-    parser.add_argument("--output-dir", default="data/06_reporting/final_report", help="Output dir for final_report.json/md")
+    parser.add_argument("--output-dir", default="data/06_reporting/consolidated_report", help="Output dir for consolidated_report.json/md")
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(message)s")
-    build_final_report(args.results_dir, args.output_dir)
+    build_consolidated_report(args.results_dir, args.output_dir)
 
 
 if __name__ == "__main__":

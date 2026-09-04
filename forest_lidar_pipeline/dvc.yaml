@@ -498,9 +498,9 @@ stages:
     - data/06_reporting/holdout_especie_111.json:
         cache: false
 
-  generate_final_report:
-    desc: 'Step 27 (HU7/HU8): Consolidated final metrics report CV+holdout+CM plots'
-    cmd: uv run python steps/08_model/generate_final_report.py --results-dir data/06_reporting --output-dir data/06_reporting/final_report
+  generate_consolidated_report:
+    desc: 'Step 27 (HU7/HU8): Consolidated metrics report CV+holdout+CM plots'
+    cmd: uv run python steps/08_model/generate_consolidated_report.py --results-dir data/06_reporting --output-dir data/06_reporting/consolidated_report
     deps:
     - data/06_reporting/baseline_results_grupo/
     - data/06_reporting/baseline_results_especie/
@@ -509,18 +509,18 @@ stages:
     - data/06_reporting/holdout_grupo_111_tuned.json
     - data/06_reporting/holdout_especie_111.json
     - data/06_reporting/ablation_report.json
-    - steps/08_model/generate_final_report.py
+    - steps/08_model/generate_consolidated_report.py
     params:
     - train.taxonomy
     outs:
-    - data/06_reporting/final_report/:
+    - data/06_reporting/consolidated_report/:
         persist: true
 
   analyze_errors:
     desc: 'Step 27b (HU7): Spatial error analysis — error_map + scatter height/area'
     cmd: uv run python steps/08_model/error_analysis.py --results-dir data/06_reporting --output-dir data/06_reporting/error_analysis
     deps:
-    - data/06_reporting/final_report/final_report.json
+    - data/06_reporting/consolidated_report/consolidated_report.json
     - data/06_reporting/fold_assignments.csv
     - data/06_reporting/trees.gpkg
     - data/04_features/tree_features_with_rgb.parquet
@@ -537,7 +537,7 @@ stages:
     - data/06_reporting/fold_assignments.csv
     - data/06_reporting/holdout_assignments.csv
     - data/06_reporting/baseline_results_grupo/rf_model.joblib
-    - data/06_reporting/final_report/final_report.json
+    - data/06_reporting/consolidated_report/consolidated_report.json
     - steps/08_model/shap_explain.py
     params:
     - train.baselines

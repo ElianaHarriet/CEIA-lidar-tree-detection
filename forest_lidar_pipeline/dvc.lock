@@ -1428,9 +1428,87 @@ stages:
       md5: 9c35e10c1438ac7ebfde42f4691e5112.dir
       size: 8138
       nfiles: 4
-  generate_final_report:
-    cmd: uv run python steps/08_model/generate_final_report.py --results-dir 
-      data/06_reporting --output-dir data/06_reporting/final_report
+  analyze_errors:
+    cmd: uv run python steps/08_model/error_analysis.py --results-dir 
+      data/06_reporting --output-dir data/06_reporting/error_analysis
+    deps:
+    - path: data/04_features/tree_features_with_rgb.parquet
+      hash: md5
+      md5: 67bc634933cdd3f5a39c6301841107cf
+      size: 1897529
+    - path: data/06_reporting/consolidated_report/consolidated_report.json
+      hash: md5
+      md5: 167441a4aa47c30bbc739daf3330c692
+      size: 18344
+    - path: data/06_reporting/fold_assignments.csv
+      hash: md5
+      md5: 66a9c00429d63c4bfff2edba00a9508d
+      size: 1564
+    - path: data/06_reporting/trees.gpkg
+      hash: md5
+      md5: 1024e6783dffb490cd7dfd7304e6de5b
+      size: 1761280
+    - path: steps/08_model/error_analysis.py
+      hash: md5
+      md5: 973d6b7f8190a62054cff7b3159b2499
+      size: 10652
+    outs:
+    - path: data/06_reporting/error_analysis/
+      hash: md5
+      md5: 1778bd16c6059cd581bbfcf391638b15.dir
+      size: 118803
+      nfiles: 6
+  explain_shap_grupo:
+    cmd: uv run python steps/08_model/shap_explain.py --feature-path 
+      data/04_features/tree_features_with_rgb.parquet --fold-path 
+      data/06_reporting/fold_assignments.csv --holdout-path 
+      data/06_reporting/holdout_assignments.csv --model-path 
+      data/06_reporting/baseline_results_grupo/rf_model.joblib --output-dir 
+      data/06_reporting/shap_grupo
+    deps:
+    - path: data/04_features/tree_features_with_rgb.parquet
+      hash: md5
+      md5: 67bc634933cdd3f5a39c6301841107cf
+      size: 1897529
+    - path: data/06_reporting/baseline_results_grupo/rf_model.joblib
+      hash: md5
+      md5: a1a79a4f3628cbe527ba91299505690e
+      size: 226825
+    - path: data/06_reporting/consolidated_report/consolidated_report.json
+      hash: md5
+      md5: 167441a4aa47c30bbc739daf3330c692
+      size: 18344
+    - path: data/06_reporting/fold_assignments.csv
+      hash: md5
+      md5: 66a9c00429d63c4bfff2edba00a9508d
+      size: 1564
+    - path: data/06_reporting/holdout_assignments.csv
+      hash: md5
+      md5: 7445ac674eff427cc089fd9417ad0aa4
+      size: 1786
+    - path: steps/08_model/shap_explain.py
+      hash: md5
+      md5: 49aad5081e689f721ab29d0c77391985
+      size: 12178
+    params:
+      params.yaml:
+        train.baselines:
+          n_estimators: 100
+          random_state: 42
+          class_weight: balanced
+          max_depth: 10
+          min_samples_leaf: 2
+          learning_rate: 0.1
+    outs:
+    - path: data/06_reporting/shap_grupo/
+      hash: md5
+      md5: b27e9542fb5cb777e565d622304905cc.dir
+      size: 486026
+      nfiles: 12
+  generate_consolidated_report:
+    cmd: uv run python steps/08_model/generate_consolidated_report.py 
+      --results-dir data/06_reporting --output-dir 
+      data/06_reporting/consolidated_report
     deps:
     - path: data/06_reporting/ablation_report.json
       hash: md5
@@ -1464,10 +1542,10 @@ stages:
       md5: cbf2afa86252596b9042e29b10c118de.dir
       size: 968258
       nfiles: 6
-    - path: steps/08_model/generate_final_report.py
+    - path: steps/08_model/generate_consolidated_report.py
       hash: md5
-      md5: 3081590b27c7af1c4c9afde689323454
-      size: 14815
+      md5: 04f498ff3fdb1b0c78a433b96d69f569
+      size: 14994
     params:
       params.yaml:
         train.taxonomy:
@@ -1477,85 +1555,8 @@ stages:
           family_col: Familia
           group_col: Grupo
     outs:
-    - path: data/06_reporting/final_report/
+    - path: data/06_reporting/consolidated_report/
       hash: md5
-      md5: 65cda7151788813ff8030644f918714b.dir
+      md5: ded6c1e38515ba143523680eba6ef159.dir
       size: 179453
       nfiles: 6
-  analyze_errors:
-    cmd: uv run python steps/08_model/error_analysis.py --results-dir 
-      data/06_reporting --output-dir data/06_reporting/error_analysis
-    deps:
-    - path: data/04_features/tree_features_with_rgb.parquet
-      hash: md5
-      md5: 67bc634933cdd3f5a39c6301841107cf
-      size: 1897529
-    - path: data/06_reporting/final_report/final_report.json
-      hash: md5
-      md5: 167441a4aa47c30bbc739daf3330c692
-      size: 18344
-    - path: data/06_reporting/fold_assignments.csv
-      hash: md5
-      md5: 66a9c00429d63c4bfff2edba00a9508d
-      size: 1564
-    - path: data/06_reporting/trees.gpkg
-      hash: md5
-      md5: 1024e6783dffb490cd7dfd7304e6de5b
-      size: 1761280
-    - path: steps/08_model/error_analysis.py
-      hash: md5
-      md5: 20e6766f61874201e68d4bb052f4ca7b
-      size: 10453
-    outs:
-    - path: data/06_reporting/error_analysis/
-      hash: md5
-      md5: 1778bd16c6059cd581bbfcf391638b15.dir
-      size: 118803
-      nfiles: 6
-  explain_shap_grupo:
-    cmd: uv run python steps/08_model/shap_explain.py --feature-path 
-      data/04_features/tree_features_with_rgb.parquet --fold-path 
-      data/06_reporting/fold_assignments.csv --holdout-path 
-      data/06_reporting/holdout_assignments.csv --model-path 
-      data/06_reporting/baseline_results_grupo/rf_model.joblib --output-dir 
-      data/06_reporting/shap_grupo
-    deps:
-    - path: data/04_features/tree_features_with_rgb.parquet
-      hash: md5
-      md5: 67bc634933cdd3f5a39c6301841107cf
-      size: 1897529
-    - path: data/06_reporting/baseline_results_grupo/rf_model.joblib
-      hash: md5
-      md5: a1a79a4f3628cbe527ba91299505690e
-      size: 226825
-    - path: data/06_reporting/final_report/final_report.json
-      hash: md5
-      md5: 167441a4aa47c30bbc739daf3330c692
-      size: 18344
-    - path: data/06_reporting/fold_assignments.csv
-      hash: md5
-      md5: 66a9c00429d63c4bfff2edba00a9508d
-      size: 1564
-    - path: data/06_reporting/holdout_assignments.csv
-      hash: md5
-      md5: 7445ac674eff427cc089fd9417ad0aa4
-      size: 1786
-    - path: steps/08_model/shap_explain.py
-      hash: md5
-      md5: 49aad5081e689f721ab29d0c77391985
-      size: 12178
-    params:
-      params.yaml:
-        train.baselines:
-          n_estimators: 100
-          random_state: 42
-          class_weight: balanced
-          max_depth: 10
-          min_samples_leaf: 2
-          learning_rate: 0.1
-    outs:
-    - path: data/06_reporting/shap_grupo/
-      hash: md5
-      md5: b27e9542fb5cb777e565d622304905cc.dir
-      size: 486026
-      nfiles: 12

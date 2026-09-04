@@ -303,9 +303,9 @@ uv run python steps/08_model/predict_species.py --model-dir data/06_reporting/ba
 
 Organiza resultados por modelo en carpetas separadas, genera tabla comparativa unificada (`comparison.json`), y exporta predicciones como GeoPackage con geometrías de ápices (`species_predictions.gpkg`, 2442 árboles con `predicted_species` = grupo).
 
-### `generate_final_report` (reportes finales)
+### `generate_consolidated_report` (reporte consolidado)
 
-Consolida `baseline_results_grupo/_especie/*_metrics.json:125` + `pointnet_results/metrics.json:406` + `holdout_*.json:210` en `final_report.json` + `final_report.md` + `figures/confusion_*_norm.png` (recall). Tabla CV mean±std vs holdout 26/12 sin leakage, per-fold y per-class.
+Consolida `baseline_results_grupo/_especie/*_metrics.json:125` + `pointnet_results/metrics.json:406` + `holdout_*.json:210` en `consolidated_report.json` + `consolidated_report.md` + `figures/confusion_*_norm.png` (recall). Tabla CV mean±std vs holdout 26/12 sin leakage, per-fold y per-class.
 
 ### `analyze_errors` (errores espacial)
 
