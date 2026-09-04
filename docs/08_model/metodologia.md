@@ -1,13 +1,13 @@
 # Bloque 08 — Ablación de Features RGB (HU6) y Clasificación por Grupos Ecológicos (HU7)
 
-> **Last Updated:** 2026-08-29
+> **Last Updated:** 2026-09-03
 > **Purpose:** Documentar la ablación de features RGB (HU6) y los baselines tabulares con spatial CV (HU7) para la clasificación taxonómica por **grupos ecológicos** (HU7) y especie como draft (HU8).
 
 ---
 
 ## Objetivo
 
-Determinar la contribución incremental de las features espectrales RGB (HU6) frente a las features estructurales (HU5) en la clasificación supervisada de árboles del Bosque Los Monges (48 individuos etiquetados en campo, 5 especies). Del total, 34 individuos se vincularon por join espacial tras resolver ambigüedades.
+Determinar la contribución incremental de las features espectrales RGB (HU6) frente a las features estructurales (HU5) en la clasificación supervisada de árboles del Bosque Los Monges (48 individuos etiquetados en campo, 5 especies). Del total, 38 individuos se vincularon por join espacial con `max_distance_m 7.0` tras resolver ambigüedades (34 con 5.0).
 
 **HU7 — Clasificación operativa:** grupos ecológicos por hábito/rol en el bosque (ver `config/taxonomy.yaml`). Las 5 especies colapsan en 2 grupos:
 - **Dominante / Emergente del dosel:** HAIM (Lapacho, Bignoniaceae) + SCLO (Quebracho colorado, Anacardiaceae) → 21 individuos
@@ -302,6 +302,18 @@ uv run python steps/08_model/predict_species.py --model-dir data/06_reporting/ba
 ### `organize_results` y `export_predictions`
 
 Organiza resultados por modelo en carpetas separadas, genera tabla comparativa unificada (`comparison.json`), y exporta predicciones como GeoPackage con geometrías de ápices (`species_predictions.gpkg`, 2442 árboles con `predicted_species` = grupo).
+
+### `generate_final_report` (reportes finales)
+
+Consolida `baseline_results_grupo/_especie/*_metrics.json:125` + `pointnet_results/metrics.json:406` + `holdout_*.json:210` en `final_report.json` + `final_report.md` + `figures/confusion_*_norm.png` (recall). Tabla CV mean±std vs holdout 26/12 sin leakage, per-fold y per-class.
+
+### `analyze_errors` (errores espacial)
+
+Une `fold_assignments.csv:180` + `trees.gpkg` + `holdout_grupo_111_tuned.json` en `error_analysis/errors.csv` (12 holdout) + `error_by_tile.csv` + `error_report.json` + `error_map.png` (x/y) + `error_scatter_height_area.png`. Documenta `fold2 Norte 0.580` y `tile (4,3) 67%`.
+
+### `explain_shap_grupo` (SHAP grupo)
+
+`shap.TreeExplainer(RF 275/16/6 all 38)` → `shap_values.parquet 38×111` + `shap_rank.csv` `saturation_mean 0.029, intensity_cv 0.026, height_m 0.022` vs Gini `importance_comparison.csv` + `permutation 50× holdout 12` + `shap_by_group.json` structural vs RGB + `shap_beeswarm.png` `shap_bar.png` `dependence_*`.
 
 ---
 
