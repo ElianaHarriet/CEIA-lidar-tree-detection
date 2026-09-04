@@ -29,6 +29,19 @@ def _normalize_cm(cm: list[list[int]]) -> np.ndarray:
     return arr / row_sums
 
 
+def _per_class_pr(cm: list[list[int]]) -> tuple[list[float], list[float]]:
+    arr = np.array(cm, dtype=float)
+    n = arr.shape[0]
+    prec, rec = [], []
+    for i in range(n):
+        tp = arr[i, i]
+        col = arr[:, i].sum()
+        row = arr[i, :].sum()
+        prec.append(float(tp / col) if col > 0 else 0.0)
+        rec.append(float(tp / row) if row > 0 else 0.0)
+    return prec, rec
+
+
 def plot_confusion(
     cm: list[list[int]],
     classes: list[str],
@@ -114,6 +127,8 @@ def build_consolidated_report(
     models: dict[str, Any] = {}
     for mid, m in [("baseline_rf", rf_m), ("baseline_xgb", xgb_m), ("baseline_lgbm", lgbm_m)]:
         if m:
+            cm = m.get("confusion_matrix")
+            prec, rec = _per_class_pr(cm) if cm else ([], [])
             models[mid] = {
                 "macro_f1": m.get("mean_macro_f1"),
                 "macro_f1_std": m.get("std_macro_f1", 0),
@@ -122,8 +137,10 @@ def build_consolidated_report(
                 "balanced_accuracy": m.get("balanced_accuracy"),
                 "balanced_accuracy_std": m.get("balanced_accuracy_std", 0),
                 "per_class_f1": m.get("per_class_f1"),
+                "per_class_precision": prec,
+                "per_class_recall": rec,
                 "classes": m.get("classes"),
-                "confusion_matrix": m.get("confusion_matrix"),
+                "confusion_matrix": cm,
                 "fold_results": m.get("fold_results", []),
                 "note": "RF/XGB/LGBM spatial 3-fold CV, 111 feats",
             }
@@ -146,14 +163,18 @@ def build_consolidated_report(
     especie_models: dict[str, Any] = {}
     for mid, m in [("especie_rf", rf_e), ("especie_xgb", xgb_e), ("especie_lgbm", lgbm_e)]:
         if m:
+            cm = m.get("confusion_matrix")
+            prec, rec = _per_class_pr(cm) if cm else ([], [])
             especie_models[mid] = {
                 "macro_f1": m.get("mean_macro_f1"),
                 "macro_f1_std": m.get("std_macro_f1", 0),
                 "accuracy": m.get("accuracy"),
                 "balanced_accuracy": m.get("balanced_accuracy"),
                 "per_class_f1": m.get("per_class_f1"),
+                "per_class_precision": prec,
+                "per_class_recall": rec,
                 "classes": m.get("classes"),
-                "confusion_matrix": m.get("confusion_matrix"),
+                "confusion_matrix": cm,
                 "note": "Especie 5 clases, spatial 3-fold CV",
             }
     if pointnet_e:
@@ -239,18 +260,23 @@ def build_consolidated_report(
         f.write("# Reporte consolidado de métricas — HU7 grupo / HU8 especie\n\n")
         f.write(f"*Generado {report['created']} — n=38, 111 feats, spatial 3-fold Y-contiguous, holdout 26/12 fold2 Norte*\n\n")
         f.write("## 1. Resumen HU7 grupo (Dominante/Subdominante)\n\n")
-        f.write("| Modelo | CV macro-F1 mean±std | BA mean±std | Acc mean±std | F1 per-class | Nota |\n")
-        f.write("|---|---:|---:|---:|---|---|\n")
+        f.write("| Modelo | CV macro-F1 mean±std | BA mean±std | Acc mean±std | P per-class | R per-class | F1 per-class | Nota |\n")
+        f.write("|---|---:|---:|---:|---|---|---|---|\n")
         for mid in ["baseline_rf", "baseline_xgb", "baseline_lgbm", "pointnet"]:
             m = models.get(mid)
             if not m:
                 continue
-            per = ", ".join(f"{v:.3f}" for v in m.get("per_class_f1", [])[:2]) if m.get("per_class_f1") else "-"
+            f1s = m.get("per_class_f1", []) or []
+            precs = m.get("per_class_precision", []) or []
+            recs = m.get("per_class_recall", []) or []
+            per_f1 = ", ".join(f"{v:.3f}" for v in f1s[:2]) if f1s else "-"
+            per_p = ", ".join(f"{v:.3f}" for v in precs[:2]) if precs else "-"
+            per_r = ", ".join(f"{v:.3f}" for v in recs[:2]) if recs else "-"
             flag = " **SOTA**" if mid == best_id else (" (placeholder)" if m.get("placeholder") else "")
             f.write(
                 f"| {mid}{flag} | {m.get('macro_f1', 0):.3f} ±{m.get('macro_f1_std', 0):.3f} | "
                 f"{m.get('balanced_accuracy', 0):.3f} ±{m.get('balanced_accuracy_std', 0):.3f} | "
-                f"{m.get('accuracy', 0):.3f} ±{m.get('accuracy_std', 0):.3f} | {per} | {m.get('note','')} |\n"
+                f"{m.get('accuracy', 0):.3f} ±{m.get('accuracy_std', 0):.3f} | {per_p} | {per_r} | {per_f1} | {m.get('note','')} |\n"
             )
         f.write("\n**CV:** `evaluate_spatial_cv` `n_folds=3 y_contiguous` `forest_lidar_pipeline/steps/08_model/train_model.py:214` — suma `confusion_matrix` `[[14,9],[2,13]]` RF grupo.\n")
         f.write("**Best:** `{} {:.3f}` por `macro_f1`.\n\n".format(best_id, best_f1 if best_f1 >= 0 else 0))
@@ -264,26 +290,39 @@ def build_consolidated_report(
             f.write(f"\n*Fold2 Norte 8 Dom/4 Subdominante más difícil 0.580 — ver `docs/08_model/analisis_HU7_HU8.md:27`.*\n\n")
 
         f.write("### Holdout 26/12 sin leakage (fold2 Norte test)\n\n")
+        # compute holdout P/R for display
+        def _holdout_pr(holdout):
+            if not holdout or not holdout.get("confusion_matrix"):
+                return "-", "-"
+            prec, rec = _per_class_pr(holdout["confusion_matrix"])
+            return ", ".join(f"{v:.3f}" for v in prec), ", ".join(f"{v:.3f}" for v in rec)
         if holdout_grupo:
+            hg_prec, hg_rec = _holdout_pr(holdout_grupo)
             f.write(
                 f"- **RF grupo 275/16/6 balanced_subsample 111 feats:** `acc {holdout_grupo['accuracy']:.3f}` "
                 f"`BA {holdout_grupo['balanced_accuracy']:.3f}` `macro-F1 {holdout_grupo['macro_f1']:.3f}` "
-                f"`per-class {holdout_grupo['per_class_f1']}` `CM {holdout_grupo['confusion_matrix']} [[3,5],[0,4]]` "
+                f"`P {hg_prec}` `R {hg_rec}` `F1 {holdout_grupo['per_class_f1']}` `CM {holdout_grupo['confusion_matrix']} [[3,5],[0,4]]` "
                 f"`n_train {holdout_grupo['n_train']} {holdout_grupo['train_distribution']}` / `n_test {holdout_grupo['n_test']} {holdout_grupo['test_distribution']}`\n"
             )
         if holdout_especie:
+            he_prec, he_rec = _holdout_pr(holdout_especie)
             f.write(
                 f"- **RF especie 425/14/8 111 feats:** `macro-F1 {holdout_especie['macro_f1']:.3f}` "
-                f"`per-class {holdout_especie['per_class_f1']}` `CM {holdout_especie['confusion_matrix']}` "
+                f"`P {he_prec}` `R {he_rec}` `F1 {holdout_especie['per_class_f1']}` `CM {holdout_especie['confusion_matrix']}` "
                 f"`extra 3class SCLO/CAPA/ASQU {holdout_especie.get('macro_f1_3class','-')}`\n"
             )
         f.write("\n*Sin leakage: `evaluate_holdout.py:20` split `holdout_assignments.csv:38`.*\n\n")
 
         f.write("## 2. HU8 especie draft (5 clases 22/9/5/1/1)\n\n")
-        f.write("| Modelo | CV macro-F1 | BA | per-class | Nota |\n|---|---|---|---|---|\n")
+        f.write("| Modelo | CV macro-F1 | P per-class | R per-class | F1 per-class | Nota |\n|---|---|---|---|---|---|\n")
         for mid, m in especie_models.items():
-            per = ", ".join(f"{v:.2f}" for v in m.get("per_class_f1", [])) if m.get("per_class_f1") else "-"
-            f.write(f"| {mid} | {m.get('macro_f1',0):.3f} ±{m.get('macro_f1_std',0):.3f} | {m.get('balanced_accuracy',0):.3f} | {per} | {m.get('note','')} |\n")
+            f1s = m.get("per_class_f1", []) or []
+            precs = m.get("per_class_precision", []) or []
+            recs = m.get("per_class_recall", []) or []
+            per_f1 = ", ".join(f"{v:.2f}" for v in f1s) if f1s else "-"
+            per_p = ", ".join(f"{v:.2f}" for v in precs) if precs else "-"
+            per_r = ", ".join(f"{v:.2f}" for v in recs) if recs else "-"
+            f.write(f"| {mid} | {m.get('macro_f1',0):.3f} ±{m.get('macro_f1_std',0):.3f} | {per_p} | {per_r} | {per_f1} | {m.get('note','')} |\n")
         f.write("\n*HAIM/ANCO n=1 F1 0 no aprendible — ver `docs/08_model/HU8_factibilidad.md:27`.*\n\n")
 
         f.write("## 3. Tuning (Optuna 50 trials, spatial CV)\n\n")

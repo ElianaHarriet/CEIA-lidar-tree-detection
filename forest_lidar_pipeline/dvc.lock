@@ -950,8 +950,8 @@ stages:
     outs:
     - path: data/06_reporting/model_results/
       hash: md5
-      md5: 39cb3c0e66c6e08813026bca092e2cb8.dir
-      size: 708046
+      md5: 0c75969819487a6241ac0671ac686f08.dir
+      size: 708145
       nfiles: 13
   export_predictions:
     cmd: uv run python steps/08_model/export_predictions.py --predictions-path 
@@ -1438,8 +1438,8 @@ stages:
       size: 1897529
     - path: data/06_reporting/consolidated_report/consolidated_report.json
       hash: md5
-      md5: 167441a4aa47c30bbc739daf3330c692
-      size: 18344
+      md5: b21f4927a049696f0098ae2a68e68d3d
+      size: 19584
     - path: data/06_reporting/fold_assignments.csv
       hash: md5
       md5: 66a9c00429d63c4bfff2edba00a9508d
@@ -1476,8 +1476,8 @@ stages:
       size: 226825
     - path: data/06_reporting/consolidated_report/consolidated_report.json
       hash: md5
-      md5: 167441a4aa47c30bbc739daf3330c692
-      size: 18344
+      md5: b21f4927a049696f0098ae2a68e68d3d
+      size: 19584
     - path: data/06_reporting/fold_assignments.csv
       hash: md5
       md5: 66a9c00429d63c4bfff2edba00a9508d
@@ -1544,8 +1544,8 @@ stages:
       nfiles: 6
     - path: steps/08_model/generate_consolidated_report.py
       hash: md5
-      md5: 04f498ff3fdb1b0c78a433b96d69f569
-      size: 14994
+      md5: 80827d006267e422054c6eefe55e387b
+      size: 16849
     params:
       params.yaml:
         train.taxonomy:
@@ -1557,6 +1557,6 @@ stages:
     outs:
     - path: data/06_reporting/consolidated_report/
       hash: md5
-      md5: ded6c1e38515ba143523680eba6ef159.dir
-      size: 179453
+      md5: 59b19cc53974aca9a5cb5e6b6405ae35.dir
+      size: 181121
       nfiles: 6
