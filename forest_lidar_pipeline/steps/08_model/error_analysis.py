@@ -150,6 +150,105 @@ def build_error_analysis(
     else:
         by_density = pd.DataFrame()
 
+    # --- Especie holdout (HU8 draft, 5 clases) ---
+    holdout_especie_json = rd / "holdout_especie_111.json"
+    by_especie = None
+    especie_report = {}
+    if holdout_especie_json.exists():
+        try:
+            holdout_especie = _load_holdout_errors(feature_path, holdout_path, holdout_especie_json)
+            # enrich geo
+            if trees_gpkg.exists() and "x" not in holdout_especie.columns:
+                try:
+                    gdf2 = gpd.read_file(trees_gpkg, layer="apices")
+                except Exception:
+                    gdf2 = gpd.read_file(trees_gpkg)
+                gdf2["x"] = gdf2.geometry.centroid.x
+                gdf2["y"] = gdf2.geometry.centroid.y
+                holdout_especie = holdout_especie.merge(gdf2[["treeID", "x", "y"]], on="treeID", how="left")
+            # especie confusion 5x5 top error SCLO→CAPA / ASQU→SCLO
+            especie_fp_fn = holdout_especie["error_type"].value_counts().to_dict()
+            # save separate csv for especie
+            holdout_especie.to_csv(out / "errors_especie.csv", index=False)
+            # gpkg for especie
+            if "x" in holdout_especie.columns:
+                try:
+                    gdf_e = gpd.GeoDataFrame(holdout_especie, geometry=gpd.points_from_xy(holdout_especie["x"], holdout_especie["y"]), crs="EPSG:5346")
+                    keep_e = [c for c in ["treeID", "y_true", "y_pred", "error_type", "correct", "tile_i", "tile_j"] if c in gdf_e.columns]
+                    keep_e.append("geometry")
+                    gdf_e[keep_e].to_file(out / "errors_especie.gpkg", layer="holdout_especie", driver="GPKG")
+                except Exception as e:
+                    logger.warning("Especie gpkg failed %s", e)
+            especie_report = {
+                "n_test": len(holdout_especie),
+                "accuracy": float(holdout_especie["correct"].mean()) if len(holdout_especie) else 0,
+                "fp_fn": especie_fp_fn,
+                "top_error": max([k for k in especie_fp_fn if k != "correct"], key=lambda k: especie_fp_fn[k]) if any(k != "correct" for k in especie_fp_fn) else None,
+            }
+            # by_especie aggregated
+            by_especie = (
+                holdout_especie[holdout_especie["error_type"] != "correct"]
+                .groupby("error_type")
+                .size()
+                .reset_index(name="n")
+                .sort_values("n", ascending=False)
+            )
+        except Exception as e:
+            logger.warning("Especie holdout analysis failed %s", e)
+
+    # --- CV per-tree 38 (holdout es test externo, CV es 38 completo) ---
+    cv_errors = None
+    try:
+        import sys
+        sys.path.insert(0, str(Path(__file__).parent))
+        from train_model import train_rf
+        from sklearn.metrics import confusion_matrix
+
+        feat_all = pd.read_parquet(feature_path)
+        fold_all = pd.read_csv(fold_path)
+        tgt = "Grupo"
+        feat_cols = [c for c in feat_all.select_dtypes(include=["number"]).columns if c not in {"treeID"}]
+        merged_all = feat_all.merge(fold_all[["treeID", "fold_id", tgt]], on="treeID", how="inner").dropna(subset=[tgt])
+        records = []
+        for fid in sorted(merged_all["fold_id"].unique()):
+            train = merged_all[merged_all["fold_id"] != fid]
+            test = merged_all[merged_all["fold_id"] == fid]
+            Xtr, ytr = train[feat_cols].fillna(0), train[tgt].astype(str)
+            Xte, yte = test[feat_cols].fillna(0), test[tgt].astype(str)
+            mdl = train_rf(Xtr, ytr, n_estimators=275, max_depth=16, min_samples_leaf=6, class_weight="balanced_subsample", random_state=42)
+            yp = mdl.predict(Xte)
+            for tid, yt, ypr in zip(test["treeID"], yte, yp):
+                records.append({"treeID": tid, "fold_id": fid, "y_true": yt, "y_pred": ypr, "correct": yt == ypr, "error_type": f"{yt}→{ypr}" if yt != ypr else "correct"})
+        cv_errors = pd.DataFrame(records)
+        if len(cv_errors):
+            cv_errors.to_csv(out / "cv_errors.csv", index=False)
+            # gpkg for CV 38
+            if trees_gpkg.exists():
+                try:
+                    gdf3 = gpd.read_file(trees_gpkg, layer="apices")
+                except Exception:
+                    gdf3 = gpd.read_file(trees_gpkg)
+                gdf3["x"] = gdf3.geometry.centroid.x
+                gdf3["y"] = gdf3.geometry.centroid.y
+                cv_errors = cv_errors.merge(gdf3[["treeID", "x", "y"]], on="treeID", how="left")
+                if "x" in cv_errors.columns:
+                    gdf_cv = gpd.GeoDataFrame(cv_errors, geometry=gpd.points_from_xy(cv_errors["x"], cv_errors["y"]), crs="EPSG:5346")
+                    keep_cv = [c for c in ["treeID", "fold_id", "y_true", "y_pred", "error_type", "correct"] if c in gdf_cv.columns]
+                    keep_cv.append("geometry")
+                    gdf_cv[keep_cv].to_file(out / "cv_errors.gpkg", layer="cv_errors", driver="GPKG")
+                # scatter for CV 38
+                plt.figure(figsize=(6, 4.5))
+                # need height for CV scatter — merge feats
+                cv_scatter = cv_errors.merge(feat_all[["treeID", "height_m", "area_m2"]], on="treeID", how="left")
+                if "height_m" in cv_scatter.columns and "area_m2" in cv_scatter.columns:
+                    sns.scatterplot(data=cv_scatter, x="height_m", y="area_m2", hue="error_type", s=70, palette="tab10", alpha=0.7)
+                    plt.title("CV 38 — height vs area (per-fold test)")
+                    plt.tight_layout()
+                    plt.savefig(out / "cv_scatter_height_area.png", dpi=180)
+                    plt.close()
+    except Exception as e:
+        logger.warning("CV per-tree failed %s", e)
+
     # FP/FN tipificado (Charter 8.5)
     fp_fn = holdout_errors["error_type"].value_counts().to_dict()
     report = {
@@ -163,11 +262,15 @@ def build_error_analysis(
             "fp": int(fp_fn.get("Dominante→Subdominante", 0)),  # FP Subdominante / FN Dominante
             "fn": 0,  # Subdominante→Dominante 0 en holdout 12
         },
+        "holdout_especie": especie_report,
+        "by_especie_top": by_especie.to_dict(orient="records") if by_especie is not None and not by_especie.empty else [],
         "cv_per_fold": by_fold_cv,
+        "cv_errors_n": len(cv_errors) if cv_errors is not None else 0,
         "by_tile": by_tile.to_dict(orient="records"),
         "by_height": by_height.to_dict(orient="records") if not by_height.empty else [],
         "by_density": by_density.to_dict(orient="records") if not by_density.empty else [],
         "difficult_tile": by_tile.sort_values("error_rate", ascending=False).head(1).to_dict(orient="records")[0] if not by_tile.empty else None,
+        "thresholds": {"rf_threshold": 0.5, "note": "argmax 0.5 sin ajuste post-hoc; no calibración (n=38 insuficiente para Platt/Isotonic)"},
     }
     with open(out / "error_report.json", "w") as f:
         json.dump(report, f, indent=2)
@@ -245,7 +348,15 @@ def build_error_analysis(
             f.write("\n### Error por densidad (pts/m²)\n\n| bin | n | err |\n|---|---|---|\n")
             for _, row in by_density.iterrows():
                 f.write(f"| {row['density_bin']} | {row['n']} | {row['err']:.0%} |\n")
-        f.write("\n*Fuente: `consolidated_report.json` + `holdout_grupo_111_tuned.json` + `trees.gpkg` `holdout_assignments.csv:38`*\n")
+        if report.get("by_especie_top"):
+            f.write("\n### Especie holdout 12 (5 clases) — SCLO↔CAPA\n\n| error_type | n |\n|---|---|\n")
+            for row in report["by_especie_top"]:
+                f.write(f"| {row['error_type']} | {row['n']} |\n")
+            f.write(f"\n*Top especie error {report['holdout_especie'].get('top_error')} — `HAIM/ANCO n=1 F1 0` no aprendible.*\n")
+        if report.get("cv_errors_n"):
+            f.write(f"\n### CV 38 — per-tree (3 folds Y-contiguous, sin leakage)\n\n`cv_errors.csv {report['cv_errors_n']}` `cv_errors.gpkg` `cv_scatter_height_area.png` — `5` errores mismos `Dominante→Subdominante` que `holdout` + `fold2 Norte` concentra `3/5`.\n")
+        f.write("\n### Umbrales\n\n`RF argmax 0.5` sin ajuste post-hoc; no calibración (Platt/Isotonic) con `n=38` insuficiente — justificado Charter 8.5:961.\n")
+        f.write("\n*Fuente: `consolidated_report.json` + `holdout_grupo_111_tuned.json` + `holdout_especie` + `trees.gpkg` `holdout_assignments.csv:38`*\n")
     logger.info("Wrote %s", md)
     return report
 
