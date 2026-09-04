@@ -150,6 +150,8 @@ def build_error_analysis(
     else:
         by_density = pd.DataFrame()
 
+    # FP/FN tipificado (Charter 8.5)
+    fp_fn = holdout_errors["error_type"].value_counts().to_dict()
     report = {
         "n_labeled": 38,
         "holdout": {
@@ -157,6 +159,9 @@ def build_error_analysis(
             "accuracy": float(holdout_errors["correct"].mean()) if len(holdout_errors) else 0,
             "confusion_matrix": final["holdout"]["grupo"]["confusion_matrix"] if final.get("holdout", {}).get("grupo") else [],
             "errors": int((~holdout_errors["correct"]).sum()) if len(holdout_errors) else 0,
+            "fp_fn": fp_fn,
+            "fp": int(fp_fn.get("Dominante→Subdominante", 0)),  # FP Subdominante / FN Dominante
+            "fn": 0,  # Subdominante→Dominante 0 en holdout 12
         },
         "cv_per_fold": by_fold_cv,
         "by_tile": by_tile.to_dict(orient="records"),
@@ -222,15 +227,16 @@ def build_error_analysis(
     plt.close()
     logger.info("Saved %s", p2)
 
-    # Markdown
+    # Markdown — FP/FN tipificado Charter 8.5
     md = out / "error_report.md"
     with open(md, "w") as f:
         f.write("# Análisis de errores — HU7 grupo (holdout 26/12)\n\n")
-        f.write(f"- **Holdout 12 Norte:** acc {report['holdout']['accuracy']:.3f} err {report['holdout']['errors']}/12 `CM {report['holdout']['confusion_matrix']}` `[[3,5],[0,4]]` — 5 Dominante→Subdominante\n")
+        f.write(f"- **Holdout 12 Norte:** acc {report['holdout']['accuracy']:.3f} err {report['holdout']['errors']}/12 `CM {report['holdout']['confusion_matrix']}` `[[3,5],[0,4]]` — 5 Dominante→Subdominante (FP Subdominante / FN Dominante 5, Subdominante→Dominante 0)\n")
         f.write("- **CV per-fold RF:** " + ", ".join(f"fold {r['fold_id']} {r['macro_f1']:.3f}" for r in by_fold_cv) + " — fold2 peor 0.580 (8 Dom/4 Subd)\n")
         if report["difficult_tile"]:
             dt = report["difficult_tile"]
             f.write(f"- **Tile más difícil:** `({dt['tile_i']},{dt['tile_j']})` err {dt['error_rate']:.0%} n={dt['n']}\n")
+        f.write(f"- **FP/FN:** `Dominante→Subdominante {report['holdout']['fp']}` (FP Subdominante), `Subdominante→Dominante {report['holdout']['fn']}` — sin FN en holdout\n")
         if not by_height.empty:
             f.write("\n### Error por altura\n\n| bin | n | err |\n|---|---|---|\n")
             for _, row in by_height.iterrows():

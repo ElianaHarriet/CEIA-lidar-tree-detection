@@ -1450,13 +1450,13 @@ stages:
       size: 1761280
     - path: steps/08_model/error_analysis.py
       hash: md5
-      md5: 57f9a946b2b02eb8b9b8111b712b93c2
-      size: 11703
+      md5: 8d3b2f01dcc4de1fc2b997479f01682c
+      size: 12276
     outs:
     - path: data/06_reporting/error_analysis/
       hash: md5
-      md5: 1927a7c6f441c325b7821281cfd66bde.dir
-      size: 217442
+      md5: e6323af508e72d1ab6c40030ee7f07b7.dir
+      size: 217724
       nfiles: 7
   explain_shap_grupo:
     cmd: uv run python steps/08_model/shap_explain.py --feature-path 
