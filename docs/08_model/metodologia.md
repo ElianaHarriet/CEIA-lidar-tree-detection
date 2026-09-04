@@ -15,7 +15,7 @@ Determinar la contribución incremental de las features espectrales RGB (HU6) fr
 
 > **Por qué grupos y no familia:** en este dataset familia es 1:1 con especie (5 especies → 5 familias, sin ganancia para el desbalance). El agrupamiento ecológico reduce a 2 clases balanceadas, mejora la potencia estadística y mantiene relevancia para manejo forestal de INTA. La taxonomía completa (especie → familia) se preserva en `config/taxonomy.yaml` y es usable con `--taxonomy-level familia` cuando haya más especies por familia.
 
-**HU8 — Especie como draft (aspiracional):** se mantiene el pipeline a nivel especie (5 clases, 34 muestras) vía `train.taxonomy.level=especie` o `--taxonomy-level especie`. Queda como código + modelos `baseline_results_especie/` para que INTA lo reutilice sin intervención cuando acumule más etiquetas.
+**HU8 — Especie como draft (aspiracional):** se mantiene el pipeline a nivel especie (5 clases, 38 muestras: 22 SCLO/9 CAPA/5 ASQU/1 HAIM/1 ANCO) vía `train.taxonomy.level=especie` o `--taxonomy-level especie`. Queda como código + modelos `baseline_results_especie/` para que INTA lo reutilice sin intervención cuando acumule más etiquetas.
 
 **Criterio de aceptación (HU6):** RGB debe mejorar macro-F1 ≥ 2pp. Si no, las features RGB no se integran al pipeline de clasificación final.
 
@@ -37,11 +37,11 @@ Output:
 ```
 
 Parámetros:
-- `max_distance_m: 5.0` — umbral de matching. Etiquetas sin ápice dentro de 5m quedan sin match.
+- `max_distance_m: 7.0` — umbral de matching (sweep 5→15m, 7.0 óptimo +4 vs 5.0). Etiquetas sin ápice dentro de 7m quedan sin match.
 
 **Resolución de conflictos:** si dos etiquetas de campo de especie **distinta** se asignan al mismo árbol detectado (un ápice ambiguo por merge de segmentación), el árbol se excluye del entrenamiento como ambigüedad (`_resolve_conflicts`). Si mapean al mismo árbol con la misma especie, se conserva la más cercana. Esto ocurrió con el treeID 1932 (SCLO y CAPA a 2.53m/4.95m del mismo ápice) y se descartó.
 
-- Resultado real (con fix): 34/48 labels matched y sin ambigüedades → 34 árboles únicos en los folds.
+- Resultado real (con fix): 38/48 labels matched y sin ambigüedades → 38 árboles únicos en los folds (Arbol 48 null geom no recuperable).
 
 ### `spatial_split`
 
@@ -55,8 +55,8 @@ Inputs:
   - config/taxonomy.yaml
 
 Outputs:
-  - data/06_reporting/fold_assignments.csv  → 34 filas × 7 cols (treeID,fold_id,tile_i,tile_j,Especie,Familia,Grupo)
-  - data/06_reporting/labeled_features.parquet → 34 filas × 119 cols (features + labels)
+  - data/06_reporting/fold_assignments.csv  → 38 filas × 7 cols (treeID,fold_id,tile_i,tile_j,Especie,Familia,Grupo)
+  - data/06_reporting/labeled_features.parquet → 38 filas × 119 cols (features + labels)
 ```
 
 `fold_assignments.csv` mantiene las tres columnas taxonómicas para trazabilidad; `train_baselines` y `TreePointCloudDataset` eligen `Grupo` (HU7) o `Especie` (HU8 draft) según `params.yaml → train.taxonomy.level`.
@@ -207,7 +207,7 @@ Los siguientes outputs de HU6 están listos para ser consumidos por HU7:
 | `segmented_tiles_dedup/` (54 LAZ) | LAZ con treeID por punto | Nubes de puntos por árbol (X,Y,Z,R,G,B,HAG) |
 | `tree_features_with_rgb.parquet` | Parquet (2442 × 113) | Baseline tabular para comparación RF vs 3D |
 | `spatial_join.csv` | CSV (48 × 4), treeID int64 | Mapping treeID → especie para 36 árboles etiquetados |
-| `fold_assignments.csv` | CSV (34 × 7), con Familia/Grupo | Ground truth para HU7 (Grupo) y HU8 draft (Especie) |
+| `fold_assignments.csv` | CSV (38 × 7), con Familia/Grupo | Ground truth para HU7 (Grupo) y HU8 draft (Especie) |
 | `ablation_report.json` | JSON | Decisión documentada: RGB accepted (+12.78pp) |
 | `params.yaml` | YAML | `train.taxonomy.level`, `train.use_rgb`, `train.hidden_channels`, etc. |
 | `config/taxonomy.yaml` | YAML | Mapeos especie→familia/grupo |
@@ -251,7 +251,7 @@ Config de búsqueda (`params.yaml → train.tune`): `n_trials`, `seed`, espacios
 
 ### `select_features` (análisis de dimensionalidad)
 
-Con solo ~34 muestras etiquetadas frente a 111 features, el overfitting por altas dimensiones es la principal limitación — mayor que el tuning. `select_features.py` ranking features por importancia RF, poda alta correlación (>0.9) y evalúa subsets de tamaño creciente con spatial CV. Resultado clave: **el subset decorrelationado de 10 features supera a las 111**.
+Con solo ~38 muestras etiquetadas frente a 111 features, el overfitting por altas dimensiones es la principal limitación — mayor que el tuning. `select_features.py` ranking features por importancia RF, poda alta correlación (>0.9) y evalúa subsets de tamaño creciente con spatial CV. Resultado clave: **el subset decorrelationado de 10 features supera a las 111** (0.783 vs 0.705, pero con leakage si ranking en full n=38).
 
 ### Resultados
 
