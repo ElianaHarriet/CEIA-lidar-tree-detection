@@ -106,12 +106,22 @@ def build_shap_grupo(
     shap_rank.to_csv(out / "shap_rank.csv", index=False)
     logger.info("SHAP mean_abs top5: %s", shap_rank.head(5).to_dict(orient="records"))
 
-    # Also save Gini importances for comparison
+    # Also save Gini importances for comparison (RF + XGB Charter 8.5)
     if hasattr(model, "feature_importances_"):
         gini = pd.DataFrame({"feature": feature_cols, "gini": model.feature_importances_}).sort_values("gini", ascending=False)
         gini["gini_rank"] = np.arange(1, len(gini) + 1)
         # merge with shap rank
         comp = shap_rank.merge(gini, on="feature", how="left")
+        # try XGB importances as well
+        xgb_path = Path(str(model_path).replace("rf_model.joblib", "xgb_model.joblib"))
+        if xgb_path.exists():
+            try:
+                xgb_model = joblib.load(xgb_path)
+                if hasattr(xgb_model, "feature_importances_"):
+                    xgb_imp = pd.DataFrame({"feature": feature_cols, "xgb_gain": xgb_model.feature_importances_})
+                    comp = comp.merge(xgb_imp, on="feature", how="left")
+            except Exception as e:
+                logger.warning("XGB imp failed %s", e)
         comp.to_csv(out / "importance_comparison.csv", index=False)
 
     # Group SHAP (structural vs RGB)
@@ -163,10 +173,8 @@ def build_shap_grupo(
     plt.close()
     logger.info("Saved %s", p_bar)
 
-    # Beeswarm summary — shap.summary_plot with show=False
+    # Beeswarm summary — shap.summary_plot with show=False (per-class Subdominante + Dominante Charter 8.5)
     plt.figure(figsize=(7, 5))
-    # shap.summary_plot expects shap_values for one class; use sv
-    # For beeswarm, need to handle feature names; use shap.summary_plot with max_display 15
     try:
         shap.summary_plot(sv, X_all, feature_names=feature_cols, max_display=15, show=False)
         p_bee = out / "shap_beeswarm.png"
@@ -174,10 +182,17 @@ def build_shap_grupo(
         plt.savefig(p_bee, dpi=180, bbox_inches="tight")
         plt.close()
         logger.info("Saved %s", p_bee)
+        # Per-class second: Dominante is -sv for binary
+        plt.figure(figsize=(7, 5))
+        shap.summary_plot(-sv, X_all, feature_names=feature_cols, max_display=15, show=False)
+        p_bee2 = out / "shap_beeswarm_Dominante.png"
+        plt.tight_layout()
+        plt.savefig(p_bee2, dpi=180, bbox_inches="tight")
+        plt.close()
+        logger.info("Saved %s", p_bee2)
     except Exception as e:
         logger.warning("Beeswarm failed %s", e)
         plt.close()
-        # fallback: create empty placeholder
         plt.figure(figsize=(6, 3))
         plt.text(0.5, 0.5, f"beeswarm failed: {e}", ha="center", fontsize=8)
         p_bee = out / "shap_beeswarm.png"
@@ -225,12 +240,12 @@ def build_shap_grupo(
     with open(out / "shap_report.json", "w") as f:
         json.dump(report, f, indent=2)
 
-    # Markdown
+    # Markdown — Charter 8.5 per-class
     md = out / "shap_report.md"
     with open(md, "w") as f:
         f.write("# SHAP grupo — Dominante/Subdominante (RF 275/16/6, n=38)\n\n")
-        f.write(f"*TreeSHAP sobre `baseline_results_grupo/rf_model.joblib` (all 38) + Permutation 50× holdout 12 sin leakage*\n\n")
-        f.write("## Top5 SHAP (mean |SHAP| Subdominante)\n\n| rank | feature | mean|SHAP| | Gini | perm mean±std |\n|---|---|---|---:|---:|\n")
+        f.write(f"*TreeSHAP RF `baseline_results_grupo/rf_model.joblib` (all 38) + Permutation 50× holdout 12 sin leakage + XGB Gini Charter 8.5*\n\n")
+        f.write("## Top5 SHAP (mean |SHAP| Subdominante — Dominante es opuesto)\n\n| rank | feature | mean|SHAP| | Gini RF | XGB gain | perm mean±std |\n|---|---|---|---:|---:|---:|---:|\n")
         comp_path = out / "importance_comparison.csv"
         if comp_path.exists():
             comp_df = pd.read_csv(comp_path)
@@ -238,13 +253,14 @@ def build_shap_grupo(
             perm_std_map = perm_df.set_index("feature")["perm_std"].to_dict()
             for _, row in comp_df.head(5).iterrows():
                 feat = row["feature"]
-                f.write(f"| {int(row['rank'])} | {feat} | {row['mean_abs_shap']:.4f} | {row.get('gini',0):.4f} | {perm_map.get(feat,0):.3f} ±{perm_std_map.get(feat,0):.3f} |\n")
+                f.write(f"| {int(row['rank'])} | {feat} | {row['mean_abs_shap']:.4f} | {row.get('gini',0):.4f} | {row.get('xgb_gain',0):.4f} | {perm_map.get(feat,0):.3f} ±{perm_std_map.get(feat,0):.3f} |\n")
         f.write("\n## SHAP por familia de features\n\n")
         for g, v in shap_by_group.items():
             f.write(f"- **{g}** {v['n_features']} feats: sum {v['sum_mean_abs_shap']:.3f} mean/feat {v['mean_per_feat']:.4f}\n")
-        f.write(f"\n*Gini sesga continuas; SHAP corrige — comparar `shap_bar.png` vs `permutation_importance.csv`.*\n")
+        f.write(f"\n*Gini RF sesga continuas; SHAP corrige; XGB gain Charter 8.5 — comparar `shap_bar.png` `shap_beeswarm.png` `shap_beeswarm_Dominante.png` vs `permutation_importance.csv`.*\n")
         f.write("\n## Holdout permutation F1\n\n")
         f.write(f"`macro-F1 {report['holdout_perm_f1']:.3f}` en test 12 (re-train 26) — honesto sin ver test durante SHAP.\n")
+        f.write("\n*Per-class: Subdominante SHAP mostrado; Dominante es `-SHAP` (binary) — ver `shap_beeswarm_Dominante.png`.*\n")
     logger.info("Wrote %s", md)
     return report
 

@@ -1488,8 +1488,8 @@ stages:
       size: 1786
     - path: steps/08_model/shap_explain.py
       hash: md5
-      md5: 49aad5081e689f721ab29d0c77391985
-      size: 12178
+      md5: f2bcf5d783a73653277ce47d1850c934
+      size: 13326
     params:
       params.yaml:
         train.baselines:
@@ -1502,9 +1502,9 @@ stages:
     outs:
     - path: data/06_reporting/shap_grupo/
       hash: md5
-      md5: b27e9542fb5cb777e565d622304905cc.dir
-      size: 486026
-      nfiles: 12
+      md5: 19db318f98055e88b2a6608aa998bd77.dir
+      size: 643032
+      nfiles: 13
   generate_consolidated_report:
     cmd: uv run python steps/08_model/generate_consolidated_report.py 
       --results-dir data/06_reporting --output-dir 
