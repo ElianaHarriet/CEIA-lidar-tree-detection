@@ -1,7 +1,7 @@
 # Bloque 09 — Clasificación de Especies/Grupos con PointNet++ (HU7/HU8)
 
-> **Last Updated:** 2026-08-29
-> **Purpose:** Clasificar árboles a partir de nubes de puntos LiDAR 3D usando PointNet++ con validación cruzada espacial (3 folds Y-contiguous). HU7 opera sobre **grupos ecológicos** (2 clases); HU8 draft mantiene especie (5 clases).
+> **Last Updated:** 2026-09-04
+> **Purpose:** Clasificar árboles a partir de nubes de puntos LiDAR 3D usando PointNet++ con validación cruzada espacial (3 folds Y-contiguous, n=38, 7.0m). HU7 opera sobre **grupos ecológicos** (2 clases 23/15); HU8 draft mantiene especie (5 clases 22/9/5/1/1).
 
 ---
 
@@ -137,17 +137,18 @@ Por cada fold se reportan:
 
 ## Resultados
 
-Con 34 árboles etiquetados, el rendimiento está acotado por n. El agrupamiento a 2 clases mejora la señal respecto a 5 especies.
+Con 38 árboles etiquetados (sweep 7.0m +4 vs 34), el rendimiento está acotado por n pero mejora la señal del agrupamiento a 2 clases vs 5 especies.
 
-### Baselines tabulares de referencia (spatial CV, 3 folds, `Grupo`)
+### Baselines tabulares de referencia (spatial CV, 3 folds Y-contiguous, `Grupo` 23/15, `max_distance 7.0`)
 
-| Modelo | macro-F1 | balanced_accuracy | n clases |
-|---|---|---|---|
-| RF | **0.5877** | 0.7190 | 2 (Dominante/Subdominante) |
-| XGBoost | 0.4966 | — | 2 |
-| LightGBM | 0.3700 | — | 2 |
+| Modelo | macro-F1 | micro-F1 | balanced_accuracy | n clases | nota |
+|---|---|---|---|---|---|
+| RF tuned 275/16/6 | **0.705 ±0.109** | 0.711 | 0.774 | 2 | SOTA HU7 `consolidated_report` |
+| RF | 0.641 ±0.16 | 0.707 | 0.742 | 2 | unbiased 111 feats |
+| XGBoost | 0.576 ±0.188 | 0.605 | 0.667 | 2 |  |
+| LightGBM | 0.386 ±0.026 | 0.632 | 0.500 | 2 |  |
 
-A nivel especie (5 clases, HU8 draft): RF 0.2988, XGB 0.3910, LGBM 0.0864. Familia es 1:1 con especie (mismos valores).
+A nivel especie (5 clases 22/9/5/1/1, HU8 draft): RF tuned `425/14/8` **0.544 ±0.059 micro 0.705** `P 0.0/0.50/0.58/0.0/0.86`, XGB `0.452`, LGBM `0.086`. Familia 1:1 con especie. Holdout grupo `0.580 [[3,5],[0,4]]` train `0.974` — ver `consolidated_report`.
 
 ### PointNet++ — estado actual
 
@@ -156,7 +157,7 @@ A nivel especie (5 clases, HU8 draft): RF 0.2988, XGB 0.3910, LGBM 0.0864. Famil
 | Código | Implementado, `taxonomy_level` soportado, tests pasan |
 | Entrenamiento GPU | Cluster Mendieta operativo; re-entrenar con `taxonomy_level=grupo` (2 clases) mejora convergencia vs 5 |
 | Local | `train.gpu_available: false` → placeholder `data/06_reporting/pointnet_results/metrics.json` |
-| Dataset local | `TreePointCloudDataset` verifica 34 LAZ, 2 clases para grupo, 5 para especie |
+| Dataset local | `TreePointCloudDataset` verifica 38 LAZ, 2 clases para grupo 23/15, 5 para especie 22/9/5/1/1 |
 
 Los checkpoints previos (2026-07-25, 5 clases) son incompatibles con el modelo de 2 clases; se reentrenan con `unc/deploy_pointnet.sh` que ahora propaga `train.taxonomy.level`.
 

@@ -306,6 +306,20 @@ def build_error_analysis(
     plt.close()
     logger.info("Saved %s", p1)
 
+    # Species error bar (HU8 draft, 5 clases) — SCLO↔CAPA
+    if by_especie is not None and not by_especie.empty:
+        plt.figure(figsize=(6, 3.5))
+        sns.barplot(data=by_especie, x="error_type", y="n", palette="Reds_d")
+        plt.title("Especie holdout — top errores (SCLO↔CAPA)")
+        plt.xlabel("error_type")
+        plt.ylabel("n")
+        plt.xticks(rotation=15, ha="right")
+        plt.tight_layout()
+        p_especie = out / "error_species_bar.png"
+        plt.savefig(p_especie, dpi=180)
+        plt.close()
+        logger.info("Saved %s", p_especie)
+
     # Scatter height vs area colored by error_type (n=12)
     plt.figure(figsize=(6, 4.5))
     # robust column detection
