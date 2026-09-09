@@ -1,45 +1,56 @@
-# Site Summary Generation (HU4)
+# Bloque 06: resumen por sitio con densidad y cobertura de copas
 
-Generación de tabla consolidada por sitio con métricas de conteo, densidad y cobertura de copas.
+> Documento actualizado en septiembre de 2026 con los resultados de la primera versión del proyecto.
 
----
+## Introducción
 
-## Objetivo
+Este bloque consolida a nivel de sitio las métricas de conteo, densidad y cobertura que describen el bosque detectado. El propósito del proyecto, con base en la planificación acordada en octubre de 2025, es dotar al equipo técnico de una herramienta automatizada que permita clasificar especies arbóreas e identificar la cantidad de individuos por especie en bosques nativos, a partir de nubes de puntos *LiDAR*, que corresponde a *Light Detection and Ranging*, y datos de campo.
 
-Generar un resumen a nivel de sitio que consolide:
-- Conteo de árboles individuales
-- Densidad (individuos por hectárea)
-- Cobertura de copas (bruta y neta)
-- Validaciones de consistencia entre etapas del pipeline
+El caso de estudio se concentra en un sitio de 200 a 300 hectáreas en Yungas, Jujuy, con un conjunto inicial de 120 árboles georreferenciados, de los que 38 se vincularon de forma confiable con la nube *LiDAR*. El alcance se limita a árboles de gran porte organizados en hasta seis categorías y a datos de una única campaña *LiDAR*, sin análisis multitemporal. Tras segmentar 2.442 árboles individuales, este bloque resume el sitio en tablas y capas espaciales listas para reporte y visualización.
 
----
+Para facilitar la lectura no técnica: la densidad indica individuos por hectárea; la cobertura bruta suma el área de todas las copas aunque se superpongan; la cobertura neta mide el área ocupada por copas sin duplicar superposiciones; y el control de consistencia verifica que el conteo coincida entre etapas del pipeline.
 
-## Componentes
+## Objetivos de este bloque
 
-### 1. Site Area Calculator
+* generar una tabla consolidada por sitio con área, conteo, densidad y cobertura de copas;
+* distinguir cobertura bruta y neta con criterios reproducibles;
+* validar consistencia entre segmentación y resumen por sitio con reporte auditable;
+* exportar capas espaciales por tesela para análisis en GIS.
 
-**Módulo:** `steps/06_site_summary/site_area_calculator.py`
+## Dependencias y librerías
 
-Calcula el área total del sitio usando dos métodos con fallback automático:
+El archivo `forest_lidar_pipeline/pyproject.toml` organiza las dependencias en dos grupos. Para este bloque se usan `geopandas` y `shapely` para área, unión de copas y exportación vectorial, `laspy` con `lazrs` para lectura de rectángulos envolventes de teselas en formato `.laz` cuando existe el directorio de entrada, `pyarrow` para tabulares intermedios y `pyyaml` para parámetros de `params.yaml`. La instalación se realiza con `uv sync --all-groups` desde `forest_lidar_pipeline/`.
 
-#### Método primario: From Tiles Bbox
-```python
-calculate_site_area_from_tiles(tiles_dir)
-```
-- Lee todos los archivos `.laz` en el directorio
-- Calcula el bounding box global (min/max de todos los tiles)
-- Retorna área en m² y hectáreas
-- **Ventaja:** Representa el área realmente procesada por el pipeline
+## Componentes del cálculo
 
-#### Método fallback: From GeoPackage Bbox
-```python
-calculate_site_area_from_gpkg(gpkg_path, layer="apices")
-```
-- Se usa cuando no hay tiles disponibles
-- Calcula bbox desde la capa de árboles en trees.gpkg
-- **Ventaja:** Siempre disponible si existe el GeoPackage
+### Cálculo de área del sitio
 
-**Output:**
+Módulo: `steps/06_site_summary/site_area_calculator.py`.
+
+El área total del sitio se calcula con dos métodos y con respaldo automático.
+
+#### Método principal desde el rectángulo envolvente de teselas
+
+Función: `calculate_site_area_from_tiles(tiles_dir)`.
+
+Pasos:
+
+* lee todos los archivos `.laz` del directorio;
+* calcula el rectángulo envolvente global con mínimos y máximos de todas las teselas;
+* retorna el área en metros cuadrados y en hectáreas.
+
+Ventaja: representa el área efectivamente procesada por el pipeline.
+
+#### Método de respaldo desde el GeoPackage
+
+Función: `calculate_site_area_from_gpkg(gpkg_path, layer="apices")`.
+
+Se usa cuando no hay teselas disponibles y calcula el rectángulo envolvente desde la capa de árboles en `trees.gpkg`.
+
+Ventaja: siempre disponible si existe el GeoPackage.
+
+Salida de referencia:
+
 ```json
 {
   "area_m2": 405000.0,
@@ -49,25 +60,30 @@ calculate_site_area_from_gpkg(gpkg_path, layer="apices")
 }
 ```
 
----
+### Cálculo de cobertura de copas
 
-### 2. Crown Coverage Calculator
+Módulo: `steps/06_site_summary/crown_coverage_calculator.py`.
 
-**Módulo:** `steps/06_site_summary/crown_coverage_calculator.py`
+Este módulo calcula cobertura con y sin superposición.
 
-Calcula métricas de cobertura de copas considerando superposiciones.
+#### Cobertura bruta
 
-#### Cobertura Bruta (Gross Coverage)
-- **Definición:** Suma de las áreas individuales de todas las copas
-- **Cálculo:** `sum(crown.area for crown in crowns)`
-- **Característica:** Puede exceder 100% del área del sitio si hay superposición
+Definición: suma de las áreas individuales de todas las copas.
 
-#### Cobertura Neta (Net Coverage)
-- **Definición:** Área de la unión de todas las copas (sin superposición)
-- **Cálculo:** `crowns.unary_union.area`
-- **Característica:** Representa la cobertura real del sitio (siempre ≤ 100%)
+Cálculo: suma del área de cada copa.
 
-**Output:**
+Característica: puede superar el 100 por ciento del área del sitio si hay superposición.
+
+#### Cobertura neta
+
+Definición: área de la unión de todas las copas sin duplicar superposición.
+
+Cálculo: área de la unión de geometrías con `unary_union`.
+
+Característica: representa la cobertura efectiva del sitio y siempre resulta menor o igual que 100 por ciento.
+
+Salida de referencia:
+
 ```json
 {
   "crown_area_total_m2": 620201.73,
@@ -79,63 +95,57 @@ Calcula métricas de cobertura de copas considerando superposiciones.
 }
 ```
 
-**Ejemplo de superposición:**
-- Si dos copas de 100 m² se superponen en 50 m²:
-  - Cobertura bruta = 200 m²
-  - Cobertura neta = 150 m²
+Ejemplo de superposición: si dos copas de 100 metros cuadrados se superponen en 50 metros cuadrados, la cobertura bruta es 200 metros cuadrados y la neta es 150 metros cuadrados.
 
----
+### Controles de consistencia
 
-### 3. Consistency Checks
+Este control valida coherencia entre segmentación, con HU3, y resumen por sitio, con HU4.
 
-Valida la consistencia entre etapas HU3 (segmentación) y HU4 (site summary).
+Chequeos realizados:
 
-**Chequeos realizados:**
 ```python
-# 1. Conteo debe coincidir entre:
-n_trees_tree_outputs_report  # De tree_outputs_report.json (HU3)
-n_trees_apices_layer         # De trees.gpkg capa apices
-n_trees_crowns_layer         # De trees.gpkg capa crowns
+# conteo debe coincidir entre fuentes
+n_trees_tree_outputs_report  # de tree_outputs_report.json con HU3
+n_trees_apices_layer         # de trees.gpkg capa apices
+n_trees_crowns_layer         # de trees.gpkg capa crowns
 
-# 2. Calcular diferencia porcentual
-diff_pct = |n_report - n_apices| / n_report * 100
+# diferencia porcentual
+diff_pct = abs(n_report - n_apices) / n_report * 100
 
-# 3. Determinar status
-status = "OK" if all_match else "WARNING"
+# estado
+status = "OK" si hay coincidencia exacta, "WARNING" en caso contrario
 ```
 
-**Criterio de aceptación:**
-- ✅ **OK:** Los tres conteos coinciden exactamente
-- ⚠️ **WARNING:** Hay discrepancias (diff_pct > 0)
+Criterio de aceptación:
 
----
+* `OK` cuando los tres conteos coinciden de forma exacta;
+* `WARNING` cuando hay discrepancias con `diff_pct` mayor que cero.
 
-## Flujo de Ejecución
+## Flujo de ejecución
 
 ```mermaid
 graph TD
-    A[Tiles LAZ] --> B[Calculate Site Area]
-    C[trees.gpkg] --> D[Load Apices & Crowns]
-    E[tree_outputs_report.json] --> F[Load Tree Count]
-    B --> G[Compute Density]
+    A[Teselas LAZ] --> B[Calcular área del sitio]
+    C[trees.gpkg] --> D[Cargar ápices y copas]
+    E[tree_outputs_report.json] --> F[Cargar conteo de árboles]
+    B --> G[Calcular densidad]
     D --> G
-    D --> H[Calculate Coverage]
+    D --> H[Calcular cobertura]
     B --> H
-    F --> I[Consistency Check]
+    F --> I[Control de consistencia]
     D --> I
-    G --> J[Build Report]
+    G --> J[Construir reporte]
     H --> J
     I --> J
-    J --> K[CSV Table]
-    J --> L[JSON Report]
+    J --> K[Tabla CSV]
+    J --> L[Reporte JSON]
 ```
 
----
+## Salidas del bloque
 
-## Outputs
+### Tabla en formato CSV
 
-### 1. CSV Table
-**Path:** `data/06_reporting/site_summary_table.csv`
+Ruta: `data/06_reporting/site_summary_table.csv`.
 
 Tabla simplificada para análisis rápido:
 
@@ -144,10 +154,11 @@ site,area_ha,n_individuos,densidad_ind_ha,crown_area_gross_ha,crown_area_net_ha,
 IA_LIDAR_Data_001,40.5,2442,60.3,62.02,38.5,95.1
 ```
 
-### 2. JSON Report
-**Path:** `data/06_reporting/site_summary_report.json`
+### Reporte en formato JSON
 
-Reporte completo con metadatos y quality checks:
+Ruta: `data/06_reporting/site_summary_report.json`.
+
+Reporte completo con metadatos y controles de calidad:
 
 ```json
 {
@@ -180,12 +191,14 @@ Reporte completo con metadatos y quality checks:
 }
 ```
 
-### 4. GeoJSON Spatial Layer
-**Path:** `data/06_reporting/site_summary_tiles.geojson`
+### Capa espacial en formato GeoJSON por tesela
 
-Capa geoespacial con geometrías de tiles y métricas asociadas para análisis espacial en GIS.
+Ruta: `data/06_reporting/site_summary_tiles.geojson`.
 
-**Estructura:**
+Capa geoespacial con geometrías de teselas y métricas asociadas para análisis en GIS.
+
+Estructura de referencia:
+
 ```json
 {
   "type": "FeatureCollection",
@@ -204,144 +217,129 @@ Capa geoespacial con geometrías de tiles y métricas asociadas para análisis e
       },
       "geometry": {
         "type": "Polygon",
-        "coordinates": [[...]]
+        "coordinates": [[ "..." ]]
       }
     }
   ]
 }
 ```
 
-**Uso:**
-- Abrir en QGIS/ArcGIS para visualización espacial
-- Crear mapas de densidad y cobertura por tile
-- Identificar tiles con valores atípicos
+Uso recomendado:
 
-**Configuración:**
+* abrir en QGIS o ArcGIS para visualización espacial;
+* crear mapas de densidad y cobertura por tesela;
+* identificar teselas con valores atípicos.
+
+Configuración:
+
 ```yaml
 site_summary:
   export_geojson: true
 ```
 
-> Nota: la segmentación consume el bloque `segmentation:` de `params.yaml`. El sweep de hiperparámetros queda como paso manual para actualizar esos valores cuando quieras.
+Nota: la segmentación consume el bloque `segmentation` de `params.yaml`. El barrido de hiperparámetros queda como paso manual para actualizar esos valores cuando resulte necesario.
 
----
+## Métricas de referencia
 
-## Métricas de Referencia
-
-**Dataset:** IA_LIDAR_Data_001 (~40 ha, Yungas Jujuy)
+Conjunto: IA LIDAR Data 001 con cerca de 40 hectáreas en Yungas, Jujuy.
 
 | Métrica | Valor | Interpretación |
-|---------|-------|----------------|
-| Árboles detectados | 2.442 | Total de individuos tras deduplicación |
-| Densidad | ~60 ind/ha | Densidad alta, bosque nativo maduro |
-| Cobertura bruta | ~155% | Indica superposición significativa de copas |
-| Cobertura neta | ~95% | Excelente cobertura del sitio |
-| Área media de copa | 254 m² | ~16m de diámetro promedio |
+|---|---|---|
+| árboles detectados | 2442 | total de individuos tras deduplicación |
+| densidad | cerca de 60 individuos por hectárea | densidad alta, propia de bosque nativo maduro |
+| cobertura bruta | cerca de 155 por ciento | indica superposición significativa de copas |
+| cobertura neta | cerca de 95 por ciento | cobertura muy alta del sitio |
+| área media de copa | 254 metros cuadrados | cerca de 16 metros de diámetro promedio |
 
----
+## Consideraciones técnicas
 
-## Consideraciones Técnicas
+### Área del sitio
 
-### 1. Área del Sitio
-- **Método preferido:** Desde tiles LAZ (más preciso)
-- **Fallback:** Desde bbox de trees.gpkg (siempre disponible)
-- **Limitación:** El bbox puede incluir áreas sin árboles
+* método preferido: desde teselas LAZ por mayor precisión;
+* respaldo: desde rectángulo envolvente de `trees.gpkg` cuando no hay teselas;
+* limitación: el rectángulo envolvente puede incluir áreas sin árboles.
 
-### 2. Superposición de Copas
-- **Normal:** Cobertura bruta > cobertura neta
-- **Esperado en bosques densos:** Gross puede ser 130-180% del área
-- **Interpretación:** Alta superposición = competencia por luz
+### Superposición de copas
 
-### 3. Consistencia
-- **Threshold sugerido:** diff_pct ≤ 1% (actualmente se valida exact match)
-- **Causas de discrepancia:**
-  - Cambios en parámetros de segmentación
-  - Reclasificación de árboles de borde
-  - Bugs en deduplicación
+* resulta normal que la cobertura bruta supere a la neta;
+* en bosques densos es esperable que la bruta alcance entre 130 y 180 por ciento del área;
+* una alta superposición sugiere competencia por luz.
 
----
+### Consistencia
 
-## Uso
+* umbral sugerido con diferencia porcentual menor o igual que uno por ciento, aunque en la implementación actual se valida coincidencia exacta;
+* causas posibles de discrepancia: cambios en parámetros de segmentación, reclasificación de árboles de borde o inconsistencias en deduplicación.
 
-### Ejecutar como stage DVC:
+## Reproducibilidad y configuración
+
+### Ejecución como etapa de DVC
+
+Antes de ejecutar conviene verificar que `params.yaml` refleje el nombre del sitio, si requiere forzado, y los umbrales de densidad y cobertura deseados. Luego se usa:
+
 ```bash
 uv run dvc repro generate_site_summary
 ```
 
-### Ejecutar standalone:
+### Ejecución directa
+
 ```bash
 uv run python steps/06_site_summary/generate_site_summary.py
 ```
 
-### Configuración en params.yaml:
+### Configuración en `params.yaml`
+
 ```yaml
 site_summary:
-  # Site name will be auto-detected from LAZ filename or directory
-  # Only set site_name_override if you need a specific name
-  site_name_override: null  # or "Custom_Site_Name"
+  site_name_override: null  # o "Custom_Site_Name" si requiere nombre específico
   expected_min_density_ind_ha: 20.0
   expected_min_coverage_pct: 70.0
 ```
 
-**Auto-detección de site_name:**
-1. Extrae nombre del primer archivo LAZ.
-  Si contiene `_tile_`, conserva solo el prefijo anterior (ej: `_tile_000_001`)
-2. Si no hay `_tile_`, remueve sufijos numéricos tipo `_001`
-3. Si falla, usa el nombre del directorio padre de tiles
-4. Fallback: usa "site"
+Detección automática de `site_name`:
 
-Ejemplo: `IA_LIDAR_Data_001_tile_000_001.laz` → site_name = `IA_LIDAR_Data_001`
+1. extrae el nombre del primer archivo LAZ y, si contiene `_tile_`, conserva solo el prefijo previo, por ejemplo desde `IA_LIDAR_Data_001_tile_000_001.laz` deriva `IA_LIDAR_Data_001`;
+2. si no hay `_tile_`, remueve sufijos numéricos del tipo `_001`;
+3. si no resulta posible, usa el nombre del directorio padre de teselas;
+4. como respaldo final usa `site`.
 
----
+## Pruebas
 
-## Testing
-
-Tests ubicados en: `tests/04_features/`
+Pruebas ubicadas en `tests/04_features/`:
 
 ```bash
-# Ejecutar todos los tests de site summary
 uv run pytest tests/04_features/ -v
-
-# Tests individuales
 uv run pytest tests/04_features/test_site_area_calculator.py -v
 uv run pytest tests/04_features/test_crown_coverage_calculator.py -v
 uv run pytest tests/04_features/test_generate_site_summary.py -v
 ```
 
-**Coverage:**
-- `site_area_calculator.py`: 97%
-- `crown_coverage_calculator.py`: 100%
-- `generate_site_summary.py`: 98%
+Cobertura de referencia:
 
----
+* `site_area_calculator.py` con 97 por ciento;
+* `crown_coverage_calculator.py` con 100 por ciento;
+* `generate_site_summary.py` con 98 por ciento.
 
-## Alternativas Consideradas
+## Alternativas consideradas
 
-| Aspecto | Alternativa | Razon de descarte |
-|---------|-------------|-------------------|
-| Area del sitio | Desde bbox de `trees.gpkg` | desde tiles LAZ representa mejor area efectivamente procesada |
-| Cobertura | Reportar solo cobertura bruta | cobertura neta evita sobreestimar por superposiciones |
-| Formato espacial | Shapefile | GeoJSON simplifica intercambio y visualizacion web/GIS |
+| Aspecto | Alternativa | Razón de descarte |
+|---|---|---|
+| área del sitio | desde rectángulo envolvente de `trees.gpkg` | desde teselas LAZ representa mejor el área efectivamente procesada |
+| cobertura | reportar solo cobertura bruta | la cobertura neta evita sobreestimar por superposiciones |
+| formato espacial | shapefile | GeoJSON simplifica intercambio y visualización web y en GIS |
 
-## Lecciones Aprendidas
+## Lecciones aprendidas
 
-1. Cobertura bruta y neta deben reportarse juntas para evitar interpretaciones erradas.
-2. Los chequeos de consistencia HU3-HU4 detectan rapido desalineaciones de conteo.
-3. Auto-detectar `site_name` desde tiles reduce errores manuales de nomenclatura.
-
----
-
-## Referencias
-
-- **Project Charter:** Sección HU4 (Sprint 5)
-- **Criterios de aceptación:** Ver Product Backlog, HU4
-- **Related modules:**
-  - `steps/05_segmentation/generate_tree_outputs.py` (HU3)
-  - `steps/05_segmentation/border_dedup.py` (deduplicación)
+1. La cobertura bruta y la neta deben reportarse juntas para evitar interpretaciones erradas.
+2. Los controles de consistencia entre segmentación y resumen por sitio detectan rápido desalineaciones de conteo.
+3. Detectar el nombre del sitio desde las teselas reduce errores manuales de nomenclatura.
 
 ## Referencias cruzadas
 
-- Segmentación y deduplicación de árboles: [../04_segmentation/metodologia.md](../04_segmentation/metodologia.md)
-- Esquema de salidas de reporting: [../reporting/outputs_reference.md](../reporting/outputs_reference.md)
-- Estructura sugerida de tesis: [../informes/thesis_structure.md](../informes/thesis_structure.md)
-- Índice de visuales para informe: [../informes/figures_index.md](../informes/figures_index.md)
+* plan de proyecto: sección HU4 en sprint cinco del plan;
+* criterios de aceptación: ver Product Backlog con HU4;
+* segmentación y deduplicación de árboles: [../04_segmentation/metodologia.md](../04_segmentation/metodologia.md)
+* esquema de salidas de reporting: [../reporting/outputs_reference.md](../reporting/outputs_reference.md)
+* estructura sugerida de tesis: [../misc/thesis_structure.md](../misc/thesis_structure.md)
+* índice de visuales para informe: [../misc/figures_index.md](../misc/figures_index.md)
+
+*Documento actualizado en septiembre de 2026 con los resultados de la primera versión del proyecto.*

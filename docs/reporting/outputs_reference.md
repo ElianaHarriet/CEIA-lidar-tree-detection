@@ -1,11 +1,18 @@
-# Guía De Reportes Del Pipeline
+# Referencia de salidas y reportes del pipeline
 
-> **Last Updated:** 2026-09-03
-> **Purpose:** referencia consolidada de los reportes generados en `forest_lidar_pipeline/data/06_reporting/`.
+> Documento actualizado en septiembre de 2026 con los resultados de la primera versión del proyecto.
 
-Esta guía documenta los **23 reportes JSON** y los **8 archivos de datos** usados como salidas operativas del pipeline (HU7 grupo 0.705 + holdout 0.580 + SHAP grupo).
+## Introducción
 
----
+Esta guía consolida los reportes en formato JSON y los archivos de datos que produce `forest_lidar_pipeline/data/06_reporting/` como salidas operativas del flujo. El propósito del proyecto, con base en la planificación acordada en octubre de 2025, es dotar al equipo técnico de una herramienta automatizada que permita clasificar especies arbóreas e identificar la cantidad de individuos por especie en bosques nativos, a partir de nubes de puntos *LiDAR*, que corresponde a *Light Detection and Ranging*, y datos de campo.
+
+El caso de estudio se concentra en un sitio de 200 a 300 hectáreas en Yungas, Jujuy, con un conjunto inicial de 120 árboles georreferenciados, de los que 38 se vincularon de forma confiable con la nube *LiDAR*. El alcance se limita a árboles de gran porte organizados en hasta seis categorías y a datos de una única campaña *LiDAR*, sin análisis multitemporal. La evaluación se realiza con validación espacial dentro del sitio y con métricas como *macro-F1*, que corresponde al promedio no ponderado de la medida *F1* por clase, y con explicabilidad mediante *SHAP*, que corresponde a *SHapley Additive exPlanations*.
+
+Esta guía documenta 23 reportes en formato JSON y ocho archivos de datos usados como salidas operativas del pipeline, con HU7 por grupo con 0,71 en validación cruzada, 0,58 en prueba externa y análisis con *SHAP* por grupo.
+
+## Dependencias y librerías
+
+El archivo `forest_lidar_pipeline/pyproject.toml` organiza las dependencias en dos grupos. Para esta referencia se usan `pyarrow` para tabulares en Parquet, `geopandas` y `shapely` para capas vectoriales, `numpy` para métricas y `pyyaml` para diccionarios. La instalación se realiza con `uv sync --all-groups` desde `forest_lidar_pipeline/`.
 
 ## Índice rápido
 
@@ -33,7 +40,7 @@ Esta guía documenta los **23 reportes JSON** y los **8 archivos de datos** usad
 | `features_qc_report.json` | `extract_features` | control de calidad de features estructurales |
 | `rgb_qc_report.json` | `integrate_rgb` | control de calidad de features espectrales RGB (HU6) |
 | `ablation_report.json` | `train_model` | resultados del estudio de ablación RGB vs estructural (HU6) |
-| `consolidated_report.json/.md` | `generate_consolidated_report` | consolidado CV+holdout+CM plots (HU7 0.705 ±0.109 / holdout 0.580 + HU8 especie) |
+| `consolidated_report.json/.md` | `generate_consolidated_report` | consolidado CV+holdout+CM plots (HU7 0,705 ±0,109 / holdout 0,580 + HU8 especie) |
 | `error_analysis/error_report.json` | `analyze_errors` | análisis errores espacial holdout 26/12 + error_map/scatter |
 | `shap_grupo/shap_rank.csv` | `explain_shap_grupo` | SHAP TreeSHAP grupo top15 + permutation + by_group |
 
@@ -349,8 +356,8 @@ GeoPackage con capas `apices` y `crowns` para producto vectorial final por árbo
 - `n_trees_total`: número total de árboles en `tree_features.parquet`
 - `n_with_rgb`: árboles con valores RGB válidos (no NaN)
 - `missing_rate_pct_overall`: porcentaje global de valores RGB faltantes
-- `channel_stats`: por canal (red, green, blue): `min`, `max`, `mean`, `median`, `std`, `pct_zero`, `p10`–`p95`
-- `ratio_stats`: por ratio (rg, rb, gb): `min`, `max`, `mean`, `median`, `std`, `pct_zero`, `p10`–`p95`
+- `channel_stats`: por canal (red, green, blue): `min`, `max`, `mean`, `median`, `std`, `pct_zero`, `p10`-`p95`
+- `ratio_stats`: por ratio (rg, rb, gb): `min`, `max`, `mean`, `median`, `std`, `pct_zero`, `p10`-`p95`
 
 **Interpretación:** control de calidad de la integración RGB (HU6). Verifica que todos los árboles tengan datos espectrales válidos y reporta estadísticos descriptivos por canal y ratio. En el dataset de referencia: 2442/2442 árboles con RGB válido, 0 % NaN, valores 16-bit nativos (~R=125, G=138, B=101 en 8-bit).
 
@@ -379,24 +386,24 @@ GeoPackage con capas `apices` y `crowns` para producto vectorial final por árbo
 | `height_m` | m | Altura máxima sobre el suelo (apex) | segmentation |
 | `area_m2` | m² | Área 2D convex hull de proyección de copa | segmentation |
 | `n_points` | integer | Total de puntos LiDAR asignados al árbol | segmentation |
-| `crown_volume_m3` | m³ | Volumen 3D de copa por voxelización (0.5 m) | feature extraction |
+| `crown_volume_m3` | m³ | Volumen 3D de copa por voxelización (0,5 m) | feature extraction |
 | `point_density_2d` | pts/m² | Puntos LiDAR por m² de área de copa | feature extraction |
 | `point_density_3d` | pts/m³ | Puntos LiDAR por m³ de volumen de copa | feature extraction |
-| `h_p10`–`h_p95` | m | Percentiles 10, 25, 50, 75, 90, 95 de altura | feature extraction |
+| `h_p10`-`h_p95` | m | Percentiles 10, 25, 50, 75, 90, 95 de altura | feature extraction |
 | `h_mean`, `h_std` | m | Media y desvío estándar de altura | feature extraction |
-| `h_skew` | — | Asimetría de la distribución de alturas | feature extraction |
-| `h_kurt` | — | Curtosis de la distribución de alturas | feature extraction |
-| `h_cv` | — | Coeficiente de variación de altura | feature extraction |
-| `hw_ratio` | — | Relación altura/ancho (esbeltez) | feature extraction |
-| `crown_elongation` | — | Relación de ejes PCA mayor/menor de copa | feature extraction |
-| `crown_solidity` | — | Área de copa / área convex hull (compacidad) | feature extraction |
-| `crown_asymmetry` | — | Magnitud del 3er momento estandarizado (skew) en plano XY — asimetría horizontal | feature extraction |
-| `crown_eccentricity` | — | Distancia normalizada centroide-ápex / radio equivalente — desplazamiento del ápex | feature extraction |
+| `h_skew` | con | Asimetría de la distribución de alturas | feature extraction |
+| `h_kurt` | con | Curtosis de la distribución de alturas | feature extraction |
+| `h_cv` | con | Coeficiente de variación de altura | feature extraction |
+| `hw_ratio` | con | Relación altura/ancho (esbeltez) | feature extraction |
+| `crown_elongation` | con | Relación de ejes PCA mayor/menor de copa | feature extraction |
+| `crown_solidity` | con | Área de copa / área convex hull (compacidad) | feature extraction |
+| `crown_asymmetry` | con | Magnitud del 3er momento estandarizado (skew) en plano XY con asimetría horizontal | feature extraction |
+| `crown_eccentricity` | con | Distancia normalizada centroide-ápex / radio equivalente con desplazamiento del ápex | feature extraction |
 | `intensity_mean` | DN | Intensidad media de retorno LiDAR | feature extraction |
 | `intensity_std` | DN | Desvío estándar de intensidad LiDAR | feature extraction |
-| `intensity_cv` | — | Coeficiente de variación de intensidad | feature extraction |
-| `return_penetration_ratio` | — | Ratio mean return_number / number_of_returns (penetración de copa) | feature extraction |
-| `mean_return_number` | — | Número de retorno promedio por punto | feature extraction |
+| `intensity_cv` | con | Coeficiente de variación de intensidad | feature extraction |
+| `return_penetration_ratio` | con | Ratio mean return_number / number_of_returns (penetración de copa) | feature extraction |
+| `mean_return_number` | con | Número de retorno promedio por punto | feature extraction |
 
 **Interpretación:** documento de referencia para downstream modeling (HU7/HU8). Cada feature incluye la metadata necesaria para su interpretación científica y reproductibilidad.
 
@@ -444,7 +451,7 @@ Tabla plana (2442 filas × 113 columnas) que extiende `tree_features.parquet` co
 - `rgb_accepted`: `true` si `rgb_improvement_pp >= acceptance_threshold_pp`
 - `top_10_struct_features` y `top_10_combined_features`: ranking de importancia con nombre e importancia (Gini impurity)
 
-**Interpretación:** Reporte principal del estudio de ablación (HU6). Determina si las features RGB superan el umbral de 2pp de mejora en macro-F1. En el dataset de referencia con RF tuneado (`class_weight='balanced_subsample'`, `max_depth=10`, `min_samples_leaf=2`): `rgb_accepted: true` (delta: +12.78pp), indicando que las features RGB mejoran significativamente la clasificación. La mejora es más notable en SCLO (F1 de 0.27 → 0.60), la clase mayoritaria que el RF sin balanceo clasificaba pobremente.
+**Interpretación:** Reporte principal del estudio de ablación (HU6). Determina si las features RGB superan el umbral de 2pp de mejora en macro-F1. En el dataset de referencia con RF tuneado (`class_weight='balanced_subsample'`, `max_depth=10`, `min_samples_leaf=2`): `rgb_accepted: true` (delta: +12,78pp), indicando que las features RGB mejoran significativamente la clasificación. La mejora es más notable en SCLO (F1 de 0,27 → 0,60), la clase mayoritaria que el RF sin balanceo clasificaba pobremente.
 
 ---
 
@@ -456,16 +463,16 @@ Tabla plana (48 filas × 4 columnas) que mapea los IDs de campo (`Arbol`) a los 
 
 ### `fold_assignments.csv` (HU7/HU8)
 
-Tabla plana (34 filas × 7 columnas) generada por `spatial_split` (Y-contiguous 3 folds). Columnas: `treeID,fold_id,tile_i,tile_j,Especie,Familia,Grupo`. `Grupo` = `Dominante` (HAIM+SCLO, 21) o `Subdominante` (ASQU+ANCO+CAPA, 13) — target de HU7. `Familia` preserva la taxonomía 1:1 para futuro. HU8 usa `Especie` (5 clases).
+Tabla plana (34 filas × 7 columnas) generada por `spatial_split` (Y-contiguous 3 folds). Columnas: `treeID,fold_id,tile_i,tile_j,Especie,Familia,Grupo`. `Grupo` = `Dominante` (HAIM+SCLO, 21) o `Subdominante` (ASQU+ANCO+CAPA, 13) con target de HU7. `Familia` preserva la taxonomía 1:1 para futuro. HU8 usa `Especie` (5 clases).
 
 ### `baseline_results_grupo/` vs `baseline_results_especie/`
 
-- `baseline_results_grupo/` (HU7, `Grupo`, 2 clases): `summary.json` con `rf 0.705 ±0.109` tuned `275/16/6 balanced_subsample` `[[14,9],[2,13]]`, `xgb 0.576`, `lgbm 0.386` (spatial CV 3 folds, `train.taxonomy.level=grupo`) + `holdout_grupo_111_tuned.json` `0.580` `[[3,5],[0,4]]` 26/12 sin leakage
-- `baseline_results_especie/` (HU8 draft, `Especie`, 5 clases 22/9/5/1/1): `summary.json` con `rf 0.544`, `xgb 0.452`, `lgbm 0.086` + `holdout_especie 0.611` — preservado para INTA, reproducible con `--taxonomy-level especie`
+- `baseline_results_grupo/` (HU7, `Grupo`, 2 clases): `summary.json` con `rf 0,705 ±0,109` tuned `275/16/6 balanced_subsample` `[[14,9],[2,13]]`, `xgb 0,576`, `lgbm 0,386` (spatial CV 3 folds, `train.taxonomy.level=grupo`) + `holdout_grupo_111_tuned.json` `0,580` `[[3,5],[0,4]]` 26/12 sin leakage
+- `baseline_results_especie/` (HU8 draft, `Especie`, 5 clases 22/9/5/1/1): `summary.json` con `rf 0,544`, `xgb 0,452`, `lgbm 0,086` + `holdout_especie 0,611` con preservado para INTA, reproducible con `--taxonomy-level especie`
 
 ### `consolidated_report.json` / `consolidated_report.md` (23)
 
-Consolidado generado por `generate_consolidated_report.py:1` desde `baseline_results_grupo/*_metrics.json:125` + `pointnet_results/metrics.json:406` + `holdout_*.json:210`. Campos: `models_grupo` (mean±std, micro-F1, per_class `P/R/F1`, CM, fold_results), `models_especie`, `holdout` (26/12, P/R por clase), `best` `baseline_rf 0.705` por `macro_f1`, `figures` `confusion_rf_grupo_norm.png` etc. Markdown con tabla CV `macro/micro-F1 P/R` vs holdout y per-fold `fold2 Norte 0.580` (Charter 8.5).
+Consolidado generado por `generate_consolidated_report.py:1` desde `baseline_results_grupo/*_metrics.json:125` + `pointnet_results/metrics.json:406` + `holdout_*.json:210`. Campos: `models_grupo` (mean±std, micro-F1, per_class `P/R/F1`, CM, fold_results), `models_especie`, `holdout` (26/12, P/R por clase), `best` `baseline_rf 0,705` por `macro_f1`, `figures` `confusion_rf_grupo_norm.png` etc. Markdown con tabla CV `macro/micro-F1 P/R` vs holdout y per-fold `fold2 Norte 0,580` (Charter 8,5).
 
 ### `error_analysis/` (24)
 
@@ -473,7 +480,7 @@ Consolidado generado por `generate_consolidated_report.py:1` desde `baseline_res
 
 ### `shap_grupo/` (25)
 
-`shap_explain.py:1` `shap.TreeExplainer(RF 275/16/6 all 38)` + `permutation 50× holdout 12` honesto. Salidas: `shap_values.parquet` `38×111`, `shap_rank.csv` `mean|SHAP|`, `importance_comparison.csv` (SHAP vs Gini), `permutation_importance.csv` (holdout), `shap_by_group.json` (structural vs RGB), `shap_bar.png` top15, `shap_beeswarm.png`, `shap_dependence_saturation_mean.png` etc. Top `saturation_mean 0.029, intensity_cv 0.026, height_m 0.022` — Gini sesgo corregido.
+`shap_explain.py:1` `shap.TreeExplainer(RF 275/16/6 all 38)` + `permutation 50× holdout 12` honesto. Salidas: `shap_values.parquet` `38×111`, `shap_rank.csv` `mean|SHAP|`, `importance_comparison.csv` (SHAP vs Gini), `permutation_importance.csv` (holdout), `shap_by_group.json` (structural vs RGB), `shap_bar.png` top15, `shap_beeswarm.png`, `shap_dependence_saturation_mean.png` etc. Top `saturation_mean 0,029, intensity_cv 0,026, height_m 0,022` con Gini sesgo corregido.
 
 ### `species_predictions.csv` / `species_predictions.gpkg`
 

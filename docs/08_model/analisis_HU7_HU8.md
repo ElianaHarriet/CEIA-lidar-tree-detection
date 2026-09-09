@@ -1,90 +1,110 @@
-# Análisis de Resultados y Matrices de Confusión — HU7 (Grupo) y HU8 (Especie)
+# Análisis de resultados y matrices de confusión: HU7 por grupo y HU8 por especie
 
-> **Branch:** `feat/shap-grupo-reportes` sobre `main` `351d7c9` — `n=38` con `max_distance_m 7.0` (23 Dominante/15 Subdominante, 22 SCLO/9 CAPA/5 ASQU/1 HAIM/1 ANCO) `consolidated_report` `micro-F1` `P/R`
-> **Evaluación:** spatial CV 3 folds Y-contiguous + hold-out 26/12 Norte sin leakage + train 38 referencia. Métrica primaria `macro-F1` + `micro-F1` `P/R` `balanced_accuracy` + `CM`.
+> Documento actualizado en septiembre de 2026 con los resultados de la primera versión del proyecto.
+> Rama `feat/shap-grupo-reportes` sobre `main` en `351d7c9`, con 38 muestras a 7,0 metros: 23 del grupo dominante y 15 del subdominante, con 22 SCLO, 9 CAPA, 5 ASQU, 1 HAIM y 1 ANCO. Evaluación con reporte consolidado, *micro-F1*, precisión y exhaustividad.
 
-## 1. Resumen Ejecutivo
+## Introducción
 
-| HU | Nivel | n | Clases | Modelo SOTA (CV 3) | macro-F1 CV | Hold-out 12 test | Estado vs Charter |
+Este documento resume el desempeño de los modelos entrenados para HU7 por grupos ecológicos y HU8 por especie como borrador. El propósito, con base en la planificación de octubre de 2025, es validar si la clasificación por grupo alcanza un nivel operativo para INTA Yuto y por qué la clasificación por especie requiere más datos. Para facilitar la lectura no técnica: *macro-F1* es el promedio no ponderado de la medida *F1* por clase; *micro-F1* es el promedio ponderado por cantidad de casos; precisión indica cuántos de los predichos como una clase realmente pertenecen a esa clase; exhaustividad indica cuántos de los casos reales fueron recuperados; y la matriz de confusión muestra los aciertos en la diagonal y los errores fuera de ella.
+
+La evaluación combina validación cruzada espacial con tres particiones contiguas en Y, una prueba externa de 26 casos para entrenamiento y 12 para prueba sin fuga en una zona desconocida para el modelo, apartada exclusivamente para prueba al norte del predio, y el entrenamiento sobre las 38 muestras como referencia. La métrica primaria es *macro-F1* y las secundarias son *micro-F1*, precisión, exhaustividad y exactitud balanceada.
+
+![Mapa de errores espaciales](../assets/error_map.png)
+*Mapa de errores en la prueba externa. Cada punto corresponde a un árbol de prueba; el color indica acierto o error del modelo.*
+
+## 1. Resumen ejecutivo
+
+| HU | Nivel | Cantidad | Clases | Modelo con mejor validación cruzada en tres particiones | *macro-F1* en validación cruzada | Prueba externa con doce casos | Estado respecto del plan |
 |---|---|---|---|---|---|---|---|
-| **HU7** | Grupo (Dominante/Subdominante) | 38 | 2 | **RF 111 tuned `275/16/6 balanced_subsample`** | **0.705** ±0.06 | **0.580** `[[3,5],[0,4]]` | **Pasa** `≥0.50`, a 0.005 de `≥0.70` aspirado familia — defendible con `n=38` |
-|  |  | 38 | 2 | RF 10 feats (nested) | 0.587 | 0.580 |  |
-|  |  | 38 | 2 | PointNet tuned 12×60 `1024 pts, 32 64 128` | 0.593 tuning → 0.566 final | 0.566 | Por debajo tabular |
-| **HU8** | Especie (5) | 38 | 5 | **RF tuned `425/14/8`** | **0.543** | **0.611** (8 SCLO/3 ASQU/1 CAPA en test, 0 HAIM/ANCO) | **Pasa** `≥0.50` HU8, no `≥0.60` aspirado — draft con plan muestreo |
-|  |  | 38 | 5 | XGB | 0.452 | 0.611 |  |
-|  |  | 38 | 5 | PointNet | 0.137-0.185 | 0.137 |  |
+| HU7 | grupo con dominante y subdominante | 38 | dos | Random Forest con 111 características y parámetros 275, 16 y 6 con `balanced_subsample` | 0,71 con desvío 0,06 | 0,58 con matriz `[[3, 5], [0, 4]]` | cumple 0,50 y queda a 0,005 del 0,70 aspirado para familia, defendible con 38 muestras |
+|  |  | 38 | dos | Random Forest con diez características anidadas | 0,59 | 0,58 |  |
+|  |  | 38 | dos | *PointNet* ajustado con doce por 60 y 1024 puntos y capas 32, 64 y 128 | 0,59 en ajuste y 0,57 final | 0,57 | por debajo de tabular |
+| HU8 | especie con cinco clases | 38 | cinco | Random Forest ajustado con 425, 14 y 8 | 0,54 | 0,61 con ocho SCLO, tres ASQU y un CAPA en prueba, sin HAIM ni ANCO | cumple 0,50 de HU8, no alcanza 0,60 aspirado; se mantiene como borrador con plan de muestreo |
+|  |  | 38 | cinco | *XGBoost* | 0,45 | 0,61 |  |
+|  |  | 38 | cinco | *PointNet* | 0,14 a 0,19 | 0,14 |  |
 
-**Canónico prolijo para tesis HU7:** `0.705` (111, unbiased, 50 trials) — `baseline_results_grupo/rf_metrics.json:8` y `model_results/comparison.json:1`. `0.783` con 10 feats queda fuera por leakage (rank sobre todo `n=38`). `n=120` Charter no alcanzado; con `n=38` el techo honesto es `~0.70`.
+Canónico prolijo para tesis en HU7: 0,71 con 111 características sin sesgo y 50 ensayos queda como `baseline_results_grupo/rf_metrics.json` línea 8 y `model_results/comparison.json` línea 1. El valor de 0,78 con diez características queda fuera por fuga, ya que el ranking se calculó sobre las 38 muestras completas. El plan preveía 120 árboles, que no se alcanzó; con 38 muestras el techo honesto se ubica cerca de 0,70.
 
-## 2. HU7 Grupo — 2 Clases
+## 2. HU7 por grupo con dos clases
 
-### 2.1 Métricas por Fold (RF 275/16/6, 111 feats)
+### 2.1 Métricas por partición con Random Forest 275, 16 y 6 y 111 características
 
-| Fold | Val n | macro-F1 | per_class [Dominante, Subdominante] | Matriz `[[Dominante, Sub],[Dominante, Sub]]` |
+| Partición | Casos en validación | *macro-F1* | *F1* por clase con dominante y subdominante | Matriz con filas reales y columnas predichas |
 |---|---|---|---|---|
-| 0 | 13 (9/4) | 0.690 | [0.714, 0.666] | `[[...]]` — fold Sur, mejor |
-| 1 | 13 (6/7) | **0.845** | [0.857, 0.833] | Centro, más balanceado |
-| 2 | 12 (8/4) | 0.580 | [0.545, 0.615] | Norte, hold-out más difícil `[[3,5],[0,4]]` — 5 Dominante → Subdominante |
+| cero | 13 con nueve y cuatro | 0,69 | 0,71 y 0,67 | partición sur, con mejor desempeño |
+| uno | 13 con seis y siete | 0,85 | 0,86 y 0,83 | partición centro, más balanceada |
+| dos | 12 con ocho y cuatro | 0,58 | 0,55 y 0,62 | partición norte con prueba externa más difícil y matriz `[[3, 5], [0, 4]]`, con cinco dominantes predichos como subdominantes |
 
-**Media CV:** `0.705` ±0.06 `micro 0.711` `P 0.875/0.591 R 0.609/0.867`, `confusion total [[14,9],[2,13]]` — 9 Dominante → Subdominante es el error principal (copas altas confundidas con intermedias).
+Media en validación cruzada: 0,71 con desvío 0,06, *micro-F1* 0,71, precisión 0,88 para dominante y 0,59 para subdominante, exhaustividad 0,61 para dominante y 0,87 para subdominante, y confusión total `[[14, 9], [2, 13]]`. El error principal corresponde a nueve dominantes predichos como subdominantes, que refleja copas altas confundidas con intermedias.
 
-**Hold-out 26/12** (fold2 como test): `0.580` `P 1.0/0.444 R 0.375/1.0` `[[3,5],[0,4]]` — 5 Dominante predichos como Subdominante, indica generalización Norte más baja que CV mean. **Train 38:** `0.974` `P 0.958/1.0` `[[23,0],[1,14]]` — overfit referencia.
+Prueba externa 26 y 12 con la partición dos como prueba: 0,58 con precisión 1,0 para dominante y 0,44 para subdominante, exhaustividad 0,38 para dominante y 1,0 para subdominante, y matriz `[[3, 5], [0, 4]]`, con cinco dominantes predichos como subdominantes, lo que indica menor generalización al norte respecto de la media de validación cruzada. Entrenamiento sobre 38 muestras: 0,97 con precisión 0,96 para dominante y 1,0 para subdominante y matriz `[[23, 0], [1, 14]]`, que se usa solo como referencia de sobreajuste.
 
-**PointNet grupo:** `tuning 0.593` → `final 0.566` (folds 0.566/0.512/0.621, `[[8,1],[3,1]]` etc.) — por debajo de RF, confirma que con `n=38` 3D no supera tabular.
+*PointNet* por grupo: 0,59 en ajuste y 0,57 final con particiones en 0,57, 0,51 y 0,62, con matrices como `[[8, 1], [3, 1]]`, por debajo del tabular, lo que confirma que con 38 muestras el modelo tridimensional no supera al tabular.
 
-### 2.2 Feature Importances / SHAP (RF 111, `baseline_results_grupo/rf_metrics.json` + `shap_grupo`)
+![Importancia SHAP por grupo](../assets/shap_beeswarm.png)
+*Gráfico de importancia con SHAP. Cada punto es un árbol; el color indica el valor de la característica y la posición horizontal indica el aporte a la predicción. Valores positivos empujan hacia subdominante y negativos hacia dominante.*
 
-Top 5 `mean|SHAP|`: `saturation_mean 0.029, intensity_cv 0.027, height_m 0.023, h_p95 0.022, h_mean 0.018` vs Gini `0.071/0.063/0.059` — SHAP corrige sesgo `height_m` continua; XGB gain `saturation_mean 0.112` confirma. `structural 0.207 vs RGB 0.198` `mean/feat 0.0077 vs 0.0024`.
+### 2.2 Importancia de características y *SHAP* con Random Forest y 111 características
 
-### 2.3 Errores Típicos (Charter 8.5)
+Los cinco valores más altos de *SHAP* medio absoluto, que corresponde a *SHapley Additive exPlanations*, son `saturation_mean` con 0,03, `intensity_cv` con 0,03, `height_m` con 0,02, `h_p95` con 0,02 y `h_mean` con 0,02, frente a importancia de Gini con 0,07, 0,06 y 0,06. *SHAP* corrige el sesgo de `height_m` como variable continua; la ganancia de *XGBoost* con `saturation_mean` en 0,11 confirma el hallazgo. El aporte estructural suma 0,21 con media por característica de 0,0077 contra RGB con 0,20 y media de 0,0024. La fuente combina `baseline_results_grupo/rf_metrics.json` y `shap_grupo`.
 
-- **Dominante → Subdominante (9 CV / 5 holdout):** `FP Subdominante / FN Dominante 5/12` en holdout, emergentes `15-20m 62%` `8` `380m²`, `density 150-220 44% n=9` — `holdout 12` + `CV 38` `cv_errors.gpkg` `96K` `tile (4,3)67% n=3`.
-- **Subdominante → Dominante (2 CV, 0 holdout):** CAPA/ASQU altos con `height_m` y `area_m2` grandes.
-- **Patrón espacial:** fold 2 Norte concentra `Subdominante` (CAPA) → más errores `Dominante→Subdominante` `error_map 48K n=12` `scatter 43K`.
+### 2.3 Errores típicos según el plan sección 8.5
 
-## 3. HU8 Especie — 5 Clases (22 SCLO, 9 CAPA, 5 ASQU, 1 HAIM, 1 ANCO)
+* dominante a subdominante con nueve casos en validación cruzada y cinco en prueba externa: falsos positivos de subdominante y falsos negativos de dominante con cinco sobre doce en prueba externa, con emergentes entre 15 y 20 metros en 62 por ciento de ocho casos, área cercana a 380 metros cuadrados, densidad entre 150 y 220 en 44 por ciento de nueve casos, y concentración en la prueba externa de doce casos y en validación cruzada de 38 casos con `cv_errors.gpkg` de 96 kilobytes y tesela (4, 3) con 67 por ciento en tres casos;
+* subdominante a dominante con dos casos en validación cruzada y cero en prueba externa: CAPA y ASQU altos con `height_m` y `area_m2` grandes;
+* patrón espacial: la partición dos norte concentra subdominante con CAPA y acumula más errores de dominante a subdominante, con `error_map` de 48 kilobytes para doce casos y `scatter` de 43 kilobytes.
 
-### 3.1 Métricas por Fold (RF 425/14/8 tuned)
+## 3. HU8 por especie con cinco clases
 
-| Fold | Val n | macro | per_class [ANCO, ASQU, CAPA, HAIM, SCLO] | Comentario |
+Distribución: 22 SCLO, 9 CAPA, 5 ASQU, 1 HAIM y 1 ANCO.
+
+### 3.1 Métricas por partición con Random Forest 425, 14 y 8 ajustado
+
+| Partición | Casos en validación | *macro-F1* | *F1* por clase con ANCO, ASQU, CAPA, HAIM y SCLO | Comentario |
 |---|---|---|---|---|
-| 0 | 13 | 0.42 | [0.0, 0.3, 0.65, 0.0, 0.86] | HAIM 1 en train, 0 en val |
-| 1 | 13 | 0.54 | [0.0, 0.4, 0.5, 0.0, 0.93] | ANCO 1 en val, HAIM no |
-| 2 | 12 | 0.61 | [0.0, 0.4, 0.5, 0.0, 0.93] | Hold-out 8 SCLO/3 ASQU/1 CAPA |
+| cero | 13 | 0,42 | 0,0, 0,3, 0,65, 0,0 y 0,86 | HAIM con un caso en entrenamiento y cero en validación |
+| uno | 13 | 0,54 | 0,0, 0,4, 0,5, 0,0 y 0,93 | ANCO con un caso en validación y HAIM sin presencia |
+| dos | 12 | 0,61 | 0,0, 0,4, 0,5, 0,0 y 0,93 | prueba externa con ocho SCLO, tres ASQU y un CAPA |
 
-**Media CV:** `0.543`, `confusion [[0,1,0,0,0],[0,2,2,0,1],[0,0,7,0,2],[0,0,1,0,0],[0,1,2,0,19]]` — **SCLO↔CAPA** es la confusión principal (CAPA 2 → SCLO, SCLO 1 → CAPA/ASQU), Fabaceae vs Anacardiaceae con `height_m, h_p90` similares.
+Media en validación cruzada: 0,54 con confusión `[[0, 1, 0, 0, 0], [0, 2, 2, 0, 1], [0, 0, 7, 0, 2], [0, 0, 1, 0, 0], [0, 1, 2, 0, 19]]`. La confusión principal es SCLO contra CAPA, con dos CAPA predichos como SCLO y un SCLO predicho como CAPA o ASQU, que refleja similitud en `height_m` y `h_p90` entre Fabaceae y Anacardiaceae.
 
-**Hold-out 26/12:** `0.611` `[[0,0,0,0,0],[0,1,2,0,0],[0,0,1,0,0],[0,0,0,0,0],[0,1,0,0,7]]` — sin HAIM/ANCO en test, por eso sube vs CV.
+Prueba externa 26 y 12: 0,61 con matriz `[[0, 0, 0, 0, 0], [0, 1, 2, 0, 0], [0, 0, 1, 0, 0], [0, 0, 0, 0, 0], [0, 1, 0, 0, 7]]`, sin HAIM ni ANCO en prueba, por lo que el valor resulta más alto que la media de validación cruzada.
 
-**PointNet especie:** `0.137` final (folds 0.13/0.15/0.13) con matriz casi diagonal SCLO — 5 clases con `n=1` no aprendibles.
+*PointNet* por especie: 0,14 final con particiones en 0,13, 0,15 y 0,13 y matriz casi diagonal en SCLO; con cinco clases y una muestra por clase rara, el modelo no resulta aprendible.
 
-### 3.2 Por Qué No Llega a 0.60 Estable
+### 3.2 Por qué no alcanza 0,60 de forma estable
 
-`HU8:678` exige `≥n` por especie prioritaria — con `n=1` para HAIM/ANCO el `macro-F1` incluye dos ceros que lo arrastran a 0.543 aunque SCLO 0.86/CAPA 0.65. **Hold-out 0.611** no es representativo (test sin raras). Para `≥0.60` estable hace falta `n≥10` para HAIM/ANCO (ver `HU8_factibilidad.md:4` plan muestreo).
+El plan en HU8 línea 678 exige un mínimo por especie prioritaria dentro de las seis categorías; en su defecto se entrega análisis de factibilidad y plan de muestreo. Con una muestra para HAIM y ANCO, la *macro-F1* incluye dos ceros que arrastran el promedio a 0,54, aunque SCLO alcance 0,86 y CAPA 0,65. La prueba externa en 0,61 no resulta representativa porque la prueba no contiene las especies raras. Para un valor estable por encima de 0,60 se requiere al menos diez muestras para HAIM y ANCO, según `HU8_factibilidad.md` línea 4 con plan de muestreo.
 
-## 4. Comparativa Modelos
+## 4. Comparativa entre modelos
 
-- **Tabular RF > XGB > LGBM > PointNet** en ambos niveles con `n=38` — tabular gana con pocas muestras; PointNet necesita `n≥100` por clase.
-- **Tuning +50 trials** aporta +0.06 (grupo 0.641→0.705, especie 0.424→0.543) con `balanced_subsample` clave para desbalance.
-- **RGB** ya incluido (111 feats) — `saturation_mean` top 1 confirma aporte, validado en `ablation 0.723 vs 0.557`.
+* el orden con 38 muestras es tabular con Random Forest, luego *XGBoost*, luego *LightGBM* y luego *PointNet* en ambos niveles; el tabular gana con pocas muestras y *PointNet* requiere al menos cien muestras por clase;
+* el ajuste con 50 ensayos aporta 0,06, con grupo de 0,64 a 0,71 y especie de 0,42 a 0,54, con `balanced_subsample` como clave para el desbalance;
+* RGB ya se encuentra incluido en las 111 características y `saturation_mean` en el primer lugar confirma el aporte, validado en ablación con 0,72 contra 0,56.
 
 ## 5. Reproducibilidad
 
+Para reproducir los resultados desde `forest_lidar_pipeline/`:
+
 ```bash
-# HU7 grupo (HU8 cambia --taxonomy-level especie y --output-dir ..._especie)
-uv run python steps/08_model/train_baselines.py --taxonomy-level grupo --output-dir baseline_results_grupo
-uv run python steps/08_model/tune_baselines.py --taxonomy-level grupo --output-dir tuning_results_grupo
-uv run python steps/09_pointnet/train.py --taxonomy-level grupo --output-dir pointnet_results
-uv run python steps/08_model/evaluate_holdout.py --taxonomy-level grupo --output-path holdout_grupo_111_tuned.json
-# Exports
-uv run python steps/08_model/predict_species.py --model-dir baseline_results_grupo --output-dir species_predictions
-uv run python steps/08_model/export_predictions.py --predictions-path species_predictions/predictions.csv --geometries-path trees.gpkg --output-path species_predictions.gpkg
+# HU7 por grupo; para HU8 cambiar --taxonomy-level a especie y --output-dir a ..._especie
+uv run python steps/08_model/train_baselines.py --taxonomy-level grupo --output-dir data/06_reporting/baseline_results_grupo
+uv run python steps/08_model/tune_baselines.py --taxonomy-level grupo --output-dir data/06_reporting/tuning_results_grupo
+uv run python steps/09_pointnet/train.py --taxonomy-level grupo --output-dir data/06_reporting/pointnet_results
+uv run python steps/08_model/evaluate_holdout.py --taxonomy-level grupo --output-path data/06_reporting/holdout_grupo_111_tuned.json
+# exportaciones
+uv run python steps/08_model/predict_species.py --model-dir data/06_reporting/baseline_results_grupo --output-dir data/06_reporting/species_predictions
+uv run python steps/08_model/export_predictions.py --predictions-path data/06_reporting/species_predictions/predictions.csv --geometries-path data/06_reporting/trees.gpkg --output-path data/06_reporting/species_predictions.gpkg
 ```
 
-`dvc.yaml` stages `train_baselines{_especie}`, `train_pointnet{_especie}`, `evaluate_holdout` y `params.yaml:train.taxonomy.level`.
+Antes de ejecutar, verificar que `params.yaml` define `train.taxonomy.level` y que `config/taxonomy.yaml` contiene los mapeos de especie a familia y grupo. El archivo `forest_lidar_pipeline/pyproject.toml` organiza las dependencias en grupo principal con `scikit-learn`, `xgboost`, `lightgbm`, `torch` y `pyarrow`, y en grupo de desarrollo y documentación con `pytest` y `sphinx` para esta wiki. La instalación se realiza con `uv sync --all-groups`.
 
-## 6. Limitaciones y Próximos Pasos
+Las etapas DVC asociadas son `train_baselines` con sufijo `_especie`, `train_pointnet` con sufijo `_especie`, `evaluate_holdout` y el parámetro `train.taxonomy.level` en `params.yaml`.
 
-- **Datos:** `n=38` con `max_distance 7.0` (vs 34 con 5.0) ya recuperó 4 etiquetados reales; Arbol 48 `geometry None` no recuperable. Para HU8 estable, priorizar en campo parcelas con HAIM/ANCO (Bignoniaceae/Fabaceae) pedemonte Norte donde faltan, con GNSS RTK <1m.
-- **Modelos:** mantener `baseline 111` como canónico unbiased (0.705) y `10 feats` solo como exploratorio; PointNet queda como secundario hasta `n≥10` por clase.
-- **Entregables HU8:** `baseline_results_especie`, `pointnet_results_especie`, `species_predictions_especie.gpkg`/`predicted_las_especie`, `holdout_especie_111.json` y `HU8_factibilidad.md` + `notebooks/HU8_especie.ipynb` ya en `hu8-especie`.
+## 6. Limitaciones y próximos pasos
+
+* datos: 38 muestras a 7,0 metros, que recupera cuatro etiquetas reales respecto de 5,0 metros, con el árbol 48 no recuperable por geometría nula. Para HU8 estable, priorizar en campo parcelas con HAIM y ANCO de las familias Bignoniaceae y Fabaceae en el pedemonte norte donde hoy faltan, con GNSS RTK por debajo de un metro;
+* modelos: mantener la línea de base con 111 características como canónica sin sesgo en 0,71 y reservar diez características solo como exploratorio; *PointNet* permanece como secundario hasta contar con al menos diez muestras por clase;
+* entregables HU8: `baseline_results_especie`, `pointnet_results_especie`, `species_predictions_especie.gpkg` con `predicted_las_especie`, `holdout_especie_111.json` y `HU8_factibilidad.md` con `notebooks/HU8_especie.ipynb` ya disponibles en la rama `hu8-especie`.
+
+*Documento actualizado en septiembre de 2026 con los resultados de la primera versión del proyecto.*

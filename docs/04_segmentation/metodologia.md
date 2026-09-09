@@ -1,44 +1,57 @@
-# Bloque 04 — Segmentación Individual de Árboles (HU5)
+# Bloque 04: segmentación individual de árboles
 
-## Objetivo
+> Documento actualizado en septiembre de 2026 con los resultados de la primera versión del proyecto.
 
-A partir de los tiles LiDAR normalizados (HAG, `data/04_features/normalized_tiles/`), detectar y delimitar árboles individuales, asignando a cada punto de vegetación un ID de árbol único. El resultado es un set de tiles LAZ enriquecidos con las dimensiones `HeightAboveGround` y `treeID`, y un reporte de segmentación reproducible.
+## Introducción
 
----
+Este bloque documenta la segmentación de árboles individuales que convierte la nube continua en unidades discretas asignables a especie. El propósito del proyecto, con base en la planificación acordada en octubre de 2025, es dotar al equipo técnico de una herramienta automatizada que permita clasificar especies arbóreas e identificar la cantidad de individuos por especie en bosques nativos, a partir de nubes de puntos *LiDAR*, que corresponde a *Light Detection and Ranging*, y datos de campo.
+
+El caso de estudio se concentra en un sitio de 200 a 300 hectáreas en Yungas, Jujuy, con un conjunto inicial de 120 árboles georreferenciados, de los que 38 se vincularon de forma confiable con la nube *LiDAR*. El alcance se limita a árboles de gran porte organizados en hasta seis categorías y a datos de una única campaña *LiDAR*, sin análisis multitemporal. La evaluación se realiza con validación espacial dentro del sitio y con métricas como *macro-F1*, que corresponde al promedio no ponderado de la medida *F1* por clase.
+
+A partir de las teselas normalizadas con altura sobre el suelo en `data/04_features/normalized_tiles/`, este bloque detecta y delimita árboles individuales y asigna a cada punto de vegetación un identificador único. El resultado es un conjunto de teselas en formato LAZ enriquecidas con las dimensiones `HeightAboveGround` y `treeID` y reportes reproducibles por árbol.
+
+## Objetivos de este bloque
+
+* detectar ápices individuales sobre el modelo de altura de copas;
+* delinear copas con contornos topográficos en lugar de radios fijos;
+* asignar cada punto de vegetación a un árbol con identificador global único;
+* validar la segmentación contra etiquetas de campo y exportar capas vectoriales por árbol.
 
 ## Contexto y decisión metodológica
 
-La segmentación de árboles individuales es el paso que convierte la nube de puntos continua en unidades discretas (árboles) que pueden ser clasificadas por especie. Existen tres familias de enfoques:
+La segmentación de árboles individuales es el paso que convierte la nube continua en unidades discretas que luego pueden clasificarse por especie. Existen tres familias de enfoques:
 
 | Enfoque | Descripción | Consideración para este proyecto |
 |---|---|---|
-| **CHM + local maxima** | Raster de altura máxima, detección de cimas como árboles | Estándar en teledetección forestal; simple, reproducible, sin datos etiquetados |
-| **Watershed** | Segmentación de cuencas sobre el CHM invertido | Requiere preprocesamiento adicional; más sensible a parámetros |
-| **Deep learning (PointNet++, 3D-UNET)** | Segmentación de instancias directamente sobre la nube | Requiere gran cantidad de tiles etiquetados punto a punto; no disponibles en esta etapa |
+| modelo de altura de copas con máximos locales | ráster de altura máxima y detección de cimas como árboles | estándar en teledetección forestal, simple y reproducible, sin necesidad de datos etiquetados |
+| divisorias de aguas | segmentación de cuencas sobre el modelo invertido | requiere preprocesamiento adicional y mayor sensibilidad a parámetros |
+| aprendizaje profundo con *PointNet++* o U-Net tridimensional | segmentación de instancias directa sobre la nube | requiere gran cantidad de teselas etiquetadas punto a punto, no disponibles en esta etapa |
 
-Se optó por **VWF pixel-level + Watershed marker-controlled** (Popescu & Wynne 2004; Meyer & Beucher 1990) porque:
+Se optó por ventana variable por píxel con divisorias de aguas controlado por marcadores, según Popescu y Wynne 2004 y Meyer y Beucher 1990, porque:
 
-1. No requiere datos de entrenamiento etiquetados.
-2. Reemplaza el LMF de ventana adaptativa tile-mean (que producía F1=0.4762 por oversegmentación) con ventana por píxel, eliminando la ambigüedad en doseles mixtos.
-3. El watershed marca contornos topográficos de copa en lugar de radio fijo, reduciendo oversegmentación sin sacrificar recall.
-4. Tres filtros post-procesamiento (suavizado Gaussiano, NMS de apices, filtro de área mínima de copa) permiten ajuste paramétrico fino mediante param sweep reproducible.
+1. no requiere datos de entrenamiento etiquetados;
+2. reemplaza el filtro de máximos locales con ventana adaptativa por media de tesela, que producía *F1* de 0,48 por sobresegmentación, con ventana por píxel y elimina la ambigüedad en doseles mixtos;
+3. las divisorias de aguas marcan contornos topográficos de copa en lugar de radio fijo y reducen la sobresegmentación sin sacrificar exhaustividad;
+4. tres filtros posteriores, con suavizado gaussiano, supresión de no máximos en ápices y filtro de área mínima de copa, permiten ajuste paramétrico fino mediante barrido reproducible.
 
-**Evolución del algoritmo:**
+Evolución del algoritmo:
 
-| Versión | Algoritmo detección | Algoritmo asignación | F1 |
+| Versión | Detección | Asignación | *F1* |
 |---|---|---|---|
-| v1 (HU5 inicial) | LMF tile-mean + `maximum_filter` | KD-tree radio fijo | 0.4762 |
-| v2 (PR #21, ticket [86ahb3acr](https://app.clickup.com/t/86ahb3acr)) | VWF pixel-level + suavizado Gaussiano + NMS | Watershed marker-controlled + filtro área corona | **0.8163** |
+| v1 inicial | filtro de máximos locales con media de tesela y `maximum_filter` | árbol k-d con radio fijo | 0,48 |
+| v2 con ticket [86ahb3acr](https://app.clickup.com/t/86ahb3acr) | ventana variable por píxel con suavizado gaussiano y supresión de no máximos | divisorias de aguas con filtro de área | 0,82 |
 
----
+## Dependencias y librerías
+
+El archivo `forest_lidar_pipeline/pyproject.toml` organiza las dependencias en dos grupos. Para este bloque se usan `numpy` y `scipy` para construcción del modelo de altura de copas, filtro gaussiano y `maximum_filter`, `scikit-image` para divisorias de aguas, `laspy` con `lazrs` para lectura y escritura de archivos `.laz`, `shapely` y `geopandas` para envolventes convexas y exportación vectorial, y `pyproj` para sistema de referencia. La instalación se realiza con `uv sync --all-groups` desde `forest_lidar_pipeline/`.
 
 ## Algoritmo
 
-### Paso 1 — Construcción del CHM (Canopy Height Model)
+### Paso uno: construcción del modelo de altura de copas
 
-El CHM es un raster 2D donde cada celda contiene la altura máxima (`HeightAboveGround`) de todos los puntos que caen dentro de esa celda.
+El modelo de altura de copas es un ráster bidimensional donde cada celda contiene la altura máxima sobre el suelo de todos los puntos que caen dentro de esa celda.
 
-**Implementación:** max-Z binning vectorizado con `np.maximum.at` sobre índice aplanado. Sin bucles Python.
+Implementación con binning de máximo Z vectorizado y sin bucles en Python mediante `np.maximum.at` sobre índice aplanado:
 
 ```python
 flat_idx = iy * nx + ix
@@ -48,11 +61,11 @@ chm = max_per_cell.reshape(ny, nx)
 chm[chm == -np.inf] = np.nan
 ```
 
-Celdas sin puntos quedan como `NaN`. La resolución del CHM es configurable (`chm_resolution: 0.5 m`).
+Las celdas sin puntos quedan como `NaN`. La resolución del modelo es configurable con `chm_resolution` en 0,5 metros.
 
-### Paso 1b — Suavizado Gaussiano del CHM (opcional)
+### Paso uno b: suavizado gaussiano del modelo
 
-Antes de la detección de cimas, el CHM puede suavizarse con un filtro Gaussiano (`chm_smooth_sigma`). Esto reduce falsos picos debidos a rugosidad de canopia (ramas, puntos aislados) sin desplazar las cimas reales. El CHM suavizado se usa solo para detección de apices; el watershed utiliza el CHM original para preservar los contornos topográficos reales.
+Antes de la detección de cimas, el modelo puede suavizarse con filtro gaussiano mediante `chm_smooth_sigma`. Esto reduce falsos picos por rugosidad de canopia sin desplazar las cimas reales. El modelo suavizado se usa solo para detección de ápices; las divisorias de aguas usan el modelo original para preservar contornos topográficos reales.
 
 ```python
 if sigma > 0:
@@ -61,17 +74,19 @@ if sigma > 0:
     chm_for_detection = np.where(nan_mask, np.nan, chm_smoothed)
 ```
 
-Con `chm_smooth_sigma=3.0` (configuración actual), el filtro equivale a un radio de ~1.5 m a 0.5 m/píxel.
+Con `chm_smooth_sigma` en 3,0, que corresponde a la configuración actual, el filtro equivale a un radio cercano a 1,5 metros con píxel de 0,5 metros.
 
-### Paso 2 — Detección de cimas VWF pixel-level (Popescu & Wynne 2004)
+### Paso dos: detección de cimas con ventana variable por píxel
 
-Cada píxel del CHM recibe su propia ventana de búsqueda proporcional a su altura local. En lugar de calcular una ventana única por tile (tile-mean), cada píxel compite con su vecindario inmediato:
+Cada píxel del modelo recibe su propia ventana de búsqueda proporcional a su altura local. En lugar de calcular una ventana única por tesela, cada píxel compite con su vecindario inmediato:
 
-$$w(h) = \max\!\left(3,\ \left\lfloor\frac{a + b \cdot h}{4 \cdot res} \right\rfloor \cdot 4 + 1\right)$$
+```
+w(h) = max(3, floor((a + b · h) / (4 · res)) · 4 + 1)
+```
 
-donde $a$ es `window_size_a`, $b$ es `window_size_b`, $h$ es la altura del píxel, $res$ es la resolución del CHM. La cuantización a múltiplos de 4 píxeles (resultado siempre impar) reduce el número de llamadas a `maximum_filter` ~4x con error máximo de 3 px (1.5 m).
+donde `a` es `window_size_a`, `b` es `window_size_b`, `h` es la altura del píxel y `res` es la resolución del modelo. La cuantización a múltiplos de cuatro píxeles con resultado siempre impar reduce el número de llamadas a `maximum_filter` cerca de cuatro veces con error máximo de tres píxeles, que equivale a 1,5 metros.
 
-La intuición: en doseles mixtos (árboles altos + sotobosque bajo), el LMF tile-mean calculaba una ventana demasiado pequeña para los árboles altos, fragmentando sus copas en múltiples falsos picos. El VWF pixel-level asigna la ventana correcta a cada árbol independientemente de sus vecinos.
+La intuición: en doseles mixtos con árboles altos y sotobosque bajo, el filtro con media de tesela calculaba una ventana demasiado pequeña para los árboles altos y fragmentaba sus copas en múltiples falsos picos. La ventana variable por píxel asigna la ventana correcta a cada árbol con independencia de sus vecinos.
 
 ```python
 raw_windows = (window_size_a + window_size_b * chm_filtered) / resolution
@@ -83,16 +98,16 @@ for w in np.unique(window_pixels[chm_filtered >= hmin]):
     peak_mask |= (chm_filtered == local_max) & (window_pixels == int(w)) & (chm_filtered >= hmin)
 ```
 
-**Salida:** lista de dicts `{treeID, x, y, z}` con IDs globales únicos asignados secuencialmente desde `id_offset+1`.
+Salida: lista de diccionarios con `treeID`, `x`, `y` y `z` con identificadores globales únicos asignados de forma secuencial desde `id_offset + 1`.
 
-### Paso 2b — Supresión de apices cercanos (NMS greedy, opcional)
+### Paso dos b: supresión de ápices cercanos con no máximos
 
-Algunos píxeles adyacentes al ápice real pueden ser detectados como cimas secundarias si la cuantización de ventanas los deja fuera del radio suprimido. El NMS greedy (`apex_nms_dist`) suprime estos artefactos:
+Algunos píxeles adyacentes al ápice real pueden detectarse como cimas secundarias si la cuantización los deja fuera del radio suprimido. La supresión por distancia `apex_nms_dist` corrige estos artefactos:
 
-1. Ordena los apices por altura descendente.
-2. Construye un `cKDTree` sobre las coordenadas XY.
-3. Para cada apex (por orden), marca como suprimidos todos los apices con radio < `apex_nms_dist` metros (consultas por radio, O(n log n)).
-4. Renumera los apices conservados con IDs contiguos anclados al `id_offset` mínimo original.
+1. ordena los ápices por altura descendente;
+2. construye un árbol k-d con `cKDTree` sobre coordenadas XY;
+3. para cada ápice en orden, marca como suprimidos los ápices con radio menor que `apex_nms_dist` mediante consultas por radio con costo `n log n`;
+4. renumera los ápices conservados con identificadores contiguos anclados al mínimo original.
 
 ```python
 spatial_idx = cKDTree(coords)
@@ -103,9 +118,9 @@ for i in range(len(sorted_tops)):
         if j > i: suppressed[j] = True
 ```
 
-### Paso 3 — Delineación de copas por Watershed (Meyer & Beucher 1990)
+### Paso tres: delineación de copas por divisorias de aguas
 
-Los apices VWF se usan como marcadores para un watershed marker-controlled sobre el CHM invertido. Los contornos siguen los valles del CHM (zonas entre copas) en lugar de un radio fijo.
+Los ápices detectados con ventana variable se usan como marcadores para divisorias de aguas sobre el modelo invertido. Los contornos siguen los valles del modelo, que corresponden a zonas entre copas, en lugar de un radio fijo.
 
 ```python
 markers = np.zeros(chm.shape, dtype=np.int64)
@@ -116,17 +131,17 @@ for t in tree_tops:
 labels = watershed(-chm_filled, markers=markers, mask=(chm_filled >= hmin))
 ```
 
-El resultado es una imagen de etiquetas donde cada píxel tiene el `treeID` de la copa que lo contiene (0 = no asignado o por debajo de `hmin`).
+El resultado es una imagen de etiquetas donde cada píxel tiene el `treeID` de la copa que lo contiene y cero si no queda asignado o está por debajo de `hmin`.
 
-### Paso 3b — Filtro de copas pequeñas (opcional)
+### Paso tres b: filtro de copas pequeñas
 
-Las copas watershed con área en píxeles por debajo del umbral `min_crown_area_m2` se eliminan. Esto remueve fragmentos ruidosos que sobreviven el suavizado y el NMS.
+Las copas con área en píxeles por debajo del umbral `min_crown_area_m2` se eliminan. Esto remueve fragmentos ruidosos que sobreviven al suavizado y a la supresión de no máximos.
 
-Tras el filtro, los IDs de labels y tree_tops se renumeran contiguamente para que no queden huecos que rompan el contrato cross-tile de `id_offset`.
+Tras el filtro, los identificadores de etiquetas y ápices se renumeran de forma contigua para no dejar huecos que rompan el contrato entre teselas con `id_offset`.
 
-### Paso 4 — Asignación de puntos LiDAR a copas
+### Paso cuatro: asignación de puntos *LiDAR* a copas
 
-Cada punto de vegetación (`hag >= min_veg_height`) se mapea a la celda del CHM correspondiente y toma su etiqueta del array `labels`:
+Cada punto de vegetación con altura sobre el suelo mayor o igual que `min_veg_height` se mapea a la celda correspondiente y toma su etiqueta del arreglo de etiquetas:
 
 ```python
 ix = np.clip(((x - x_min) / resolution).astype(int), 0, labels.shape[1] - 1)
@@ -134,52 +149,48 @@ iy = np.clip(((y - y_min) / resolution).astype(int), 0, labels.shape[0] - 1)
 tree_ids[assigned] = labels[iy, ix]
 ```
 
-Puntos con etiqueta 0 (debajo de `hmin` o fuera de cualquier copa) quedan con `treeID = -1`.
+Los puntos con etiqueta cero, por estar debajo de `hmin` o fuera de cualquier copa, quedan con `treeID` en menos uno.
 
----
-
-## Parámetros (`params.yaml` — bloque `segmentation:`)
+## Parámetros en `params.yaml` dentro de `segmentation`
 
 | Parámetro | Valor actual | Descripción |
 |---|---|---|
-| `chm_resolution` | `0.5` | Resolución del CHM en metros |
-| `hmin` | `3.0` | Altura mínima para detectar una cima (m) |
-| `window_size_a` | `3.0` | Término independiente de la ventana VWF (m) — param sweep ticket [86ahb3acr](https://app.clickup.com/t/86ahb3acr) |
-| `window_size_b` | `0.75` | Pendiente de la ventana VWF (m/m) — param sweep ticket [86ahb3acr](https://app.clickup.com/t/86ahb3acr) |
-| `max_crown_radius` | `4.0` | Solo conservado por compatibilidad; no usado por watershed |
-| `min_veg_height` | `2.0` | Altura mínima para considerar un punto como vegetación (m) |
-| `watershed_compactness` | `0.1` | Compacidad del watershed (0 = topográfico; >0 = coronas más circulares) |
-| `chm_smooth_sigma` | `3.0` | Sigma del filtro Gaussiano sobre el CHM antes de VWF (píxeles; 0 = desactivado) |
-| `apex_nms_dist` | `0.8` | Distancia mínima entre apices en NMS (m; 0 = desactivado) |
-| `min_crown_area_m2` | `10.0` | Área mínima de copa watershed para conservarla (m²; 0 = desactivado) |
+| `chm_resolution` | 0,5 | resolución del modelo de altura de copas en metros |
+| `hmin` | 3,0 | altura mínima para detectar una cima en metros |
+| `window_size_a` | 3,0 | término independiente de la ventana variable en metros, con barrido en ticket [86ahb3acr](https://app.clickup.com/t/86ahb3acr) |
+| `window_size_b` | 0,75 | pendiente de la ventana variable en metros por metro, con barrido en el mismo ticket |
+| `max_crown_radius` | 4,0 | conservado por compatibilidad y no usado por divisorias de aguas |
+| `min_veg_height` | 2,0 | altura mínima para considerar un punto como vegetación en metros |
+| `watershed_compactness` | 0,1 | compacidad de divisorias de aguas, con cero para contorno topográfico y mayor que cero para coronas más circulares |
+| `chm_smooth_sigma` | 3,0 | sigma del filtro gaussiano sobre el modelo antes de la ventana variable en píxeles, con cero para desactivar |
+| `apex_nms_dist` | 0,8 | distancia mínima entre ápices en supresión de no máximos en metros, con cero para desactivar |
+| `min_crown_area_m2` | 10,0 | área mínima de copa para conservarla en metros cuadrados, con cero para desactivar |
 
-**Selección de parámetros:** todos los parámetros variables fueron optimizados mediante param sweep aleatorio con semilla fija (seed=42) sobre 50 combinaciones del espacio de búsqueda más una búsqueda local enfocada alrededor del mejor resultado (`scripts/python/param_sweep_segmentation.py`, stage DVC `param_sweep`). El criterio de selección fue F-beta(0.5) máximo (pondera precisión 2x sobre recall) sobre los 47 polígonos de `Copa.shp`.
-
----
+Selección de parámetros: todos los parámetros variables se optimizaron mediante barrido aleatorio con semilla fija en 42 sobre 50 combinaciones del espacio de búsqueda más una búsqueda local alrededor del mejor resultado con `scripts/python/param_sweep_segmentation.py` y etapa `param_sweep`. El criterio fue *F* con beta en 0,5 máximo, que pondera precisión el doble que exhaustividad, sobre los 47 polígonos de `Copa.shp`.
 
 ## Contrato de entrada y salida
 
 ### Entrada
 
-`data/04_features/normalized_tiles/*.laz` — tiles con puntos LiDAR normalizados. Dos tipos posibles:
+Archivos `data/04_features/normalized_tiles/*.laz` con puntos normalizados. Dos tipos posibles:
 
 | Tipo | Z en el archivo | Dimensión extra `HeightAboveGround` |
 |---|---|---|
-| `already_normalized_autodetected` | Z = HAG | No presente |
-| Normalizado por PDAL | Z = elevación absoluta | Presente como extra dim |
+| ya normalizado con autodetección | Z con altura sobre el suelo | no presente |
+| normalizado por PDAL | Z con elevación absoluta | presente como dimensión extra |
 
-El step maneja ambos casos: si `HeightAboveGround` está en las dimensiones extra, la usa; si no, usa `las.z` directamente.
+El módulo maneja ambos casos: si `HeightAboveGround` está en las dimensiones extra, la usa; si no, usa `las.z` de forma directa.
 
 ### Salida
 
-`data/04_features/segmented_tiles/*.laz` — tiles con dos dimensiones extra añadidas, independientemente del tipo de input:
+Archivos `data/04_features/segmented_tiles/*.laz` con dos dimensiones extra añadidas, con independencia del tipo de entrada:
 
 | Dimensión | Tipo | Descripción |
 |---|---|---|
-| `HeightAboveGround` | `float64` | Altura sobre el suelo del punto (copiada o derivada de Z) |
-| `treeID` | `int64` | ID del árbol asignado; `-1` si no asignado |
+| `HeightAboveGround` | `float64` | altura sobre el suelo del punto |
+| `treeID` | `int64` | identificador del árbol asignado, con menos uno si no queda asignado |
 
-`data/06_reporting/segmentation_report.json` — sentinel DVC. Estructura:
+Archivo `data/06_reporting/segmentation_report.json` como centinela de DVC:
 
 ```json
 {
@@ -193,205 +204,163 @@ El step maneja ambos casos: si `HeightAboveGround` está en las dimensiones extr
     "total_veg_points": 148032361,
     "total_assigned_points": 137077971,
     "pct_assigned": 92.6,
-    "params": { ... }
+    "params": { "...": "..." }
   },
-  "per_tile": [ ... ]
+  "per_tile": [ "..." ]
 }
 ```
 
----
-
 ## Problemas encontrados y resoluciones
 
-### DT-05 — Z vs HAG en tiles autodetected
+### Z contra altura sobre el suelo en teselas con autodetección
 
-**Problema:** el step de normalización hace passthrough (`already_normalized_autodetected`) sin añadir la dimensión `HeightAboveGround` cuando los tiles ya tienen Z ≈ HAG. Los 54 tiles del dataset caen en este caso. El step de segmentación buscaba siempre la dimensión extra y fallaba al no encontrarla.
+Problema: la etapa de normalización hace pasaje directo con `already_normalized_autodetected` sin añadir la dimensión `HeightAboveGround` cuando las teselas ya tienen Z cercano a altura sobre el suelo. Las 54 teselas del conjunto caen en este caso y la segmentación fallaba al no encontrar la dimensión.
 
-**Resolución:** lógica de fallback explícita al leer la entrada:
+Resolución: lógica de respaldo explícita al leer la entrada con verificación de dimensiones extra y uso de `las.z` cuando no existe `HeightAboveGround`. La salida siempre escribe `HeightAboveGround` como dimensión explícita.
 
-```python
-extra_dim_names = [d.name for d in las.point_format.extra_dimensions]
-if "HeightAboveGround" in extra_dim_names:
-    hag = np.asarray(las["HeightAboveGround"], dtype=np.float64)
-else:
-    hag = np.asarray(las.z, dtype=np.float64)  # already_normalized_autodetected
-```
+### Escritura directa del archivo LAS
 
-La salida siempre escribe `HeightAboveGround` como dimensión explícita.
+Problema: la implementación inicial creaba un objeto `LasData` nuevo y copiaba todos los arreglos de puntos antes de añadir `HeightAboveGround` y `treeID`. Para teselas de tres a cinco millones de puntos duplicaba el pico de memoria.
 
-### DT-06 — Escritura in-place del LAS (memory optimization)
+Resolución: el objeto cargado se modifica de forma directa y se escribe sin copias intermedias.
 
-**Problema:** la implementación inicial creaba un `LasData` nuevo y copiaba todos los arrays de puntos antes de añadir `HeightAboveGround` y `treeID`. Para tiles de 3–5M puntos duplicaba el pico de memoria.
+### Vectorización del modelo de altura de copas
 
-**Resolución:** el objeto `las` cargado se modifica in-place añadiendo solo las dimensiones extra faltantes y escribiéndolo directamente.
+Problema: la primera versión iteraba punto por punto en Python y resultaba el cuello de botella principal.
 
-### DT-07 — Vectorización del CHM
+Resolución: reemplazo por `np.maximum.at` sobre índice aplanado con costo lineal y vectorizado.
 
-**Problema:** la primera versión de `_build_chm` iteraba punto por punto en Python. En tiles de millones de puntos era el cuello de botella principal.
+### Semántica de mayor o igual contra mayor en umbrales
 
-**Resolución:** reemplazado por `np.maximum.at` sobre índice aplanado. Operación O(N) vectorizada.
+Problema: `chm > hmin` en la máscara de picos pero `chm >= hmin` en el filtro de celdas válidas dejaba fuera a una celda exactamente en `hmin`.
 
-### DT-08 — Semántica de >= vs > en umbrales
+Resolución: uniformidad con `>= hmin` en todos los puntos.
 
-**Problema (PR review):** `chm > hmin` en `peak_mask` pero `chm >= hmin` en el filtro de celdas válidas. Una celda exactamente en `hmin` era válida para la ventana pero nunca elegible como cima.
+### Ventana con media de tesela y sobresegmentación en doseles mixtos
 
-**Resolución:** uniformizado a `>= hmin` en todos los puntos.
+Problema: la ventana adaptativa por media de tesela producía ventanas demasiado pequeñas para árboles altos cuando la tesela contenía vegetación baja. Un árbol de 15 metros en una tesela con media de 3,5 metros recibía una ventana cercana a nueve píxeles, lo que fragmentaba su copa si el modelo tenía cimas secundarias cercanas. Resultado con *F1* de 0,48 y precisión de 0,32.
 
-### DT-09 — LMF tile-mean: oversegmentación en doseles mixtos
+Resolución: reemplazo por ventana variable por píxel. Cada píxel de 15 metros recibe ventana propia cercana a 21 píxeles y suprime de forma correcta las cimas secundarias dentro de la copa.
 
-**Problema:** la ventana adaptativa calculada sobre la altura media del tile producía ventanas demasiado pequeñas para los árboles altos cuando el tile contenía vegetación baja. Un árbol de 15 m en un tile con media 3.5 m recibía una ventana de ~9 px (radio ~4 px), lo que fragmentaba su copa si el CHM tenía cimas secundarias a 3 m del ápice. Resultado: F1=0.4762, precision=0.3169.
+### Colisiones de identificadores entre teselas tras supresión de no máximos
 
-**Resolución:** reemplazo por VWF pixel-level. Cada píxel de 15 m recibe ventana propia de ~21 px (radio ~10 px), suprimiendo correctamente las cimas secundarias dentro de la copa.
+Problema: la supresión calculaba `id_offset` como el identificador del ápice más alto en orden de altura, pero los identificadores se asignan en orden ráster y no por altura, lo que dejaba huecos y colisiones con la tesela siguiente.
 
-### DT-10 — id_offset: colisiones de IDs cross-tile tras NMS
+Resolución: anclaje al mínimo identificador de la entrada original con `min(treeID) - 1` cuando existe al menos un ápice y cero en caso contrario.
 
-**Problema (PR #21, review):** `_suppress_nearby_apices` calculaba `id_offset` como `kept[0]["treeID"] - 1`, donde `kept[0]` es el apex más alto (orden de supresión greedy). Como los treeIDs se asignan en orden raster (no por altura), el apex más alto tiene un ID arbitrario. Si el apex más alto tenía treeID=103 en un tile con range [101,120], el NMS renumeraba los conservados como [103, 104, ...], dejando fuera de rango algunos IDs y causando colisiones con el siguiente tile.
+### Huecos de identificadores tras filtro de copas pequeñas
 
-**Resolución:** `id_offset = min(t["treeID"] for t in tree_tops) - 1 if tree_tops else 0` — ancla al mínimo treeID del input original, que siempre es `id_offset_entrada + 1`.
+Problema: después de eliminar copas pequeñas, los identificadores conservados quedaban no contiguos y el avance de `id_offset` con `n_trees` asumía un rango compacto, lo que producía colisiones.
 
-### DT-11 — Huecos de IDs tras `_filter_small_crowns`
+Resolución: construcción de un arreglo de remapeo vectorizado que renumera de forma contigua y actualiza etiquetas y ápices sin huecos.
 
-**Problema (PR #21, review):** después de eliminar copas pequeñas, los treeIDs conservados formaban un conjunto no contiguo (p.ej. {101, 102, 104, 107}) porque los IDs de las copas eliminadas quedaban como huecos. El `main()` avanzaba `id_offset += n_trees` asumiendo que los IDs usados eran exactamente `[id_offset+1, id_offset+n_trees]`. Con huecos, el próximo tile comenzaba desde un offset incorrecto, produciendo colisiones.
+### Costo cuadrático de la supresión de no máximos en teselas densas
 
-**Resolución:** tras `_filter_small_crowns`, se construye un array de remapeo vectorizado que renumera contiguamente:
+Problema: la implementación inicial calculaba distancias con `np.hypot` sobre recortes de coordenadas y resultaba cuadrática en teselas con miles de ápices.
 
-```python
-active_ids = sorted(int(v) for v in np.unique(labels) if v > 0)
-remap = np.zeros(max(active_ids) + 1, dtype=np.int64)
-for new_i, old_id in enumerate(active_ids, start=id_offset + 1):
-    remap[old_id] = new_i
-labels = remap[labels]
-tree_tops = [dict(t, treeID=int(remap[t["treeID"]])) for t in tree_tops if t["treeID"] in set(active_ids)]
-```
+Resolución: reemplazo por `cKDTree.query_ball_point` sobre el mismo conjunto de coordenadas con costo `n log n`.
 
-### DT-12 — NMS O(n²) en tiles densos
+### Reproducibilidad del barrido de parámetros
 
-**Problema (PR #21, review):** la implementación inicial del NMS calculaba distancias desde cada apex conservado a todos los restantes usando `np.hypot` sobre slices de coordenadas. En tiles densos con miles de apices pre-NMS, esto es O(n²) — potencialmente decenas de millones de operaciones.
+Problema: `random.sample` sin semilla producía subconjuntos distintos en cada ejecución.
 
-**Resolución:** reemplazado por `cKDTree.query_ball_point` sobre la misma coordenada, que opera en O(n log n) usando un árbol espacial construido una sola vez:
-
-```python
-spatial_idx = cKDTree(coords)
-for i in range(len(sorted_tops)):
-    if suppressed[i]: continue
-    kept_idx.append(i)
-    for j in spatial_idx.query_ball_point(coords[i], min_dist):
-        if j > i: suppressed[j] = True
-```
-
-### DT-13 — Reproducibilidad del param sweep
-
-**Problema (PR #21, review):** `random.sample` sin semilla en el param sweep producía subconjuntos distintos en cada ejecución, haciendo imposible comparar corridas.
-
-**Resolución:** `RANDOM_SEED = 42` global; `random.seed(RANDOM_SEED)` antes de cada `random.sample`. La semilla se graba en `param_sweep_results.json`.
-
----
+Resolución: semilla global en 42 con `random.seed` antes de cada muestreo y registro de la semilla en `param_sweep_results.json`.
 
 ## Resultado observado
 
-### v2 — VWF + Watershed (ticket [86ahb3acr](https://app.clickup.com/t/86ahb3acr))
+### Versión dos con ventana variable y divisorias de aguas
 
-Corrida de referencia con los parámetros óptimos del param sweep (`hmin=3.0`, `win_a=3.0`, `win_b=0.75`, `sigma=3.0`, `nms_dist=0.8`, `min_crown_area=10.0 m²`, `watershed_compactness=0.1`):
-
-| Métrica | Valor |
-|---|---|
-| Recall | 0.8511 |
-| Precision | 0.7843 |
-| F1 | **0.8163** |
-| Estado | ⚠️ WARNING (precisión < 0.80) |
-
-### v1 — LMF tile-mean (referencia histórica)
+Corrida de referencia con parámetros óptimos del barrido y valores `hmin` en 3,0, `window_size_a` en 3,0, `window_size_b` en 0,75, `sigma` en 3,0, `nms_dist` en 0,8, área mínima en 10,0 metros cuadrados y compacidad en 0,1:
 
 | Métrica | Valor |
 |---|---|
-| Recall | 0.9574 |
-| Precision | 0.3169 |
-| F1 | 0.4762 |
-| Estado | ⚠️ WARNING |
+| exhaustividad | 0,85 |
+| precisión | 0,78 |
+| *F1* | 0,82 |
+| estado | `WARNING` por precisión por debajo de 0,80 |
 
----
+### Versión uno con media de tesela como referencia histórica
+
+| Métrica | Valor |
+|---|---|
+| exhaustividad | 0,96 |
+| precisión | 0,32 |
+| *F1* | 0,48 |
+| estado | `WARNING` |
 
 ## Validación contra etiquetas de campo
 
-### Validación preliminar — Arboles.shp (48 puntos GPS)
+### Validación preliminar con `Arboles.shp` con 48 puntos GPS
 
-Se realizó una primera validación espacial cruzando los tree tops detectados contra `Arboles.shp` (48 árboles medidos in-situ por INTA). Para cada árbol de campo, se buscó el tree top detectado más cercano. Un árbol se considera "encontrado" si hay un tree top a menos de `d` metros.
+Se realizó una primera validación espacial al cruzar los ápices detectados contra `Arboles.shp` con 48 árboles medidos por INTA Yuto. Para cada árbol de campo se buscó el ápice detectado más cercano. Un árbol se considera encontrado si hay un ápice a menos de `d` metros.
 
-| Umbral | Árboles encontrados | Recall |
+| Umbral | Árboles encontrados | Exhaustividad |
 |---|---|---|
-| 3 m | 37 / 48 | 76,6% |
-| **5 m** | **46 / 48** | **95,7%** |
-| 7 m | 47 / 48 | 97,9% |
+| tres metros | 37 de 48 | 76,6 por ciento |
+| cinco metros | 46 de 48 | 95,7 por ciento |
+| siete metros | 47 de 48 | 97,9 por ciento |
 
-Esta validación confirma alta sensibilidad de detección. Su limitación es que usa un umbral de distancia fijo y no penaliza la oversegmentación.
+Esta validación confirma alta sensibilidad de detección. Su limitación es que usa un umbral fijo de distancia y no penaliza la sobresegmentación.
 
-### Validación formal — Copa.shp (47 polígonos, HU5)
+### Validación formal con `Copa.shp` con 47 polígonos
 
-Implementada en `steps/05_segmentation/validate_segmentation.py`. Cruza los apices detectados con los 47 polígonos de copa de `Copa.shp`.
+Implementada en `steps/05_segmentation/validate_segmentation.py` al cruzar los ápices detectados con los 47 polígonos de `Copa.shp`.
 
-**Pipeline interno:**
-1. Extracción de apices — punto de mayor `HeightAboveGround` por `(treeID, tile)` de todos los tiles segmentados.
-2. Filtro al bbox del área etiquetada (`Copa.shp`).
-3. Deduplicación cross-tile — para apices que caen en la misma celda de 1 m de grilla y provienen de tiles distintos, se conserva el de mayor HAG.
-4. Spatial join `within` — cada apex se une al polígono de copa que lo contiene.
+Flujo interno:
 
-**Definición de métricas:**
-- **Recall** = coronas con al menos un apex / total de coronas
-- **Precision** = coronas con al menos un apex / total de apices dentro de alguna corona
-- **F1** = media armónica de recall y precision
+1. extracción de ápices con punto de mayor altura sobre el suelo por par de `treeID` y tesela sobre todas las teselas segmentadas;
+2. filtro al rectángulo envolvente del área etiquetada con `Copa.shp`;
+3. deduplicación entre teselas para ápices que caen en la misma celda de un metro y provienen de teselas distintas, con conservación del de mayor altura;
+4. unión espacial con `within` de cada ápice al polígono de copa que lo contiene.
 
-**Umbrales:** recall ≥ 0.80, precision ≥ 0.80, F1 ≥ 0.75.
+Definición de métricas:
 
-**Resultados v2 — VWF + Watershed:**
+* exhaustividad con coronas con al menos un ápice sobre total de coronas;
+* precisión con coronas con al menos un ápice sobre total de ápices dentro de alguna corona;
+* *F1* como media armónica de exhaustividad y precisión.
 
-| Métrica | Valor | Umbral | Estado |
-|---|---|---|---|
-| Recall | 0.8511 | ≥ 0.80 | ✅ |
-| Precision | 0.7843 | ≥ 0.80 | ⚠️ (~0.78) |
-| F1 | 0.8163 | ≥ 0.75 | ✅ |
+Umbrales: exhaustividad mayor o igual que 0,80, precisión mayor o igual que 0,80 y *F1* mayor o igual que 0,75.
 
-Estado general: **WARNING** por precisión < 0.80. La precisión techo del algoritmo VWF+watershed en este dataset se estabiliza alrededor de ~0.78 (múltiples combinaciones del sweep convergen al mismo F-beta=0.7968); la over-segmentación residual se origina en 9 de los 47 polígonos que contienen 2+ apices. Mejora desde WARNING con F1=0.4762 de v1.
-
-**Resultados v1 — LMF tile-mean (referencia histórica):**
+Resultados con versión dos y ventana variable con divisorias de aguas:
 
 | Métrica | Valor | Umbral | Estado |
 |---|---|---|---|
-| Recall | 0.9574 | ≥ 0.80 | ✅ |
-| Precision | 0.3169 | ≥ 0.80 | ⚠️ |
-| F1 | 0.4762 | ≥ 0.75 | ⚠️ |
+| exhaustividad | 0,85 | mayor o igual que 0,80 | cumple |
+| precisión | 0,78 | mayor o igual que 0,80 | por debajo de 0,80 |
+| *F1* | 0,82 | mayor o igual que 0,75 | cumple |
 
----
+Estado general con `WARNING` por precisión por debajo de 0,80. La precisión techo del algoritmo en este conjunto se estabiliza cerca de 0,78 y la sobresegmentación residual se origina en nueve de los 47 polígonos que contienen dos o más ápices. La mejora es clara respecto de *F1* de 0,48 de la versión uno.
 
-## Salidas por árbol (HU3)
+## Salidas por árbol
 
 ### Objetivo
 
-Convertir los tiles LAZ segmentados (con `treeID` global consolidado por `consolidate_global_ids`) en capas vectoriales por árbol individual para análisis, visualización y trazabilidad en etapas posteriores.
+Convertir las teselas LAZ segmentadas con `treeID` global consolidado por `consolidate_global_ids` en capas vectoriales por árbol individual para análisis, visualización y trazabilidad en etapas posteriores.
 
 ### Implementación
 
-El step `steps/05_segmentation/generate_tree_outputs.py` recorre todos los tiles en `data/04_features/segmented_tiles/` y, para cada `treeID`, calcula:
+El módulo `steps/05_segmentation/generate_tree_outputs.py` recorre todas las teselas en `data/04_features/segmented_tiles/` y, para cada `treeID`, calcula:
 
 | Atributo | Descripción |
 |---|---|
-| `height_m` | Altura del ápice (máximo `HeightAboveGround`) |
-| `n_points` | Cantidad total de puntos LiDAR asignados al árbol |
-| `area_m2` | Área de la envolvente convexa (convex hull) en coordenadas proyectadas |
+| `height_m` | altura del ápice con máximo de altura sobre el suelo |
+| `n_points` | cantidad total de puntos *LiDAR* asignados al árbol |
+| `area_m2` | área de la envolvente convexa en coordenadas proyectadas |
 
-### Salida principal: `data/06_reporting/trees.gpkg`
+### Salida principal con `data/06_reporting/trees.gpkg`
 
 GeoPackage con dos capas:
 
 | Capa | Geometría | Columnas |
 |---|---|---|
-| `apices` | `Point` | `treeID`, `height_m`, `n_points` |
-| `crowns` | `Polygon` (o geometría degenerada para copas con ≤2 puntos) | `treeID`, `area_m2`, `n_points`, `height_m` |
+| `apices` | punto | `treeID`, `height_m`, `n_points` |
+| `crowns` | polígono o geometría degenerada para copas con dos o menos puntos | `treeID`, `area_m2`, `n_points`, `height_m` |
 
-**CRS:** se hereda de `params.yaml` (`ingest.crs_target`, default `EPSG:5346`).
+Sistema de referencia heredado de `params.yaml` con `ingest.crs_target` y valor por defecto `EPSG:5346`.
 
 ### Reporte de control
 
-Además del GeoPackage, el step escribe `data/06_reporting/tree_outputs_report.json` con un resumen reproducible:
+Además del GeoPackage, el módulo escribe `data/06_reporting/tree_outputs_report.json` con resumen reproducible:
 
 ```json
 {
@@ -403,13 +372,13 @@ Además del GeoPackage, el step escribe `data/06_reporting/tree_outputs_report.j
         "n_trees_after": 2442,
         "pairs_found": 356,
         "removed": 229,
-        "dropped_ids": [14, 27, ...],
+        "dropped_ids": [14, 27, "..."],
         "tiles_checked": 54,
         "apex_dist_threshold_m": 10.0
     },
-    "height_stats": { "count": 2442, "min": 4.32, "max": 23.22, "mean": 13.523, "..." },
-    "area_stats": { "count": 2442, "..." },
-    "n_points_stats": { "count": 2442, "..." },
+    "height_stats": { "count": 2442, "min": 4.32, "max": 23.22, "mean": 13.52, "...": "..." },
+    "area_stats": { "count": 2442, "...": "..." },
+    "n_points_stats": { "count": 2442, "...": "..." },
     "outputs": {
         "gpkg": "data/06_reporting/trees.gpkg",
         "layers": {"apices": 2442, "crowns": 2442},
@@ -420,30 +389,30 @@ Además del GeoPackage, el step escribe `data/06_reporting/tree_outputs_report.j
 
 ### Deduplicación de árboles de borde
 
-**Problema:** un árbol cuya copa cruza el límite entre dos tiles aparece en ambos tiles con `treeID` distintos. Si no se gestiona, el GeoPackage contendrá dos entradas para el mismo árbol físico, duplicando métricas de altura, número de puntos y área de copa.
+Problema: un árbol cuya copa cruza el límite entre dos teselas aparece en ambas con identificadores distintos. Sin gestión, el GeoPackage contendría dos entradas para el mismo árbol físico y duplicaría métricas de altura, conteo de puntos y área de copa.
 
-**Algoritmo:**
+Algoritmo:
 
-1. Extrae el apex de cada `(treeID, tile)` — el punto con mayor `HeightAboveGround` por árbol en cada tile.
-2. Construye un `cKDTree` sobre las coordenadas XY de todos los apices.
-3. Llama a `cKDTree.query_pairs(r=apex_dist_threshold_m)` (default `segmentation.dedup_apex_dist_m = 10.0`) para encontrar todos los pares de apices a menos de 10 m.
-4. Para cada par de apices de **distinto tile**: descarta el de menor `n_points` (el menos informativo). Su `treeID` va a `dropped_ids`.
-5. Escribe `dropped_ids` en `border_dedup.dropped_ids` del reporte para consumo en el step siguiente.
+1. extrae el ápice de cada par de `treeID` y tesela como el punto con mayor altura sobre el suelo por árbol en cada tesela;
+2. construye un árbol k-d sobre las coordenadas XY de todos los ápices;
+3. llama a `cKDTree.query_pairs` con `apex_dist_threshold_m` en 10,0 para encontrar todos los pares de ápices a menos de diez metros;
+4. para cada par de ápices de distinta tesela descarta el de menor `n_points`, que resulta menos informativo, y lleva su `treeID` a `dropped_ids`;
+5. escribe `dropped_ids` en `border_dedup.dropped_ids` del reporte para consumo en la etapa siguiente.
 
-**Parámetro:** `segmentation.dedup_apex_dist_m: 10.0` en `params.yaml`.
+Parámetro: `segmentation.dedup_apex_dist_m` en 10,0 en `params.yaml`.
 
-**Resultado de referencia:**
+Resultado de referencia:
 
-| Paso | Número |
+| Paso | Cantidad |
 |---|---|
-| Árboles antes de dedup | 2.671 |
-| Pares de borde encontrados | 356 |
-| Árboles descartados | 229 |
-| Árboles en salida (`trees.gpkg`) | **2.442** |
+| árboles antes de deduplicación | 2671 |
+| pares de borde encontrados | 356 |
+| árboles descartados | 229 |
+| árboles en salida con `trees.gpkg` | 2442 |
 
-### Integración DVC
+### Integración con DVC
 
-Stage agregado al pipeline:
+Etapa agregada al pipeline:
 
 ```yaml
 generate_tree_outputs:
@@ -456,36 +425,30 @@ generate_tree_outputs:
         - data/06_reporting/tree_outputs_report.json
 ```
 
-Esto fuerza que la exportación por árbol corra recién después de consolidar IDs globales, garantizando unicidad y consistencia cross-tile.
+Esta definición fuerza que la exportación por árbol se ejecute solo después de consolidar identificadores globales y garantiza unicidad y consistencia entre teselas.
 
----
+## Limpieza de teselas LAZ y consistencia con el GeoPackage
 
-## Limpieza de tiles LAZ (clean_border_tiles, Step 15)
+Objetivo: las teselas originales en `data/04_features/segmented_tiles/` aún contienen ambos identificadores para árboles de borde. Este paso escribe versiones limpias en `data/04_features/segmented_tiles_dedup/` donde los puntos de `dropped_ids` tienen `treeID` en menos uno y hace que las teselas resulten consistentes con el GeoPackage.
 
-**Objetivo:** los tiles originales en `data/04_features/segmented_tiles/` aún contienen ambos `treeID` para árboles de borde. Este step escribe versiones limpias en `data/04_features/segmented_tiles_dedup/` donde los puntos de `dropped_ids` tienen `treeID=-1`, haciendo los tiles LAZ consistentes con el GeoPackage.
+Implementación:
 
-**Implementación:**
+1. lee `border_dedup.dropped_ids` de `data/06_reporting/tree_outputs_report.json`;
+2. para cada tesela LAZ lee el archivo con `laspy`, construye una máscara booleana sobre `treeID`, asigna `treeID` en menos uno para los puntos cuyo identificador pertenece a `dropped_ids` y escribe la tesela resultante en `segmented_tiles_dedup/` con la misma estructura de dimensiones;
+3. si ningún punto de la tesela pertenece a `dropped_ids`, copia la tesela sin modificaciones.
 
-1. Lee `border_dedup.dropped_ids` de `data/06_reporting/tree_outputs_report.json`.
-2. Para cada tile LAZ:
-   a. Lee el archivo con `laspy`.
-   b. Construye una máscara booleana sobre `treeID`.
-   c. Setea `treeID=-1` para los puntos cuyo `treeID ∈ dropped_ids`.
-   d. Escribe el tile resultante en `segmented_tiles_dedup/` (misma estructura de dims).
-3. Si ningún punto del tile está en `dropped_ids`, copia el tile sin modificaciones.
+Resultado de referencia:
 
-**Resultado de referencia:**
-
-| Tiles parchados | 49/54 |
+| Teselas con parche | 49 de 54 |
 |---|---|
-| Puntos reasignados a `treeID=-1` | 7.639.869 |
-| Tiles sin cambios | 5 |
+| puntos reasignados a `treeID` en menos uno | 7639869 |
+| teselas sin cambios | cinco |
 
-**Integración DVC:**
+Integración con DVC:
 
 ```yaml
 clean_border_tiles:
-  desc: "Step 15 (HU3-fix): Remove border-duplicate treeIDs from segmented LAZ tiles"
+  desc: "Step 15: Remove border-duplicate treeIDs from segmented LAZ tiles"
   cmd: uv run python steps/05_segmentation/clean_border_tiles.py
   deps:
     - data/04_features/segmented_tiles/
@@ -495,31 +458,41 @@ clean_border_tiles:
     - data/04_features/segmented_tiles_dedup/
 ```
 
-Este stage corre únicamente después de `generate_tree_outputs` (que produce `tree_outputs_report.json` con `dropped_ids`), garantizando que el directorio de salida sea siempre coherente con el GeoPackage.
+Esta etapa corre solo después de `generate_tree_outputs`, que produce `tree_outputs_report.json` con `dropped_ids`, y garantiza que el directorio de salida quede coherente con el GeoPackage.
 
----
+## Reproducibilidad
+
+Para ejecutar segmentación y validación se usa:
+
+```bash
+uv run dvc repro segment_trees validate_segmentation generate_tree_outputs clean_border_tiles
+uv run pytest tests/test_segmentation/ -q
+uv run dvc status
+```
+
+Criterio de consistencia: el pipeline queda en estado `Data and pipelines are up to date`, los reportes en formato JSON quedan disponibles con `segmentation_report.json`, `segmentation_validation_report.json` y `tree_outputs_report.json`, y todas las teselas quedan con estado `OK` o `WARNING` sin `ERROR`.
 
 ## Alternativas consideradas
 
 | Aspecto | Alternativa | Razón de descarte |
 |---|---|---|
-| Detección de ápices | LMF tile-mean | sobresegmentación alta en doseles mixtos |
-| Delineación de copas | radio fijo / Voronoi | menor ajuste a gradientes reales del CHM |
-| Resolución CHM | 0.25 m o 1.0 m | 0.25 m incrementa ruido; 1.0 m pierde detalle de ápices |
-| Deduplicación de borde | heurísticas por bbox | menor robustez que criterio espacial por distancia de ápices |
+| detección de ápices | filtro de máximos locales con media de tesela | sobresegmentación alta en doseles mixtos |
+| delineación de copas | radio fijo o Voronoi | menor ajuste a gradientes reales del modelo de altura de copas |
+| resolución del modelo | 0,25 metros o 1,0 metro | 0,25 metros incrementa ruido y 1,0 metro pierde detalle de ápices |
+| deduplicación de borde | heurísticas por rectángulo envolvente | menor robustez que criterio espacial por distancia de ápices |
 
 ## Lecciones aprendidas
 
-1. El salto a VWF pixel-level + watershed mejora fuerte F1 sin cambiar insumos base.
-2. Param sweep reproducible con semilla fija simplifica comparación entre versiones.
-3. Deduplicación cross-tile es parte del algoritmo, no un post-proceso opcional.
-4. Mantener IDs globales contiguos evita errores silenciosos en métricas agregadas.
-
----
+1. El salto a ventana variable por píxel con divisorias de aguas mejora la *F1* sin cambiar insumos base.
+2. El barrido reproducible con semilla fija simplifica la comparación entre versiones.
+3. La deduplicación entre teselas es parte del algoritmo y no un postproceso opcional.
+4. Mantener identificadores globales contiguos evita errores silenciosos en métricas agregadas.
 
 ## Referencias cruzadas
 
-- Preprocesamiento y normalización HAG: [../03_preprocessing/metodologia.md](../03_preprocessing/metodologia.md)
-- Rasterización DTM/DSM: [../05_rasterization/metodologia.md](../05_rasterization/metodologia.md)
-- Salidas y schemas de reportes: [../reporting/outputs_reference.md](../reporting/outputs_reference.md)
-- Resumen por sitio (HU4): [../06_site_summary/site_summary.md](../06_site_summary/site_summary.md)
+* preprocesamiento y normalización con altura sobre el suelo: [../03_preprocessing/metodologia.md](../03_preprocessing/metodologia.md)
+* rasterización con *DTM* y *DSM*: [../05_rasterization/metodologia.md](../05_rasterization/metodologia.md)
+* salidas y esquemas de reportes: [../reporting/outputs_reference.md](../reporting/outputs_reference.md)
+* resumen por sitio: [../06_site_summary/site_summary.md](../06_site_summary/site_summary.md)
+
+*Documento actualizado en septiembre de 2026 con los resultados de la primera versión del proyecto.*
