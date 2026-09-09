@@ -69,7 +69,7 @@ uv run dvc repro
 
 ### ¿Cuánto tarda?
 
-Depende de tu computadora. El dataset de referencia tiene **131 millones de puntos** (~4.5 GB). En una computadora moderna puede llevar entre **30 y 90 minutos** completar el pipeline completo.
+Depende de tu computadora. El dataset de referencia tiene **131 millones de puntos** (~4.5 GB). El tiempo de ejecución completa se actualizará luego de medir la próxima ejecución de punta a punta.
 
 ### ¿Qué esperar?
 
@@ -102,3 +102,22 @@ Depende de tu computadora. El dataset de referencia tiene **131 millones de punt
 - **Etiquetas de campo**: 47 copas (Copa.shp) y 48 puntos (Arboles.shp)
 - **CRS**: EPSG:5346 (POSGAR 2007 / Argentina 5)
 - **Resultados**: 2.442 árboles detectados, ~60 ind/ha, F1=0.81
+
+---
+
+## Estructura del repositorio — dónde está lo canónico
+
+`INTA` (`LSE`/`Yuto`) puede clonar y operar sin historia previa — **canónico es `forest_lidar_pipeline/`** (`AGENTS.md` working dir):
+
+| Ruta | Canónico | Legado / notas |
+|---|---|---|
+| `forest_lidar_pipeline/data/` | **sí** `01_raw 01_raw_tiles 04_features 06_reporting` `dvc.yaml 43 stages` | único con `dvc repro` |
+| `data/` raíz `4.4G` | no | copia exploratoria pre-pipeline `1 LIDAR - preliminary data` + `0 demo` — **ignorado por `.gitignore:62`** |
+| `lab/ 995M` | no | exploración `R/renv` pre-`forest_lidar_pipeline/steps` — **no copiar**, solo referencia |
+| `outputs/` raíz `0B` | no | vacío; figuras reales en `forest_lidar_pipeline/outputs/figures/ 11 PNG` + `data/06_reporting/figures/` |
+| `results_from_mendieta/ 20M` | no | binarios GPU ya integrados `pointnet_results` — **ignorado `.gitignore:102`** `prune` tras `dvc commit` |
+| `docs/` | **sí wiki con Sphinx** | fuente `md` con `Sphinx` y `furo` `search es` `GitHub Pages` |
+| `forest_lidar_pipeline/` | **sí solo código** | `steps/ 62 .py` `tests/ 58` `config/taxonomy.yaml grupo 23/15` `params.yaml 7.0m` |
+
+> `data/` y `lab/` se dejan físicos por `git history` (`git log --follow` intacto) — wiki explica lo canónico para autonomía `INTA` (`modificar`, `repro`, `ceder a 3ros`).
+> Limpiar local: `find . -name .DS_Store -delete` `rm -rf forest_lidar_pipeline/htmlcov .coverage` (ya `gitignored`).

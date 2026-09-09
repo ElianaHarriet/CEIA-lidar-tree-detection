@@ -100,3 +100,8 @@ docs/plans/*
 
 # Downloaded Mendieta results (binaries, DVC-managed)
 results_from_mendieta/
+
+# Sphinx wiki build (Python)
+docs/_build/
+site/
+_site/
