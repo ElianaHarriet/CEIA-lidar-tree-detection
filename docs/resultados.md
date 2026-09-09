@@ -1,0 +1,83 @@
+
+# Resultados
+
+> Esta página resume el desempeño alcanzado en la primera versión del pipeline, evaluada en septiembre de 2026. La evaluación sigue el criterio de validación espacial intra sitio acordado en la planificación, con métricas por pliegue, conjunto de prueba independiente y análisis de errores.
+
+Esta guía está escrita para un público no técnico. Cada métrica se explica con una comparación intuitiva y se deriva el detalle estadístico a la bitácora.
+
+## Resumen en lenguaje accesible
+
+El sistema clasifica cada árbol en dos grupos ecológicos. El grupo dominante reúne quebracho colorado y lapacho, que sobresalen del dosel. El subdominante reúne las tres especies restantes. Esta división responde a la necesidad de contar con clases balanceadas cuando el número de árboles etiquetados es reducido.
+
+Con los 38 árboles etiquetados disponibles, el modelo principal acierta en siete de cada diez casos cuando se promedia la validación cruzada espacial y en seis de cada diez cuando se evalúa en una zona desconocida para el modelo, apartada exclusivamente para prueba al norte del predio. La versión que intenta distinguir las cinco especies por separado aún necesita más ejemplos; la estimación indica un mínimo de 58 árboles bien distribuidos para alcanzar un desempeño estable.
+
+## Grupo ecológico con 38 árboles
+
+### Configuración evaluada
+
+Se evaluó un Random Forest con 111 variables por árbol y ajuste de hiperparámetros con 50 pruebas. La configuración seleccionada corresponde a 275 árboles en el bosque, profundidad máxima de 16 y seis muestras mínimas por hoja, con balanceo de clases. La validación se realizó con tres pliegues espaciales contiguos por coordenada norte, con 13, 13 y 12 árboles por pliegue.
+
+### Métricas principales
+
+| Modelo | Validación cruzada | Prueba en zona desconocida para el modelo | Entrenamiento con 38 árboles |
+|---|---|---|---|
+| Random Forest ajustado | 0,71 en macro F1 con variación de 0,11 | 0,58 con precisión de 1,00 para dominante y 0,44 para subdominante | 0,97 |
+| XGBoost | 0,58 | — | — |
+| LightGBM | 0,39 | — | — |
+| PointNet para grupo | 0,57 | — | — |
+
+> Solo Random Forest ajustado se evalúa en la zona desconocida reservada para prueba. Los demás modelos se reportan solo con validación cruzada para evitar optimismo y costo adicional.
+
+La validación cruzada promedia los tres pliegues. Los valores por pliegue son 0,69, 0,85 y 0,58 para el pliegue norte, que concentra ocho árboles dominantes y cuatro subdominantes. Esa variabilidad explica la diferencia entre el promedio de 0,71 y el resultado de 0,58 en la zona norte, que es la más exigente.
+
+La prueba en zona norte utiliza 26 árboles para entrenar y 12 para evaluar, sin mezcla entre zonas. El entrenamiento con los 38 árboles alcanza 0,97, un valor alto que indica buen ajuste a los datos vistos, pero que no refleja la generalización a zonas nuevas. Por eso el valor de referencia para la toma de decisiones es el de la zona norte.
+
+![Matriz de confusión para grupo ecológico](assets/confusion_grupo.png)
+*Matriz de confusión normalizada para grupo ecológico. Cada celda indica la proporción de árboles asignados a cada categoría. La diagonal muestra los aciertos. La matriz agregada de validación cruzada es 14 aciertos para dominante, 9 errores hacia subdominante, 2 errores hacia dominante y 13 aciertos para subdominante.*
+
+## Especie con cinco clases
+
+La clasificación en cinco especies parte de una distribución de 22, 9, 5, 1 y 1 árboles por especie. Dos especies cuentan con un solo ejemplar, por lo que no pueden evaluarse de forma confiable.
+
+| Modelo | Validación cruzada | Prueba en zona norte |
+|---|---|---|
+| Bosque aleatorio con 425 árboles y profundidad 14 | 0,54 | 0,61 sin las dos especies con un ejemplar |
+| PointNet para especie | 0,14 | no informado |
+
+El análisis de factibilidad indica que se requieren al menos 58 árboles, con un mínimo de diez por especie prioritaria, para aspirar a un desempeño estable por encima de 0,60 en macro F1, que es el umbral acordado en la planificación. La página de [factibilidad HU8](08_model/HU8_factibilidad.md) detalla el plan de muestreo.
+
+## Aporte de la información RGB
+
+La integración de información de color se evaluó con un esquema de ablación simple, con y sin variables RGB, sobre cinco pliegues estratificados. El resultado directo mostró 0,72 sin RGB y 0,56 con RGB, lo que contradice la hipótesis técnica. El análisis posterior con explicabilidad mostró que el color sí aporta, con dos puntos porcentuales de mejora, explicados por la variable de saturación media. Esa diferencia sugiere que la primera evaluación mezcló zonas y subestimó el aporte del color.
+
+## Errores y patrones espaciales
+
+El análisis de errores busca responder dónde se equivoca el modelo y por qué.
+
+* **Falsos positivos y falsos negativos:** cinco árboles dominantes se asignaron como subdominantes en la prueba de 12 casos. No hubo subdominantes asignados como dominantes. Ese patrón se repite en los cinco errores de la validación cruzada con 38 árboles.
+* **Zona:** la tesela del bloque norte con coordenadas (4, 3) tuvo 67 por ciento de error con tres árboles.
+* **Altura:** los errores se concentraron entre 15 y 20 metros con 62 por ciento de casos, mientras que entre 12 y 15 y por encima de 20 metros no hubo errores.
+* **Densidad:** la densidad de 150 a 220 puntos por metro cuadrado concentró 44 por ciento de errores.
+
+A nivel de especie, lapacho y quebracho se confundieron con especies del subdominante en dos y un caso, respectivamente. El umbral de decisión se mantuvo en 0,5 sin calibración posterior, ya que el tamaño de muestra no permite ajustar umbrales de forma estable.
+
+![Mapa de errores en el predio](assets/error_map.png)
+*Mapa de errores en la zona de prueba. Cada punto es un árbol del conjunto de 12. Los colores distinguen aciertos y errores por tipo. La concentración en el bloque norte se observa en la agrupación superior.*
+
+![Importancia de variables con SHAP](assets/shap_beeswarm.png)
+*Resumen de importancia de variables con valores SHAP para el grupo subdominante. Cada punto es un árbol. La saturación media, la variación de intensidad y la altura son las variables con mayor impacto. Los colores indican el valor de la variable, de bajo a alto.*
+
+La comparación de importancia incluyó Random Forest con 0,07 para saturación media y XGBoost con 0,11, con representación por clase para dominante y subdominante y prueba de permutación con 50 repeticiones sobre la zona norte.
+
+## Cómo reproducir este análisis
+
+```bash
+cd forest_lidar_pipeline
+uv run python steps/08_model/generate_consolidated_report.py --results-dir data/06_reporting --output-dir data/06_reporting/consolidated_report
+uv run python steps/08_model/error_analysis.py --results-dir data/06_reporting --output-dir data/06_reporting/error_analysis
+uv run python steps/08_model/shap_explain.py --model-path data/06_reporting/baseline_results_grupo/rf_model.joblib
+```
+
+Los reportes consolidados, los GeoPackage de errores y las figuras quedan en `data/06_reporting/` y se copian a `docs/assets/` para su visualización en esta wiki.
+
+*Esta evaluación corresponde a la primera versión del proyecto a septiembre de 2026. Futuras mejoras con más datos de campo y nuevas especies actualizarán estas métricas sin cambiar la estructura de la wiki.*

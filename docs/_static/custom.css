@@ -1,0 +1,51 @@
+/* Mermaid flowchart más grande y sin aire arriba y abajo */
+.mermaid {
+  font-size: 20px !important;
+}
+pre.mermaid {
+  min-height: 180px !important;
+  height: auto !important;
+  max-height: 240px !important;
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
+  display: block !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  padding: 0 !important;
+  margin: 4px 0 6px 0 !important;
+  line-height: 1 !important;
+  border: none !important;
+}
+pre.mermaid > svg {
+  height: 180px !important;
+  min-height: 180px !important;
+  max-height: 200px !important;
+  width: 1600px !important;
+  min-width: 1400px !important;
+  max-width: none !important;
+  transform: scale(1.25) !important;
+  transform-origin: top left !important;
+  display: block !important;
+}
+.mermaid-container {
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  max-height: 240px !important;
+}
+.mermaid-container pre.mermaid > svg {
+  height: 180px !important;
+  width: 1600px !important;
+}
+/* recorta espacio de Sphinx alrededor del bloque */
+div.highlight + pre.mermaid,
+section > pre.mermaid {
+  margin-top: 4px !important;
+}
+/* nodos más legibles */
+.mermaid .node rect,
+.mermaid .node polygon {
+  rx: 8px;
+  ry: 8px;
+}
