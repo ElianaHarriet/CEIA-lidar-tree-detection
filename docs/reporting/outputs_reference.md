@@ -35,11 +35,10 @@ El archivo `forest_lidar_pipeline/pyproject.toml` organiza las dependencias en d
 | `global_ids_report.json` | `consolidate_global_ids` | verificación de secuencia de IDs |
 | `tree_outputs_report.json` | `generate_tree_outputs` | QA y estadísticos por árbol exportado |
 | `site_summary_report.json` | `generate_site_summary` | resumen consolidado por sitio |
-| `features_qc_report.json` | `extract_features` | control de calidad de features estructurales (HU5) |
+| `features_qc_report.json` | `extract_features` | control de calidad de características estructurales (HU5) |
 | `features_dictionary.yaml` | `extract_features` | diccionario de variables estructurales (HU5) |
-| `features_qc_report.json` | `extract_features` | control de calidad de features estructurales |
-| `rgb_qc_report.json` | `integrate_rgb` | control de calidad de features espectrales RGB (HU6) |
-| `ablation_report.json` | `train_model` | resultados del estudio de ablación RGB vs estructural (HU6) |
+| `rgb_qc_report.json` | `integrate_rgb` | control de calidad de características espectrales RGB (HU6) |
+| `ablation_report.json` | `train_model` | resultados del estudio de ablación RGB frente a estructural (HU6) |
 | `consolidated_report.json/.md` | `generate_consolidated_report` | consolidado CV+holdout+CM plots (HU7 0,705 ±0,109 / holdout 0,580 + HU8 especie) |
 | `error_analysis/error_report.json` | `analyze_errors` | análisis errores espacial holdout 26/12 + error_map/scatter |
 | `shap_grupo/shap_rank.csv` | `explain_shap_grupo` | SHAP TreeSHAP grupo top15 + permutation + by_group |
@@ -331,8 +330,6 @@ GeoPackage con capas `apices` y `crowns` para producto vectorial final por árbo
 
 ---
 
----
-
 ## 18) `features_qc_report.json`
 
 **Campos clave**
@@ -425,20 +422,20 @@ Tabla plana (2442 filas × 113 columnas) que extiende `tree_features.parquet` co
 
 **Schema resumido**
 
-```json
+```text
 {
-  "struct_only_macro_f1": 0.5828,
-  "combined_macro_f1": 0.7106,
-  "macro_f1_delta": 0.1278,
-  "rgb_improvement_pp": 12.78,
+  "struct_only_macro_f1": 0.7238,
+  "combined_macro_f1": 0.5575,
+  "macro_f1_delta": -0.1663,
+  "rgb_improvement_pp": -16.63,
   "acceptance_threshold_pp": 2.0,
-  "rgb_accepted": true,
-  "struct_only_accuracy": 0.7619,
-  "combined_accuracy": 0.8190,
+  "rgb_accepted": false,
+  "struct_only_accuracy": 0.7905,
+  "combined_accuracy": 0.7524,
   "struct_n_features": 27,
   "combined_n_features": 111,
-  "struct_per_class_f1": [0.2667, 0.6333, 0.8485],
-  "combined_per_class_f1": [0.6000, 0.6667, 0.8652],
+  "struct_per_class_f1": [0.5333, 0.7667, 0.8714],
+  "combined_per_class_f1": [0.3333, 0.4667, 0.8724],
   "top_10_struct_features": [...],
   "top_10_combined_features": [...]
 }
@@ -451,7 +448,7 @@ Tabla plana (2442 filas × 113 columnas) que extiende `tree_features.parquet` co
 - `rgb_accepted`: `true` si `rgb_improvement_pp >= acceptance_threshold_pp`
 - `top_10_struct_features` y `top_10_combined_features`: ranking de importancia con nombre e importancia (Gini impurity)
 
-**Interpretación:** Reporte principal del estudio de ablación (HU6). Determina si las features RGB superan el umbral de 2pp de mejora en macro-F1. En el dataset de referencia con RF tuneado (`class_weight='balanced_subsample'`, `max_depth=10`, `min_samples_leaf=2`): `rgb_accepted: true` (delta: +12,78pp), indicando que las features RGB mejoran significativamente la clasificación. La mejora es más notable en SCLO (F1 de 0,27 → 0,60), la clase mayoritaria que el RF sin balanceo clasificaba pobremente.
+**Interpretación:** Reporte principal del estudio de ablación (HU6). Determina si las características RGB superan el umbral de 2 puntos de mejora en *macro-F1*. En el conjunto de referencia consolidado de septiembre de 2026 con *Random Forest* tuneado (`class_weight` en `balanced_subsample`, `max_depth` en 10, `min_samples_leaf` en 2, cinco particiones y 38 muestras): `rgb_accepted` resulta falso (delta: menos 16,63 puntos), con 0,7238 solo estructural contra 0,5575 combinado. La señal RGB aparece entre las diez más importantes (`gradient_b`, `corr_hag_b` y `saturation_mean`) pero no compensa el sobreajuste con 38 muestras.
 
 ---
 
@@ -459,16 +456,16 @@ Tabla plana (2442 filas × 113 columnas) que extiende `tree_features.parquet` co
 
 ### `spatial_join.csv`
 
-Tabla plana (48 filas × 4 columnas) que mapea los IDs de campo (`Arbol`) a los IDs del pipeline (`treeID`) por vecino más cercano (umbral 5 m). Columnas: `Arbol`, `Especie`, `treeID`, `distance_m`. Las filas sin match tienen `treeID = -1` (sentinel, dtype int64). `Especie` es el código de campo (ASQU/ANCO/SCLO/HAIM/CAPA); la traducción a `Familia`/`Grupo` se hace en `fold_assignments.csv` vía `config/taxonomy.yaml`.
+Tabla plana (48 filas × 4 columnas) que mapea los identificadores de campo (`Arbol`) a los identificadores del *pipeline* (`treeID`) por vecino más cercano (umbral 7,0 metros, con 38 vínculos, frente a 34 con 5,0 metros). Columnas: `Arbol`, `Especie`, `treeID` y `distance_m`. Las filas sin vínculo tienen `treeID` en menos uno (centinela, tipo entero de 64 bits). `Especie` es el código de campo (ASQU, ANCO, SCLO, HAIM y CAPA); la traducción a `Familia` y `Grupo` se hace en `fold_assignments.csv` vía `config/taxonomy.yaml`.
 
-### `fold_assignments.csv` (HU7/HU8)
+### `fold_assignments.csv` (HU7 y HU8)
 
-Tabla plana (34 filas × 7 columnas) generada por `spatial_split` (Y-contiguous 3 folds). Columnas: `treeID,fold_id,tile_i,tile_j,Especie,Familia,Grupo`. `Grupo` = `Dominante` (HAIM+SCLO, 21) o `Subdominante` (ASQU+ANCO+CAPA, 13) con target de HU7. `Familia` preserva la taxonomía 1:1 para futuro. HU8 usa `Especie` (5 clases).
+Tabla plana (38 filas × 7 columnas) generada por `spatial_split` (tres particiones contiguas en Y). Columnas: `treeID,fold_id,tile_i,tile_j,Especie,Familia,Grupo`. `Grupo` con `Dominante` (HAIM y SCLO, 23) o `Subdominante` (ASQU, ANCO y CAPA, 15) como objetivo de HU7. `Familia` preserva la taxonomía uno a uno para futuro. HU8 usa `Especie` (cinco clases con 22, nueve, cinco, uno y uno) con 38 filas.
 
-### `baseline_results_grupo/` vs `baseline_results_especie/`
+### `baseline_results_grupo/` frente a `baseline_results_especie/`
 
-- `baseline_results_grupo/` (HU7, `Grupo`, 2 clases): `summary.json` con `rf 0,705 ±0,109` tuned `275/16/6 balanced_subsample` `[[14,9],[2,13]]`, `xgb 0,576`, `lgbm 0,386` (spatial CV 3 folds, `train.taxonomy.level=grupo`) + `holdout_grupo_111_tuned.json` `0,580` `[[3,5],[0,4]]` 26/12 sin leakage
-- `baseline_results_especie/` (HU8 draft, `Especie`, 5 clases 22/9/5/1/1): `summary.json` con `rf 0,544`, `xgb 0,452`, `lgbm 0,086` + `holdout_especie 0,611` con preservado para INTA, reproducible con `--taxonomy-level especie`
+- `baseline_results_grupo/` (HU7, `Grupo`, dos clases): `summary.json` con *Random Forest* 0,705 con desvío 0,109 tuneado con 275, 16 y 6 con `balanced_subsample` y matriz `[[14, 9], [2, 13]]`, *XGBoost* 0,576 y *LightGBM* 0,386 (validación cruzada espacial con tres particiones, `train.taxonomy.level` en grupo) y `holdout_grupo_111_tuned.json` con 0,580 y matriz `[[3, 5], [0, 4]]` con 26 para entrenamiento y 12 para prueba sin fuga
+- `baseline_results_especie/` (HU8 borrador, `Especie`, cinco clases con 22, nueve, cinco, uno y uno): `summary.json` con *Random Forest* 0,543 con desvío 0,059, *XGBoost* 0,452 y *LightGBM* 0,086 y `holdout_especie` con 0,611 con preservado para INTA, reproducible con `--taxonomy-level especie`
 
 ### `consolidated_report.json` / `consolidated_report.md` (23)
 

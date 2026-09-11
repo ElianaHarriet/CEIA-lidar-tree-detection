@@ -22,7 +22,7 @@ Para este bloque se decidió:
 
 * reutilizar la clasificación del proveedor, INTA Yuto;
 * remover la clase siete, que corresponde a ruido;
-* no introducir reclasificación avanzada en este ticket.
+* no introducir reclasificación avanzada en esta etapa.
 
 Esta decisión mantiene el alcance acotado y deja un contrato claro para las etapas siguientes de modelo digital de terreno, modelo digital de superficie, normalización y controles de desplazamiento vertical.
 
@@ -120,9 +120,9 @@ Fuera de alcance y previsto para etapas futuras:
 
 | Módulo | Ruta |
 |---|---|
-| clasificación suelo y vegetación | [steps/02_classification/classify_ground_veg.py](../../forest_lidar_pipeline/steps/02_classification/classify_ground_veg.py) |
-| pipeline con DVC | [forest_lidar_pipeline/dvc.yaml](../../forest_lidar_pipeline/dvc.yaml) |
-| parámetros | [forest_lidar_pipeline/params.yaml](../../forest_lidar_pipeline/params.yaml) |
-| pruebas | [tests/test_classification/](../../forest_lidar_pipeline/tests/test_classification/) |
+| clasificación suelo y vegetación | steps/02_classification/classify_ground_veg.py |
+| pipeline con DVC | forest_lidar_pipeline/dvc.yaml |
+| parámetros | forest_lidar_pipeline/params.yaml |
+| pruebas | tests/test_classification/ |
 
 *Documento actualizado en septiembre de 2026 con los resultados de la primera versión del proyecto.*

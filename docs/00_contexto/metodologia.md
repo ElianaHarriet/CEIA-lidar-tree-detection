@@ -104,8 +104,8 @@ Se revisó bibliografía y recursos técnicos sobre pipelines de IA aplicados a 
 
 #### 4.1 Recursos revisados
 
-* Forest Data Processing with AI, revisión de pipelines para datos forestales que incluye segmentación de copas, clasificación de especies y estimación de biomasa con aprendizaje profundo sobre nubes de puntos, adjunto en el ticket [86ae98udk](https://app.clickup.com/t/86ae98udk);
-* IA Resources: Student Annual Project, guía de recursos de IA para proyectos académicos anuales con referencias a arquitecturas de nube de puntos como *PointNet*, *PointNet++* y *DGCNN* y a bancos de prueba en conjuntos forestales, adjunto en el mismo ticket.
+* Forest Data Processing with AI, revisión de pipelines para datos forestales que incluye segmentación de copas, clasificación de especies y estimación de biomasa con aprendizaje profundo sobre nubes de puntos;
+* IA Resources: Student Annual Project, guía de recursos de IA para proyectos académicos anuales con referencias a arquitecturas de nube de puntos como *PointNet*, *PointNet++* y *DGCNN* y a bancos de prueba en conjuntos forestales.
 
 #### 4.2 Enfoques identificados
 
@@ -174,22 +174,12 @@ El remoto de DVC apunta a DagsHub para:
 * seguimiento de experimentos con compatibilidad *MLflow*;
 * visibilidad del pipeline para la dirección y para INTA Yuto.
 
-Para detalles de configuración, ver [forest_lidar_pipeline/DVC_GUIDE.md](../../forest_lidar_pipeline/DVC_GUIDE.md).
-
-## Tickets de referencia
-
-| Sprint | Ticket | Nombre | Estado |
-|---|---|---|---|
-| sprint 0 | [86adb56tx](https://app.clickup.com/t/86adb56tx) | redacción del plan de proyecto | cerrado |
-| sprint 0 | [86adb56uj](https://app.clickup.com/t/86adb56uj) | conversaciones iniciales con INTA Yuto y la dirección | cerrado |
-| sprint 1 | [86adb56vt](https://app.clickup.com/t/86adb56vt) | familiarización con herramientas como PDAL, laspy y lidR | cerrado |
-| sprint 1 | [86ae98udk](https://app.clickup.com/t/86ae98udk) | investigación de pipelines con inteligencia artificial | cerrado |
-| sprint 1 | [86adb56w6](https://app.clickup.com/t/86adb56w6) | configuración de estructura de carpetas y archivo de configuración, HU1 | cerrado |
+Para detalles de configuración, ver `forest_lidar_pipeline/DVC_GUIDE.md` en el repositorio.
 
 ## Navegación cruzada
 
 * decisiones de arquitectura y compromisos de diseño: [design_decisions.md](design_decisions.md)
 * evolución por sprints y métricas: [development_timeline.md](development_timeline.md)
-* relato del avance: [../informes/2026-05-22-informe-avance-01.md](../informes/2026-05-22-informe-avance-01.md)
+* relato del avance: `informes/2026-05-22-informe-avance-01.md` en el repositorio
 
 *Documento actualizado en septiembre de 2026 con los resultados de la primera versión del proyecto.*

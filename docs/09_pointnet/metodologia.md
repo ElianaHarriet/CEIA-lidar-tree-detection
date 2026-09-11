@@ -84,21 +84,21 @@ Tres franjas por banda contigua en Y según `steps/08_model/spatial_split.py` co
 
 ```
 Entrada con (B, N, C) con B lote, N puntos y C canales con tres o seis
-  ↓
-Abstracción de conjunto con perceptrón multicapa 3 → 32 → 32 → 64
-  ↓
-Abstracción de conjunto con perceptrón multicapa 64 → 64 → 64 → 128
-  ↓
-Abstracción de conjunto con perceptrón multicapa 128 → 128 → 256 → 512
-  ↓
+  |
+Abstracción de conjunto con perceptrón multicapa 3 a 32 a 32 a 64
+  |
+Abstracción de conjunto con perceptrón multicapa 64 a 64 a 64 a 128
+  |
+Abstracción de conjunto con perceptrón multicapa 128 a 128 a 256 a 512
+  |
 Rasgos globales por agrupamiento de máximo
-  ↓
-Clasificador lineal 512 → cantidad de clases con dos para grupo y cinco para especie
-  ↓
+  |
+Clasificador lineal 512 a cantidad de clases con dos para grupo y cinco para especie
+  |
 Salida con (B, cantidad de clases) con logits
 ```
 
-Los canales ocultos son configurables vía `hidden_channels` con valor por defecto `32 64 128 256`.
+Los canales ocultos son configurables vía `hidden_channels` con valor por defecto `32 64 128 256` según `params.yaml` con `train.hidden_channels`. Este valor se propaga a `steps/09_pointnet/model.py` y define las cuatro etapas del *PointNet++*.
 
 ### Hiperparámetros
 
@@ -153,25 +153,25 @@ Con 38 árboles etiquetados tras el barrido con 7,0 metros, el rendimiento queda
 
 ### Líneas de base tabulares de referencia con validación espacial en tres franjas contiguas en Y
 
-Las líneas de base usan `Grupo` con 23 y 15 y `max_distance` en 7,0:
+Las líneas de base usan `Grupo` con 23 y 15 y `max_distance` en 7,0 según `consolidated_report.json` de septiembre de 2026:
 
 | Modelo | *macro-F1* | micro-*F1* | exactitud balanceada | clases | Nota |
 |---|---|---|---|---|---|
-| Random Forest ajustado 275, 16 y 6 | 0,71 con desvío 0,11 | 0,71 | 0,77 | dos | mejor HU7 en `consolidated_report` |
-| Random Forest sin ajuste | 0,64 con desvío 0,16 | 0,71 | 0,74 | dos | 111 características sin sesgo |
-| *XGBoost* | 0,58 con desvío 0,19 | 0,61 | 0,67 | dos |  |
-| *LightGBM* | 0,39 con desvío 0,03 | 0,63 | 0,50 | dos |  |
+| *Random Forest* tuneado con 275, 16 y 6 | 0,705 con desvío 0,109 | 0,711 | 0,774 | dos | mejor HU7 en `consolidated_report` |
+| *Random Forest* sin ajuste | 0,64 con desvío 0,16 | 0,71 | 0,74 | dos | 111 características sin sesgo, referencia |
+| *XGBoost* | 0,576 con desvío 0,188 | 0,605 | 0,667 | dos |  |
+| *LightGBM* | 0,386 con desvío 0,026 | 0,632 | 0,50 | dos |  |
 
-A nivel de especie con cinco clases y 22, nueve, cinco, uno y uno, HU8 borrador: Random Forest ajustado con 425, 14 y 8 con 0,54 y micro 0,71, *XGBoost* con 0,45 y *LightGBM* con 0,09. Familia mantiene correspondencia uno a uno con especie. Prueba externa por grupo con 0,58 y matriz [[3, 5], [0, 4]] con entrenamiento en 0,97 ya reportada en `consolidated_report`.
+A nivel de especie con cinco clases y 22, nueve, cinco, uno y uno, HU8 borrador: *Random Forest* tuneado con 425, 14 y 8 con 0,544 y micro 0,737, *XGBoost* con 0,452 y *LightGBM* con 0,086. Familia mantiene correspondencia uno a uno con especie. Prueba externa por grupo con 0,580 y matriz `[[3, 5], [0, 4]]` con entrenamiento en 0,972 ya reportada en `consolidated_report`.
 
-### PointNet++ y estado actual
+### *PointNet++* y estado actual
 
 | Estado | Detalle |
 |---|---|
 | código | implementado con `taxonomy_level` y pruebas que superan |
-| entrenamiento en GPU | clúster Mendieta operativo y reentrenamiento con `taxonomy_level` en grupo con dos clases mejora convergencia frente a cinco |
-| ejecución local | `train.gpu_available` en falso genera salida transitoria en `data/06_reporting/pointnet_results/metrics.json` |
-| conjunto local | `TreePointCloudDataset` verifica 38 LAZ con dos clases para grupo con 23 y 15 y cinco para especie con 22, nueve, cinco, uno y uno |
+| entrenamiento en GPU | clúster Mendieta operativo y reentrenamiento con `taxonomy_level` en grupo con dos clases mejora convergencia frente a cinco; métrica real con 0,567 y desvío 0,044 según `consolidated_report.json` |
+| ejecución local | `train.gpu_available` en falso genera salida transitoria con `placeholder` en `data/06_reporting/pointnet_results/metrics.json` para permitir `dvc repro` en CPU; el despliegue real en GPU se realiza con `unc/deploy_pointnet.sh` |
+| conjunto local | `TreePointCloudDataset` verifica 38 LAZ con dos clases para grupo con 23 y 15 y cinco para especie con 22, nueve, cinco, uno y uno, con `n_points` en 2.048 y `hidden_channels` en `32 64 128 256` |
 
 Los puntos de control previos del 25 de julio de 2026 con cinco clases son incompatibles con el modelo de dos clases y requieren reentrenamiento con `unc/deploy_pointnet.sh` que propaga `train.taxonomy.level`.
 

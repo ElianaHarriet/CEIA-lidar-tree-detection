@@ -253,26 +253,18 @@ Interpretación: la calidad copa a *LiDAR* de las 47 copas evaluables es buena y
 * ¿El registro 48 será corregido o reemplazado en futuras entregas del archivo vectorial?
 * ¿La llegada de nuevas tandas de datos de campo requerirá recalibrar umbrales de consistencia o solo ampliar el universo etiquetado?
 
-## Tickets relacionados
-
-| Ticket | Nombre | Estado |
-|---|---|---|
-| [86adb56we](https://app.clickup.com/t/86adb56we) | script de ingesta y validación *LiDAR*, HU1 | cerrado |
-| [86adb56wn](https://app.clickup.com/t/86adb56wn) | controles de consistencia etiquetas a *LiDAR*, HU1 | implementado y fusionado |
-| [86adb56xe](https://app.clickup.com/t/86adb56xe) | redacción de metodología de ingesta de datos | en progreso |
-
 ## Referencias de código
 
 | Módulo | Ruta |
 |---|---|
-| teselado | [steps/01_ingestion/tiling.py](../../forest_lidar_pipeline/steps/01_ingestion/tiling.py) |
-| análisis exploratorio espacial | [steps/01_ingestion/eda_spatial.py](../../forest_lidar_pipeline/steps/01_ingestion/eda_spatial.py) |
-| eliminación de ruido | [steps/01_ingestion/denoise_data.py](../../forest_lidar_pipeline/steps/01_ingestion/denoise_data.py) |
-| ingesta de etiquetas | [steps/01_ingestion/ingest_labels.py](../../forest_lidar_pipeline/steps/01_ingestion/ingest_labels.py) |
-| consistencia | [steps/01_ingestion/consistency_check.py](../../forest_lidar_pipeline/steps/01_ingestion/consistency_check.py) |
-| pipeline con DVC | [forest_lidar_pipeline/dvc.yaml](../../forest_lidar_pipeline/dvc.yaml) |
-| parámetros | [forest_lidar_pipeline/params.yaml](../../forest_lidar_pipeline/params.yaml) |
-| pruebas | [tests/test_ingestion/](../../forest_lidar_pipeline/tests/test_ingestion/) |
+| teselado | steps/01_ingestion/tiling.py |
+| análisis exploratorio espacial | steps/01_ingestion/eda_spatial.py |
+| eliminación de ruido | steps/01_ingestion/denoise_data.py |
+| ingesta de etiquetas | steps/01_ingestion/ingest_labels.py |
+| consistencia | steps/01_ingestion/consistency_check.py |
+| pipeline con DVC | forest_lidar_pipeline/dvc.yaml |
+| parámetros | forest_lidar_pipeline/params.yaml |
+| pruebas | tests/test_ingestion/ |
 
 ## Alternativas consideradas
 

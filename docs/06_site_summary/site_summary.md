@@ -6,7 +6,7 @@
 
 Este bloque consolida a nivel de sitio las métricas de conteo, densidad y cobertura que describen el bosque detectado. El propósito del proyecto, con base en la planificación acordada en octubre de 2025, es dotar al equipo técnico de una herramienta automatizada que permita clasificar especies arbóreas e identificar la cantidad de individuos por especie en bosques nativos, a partir de nubes de puntos *LiDAR*, que corresponde a *Light Detection and Ranging*, y datos de campo.
 
-El caso de estudio se concentra en un sitio de 200 a 300 hectáreas en Yungas, Jujuy, con un conjunto inicial de 120 árboles georreferenciados, de los que 38 se vincularon de forma confiable con la nube *LiDAR*. El alcance se limita a árboles de gran porte organizados en hasta seis categorías y a datos de una única campaña *LiDAR*, sin análisis multitemporal. Tras segmentar 2.442 árboles individuales, este bloque resume el sitio en tablas y capas espaciales listas para reporte y visualización.
+El caso de estudio se concentra en un sitio de 200 a 300 hectáreas en Yungas, Jujuy, con un conjunto inicial de 120 árboles georreferenciados, de los que 38 se vincularon de forma confiable con la nube *LiDAR*. El alcance se limita a árboles de gran porte organizados en hasta seis categorías y a datos de una única campaña *LiDAR*, sin análisis multitemporal. Tras segmentar 2442 árboles individuales, este bloque resume el sitio en tablas y capas espaciales listas para reporte y visualización.
 
 Para facilitar la lectura no técnica: la densidad indica individuos por hectárea; la cobertura bruta suma el área de todas las copas aunque se superpongan; la cobertura neta mide el área ocupada por copas sin duplicar superposiciones; y el control de consistencia verifica que el conteo coincida entre etapas del pipeline.
 
@@ -123,11 +123,11 @@ Criterio de aceptación:
 
 ## Flujo de ejecución
 
-```mermaid
+```{mermaid}
 graph TD
-    A[Teselas LAZ] --> B[Calcular área del sitio]
-    C[trees.gpkg] --> D[Cargar ápices y copas]
-    E[tree_outputs_report.json] --> F[Cargar conteo de árboles]
+    A[Teselas LAZ] --> B[Calcular area del sitio]
+    C[trees.gpkg] --> D[Cargar apices y copas]
+    E[tree_outputs_report.json] --> F[Cargar conteo de arboles]
     B --> G[Calcular densidad]
     D --> G
     D --> H[Calcular cobertura]
@@ -149,7 +149,7 @@ Ruta: `data/06_reporting/site_summary_table.csv`.
 
 Tabla simplificada para análisis rápido:
 
-```csv
+```text
 site,area_ha,n_individuos,densidad_ind_ha,crown_area_gross_ha,crown_area_net_ha,coverage_pct_net
 IA_LIDAR_Data_001,40.5,2442,60.3,62.02,38.5,95.1
 ```
@@ -339,7 +339,7 @@ Cobertura de referencia:
 * criterios de aceptación: ver Product Backlog con HU4;
 * segmentación y deduplicación de árboles: [../04_segmentation/metodologia.md](../04_segmentation/metodologia.md)
 * esquema de salidas de reporting: [../reporting/outputs_reference.md](../reporting/outputs_reference.md)
-* estructura sugerida de tesis: [../misc/thesis_structure.md](../misc/thesis_structure.md)
-* índice de visuales para informe: [../misc/figures_index.md](../misc/figures_index.md)
+* estructura sugerida de tesis: `misc/thesis_structure.md` en el repositorio
+* índice de visuales para informe: `misc/figures_index.md` en el repositorio
 
 *Documento actualizado en septiembre de 2026 con los resultados de la primera versión del proyecto.*

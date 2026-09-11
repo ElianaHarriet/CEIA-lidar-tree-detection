@@ -6,7 +6,7 @@
 
 Este bloque documenta la clasificación supervisada de árboles del Bosque Los Monges a partir de características estructurales y espectrales. El propósito es medir el aporte de la información RGB, HU6, y establecer líneas de base tabulares con validación cruzada espacial, HU7, para la clasificación taxonómica por grupos ecológicos, con la clasificación a nivel de especie como borrador aspiracional, HU8.
 
-El proyecto se basa en un vuelo *LiDAR*, que corresponde a *Light Detection and Ranging*, de 200 a 300 hectáreas con 120 árboles georreferenciados, de los que 38 se vincularon con la nube segmentada mediante un umbral de 7,0 metros. El pipeline segmentó 2.442 árboles individuales. La taxonomía se organiza con `config/taxonomy.yaml`, que mapea cada código de especie a su familia y a su grupo ecológico.
+El proyecto se basa en un vuelo *LiDAR*, que corresponde a *Light Detection and Ranging*, de 200 a 300 hectáreas con 120 árboles georreferenciados, de los que 38 se vincularon con la nube segmentada mediante un umbral de 7,0 metros. El pipeline segmentó 2442 árboles individuales. La taxonomía se organiza con `config/taxonomy.yaml`, que mapea cada código de especie a su familia y a su grupo ecológico.
 
 Para facilitar la lectura no técnica: la *macro-F1* es el promedio no ponderado de la medida *F1* por clase y resume el equilibrio entre precisión y exhaustividad; la validación cruzada espacial divide el predio en franjas geográficas para probar la generalización a zonas no vistas; y *SHAP*, que corresponde a *SHapley Additive exPlanations*, explica la importancia de cada variable en el modelo.
 
@@ -48,7 +48,7 @@ Se mantiene el pipeline a nivel de especie con cinco clases y 38 muestras distri
 
 La etapa `spatial_join` enlaza las etiquetas de campo con los árboles detectados mediante vecino más cercano.
 
-Entradas: `data/02_external/Arboles/Arboles.shp` con 48 puntos etiquetados y `data/06_reporting/trees.gpkg` con la capa `apices` de 2.442 árboles segmentados.
+Entradas: `data/02_external/Arboles/Arboles.shp` con 48 puntos etiquetados y `data/06_reporting/trees.gpkg` con la capa `apices` de 2442 árboles segmentados.
 
 Salida: `data/06_reporting/spatial_join.csv` con el mapeo entre árbol de campo, especie, identificador de árbol y distancia en metros.
 
@@ -66,13 +66,13 @@ Salidas: `data/06_reporting/fold_assignments.csv` con 38 filas y siete columnas 
 
 El archivo `fold_assignments.csv` mantiene las tres columnas taxonómicas para trazabilidad; tanto `train_baselines` como `TreePointCloudDataset` eligen la columna de grupo para HU7 o la de especie para HU8 según `params.yaml` en `train.taxonomy.level`.
 
-### Estudio de ablación con Random Forest
+### Estudio de ablación con *Random Forest*
 
-La etapa `train_model` ejecuta el estudio de ablación con dos clasificadores de Random Forest y compara la *macro-F1* con validación cruzada estratificada en cinco particiones. Este estudio se mantiene a nivel de especie con tres clases tras filtrar HAIM y ANCO por rareza, con el fin de evaluar el aporte de RGB sin afectar el objetivo de HU7.
+La etapa `train_model` ejecuta el estudio de ablación con dos clasificadores de *Random Forest* y compara la *macro-F1* con validación cruzada estratificada en cinco particiones. Este estudio se mantiene a nivel de especie con tres clases tras filtrar HAIM y ANCO por rareza, con el fin de evaluar el aporte de RGB sin afectar el objetivo de HU7.
 
-Entradas: `data/04_features/tree_features_with_rgb.parquet` con 2.442 árboles y 113 columnas, y `spatial_join.csv` con 36 etiquetas vinculadas en la versión previa a la corrección.
+Entradas: `data/04_features/tree_features_with_rgb.parquet` con 2442 árboles y 113 columnas, y `spatial_join.csv` con 38 etiquetas vinculadas a 7,0 metros.
 
-Salida: `data/06_reporting/ablation_report.json` con resultados comparativos.
+Salida: `data/06_reporting/ablation_report.json` con resultados comparativos y trazabilidad en `consolidated_report.json`.
 
 ## Arquitectura del módulo
 
@@ -122,7 +122,7 @@ En `config/taxonomy.yaml`:
 
 ## Algoritmos y configuración de modelado
 
-### Bosque aleatorio con scikit-learn
+### Random Forest con *scikit-learn*
 
 | Parámetro | Valor |
 |---|---|
@@ -132,7 +132,7 @@ En `config/taxonomy.yaml`:
 | `class_weight` | `balanced` |
 | `random_state` | 42 |
 
-La ponderación `balanced` compensa el desbalance entre clases y resulta crítica para la *macro-F1*.
+La ponderación `balanced` compensa el desbalance entre clases y resulta crítica para la *macro-F1*. El ajuste con *Optuna* en HU7 selecciona `balanced_subsample` con 275, 16 y 6 según `consolidated_report.json`.
 
 ### Validación cruzada
 
@@ -167,26 +167,27 @@ El archivo `ablation_report.json` contiene:
 
 ## Resultados de la ablación
 
-Referencia del 7 de julio de 2026 con Random Forest y `class_weight` en `balanced_subsample`, profundidad máxima de 10 y mínimo de dos muestras por hoja:
+Referencia consolidada de septiembre de 2026 con *Random Forest* y `class_weight` en `balanced_subsample`, profundidad máxima de 10 y mínimo de dos muestras por hoja, con 38 árboles a 7,0 metros y validación cruzada estratificada en cinco particiones según `consolidated_report.json`:
 
 | Métrica | Solo estructural | Estructural más RGB |
 |---|---|---|
-| *macro-F1* | 0,58 | 0,71 |
-| exactitud | 0,76 | 0,82 |
+| *macro-F1* | 0,7238 con desvío 0,2613 | 0,5575 con desvío 0,1968 |
+| exactitud | 0,7905 | 0,7524 |
+| exactitud balanceada | 0,75 | 0,6167 |
 | cantidad de características | 27 | 111 |
 | cantidad de clases | tres | tres |
 
 Resultados por clase con *F1*:
 
-| Clase | Cantidad | Solo estructural | Con RGB | Diferencia |
-|---|---|---|---|---|
-| SCLO | 21 | 0,27 | 0,60 | 0,33 |
-| CAPA | 8 | 0,63 | 0,67 | 0,03 |
-| ASQU | 5 | 0,85 | 0,87 | 0,02 |
+| Clase | Solo estructural | Con RGB | Diferencia |
+|---|---|---|---|
+| SCLO | 0,8714 | 0,8724 | 0,0010 |
+| CAPA | 0,7667 | 0,4667 | menos 0,3000 |
+| ASQU | 0,5333 | 0,3333 | menos 0,2000 |
 
-Conclusión: RGB supera el umbral de dos puntos con una mejora de 12,78 puntos, por lo que `rgb_accepted` resulta verdadero. Con un Random Forest configurado con balanceo de clases, profundidad limitada y mínimo de dos muestras por hoja, las características RGB mejoran la *macro-F1* de forma significativa. Variables RGB como `ratio_rb`, `ratio_gb`, `corr_hag_b` y `saturation_mean` aparecen entre las diez más importantes del modelo combinado.
+Conclusión: RGB no supera el umbral de dos puntos, con una variación de menos 16,63 puntos, por lo que `rgb_accepted` resulta falso. Con 38 muestras el incremento de dimensionalidad de 27 a 111 características introduce sobreajuste y la *macro-F1* combinada cae respecto del solo estructural. Tres variables RGB como `gradient_b`, `corr_hag_b` y `saturation_mean` aparecen entre las diez más importantes del modelo combinado, lo que indica señal espectral pero insuficiente para compensar el sobreajuste con pocas muestras.
 
-Matices a considerar: el estudio usa solo 36 árboles etiquetados tras la unión espacial y tres clases tras filtrar rareza; el desbalance es marcado con 21 SCLO, 8 CAPA y 5 ASQU; la ponderación `balanced_subsample` resulta crítica, ya que sin balanceo la clase mayoritaria SCLO cae a 0,27; el estudio no incluye *PointNet++* ni modelos tridimensionales, que se abordan en HU7; y los resultados requieren validación con más datos.
+Matices a considerar: el estudio usa 38 árboles etiquetados tras la unión espacial a 7,0 metros y tres clases tras filtrar rareza; el desbalance es marcado; la ponderación `balanced_subsample` resulta crítica; el estudio no incluye *PointNet++* ni modelos tridimensionales, que se abordan en HU7; y los resultados requieren validación con más datos.
 
 ## Conexión con la clasificación tridimensional
 
@@ -195,11 +196,11 @@ Los siguientes productos de HU6 quedan listos para HU7:
 | Producto | Formato | Rol en HU7 |
 |---|---|---|
 | `segmented_tiles_dedup/` con 54 LAZ | LAZ con identificador por punto | nubes de puntos por árbol con coordenadas, RGB y altura sobre el suelo |
-| `tree_features_with_rgb.parquet` | Parquet de 2.442 por 113 | línea de base tabular para comparación con Random Forest y métodos tridimensionales |
-| `spatial_join.csv` | CSV de 48 por 4 con identificador en 64 bits | mapeo entre identificador y especie para 36 árboles etiquetados |
+| `tree_features_with_rgb.parquet` | Parquet de 2442 por 113 | línea de base tabular para comparación con *Random Forest* y métodos tridimensionales |
+| `spatial_join.csv` | CSV de 48 por 4 con identificador en 64 bits | mapeo entre identificador y especie para 38 árboles vinculados a 7,0 metros |
 | `fold_assignments.csv` | CSV de 38 por 7 con familia y grupo | verdad de campo para HU7 por grupo y HU8 borrador por especie |
-| `ablation_report.json` | JSON | decisión documentada con RGB aceptado y mejora de 12,78 puntos |
-| `params.yaml` | YAML | parámetros como `train.taxonomy.level`, `train.use_rgb` y `train.hidden_channels` |
+| `ablation_report.json` | JSON | decisión documentada con RGB no aceptado y variación de menos 16,63 puntos según `consolidated_report.json` |
+| `params.yaml` | YAML | parámetros como `train.taxonomy.level`, `train.use_rgb` y `train.hidden_channels` con `32 64 128 256` |
 | `config/taxonomy.yaml` | YAML | mapeos de especie a familia y grupo |
 
 HU7 implementa *PointNet++* sobre nubes por árbol extraídas con `load_tree_clouds_labeled`, usa `fold_assignments.csv` en la columna de grupo como verdad de campo y compara contra `tree_features_with_rgb.parquet` como línea de base tabular. Ver `docs/09_pointnet/metodologia.md` para detalles.
@@ -242,31 +243,30 @@ Con solo 38 muestras etiquetadas frente a 111 características, el sobreajuste p
 
 ### Resultados
 
-HU7 por grupos ecológicos con dos clases y validación cruzada espacial en tres particiones, con 38 muestras a 7,0 metros y 23 dominantes y 15 subdominantes, al 30 de agosto de 2026 con `train.taxonomy.level` en grupo:
+HU7 por grupos ecológicos con dos clases y validación cruzada espacial en tres particiones, con 38 muestras a 7,0 metros y 23 dominantes y 15 subdominantes, según `consolidated_report.json` de septiembre de 2026 con `train.taxonomy.level` en grupo:
 
 | Modelo | *macro-F1* | Desvío | Exactitud balanceada | Cantidad de características | Nota |
 |---|---|---|---|---|---|
-| Random Forest canónico sin sesgo | 0,64 con desvío 0,16 | 0,16 | 0,74 | 111 | `baseline_results_grupo/` como salida DVC sin selección |
-| Random Forest ajustado con 275, 16 y 6 | 0,71 | no aplica | no aplica | 111 | `tuning_results_grupo/` con 50 ensayos, mejor resultado para HU7 |
-| Random Forest con 15 características | 0,69 | no aplica | 0,79 | 15 | `baseline_results_grupo_finetuned/` con 34 muestras, con fuga, no canónico |
-| *XGBoost* | 0,58 con desvío 0,18 | no aplica | 0,61 | 111 |  |
-| *LightGBM* | 0,39 | no aplica | 0,50 | 111 |  |
-| *PointNet* ajustado con 12 por 60 | 0,59 | no aplica | no aplica | no aplica | `pointnet_tuning_grupo/` con 4096 puntos y capas 32, 64 y 128 |
-| *PointNet* final | 0,57 con desvío 0,04 | 0,04 | 0,58 | no aplica | `pointnet_results/` con 60 épocas |
+| *Random Forest* tuneado con 275, 16 y 6 | 0,705 con desvío 0,109 | 0,109 | 0,774 | 111 | `baseline_results_grupo/` y `consolidated_report.json`, mejor HU7 |
+| *Random Forest* sin ajuste | 0,64 con desvío 0,16 | 0,16 | 0,74 | 111 | 111 características sin sesgo, referencia no canónica |
+| *XGBoost* | 0,576 con desvío 0,188 | 0,188 | 0,667 | 111 |  |
+| *LightGBM* | 0,386 con desvío 0,026 | 0,026 | 0,50 | 111 |  |
+| *PointNet++* tuneado con 12 por 60 | 0,567 con desvío 0,044 | 0,044 | 0,585 | no aplica | `pointnet_results/` con 2.048 puntos y capas `32 64 128 256`, final 60 épocas |
+| *PointNet++* final | 0,567 con desvío 0,044 | 0,044 | 0,585 | no aplica | tres particiones con 0,567, 0,513 y 0,621 |
 
-Canónico prolijo para tesis: 0,64 con 111 características sin sesgo y 38 muestras queda como `baseline_results_grupo/` y `species_predictions` con 23 dominantes y 15 subdominantes en entrenamiento. El mejor resultado es 0,71 con 111 características ajustadas. El valor de 0,78 con diez características queda fuera de tabla por fuga.
+Canónico para tesis: 0,705 con 111 características y 38 muestras queda como `baseline_results_grupo/` y `species_predictions` con 23 dominantes y 15 subdominantes en entrenamiento. El valor de 0,78 con diez características queda fuera de tabla por fuga al calcular el *ranking* sobre las 38 muestras completas.
 
-Prueba externa sin fuga con `evaluate_holdout` y partición 26 en entrenamiento y 12 en prueba, con la partición dos norte como prueba y `holdout_assignments.csv` con 38 filas: el modelo ajustado con 111 características y parámetros 275, 16 y 6 alcanza 0,58 por grupo con matriz `[[3, 5], [0, 4]]` y 0,61 por especie con ocho SCLO, tres ASQU y un CAPA en prueba, en `holdout_grupo_111_tuned.json` y `holdout_especie_111.json`. La prueba nunca intervino en el ajuste.
+Prueba externa sin fuga con `evaluate_holdout` y partición 26 en entrenamiento y 12 en prueba, con la partición dos norte como prueba y `holdout_assignments.csv` con 38 filas: el modelo ajustado con 111 características y parámetros 275, 16 y 6 alcanza 0,580 por grupo con matriz `[[3, 5], [0, 4]]` y 0,611 por especie con ocho SCLO, tres ASQU y un CAPA en prueba, en `holdout_grupo_111_tuned.json` y `holdout_especie_111.json`. La prueba nunca intervino en el ajuste.
 
 HU8 borrador por especie con cinco clases y ese mismo corte de 38 muestras con 22 SCLO, 9 CAPA, 5 ASQU, 1 HAIM y 1 ANCO:
 
 | Modelo | *macro-F1* |
 |---|---|
-| Random Forest ajustado con 425, 14 y 8 | 0,54 |
-| *XGBoost* ajustado | 0,52 |
-| Random Forest por defecto | 0,42 |
-| *XGBoost* por defecto | 0,45 contra 0,39 con 34 muestras |
-| *LightGBM* | 0,23 |
+| *Random Forest* tuneado con 425, 14 y 8 | 0,544 con desvío 0,059 |
+| *XGBoost* tuneado | 0,524 |
+| *Random Forest* por defecto | 0,424 |
+| *XGBoost* por defecto | 0,452 contra 0,39 con 34 muestras |
+| *LightGBM* | 0,086 |
 
 Las cinco especies colapsan en cinco familias con correspondencia uno a uno, por lo que familia no se reporta de forma separada. HAIM y ANCO con una muestra obtienen *F1* de cero en dos particiones, por lo que la *macro-F1* permanece baja y el resultado se mantiene como borrador para INTA Yuto.
 
@@ -274,7 +274,7 @@ Nota: *LightGBM* obtiene *macro-F1* muy inferior con pocas muestras y `max_depth
 
 ### Predicción sobre el bosque completo
 
-La etapa `predict_species` usa el mejor modelo según *macro-F1* en validación espacial, que para HU7 corresponde a Random Forest, para inferir grupo sobre los 2.442 árboles. La salida es `predictions.csv` con columnas `treeID` y `predicted_species`, que contiene dominante o subdominante cuando el nivel es grupo, y probabilidades `prob_Dominante` y `prob_Subdominante`.
+La etapa `predict_species` usa el mejor modelo según *macro-F1* en validación espacial, que para HU7 corresponde a Random Forest, para inferir grupo sobre los 2442 árboles. La salida es `predictions.csv` con columnas `treeID` y `predicted_species`, que contiene dominante o subdominante cuando el nivel es grupo, y probabilidades `prob_Dominante` y `prob_Subdominante`.
 
 Para especie como borrador:
 
@@ -289,7 +289,7 @@ El archivo `holdout_assignments.csv` con 38 filas define 26 para entrenamiento c
 
 ### Organización de resultados y exportación
 
-Las etapas `organize_results` y `export_predictions` organizan resultados por modelo en carpetas separadas, generan una tabla comparativa unificada en `comparison.json` y exportan predicciones como GeoPackage con geometrías de ápices en `species_predictions.gpkg` con 2.442 árboles y campo `predicted_species` con el grupo.
+Las etapas `organize_results` y `export_predictions` organizan resultados por modelo en carpetas separadas, generan una tabla comparativa unificada en `comparison.json` y exportan predicciones como GeoPackage con geometrías de ápices en `species_predictions.gpkg` con 2442 árboles y campo `predicted_species` con el grupo.
 
 ### Reporte consolidado
 

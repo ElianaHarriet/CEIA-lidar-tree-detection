@@ -39,7 +39,7 @@ Evolución del algoritmo:
 | Versión | Detección | Asignación | *F1* |
 |---|---|---|---|
 | v1 inicial | filtro de máximos locales con media de tesela y `maximum_filter` | árbol k-d con radio fijo | 0,48 |
-| v2 con ticket [86ahb3acr](https://app.clickup.com/t/86ahb3acr) | ventana variable por píxel con suavizado gaussiano y supresión de no máximos | divisorias de aguas con filtro de área | 0,82 |
+| v2 | ventana variable por píxel con suavizado gaussiano y supresión de no máximos | divisorias de aguas con filtro de área | 0,82 |
 
 ## Dependencias y librerías
 
@@ -157,8 +157,8 @@ Los puntos con etiqueta cero, por estar debajo de `hmin` o fuera de cualquier co
 |---|---|---|
 | `chm_resolution` | 0,5 | resolución del modelo de altura de copas en metros |
 | `hmin` | 3,0 | altura mínima para detectar una cima en metros |
-| `window_size_a` | 3,0 | término independiente de la ventana variable en metros, con barrido en ticket [86ahb3acr](https://app.clickup.com/t/86ahb3acr) |
-| `window_size_b` | 0,75 | pendiente de la ventana variable en metros por metro, con barrido en el mismo ticket |
+| `window_size_a` | 3,0 | término independiente de la ventana variable en metros |
+| `window_size_b` | 0,75 | pendiente de la ventana variable en metros por metro |
 | `max_crown_radius` | 4,0 | conservado por compatibilidad y no usado por divisorias de aguas |
 | `min_veg_height` | 2,0 | altura mínima para considerar un punto como vegetación en metros |
 | `watershed_compactness` | 0,1 | compacidad de divisorias de aguas, con cero para contorno topográfico y mayor que cero para coronas más circulares |
