@@ -1,7 +1,7 @@
 
 # Guía rápida
 
-> Tiempo medido en ejecución completa del 10 de septiembre de 2026: la evaluación de `holdout` para los seis modelos (`Random Forest`, `XGBoost` y `LightGBM` en `grupo` y `especie`) demora 8 segundos en CPU. El pipeline completo con ajuste de hiperparámetros con 50 ensayos demora varias horas. La ejecución incremental sin ajuste es de 30 a 90 minutos con 131 millones de puntos. Requisitos: Python 3.11, Git y ocho gigabytes de memoria. Sistema de referencia: EPSG:5346, que corresponde a POSGAR 2007 Argentina faja 5.
+> Tiempo medido en ejecución completa del 10 de septiembre de 2026 con 131 millones de puntos. El pipeline completo demora varias horas con ajuste de hiperparámetros con 50 ensayos. La ejecución incremental sin ajuste es de 30 a 90 minutos. Requisitos: Python 3.11, Git y ocho gigabytes de memoria. Sistema de referencia: EPSG:5346, que corresponde a POSGAR 2007 Argentina faja 5.
 
 Esta página permite poner en marcha el pipeline sin experiencia previa en inteligencia artificial. Cada paso indica el comando exacto y el resultado esperado.
 
