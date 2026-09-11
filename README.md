@@ -69,7 +69,7 @@ uv run dvc repro
 
 ### ¿Cuánto tarda?
 
-Depende de tu computadora. El dataset de referencia tiene **131 millones de puntos** (~4.5 GB). El tiempo de ejecución completa se actualizará luego de medir la próxima ejecución de punta a punta.
+Depende de tu computadora. El dataset de referencia tiene **131 millones de puntos** (~4.5 GB). Tiempo medido el 10 de septiembre de 2026: la evaluación de `holdout` para seis modelos demora 8 segundos en CPU. El pipeline completo con ajuste de 50 ensayos demora varias horas.
 
 ### ¿Qué esperar?
 
