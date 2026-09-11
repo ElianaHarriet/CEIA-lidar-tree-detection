@@ -22,11 +22,11 @@ Se evaluó un Random Forest con 111 variables por árbol y ajuste de hiperparám
 | Modelo | Validación cruzada | Prueba en zona desconocida para el modelo | Entrenamiento con 38 árboles |
 |---|---|---|---|
 | Random Forest ajustado | 0,71 en macro F1 con variación de 0,11 | 0,58 con precisión de 1,00 para dominante y 0,44 para subdominante | 0,97 |
-| XGBoost | 0,58 | 0,49 | — |
-| LightGBM | 0,39 | 0,40 | — |
-| PointNet para grupo | 0,57 | 0,62 | — |
+| XGBoost | 0,58 | 0,49 | 1,00 |
+| LightGBM | 0,39 | 0,40 | 0,28 |
+| PointNet para grupo | 0,57 | 0,62 | 0,72 |
 
-> Con la rama `feat/holdout-all-models` del 10 de septiembre de 2026 la prueba en zona desconocida se ejecuta de forma automática para todos los modelos. La zona reservada es la misma para cada modelo con 26 para entrenamiento y 12 para prueba.
+> Con la rama `feat/holdout-all-models` del 10 al 11 de septiembre de 2026 la prueba en zona desconocida y el entrenamiento con 38 se ejecutan de forma automática para todos los modelos. La zona reservada es la misma para cada modelo con 26 para entrenamiento y 12 para prueba.
 
 La validación cruzada promedia los tres pliegues. Los valores por pliegue son 0,69, 0,85 y 0,58 para el pliegue norte, que concentra ocho árboles dominantes y cuatro subdominantes. Esa variabilidad explica la diferencia entre el promedio de 0,71 y el resultado de 0,58 en la zona norte, que es la más exigente.
 
@@ -39,12 +39,12 @@ La prueba en zona norte utiliza 26 árboles para entrenar y 12 para evaluar, sin
 
 La clasificación en cinco especies parte de una distribución de 22, 9, 5, 1 y 1 árboles por especie. Dos especies cuentan con un solo ejemplar, por lo que no pueden evaluarse de forma confiable.
 
-| Modelo | Validación cruzada | Prueba en zona desconocida para el modelo |
-|---|---|---|
-| Random Forest con 425 árboles y profundidad 14 | 0,54 | 0,61 sin las dos especies con un ejemplar |
-| XGBoost | 0,45 | 0,65 sin las dos especies con un ejemplar |
-| LightGBM | 0,39 | 0,27 sin las dos especies con un ejemplar |
-| PointNet para especie | 0,14 | 0,17 |
+| Modelo | Validación cruzada | Prueba en zona desconocida para el modelo | Entrenamiento con 38 |
+|---|---|---|---|
+| Random Forest con 425 árboles y profundidad 14 | 0,54 | 0,61 sin las dos especies con un ejemplar | 0,98 |
+| XGBoost | 0,45 | 0,65 sin las dos especies con un ejemplar | 0,73 |
+| LightGBM | 0,39 | 0,27 sin las dos especies con un ejemplar | 0,08 |
+| PointNet para especie | 0,14 | 0,17 | 0,47 |
 
 El análisis de factibilidad indica que se requieren al menos 58 árboles, con un mínimo de diez por especie prioritaria, para aspirar a un desempeño estable por encima de 0,60 en macro F1, que es el umbral acordado en la planificación. La página de [factibilidad HU8](08_model/HU8_factibilidad.md) detalla el plan de muestreo.
 
