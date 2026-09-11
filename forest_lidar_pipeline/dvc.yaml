@@ -506,6 +506,26 @@ stages:
     - data/06_reporting/holdout_especie_lgbm.json:
         cache: false
 
+  evaluate_holdout_pointnet:
+    desc: 'Step 27b-pointnet (HU7/HU8): Hold-out PointNet++ 26 train /12 test CPU'
+    cmd: uv run python steps/09_pointnet/evaluate_holdout.py --cloud-dir data/04_features/tree_clouds_labeled --holdout-path data/06_reporting/holdout_assignments.csv --output-path data/06_reporting/holdout_grupo_pointnet.json --taxonomy-level grupo --epochs 30 --device cpu && uv run python steps/09_pointnet/evaluate_holdout.py --cloud-dir data/04_features/tree_clouds_labeled --holdout-path data/06_reporting/holdout_assignments.csv --output-path data/06_reporting/holdout_especie_pointnet.json --taxonomy-level especie --epochs 30 --device cpu
+    deps:
+    - data/04_features/tree_clouds_labeled/
+    - data/06_reporting/holdout_assignments.csv
+    - steps/09_pointnet/evaluate_holdout.py
+    - steps/09_pointnet/dataset.py
+    - steps/09_pointnet/model.py
+    - steps/09_pointnet/utils.py
+    params:
+    - train.n_points
+    - train.epochs
+    - train.batch_size
+    outs:
+    - data/06_reporting/holdout_grupo_pointnet.json:
+        cache: false
+    - data/06_reporting/holdout_especie_pointnet.json:
+        cache: false
+
   generate_consolidated_report:
     desc: 'Step 27 (HU7/HU8): Consolidated metrics report CV+holdout+CM plots - all baselines'
     cmd: uv run python steps/08_model/generate_consolidated_report.py --results-dir data/06_reporting --output-dir data/06_reporting/consolidated_report
@@ -517,9 +537,11 @@ stages:
     - data/06_reporting/holdout_grupo_111_tuned.json
     - data/06_reporting/holdout_grupo_xgb.json
     - data/06_reporting/holdout_grupo_lgbm.json
+    - data/06_reporting/holdout_grupo_pointnet.json
     - data/06_reporting/holdout_especie_111.json
     - data/06_reporting/holdout_especie_xgb.json
     - data/06_reporting/holdout_especie_lgbm.json
+    - data/06_reporting/holdout_especie_pointnet.json
     - data/06_reporting/ablation_report.json
     - steps/08_model/generate_consolidated_report.py
     params:

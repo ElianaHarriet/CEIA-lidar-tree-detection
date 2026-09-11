@@ -1565,6 +1565,10 @@ stages:
       hash: md5
       md5: b8e83139614b44c4968f54a89ec507d0
       size: 1554
+    - path: data/06_reporting/holdout_especie_pointnet.json
+      hash: md5
+      md5: 210117a692aa759c212b9c63e07b75ac
+      size: 945
     - path: data/06_reporting/holdout_especie_xgb.json
       hash: md5
       md5: 76cc2c76244e25969801cc53679c031f
@@ -1577,6 +1581,10 @@ stages:
       hash: md5
       md5: 99ea201c44558691522af6dd70bd2a61
       size: 1181
+    - path: data/06_reporting/holdout_grupo_pointnet.json
+      hash: md5
+      md5: b265812472ca589595f3258ee1acf1ae
+      size: 655
     - path: data/06_reporting/holdout_grupo_xgb.json
       hash: md5
       md5: b77e6ae17ca65aa3607ea2e4b23da685
@@ -1606,6 +1614,57 @@ stages:
     outs:
     - path: data/06_reporting/consolidated_report/
       hash: md5
-      md5: f2054df839e3532aa7cfc2f0c93b5d80.dir
+      md5: 3fe210bc43035e020d4be8b3fad7b874.dir
       size: 182623
       nfiles: 6
+  evaluate_holdout_pointnet:
+    cmd: uv run python steps/09_pointnet/evaluate_holdout.py --cloud-dir 
+      data/04_features/tree_clouds_labeled --holdout-path 
+      data/06_reporting/holdout_assignments.csv --output-path 
+      data/06_reporting/holdout_grupo_pointnet.json --taxonomy-level grupo 
+      --epochs 30 --device cpu && uv run python 
+      steps/09_pointnet/evaluate_holdout.py --cloud-dir 
+      data/04_features/tree_clouds_labeled --holdout-path 
+      data/06_reporting/holdout_assignments.csv --output-path 
+      data/06_reporting/holdout_especie_pointnet.json --taxonomy-level especie 
+      --epochs 30 --device cpu
+    deps:
+    - path: data/04_features/tree_clouds_labeled/
+      hash: md5
+      md5: fd30474c87c0f62d5bafab0b05bef7f7.dir
+      size: 35667108
+      nfiles: 38
+    - path: data/06_reporting/holdout_assignments.csv
+      hash: md5
+      md5: 7445ac674eff427cc089fd9417ad0aa4
+      size: 1786
+    - path: steps/09_pointnet/dataset.py
+      hash: md5
+      md5: dbe0292dc9a5a25240d6584e15bf1740
+      size: 6581
+    - path: steps/09_pointnet/evaluate_holdout.py
+      hash: md5
+      md5: d83ebc421ff49652ae9ce2ec2778e69e
+      size: 10710
+    - path: steps/09_pointnet/model.py
+      hash: md5
+      md5: 82c4ba69c9876b0db940e5583f62f9ee
+      size: 2176
+    - path: steps/09_pointnet/utils.py
+      hash: md5
+      md5: 136a4dea41e113e306073812bb33d798
+      size: 2038
+    params:
+      params.yaml:
+        train.batch_size: 32
+        train.epochs: 100
+        train.n_points: 2048
+    outs:
+    - path: data/06_reporting/holdout_especie_pointnet.json
+      hash: md5
+      md5: 210117a692aa759c212b9c63e07b75ac
+      size: 945
+    - path: data/06_reporting/holdout_grupo_pointnet.json
+      hash: md5
+      md5: b265812472ca589595f3258ee1acf1ae
+      size: 655
