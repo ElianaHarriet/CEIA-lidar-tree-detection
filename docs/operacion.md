@@ -1,59 +1,70 @@
-
 # Operación
 
-> La carpeta de trabajo es `forest_lidar_pipeline/`. El comando `uv run dvc repro` es idempotente y muestra `Everything up to date` cuando no hay cambios.
+> Esta página describe cómo operar el pipeline en el día a día. Cubre la ejecución con DVC, el uso de cómputo con placa gráfica en Mendieta y la resolución de incidencias frecuentes. La carpeta de trabajo es `forest_lidar_pipeline/`.
+
+## Objetivo y alcance
+
+El objetivo de esta guía es permitir que cualquier integrante del equipo ejecute, verifique y mantenga el flujo completo sin depender del equipo original. Presenta los comandos habituales, los requisitos de configuración y los procedimientos de recuperación ante incidencias.
+
+El alcance comprende el pipeline definido en `dvc.yaml` con alrededor de 30 etapas, desde la ingestión hasta la exportación de predicciones, junto con los scripts de despliegue en el clúster Mendieta y las pruebas automatizadas. Quedan fuera del alcance la adquisición de nuevos vuelos y la recolección de etiquetas en campo, que se gestionan según la planificación en `gestion_de_proyectos/`.
+
+El comando `uv run dvc repro` es idempotente y responde con el mensaje `Everything up to date` cuando no hay cambios pendientes.
 
 ## Uso diario con DVC
 
 ```bash
 cd forest_lidar_pipeline
-uv run dvc status          # qué falta (tune siempre always_changed)
-uv run dvc dag --dot | dot -Tpng > dag.png
-uv run dvc repro           # todo 43 stages
-uv run dvc repro -f generate_consolidated_report  # fuerza 1 stage
-uv run dvc repro train_baselines predict_species organize_results export_predictions
+uv run dvc status          # verifica que falta por ejecutar
+uv run dvc dag --dot | dot -Tpng > dag.png  # visualiza el grafo de dependencias
+uv run dvc repro           # ejecuta el flujo completo con alrededor de 30 etapas
+uv run dvc repro -f generate_consolidated_report  # fuerza la ejecución de una etapa
+uv run dvc repro train_baselines predict_species organize_results export_predictions  # subconjunto habitual
 ```
 
-**`params.yaml` → `dvc repro` auto** `train.spatial_join.max_distance_m 7.0` `train.taxonomy.level grupo|especie`.
+La configuración en `params.yaml` se propaga de forma automática al ejecutar `dvc repro`. Los parámetros relevantes son `train.spatial_join.max_distance_m` con valor 7,0 y `train.taxonomy.level` con valores grupo o especie.
 
 ## Cómputo con placa gráfica en Mendieta
 
+El entrenamiento de PointNet++ requiere placa gráfica. En CPU local el pipeline genera un resultado transitorio cuando `train.gpu_available` es falso.
+
 ```bash
-# local CPU (train.gpu_available: false → placeholder pointnet_results)
+# CPU local con train.gpu_available en falso genera punto de control transitorio en pointnet_results
 uv run dvc repro train_baselines predict_species
 
-# GPU Mendieta
+# GPU en Mendieta
 cd unc
-./deploy_pointnet.sh --watch          # sync code+data → SLURM train_pointnet.slurm → wait → download results_*/
-./integrate_pointnet.sh results_20260728_120000/  # cp pointnet_results/ + dvc commit + dvc repro downstream
-./retry_fetch_and_integrate.sh        # resilient si Mendieta cae
+./deploy_pointnet.sh --watch          # sincroniza código y datos, envía el trabajo SLURM train_pointnet.slurm, espera y descarga en results_*/
+./integrate_pointnet.sh results_20260728_120000/  # copia a pointnet_results, ejecuta dvc commit y repro de etapas posteriores
+./retry_fetch_and_integrate.sh        # reintento resiliente si Mendieta no responde
 ```
 
-`unc/train_pointnet.slurm` `short <1h` `tune_pointnet.slurm 50 trials` `setup_env.sh` `requirements-mendieta.txt`.
+Los archivos asociados son `unc/train_pointnet.slurm` para ejecución corta de menos de una hora, `tune_pointnet.slurm` para 50 ensayos con Optuna, `setup_env.sh` y `requirements-mendieta.txt`.
 
-## Tests
+## Pruebas
 
 ```bash
-uv run pytest -m "not slow"           # rápido
-uv run pytest tests/08_model/test_train_model.py -q  # 43 passed
-uv run pytest --cov=steps --cov-report=html
+uv run pytest -m "not slow"           # ejecución rápida
+uv run pytest tests/08_model/test_train_model.py -q  # 43 pruebas superadas
+uv run pytest --cov=steps --cov-report=html  # cobertura
 ```
 
-## Troubleshooting
+## Resolución de incidencias
 
-| Síntoma | Causa | Fix |
+La siguiente tabla resume incidencias frecuentes y su tratamiento. La columna de causa explica el origen y la columna de solución indica la acción recomendada.
+
+| Síntoma | Causa | Solución |
 |---|---|---|
-| `always_changed tune` | `dvc.yaml tune: always_changed true` feature | normal, no bug |
-| `tiling_report.json deleted` | `dvc.lock` roto | `uv run dvc checkout tiling` |
-| `comparison.json best 0.723 stale` | `organize_results` vs `consolidated_report 0.705` | `uv run python steps/08_model/compare_models.py` |
-| `CUDA not found` | `train.gpu_available false` | `params.yaml true` + `unc/deploy_pointnet.sh` |
-| `.DS_Store` `__pycache__` | macOS | `find . -name .DS_Store -delete` `gitignored` |
-| `non-fast-forward push` | `rebase` `feat/shap-grupo-reportes 9916a77` | `git pull --rebase` o `push --force-with-lease` |
+| `dvc status` muestra `always_changed` en la etapa de ajuste | La etapa de ajuste está configurada con `always_changed: true` en `dvc.yaml` para ejecutarse siempre, no es un error | Comportamiento esperado, no requiere acción |
+| `tiling_report.json` aparece como eliminado | Archivo de bloqueo `dvc.lock` desactualizado tras una interrupción | Ejecutar `uv run dvc checkout tiling` para restaurar el archivo |
+| `comparison.json` con valor desactualizado distinto de 0,705 | El archivo de comparación no se regeneró tras `organize_results`, el valor vigente en `consolidated_report` es 0,705 | Ejecutar `uv run python steps/08_model/compare_models.py` o `uv run dvc repro organize_results` |
+| `CUDA not found` | La placa gráfica no está disponible porque `train.gpu_available` es falso en `params.yaml` | Cambiar a verdadero y desplegar con `unc/deploy_pointnet.sh` |
+| Archivos `.DS_Store` o `__pycache__` | Archivos generados por macOS o Python | Eliminar con `find . -name .DS_Store -delete`, ya ignorados por `.gitignore` |
+| `non-fast-forward` al publicar | Rama desactualizada respecto del remoto tras un rebase en `feat/shap-grupo-reportes` | Ejecutar `git pull --rebase` o `git push --force-with-lease` |
 
 ## Mantenimiento del repositorio
 
-* Cambiar `config/taxonomy.yaml` en `grupo` y ejecutar `uv run dvc repro train_baselines`.
-* Cambiar `max_distance_m` de 7 a 10 y ejecutar `uv run dvc repro spatial_join spatial_split train_baselines`.
-* Para la wiki, ver la guía rápida con `./serve_docs.sh` o GitHub Pages.
-* Usar ramas por historia de usuario con prefijos `feat/`, `fix/`, `docs/` y `chore/` y mensajes con *Conventional Commits*.
-* Las carpetas `data/` y `lab/` no se tocan; se conservan por historial. La ruta canónica es `forest_lidar_pipeline/data/`.
+* Para modificar `config/taxonomy.yaml` en el nivel grupo y regenerar resultados, ejecutar `uv run dvc repro train_baselines`.
+* Para cambiar `max_distance_m` de 7,0 a 10,0 y regenerar el vínculo espacial, ejecutar `uv run dvc repro spatial_join spatial_split train_baselines`.
+* Para previsualizar la wiki en local, ejecutar `./serve_docs.sh` o consultar la guía en GitHub Pages.
+* Utilizar ramas por historia de usuario con prefijos `feat/`, `fix/`, `docs/` y `chore/` y mensajes con el formato Conventional Commits.
+* Las carpetas `data/` y `lab/` en la raíz se conservan por historial y no se modifican. La ruta canónica de datos es `forest_lidar_pipeline/data/`.

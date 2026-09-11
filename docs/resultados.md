@@ -66,10 +66,10 @@ A nivel de especie, lapacho y quebracho se confundieron con especies del subdomi
 ![Mapa de errores en el predio](assets/error_map.png)
 *Mapa de errores en la zona de prueba. Cada punto es un árbol del conjunto de 12. Los colores distinguen aciertos y errores por tipo. La concentración en el bloque norte se observa en la agrupación superior.*
 
-![Importancia de variables con SHAP](assets/shap_beeswarm.png)
-*Resumen de importancia de variables con valores SHAP para el grupo subdominante. Cada punto es un árbol. La saturación media, la variación de intensidad y la altura son las variables con mayor impacto. Los colores indican el valor de la variable, de bajo a alto.*
+![Impacto medio por variable](assets/shap_bar.png)
+*Barras con impacto medio absoluto para el grupo. La longitud indica cuánto mueve la predicción. Las tres variables con mayor impacto son saturación media, variación de intensidad y altura, en unidades originales.*
 
-La comparación de importancia incluyó Random Forest con 0,07 para saturación media y XGBoost con 0,11, con representación por clase para dominante y subdominante y prueba de permutación con 50 repeticiones sobre la zona norte.
+Los valores de cada característica para el modelo se resumen en `data/06_reporting/shap_grupo/shap_rank.csv` con impacto medio, `importance_comparison.csv` con importancia de Gini de Random Forest con 0,07 para saturación media y ganancia de XGBoost con 0,11, y prueba de permutación con 50 repeticiones sobre la zona desconocida con 12 árboles. La comparación por grupo con `shap_by_group.json` separa aporte estructural y RGB.
 
 ## Cómo reproducir este análisis
 

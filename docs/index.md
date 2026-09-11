@@ -25,7 +25,7 @@ El código canónico está en `forest_lidar_pipeline/`. Esa carpeta concentra el
 
 La conservación y el manejo sostenible de los bosques nativos son estrategias centrales en la mitigación del cambio climático y en la provisión de servicios ecosistémicos. Para que las inversiones en el mercado de carbono y las políticas de conservación sean efectivas, es necesario contar con estimaciones precisas sobre la composición, la estructura y la dinámica de estos ecosistemas.
 
-En ese marco, la tecnología LiDAR, que corresponde a *Light Detection and Ranging*, y la fotogrametría con drones permiten obtener modelos tridimensionales con alta resolución espacial. Estas técnicas facilitan la estimación de variables a nivel de árbol individual, como la altura, el volumen y la cobertura de copa. Desde 2021, el equipo técnico de la Estación Experimental INTA Yuto trabaja con imágenes RGB capturadas con drones y, más recientemente, con sensores LiDAR en bosques de las provincias de Salta y Jujuy. Los datos obtenidos representan la información mediante nubes de puntos, cuyo tamaño puede alcanzar varios gigabytes por la alta densidad de puntos.
+En ese marco, la tecnología LiDAR, que corresponde a *Light Detection and Ranging*, y la fotogrametría con dron, que corresponde a *vehículo aéreo no tripulado (VANT)*, permiten obtener modelos tridimensionales con alta resolución espacial. Estas técnicas facilitan la estimación de variables a nivel de árbol individual, como la altura, el volumen y la cobertura de copa. Desde 2021, el equipo técnico de la Estación Experimental INTA Yuto trabaja con imágenes RGB capturadas con dron y, más recientemente, con sensores LiDAR en bosques de las provincias de Salta y Jujuy. Los datos obtenidos representan la información mediante nubes de puntos, cuyo tamaño puede alcanzar varios gigabytes por la alta densidad de puntos.
 
 ### Problema y oportunidad
 
@@ -53,14 +53,18 @@ El pipeline incluye desde la carga y validación de los datos hasta la generaci�
 
 ## Qué hace el pipeline
 
-El pipeline toma la nube de puntos y la transforma, en siete etapas, en un mapa con la ubicación y la copa de cada árbol. Parte de un vuelo de 131 millones de puntos y genera 2.442 árboles individuales con sus medidas.
+El pipeline toma la nube de puntos y la transforma, en siete etapas, en un mapa con la ubicación y la copa de cada árbol. Parte de un vuelo de 131 millones de puntos y genera 2442 árboles individuales con sus medidas.
 
 | Etapa | Qué genera | Dónde se explica |
 |---|---|---|
-| 01 Ingestión a 03 Normalización | Nube normalizada a altura sobre el suelo y modelos del terreno | [00 Contexto](00_contexto/metodologia.md) |
-| 04 Rasterización a 05 Segmentación | Mapa de árboles y modelos digitales de terreno y de superficie | [04 Segmentación](04_segmentation/metodologia.md) |
-| 06 Resumen a 07 Características | Tabla con medidas por árbol | [07 Features](07_features/metodologia.md) |
-| 08 Modelado | Clasificación por grupo ecológico | [08 Modelado](08_model/metodologia.md) |
+| 01 Ingestión | Nube validada y dividida en teselas | [01 Ingestión](01_ingestion/metodologia.md) |
+| 02 Clasificación | Puntos de suelo y vegetación separados | [02 Clasificación](02_classification/metodologia.md) |
+| 03 Normalización | Alturas sobre el suelo | [03 Preprocesamiento](03_preprocessing/metodologia.md) |
+| 04 Rasterización | Modelos del terreno y de la superficie | [05 Rasterización](05_rasterization/metodologia.md) |
+| 05 Segmentación | Mapa de árboles individuales | [04 Segmentación](04_segmentation/metodologia.md) |
+| 06 Resumen | Tabla por sitio con densidad y cobertura | [06 Site summary](06_site_summary/site_summary.md) |
+| 07 Características | Tabla con medidas por árbol | [07 Features](07_features/metodologia.md) |
+| 08 Modelado | Clasificación por grupo ecológico con Random Forest 0,71 ±0,11 | [08 Modelado](08_model/metodologia.md) |
 | 09 PointNet | Clasificación tridimensional experimental | [09 PointNet](09_pointnet/metodologia.md) |
 
 ## Dónde está cada cosa

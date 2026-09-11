@@ -1,7 +1,7 @@
 
 # Pipeline en siete etapas
 
-> El pipeline transforma la nube de puntos capturada desde avión en un mapa con la ubicación y la copa de cada árbol. Esta página explica el flujo en lenguaje accesible y deriva los detalles técnicos a la bitácora.
+> El pipeline transforma la nube de puntos adquirida mediante un vuelo con dron equipado con sensor LiDAR en un mapa con la ubicación y la copa de cada árbol. Esta página explica el flujo en lenguaje accesible y deriva los detalles técnicos a la bitácora.
 
 Esta guía funciona como lectura previa a la ejecución. Permite entender qué hace cada etapa, qué datos entran y qué archivos genera, sin necesidad de abrir código.
 
@@ -11,11 +11,11 @@ El sistema sigue un flujo modular con siete etapas. La figura muestra el camino 
 
 ```{mermaid}
 flowchart LR
-    A[01 Ingestion<br/>tiling eda denoise<br/>etiquetas 48] --> B[02 Clasificacion<br/>suelo y vegetacion]
-    B --> C[03 Normalizacion<br/>altura sobre el suelo]
+    A[01 Ingestion<br/>tiling eda denoise<br/>etiquetas 48] --> B[02 Clasificación<br/>suelo y vegetación]
+    B --> C[03 Normalización<br/>altura sobre el suelo]
     C --> D[04 Raster<br/>DTM TIN y DSM Max-Z 2 m]
-    D --> E[05 Segmentacion<br/>VWF y watershed<br/>2.442 arboles]
-    E --> F[06 y 07 Caracteristicas<br/>27 estructurales y 84 RGB]
+    D --> E[05 Segmentación<br/>VWF y watershed<br/>2442 arboles]
+    E --> F[06 y 07 Características<br/>27 estructurales y 84 RGB]
     F --> G[08 y 09 Modelado<br/>grupo y especie<br/>SHAP 38 por 111]
     G --> H[Reportes<br/>consolidado error shap<br/>GPKG y LAZ]
 ```
@@ -26,7 +26,7 @@ flowchart LR
 
 Carga el vuelo LiDAR en formato LAS y las etiquetas de campo en formato shapefile. Valida el sistema de coordenadas, la densidad de puntos y la consistencia de identificadores. Divide el vuelo en teselas para procesar por bloques.
 
-Salida: `01_raw_tiles` con 45 teselas.
+Salida: `01_raw_tiles` con 54 teselas.
 
 ### 02 Clasificación de puntos
 
@@ -45,9 +45,9 @@ Convierte esos mismos modelos en dos imágenes tipo raster de dos metros por cel
 
 ### 05 Segmentación de árboles individuales
 
-Delimita cada árbol en la nube de puntos mediante dos pasos complementarios: detección de ápices con *Variable Window Filter* (VWF), que adapta el tamaño de la ventana de búsqueda a la altura local del árbol para no confundir ramas con copas, y delimitación de copas con *watershed* controlado por marcadores, que expande cada ápice sobre el modelo de altura hasta encontrar los valles entre copas. En conjunto se los abrevia como VWF y *watershed*. El método asigna un identificador único por árbol y alcanza F1 de 0,82 en validación.
+Delimita cada árbol en la nube de puntos mediante dos pasos complementarios: detección de ápices con *Variable Window Filter* (VWF), que adapta el tamaño de la ventana de búsqueda a la altura local del árbol para no confundir ramas con copas, y delimitación de copas con *watershed* controlado por marcadores, que expande cada ápice sobre el modelo de altura hasta encontrar los valles entre copas. En conjunto se los abrevia como VWF y *watershed*. El método asigna un identificador único por árbol y alcanza F1 de 0,816 en validación.
 
-Salida: `trees.gpkg` con 2.442 individuos.
+Salida: `trees.gpkg` con 2442 individuos.
 
 ### 06 y 07 Resumen y características
 
@@ -72,7 +72,7 @@ El archivo `forest_lidar_pipeline/params.yaml` es el único punto de configuraci
 ```yaml
 train:
   gpu_available: false
-  n_points: 1024
+  n_points: 2048
   batch_size: 32
   spatial_join: {max_distance_m: 7.0}
   spatial_split: {n_folds: 3}
@@ -85,7 +85,7 @@ Cambiar `max_distance_m` modifica cuántos árboles se vinculan. Cambiar `taxono
 
 | Etapa | Etapa DVC | Archivo generado | Uso |
 |---|---|---|---|
-| Teselado | `tiling` | `01_raw_tiles` con 45 teselas | Entrada para todo el flujo |
+| Teselado | `tiling` | `01_raw_tiles` con 54 teselas | Entrada para todo el flujo |
 | Nube normalizada | `normalize_heights` | `04_features/normalized_tiles` con 56 teselas | Altura sobre el suelo |
 | Modelos del terreno | `generate_dtm` y `generate_dsm` | `04_features/dtm` y `dsm` de dos metros | Base para segmentación |
 | Árboles segmentados | `segment_trees` | `04_features/segmented_tiles` y `trees.gpkg` | Mapa de individuos |
@@ -95,7 +95,7 @@ Cambiar `max_distance_m` modifica cuántos árboles se vinculan. Cambiar `taxono
 | Explicabilidad | `explain_shap_grupo` | `06_reporting/shap_grupo` | Importancia de variables |
 | Entregables | `export_predictions` | `06_reporting/species_predictions.gpkg` y `predicted_las` | Archivos para QGIS |
 
-Para la referencia completa de etapas, ver `forest_lidar_pipeline/dvc.yaml` con 43 etapas.
+Para la referencia completa de etapas, ver `forest_lidar_pipeline/dvc.yaml` con cerca de 30 etapas definidas.
 
 ## Imagen de referencia
 

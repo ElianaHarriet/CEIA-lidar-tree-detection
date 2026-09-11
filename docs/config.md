@@ -8,21 +8,21 @@
 El archivo `forest_lidar_pipeline/params.yaml` concentra todos los parámetros. Al modificar un valor y ejecutar `uv run dvc repro`, solo se reejecutan las etapas afectadas.
 
 ```yaml
-tiling: {tile_size: 100, buffer: 10}
-filters: {hag_nn: {k: 10}}
-segmentation: {vwf_window: 5, watershed_threshold: 0.5}
+tiling: teselado en 100 por 100 metros con solape de 15 metros (ver forest_lidar_pipeline/params.yaml)
+filters: hag_nn con hag_neighbors en 8
+segmentation: window_size_a en 3,0 y window_size_b en 0,75
 train:
   gpu_available: false
   n_points: 1024
   batch_size: 32
   learning_rate: 0.001
   epochs: 100
-  dropout: 0.3
+  dropout: 0,7
   patience: 10
   spatial_join: {max_distance_m: 7.0}
   spatial_split: {n_folds: 3}
-  ablation: {n_trials: 50}
-  baselines: {n_trials: 50, n_jobs: -1}
+  ablation: threshold_pp en 2,0
+  baselines: n_estimators en 100
   taxonomy:
     level: grupo
     mapping_path: config/taxonomy.yaml

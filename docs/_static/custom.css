@@ -49,3 +49,16 @@ section > pre.mermaid {
   rx: 8px;
   ry: 8px;
 }
+
+/* Imagen de referencia sin fondo blanco en modo oscuro */
+img[src*="chm_yuto"] {
+  background-color: transparent !important;
+  border-radius: 8px;
+  padding: 4px;
+}
+body[data-theme="dark"] img[src*="chm_yuto"],
+html[data-theme="dark"] img[src*="chm_yuto"] {
+  background-color: #1a1a1a !important;
+  filter: brightness(0.92) contrast(1.05);
+  border: 1px solid #333;
+}

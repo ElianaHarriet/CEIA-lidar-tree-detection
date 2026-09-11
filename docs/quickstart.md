@@ -13,7 +13,7 @@ Esta página permite poner en marcha el pipeline sin experiencia previa en intel
 * Git para clonar el repositorio.
 * Conexión a internet para descargar dependencias la primera vez.
 
-No es necesario contar con placa gráfica. El pipeline funciona en CPU. La placa gráfica solo acelera la variante PointNet, que es experimental.
+No es necesario contar con GPU. El pipeline funciona en CPU. La GPU solo acelera la variante PointNet, que es experimental.
 
 ### Conceptos mínimos
 
@@ -84,12 +84,12 @@ El archivo `forest_lidar_pipeline/pyproject.toml` concentra las dependencias. Se
 
 * **Procesamiento LiDAR:** `pdal`, `laspy[lazrs]` y `rasterio` para leer nubes y rasters; `geopandas` y `shapely` para geometrías; `scipy` y `scikit-image` para filtros y segmentación.
 * **Modelado tabular:** `scikit-learn`, `xgboost` y `lightgbm` para los modelos de Random Forest y potenciación de gradiente; `optuna` para búsqueda de hiperparámetros; `pyarrow` y `pyyaml` para tablas y configuración.
-* **Modelado tridimensional:** `torch`, `torchvision` y `torchaudio` para PointNet++. Esta parte puede omitirse si no hay placa gráfica.
+* **Modelado tridimensional:** `torch`, `torchvision` y `torchaudio` para PointNet++. Esta parte puede omitirse si no hay GPU.
 * **Reproducibilidad y datos:** `dvc` y `dvc-task` para versionado de datos; `dagshub` para registro; `hydra-core` para configuración; `wandb` para registro de experimentos.
 
 **Dependencias de desarrollo y documentación:**
 
-* `pytest`, `pytest-cov` y `hypothesis` para pruebas; `matplotlib` y `seaborn` para figuras; `just-the-docs` para la wiki en GitHub Pages.
+* `pytest`, `pytest-cov` y `hypothesis` para pruebas; `matplotlib` y `seaborn` para figuras; `Sphinx con Furo y MyST` para la wiki en GitHub Pages.
 
 La instalación con `uv sync --all-groups` incluye ambos grupos. Para trabajo exclusivamente en CPU, la instalación es idéntica; la diferencia está en el parámetro `train.gpu_available`.
 
@@ -140,7 +140,7 @@ Como alternativa simple, el script busca un puerto libre y levanta la vista prev
 |---|---|---|
 | `uv: command not found` | `uv` no está en el `PATH` | Ejecutar `export PATH="$HOME/.local/bin:$PATH"` |
 | `tune: always_changed` | La etapa de ajuste siempre se reevalúa | Comportamiento esperado, no es un error |
-| `CUDA not available` | No hay placa gráfica disponible | Dejar `train.gpu_available: false` en `params.yaml` |
+| `CUDA not available` | No hay GPU disponible | Dejar `train.gpu_available: false` en `params.yaml` |
 | `tiling_report.json deleted` | Archivo intermedio no encontrado | Ejecutar `uv run dvc checkout tiling` |
 | `port already in use` | Puerto 8000 ocupado | Usar `./serve_docs.sh` que busca un puerto libre |
 
