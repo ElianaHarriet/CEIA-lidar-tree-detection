@@ -1,194 +1,185 @@
-# Bloque 00 — Contexto e inicio del proyecto
+# Bloque 00: contexto e inicio del proyecto
 
-## Objetivo
+> Documento actualizado en septiembre de 2026 con los resultados de la primera versión del proyecto.
 
-Documentar las actividades de planificación, relevamiento de stakeholders y exploración inicial de herramientas que dan marco a todo el desarrollo técnico posterior.
+## Introducción
 
----
+Este bloque documenta la etapa inicial del trabajo con INTA Yuto, que enmarca todo el desarrollo técnico posterior. El propósito del proyecto, con base en la planificación acordada en octubre de 2025, es dotar al equipo técnico de una herramienta automatizada que permita clasificar especies arbóreas e identificar la cantidad de individuos por especie en bosques nativos, a partir de nubes de puntos *LiDAR*, que corresponde a *Light Detection and Ranging*, y datos de campo.
 
-## Sprint 0 — Planificación del proyecto
+El caso de estudio se concentra en un sitio de 200 a 300 hectáreas en Yungas, Jujuy, con un conjunto inicial de 120 árboles georreferenciados, de los que 38 se vincularon de forma confiable con la nube *LiDAR*. El alcance se limita a árboles de gran porte organizados en hasta seis categorías y a datos de una única campaña *LiDAR*, sin análisis multitemporal. La evaluación se realiza con validación espacial dentro del sitio, con particiones por bloques y validación cruzada espacial, y con métricas como *macro-F1*, que corresponde al promedio no ponderado de la medida *F1* por clase.
 
-### 1. Redacción del plan de proyecto (charter)
+## Objetivos de este bloque
 
-**Período:** enero – diciembre 2025  
-**Estado:** ✅ Completado
+* acordar el alcance, los objetivos y los criterios de éxito con INTA Yuto y la dirección del trabajo;
+* relevar a las partes interesadas y el plan de entrega de datos de campo;
+* explorar herramientas de procesamiento de nubes de puntos y definir el stack técnico;
+* dejar configurada la estructura de carpetas y el pipeline reproducible que usan los bloques siguientes.
 
-El charter es el documento fundacional del trabajo final. Describe el alcance, objetivos, partes interesadas, cronograma tentativo y criterios de éxito del proyecto.
+## Sprint 0: planificación del proyecto
 
-**Proceso:**
+### 1. Redacción del plan de proyecto
+
+Período: enero a diciembre de 2025.
+Estado: completo.
+
+El plan de proyecto es el documento fundacional del trabajo final. Describe el alcance, los objetivos, las partes interesadas, el cronograma tentativo y los criterios de éxito. Este documento se elaboró con base en la articulación entre el Laboratorio de Sistemas Embebidos de FIUBA y la Estación Experimental INTA Yuto, y se ajustó durante el bimestre con reuniones de seguimiento.
+
+Proceso seguido:
 
 | Hito | Estado |
 |---|---|
-| Borrador inicial redactado | ✅ |
-| Revisión interna | ✅ |
-| Revisión con INTA | ✅ |
-| Aprobación formal del charter | ✅ |
-| Versión final subida al repositorio | ✅ |
+| borrador inicial redactado | completo |
+| revisión interna | completo |
+| revisión con INTA Yuto | completo |
+| aprobación formal del plan | completo |
+| versión final subida al repositorio | completo |
 
-**Entregable:**  
-Repositorio: [ElianaHarriet/CEIA-gestion_de_proyectos](https://github.com/ElianaHarriet/CEIA-gestion_de_proyectos)  
-Archivo: [`plan_proyecto/charter.pdf`](https://github.com/ElianaHarriet/CEIA-gestion_de_proyectos/blob/main/plan_proyecto/charter.pdf)
+Entregable: repositorio [ElianaHarriet/CEIA-gestion_de_proyectos](https://github.com/ElianaHarriet/CEIA-gestion_de_proyectos) y archivo [`plan_proyecto/charter.pdf`](https://github.com/ElianaHarriet/CEIA-gestion_de_proyectos/blob/main/plan_proyecto/charter.pdf).
 
----
+### 2. Conversaciones iniciales con INTA Yuto y la dirección
 
-### 2. Conversaciones iniciales con INTA y director
+Período: septiembre a octubre de 2025, con seguimiento durante el bimestre y consolidación en diciembre de 2025.
+Estado: completo.
 
-**Período:** septiembre – octubre 2025 (con seguimiento durante el bimestre y consolidación en diciembre)  
-**Estado:** ✅ Completado
+Las primeras conversaciones con INTA Yuto, a través del Ing. Martín Galarza, y con la dirección del trabajo comenzaron en septiembre y octubre de 2025. El intercambio continuó durante todo el bimestre y cerró con una reunión de consolidación en diciembre de 2025 para confirmar el plan definitivo.
 
-Las primeras conversaciones con INTA (Ing. Martín Mosciaro, Estación Experimental Agropecuaria Salta/Jujuy) y el director del trabajo final comenzaron en septiembre/octubre de 2025, continuaron durante todo el bimestre y cerraron con una reunión de consolidación en diciembre de 2025 para confirmar el plan de trabajo definitivo.
+Resultados principales:
 
-**Resultados:**
+* INTA Yuto revisó y aprobó el plan de proyecto;
+* se acordó el dominio del problema: detección y clasificación de árboles individuales en datos *LiDAR* de bosque nativo de Yungas, Jujuy;
+* se definió la fuente de datos principal: vuelos *LiDAR* con datos de campo asociados, con archivos de copas y árboles medidos en campo;
+* se estableció un cronograma de entrega de datos en etapas, con alrededor de 48 árboles en la primera entrega y cerca de 300 en cada una de las dos entregas siguientes.
 
-- INTA revisó y aprobó el plan de proyecto.
-- Se acordó el dominio del problema: detección y clasificación de árboles individuales en imágenes LiDAR de bosque nativo (Yungas, Jujuy).
-- Se definió la fuente de datos principal: vuelos LiDAR con datos de campo asociados (shapefiles de copas y árboles medidos a campo).
-- Se estableció un cronograma de entrega de datos en etapas (~48 árboles en primera entrega, ~300 a fin de abril, ~300 más en mayo).
+Pasos acordados para la etapa siguiente: la incorporación del conjunto de datos real se reservó para el sprint siguiente, una vez clarificado el alcance. En esa instancia también se acordó que los datos de campo incluirían especie con su código, diámetro a la altura del pecho y altura de fuste.
 
-**Próximos pasos acordados (post Sprint 0):**
-
-Los pasos relativos a la incorporación del dataset real se dejaron para Sprint 1 una vez clarificado el alcance del charter. En esa reunión también se acordó que los datos de campo incluirían especie (código), DAP (perímetro a la altura del pecho) y altura de fuste.
-
----
-
-## Sprint 1 — Familiarización y setup técnico
+## Sprint 1: familiarización y configuración técnica
 
 ### 3. Familiarización con herramientas
 
-**Período:** Sprint 1  
-**Estado:** ✅ Completado
+Período: sprint 1.
+Estado: completo.
 
-El objetivo de este bloque fue configurar el entorno de trabajo y evaluar las herramientas disponibles para procesamiento de nubes de puntos LiDAR, antes de definir el stack técnico del pipeline.
+El objetivo de este bloque fue configurar el entorno de trabajo y evaluar herramientas de procesamiento de nubes de puntos antes de definir el stack del pipeline. El trabajo se organizó en dos exploraciones paralelas, una en R y otra en Python, y se compartió con INTA Yuto para validar el entorno inicial.
 
-#### 3.1 Exploración en R / lidR
+#### 3.1 Exploración en R con lidR
 
-Se realizó una demo en R utilizando el paquete `lidR` con datos del workshop de la UNJu (archivos `Taller UNJu.las` y `Pasto.las`). Esta exploración fue compartida con INTA para validar el setup inicial.
+Se realizó una demostración en R con el paquete `lidR` sobre datos del taller de la UNJu, con los archivos `Taller UNJu.las` y `Pasto.las`.
 
 Herramientas evaluadas:
-- `lidR` (R): lectura, visualización y primeras métricas de nubes de puntos; algoritmos de segmentación individual de copas (Li2012, Dalponte2016)  
-- `renv`: gestión de entorno reproducible en R
 
-La exploración mostró que lidR provee algoritmos de segmentación de copas maduros y bien documentados, pero el ecosistema de integración con modelos de IA/ML (PyTorch, scikit-learn) es más limitado que en Python.
+* `lidR` en R: lectura, visualización y primeras métricas de nubes de puntos, con algoritmos de segmentación individual de copas como Li2012 y Dalponte2016;
+* `renv`: gestión de entorno reproducible en R.
 
-#### 3.2 Exploración en Python (laspy / PDAL / pdal)
+La exploración mostró que `lidR` ofrece algoritmos de segmentación de copas maduros y bien documentados, pero su integración con modelos de IA como *PyTorch* y *scikit-learn* resulta más limitada que en Python.
 
-En paralelo se exploraron las herramientas Python para el mismo tipo de procesamiento:
+#### 3.2 Exploración en Python con laspy y PDAL
+
+En paralelo se evaluaron herramientas equivalentes en Python:
 
 | Herramienta | Función |
 |---|---|
-| `laspy` | Lectura/escritura de archivos `.las` / `.laz` en Python |
-| `PDAL` | Pipeline declarativo (JSON) para filtros, reproyección, tiling, denoising |
-| `pdal` (Python binding) | Ejecución de pipelines PDAL desde Python |
-| `shapely` | Operaciones espaciales vectoriales (point-in-polygon, índice STRtree) |
-| `pyproj` | Reproyección de coordenadas / manejo de CRS |
+| `laspy` | lectura y escritura de archivos `.las` y `.laz` en Python |
+| `PDAL` | pipeline declarativo en formato JSON para filtros, reproyección, teselado y eliminación de ruido |
+| `pdal` con enlace en Python | ejecución de pipelines PDAL desde Python |
+| `shapely` | operaciones espaciales vectoriales, como punto en polígono e índice STRtree |
+| `pyproj` | reproyección de coordenadas y manejo de sistema de referencia |
 
 #### 3.3 Decisión del stack
 
-Se optó por **Python + PDAL + laspy** como stack principal del pipeline por:
+Se optó por Python con PDAL y `laspy` como stack principal por tres motivos:
 
-1. **Integración con ML:** el ecosistema Python (PyTorch, scikit-learn, numpy) es el estándar para entrenar modelos de clasificación sobre nubes de puntos.
-2. **DVC / MLOps:** herramientas de reproducibilidad como DVC y la integración con DagsHub tienen primera clase en Python.
-3. **Mantenibilidad:** un solo stack de lenguaje reduce la carga cognitiva y simplifica el CI/CD.
+1. integración con aprendizaje automático: el ecosistema Python con *PyTorch*, *scikit-learn* y *numpy* es el estándar para entrenar modelos de clasificación sobre nubes de puntos;
+2. reproducibilidad con DVC: las herramientas de flujo reproducible y su integración con DagsHub cuentan con soporte nativo en Python;
+3. mantenibilidad: un único lenguaje reduce la carga cognitiva y simplifica la integración continua.
 
-El código R de exploración se conserva en `lab/` como referencia.
+El código de exploración en R se conserva en `lab/` como referencia.
 
----
+### 4. Investigación de pipelines con inteligencia artificial
 
-### 4. Investigación de pipelines en soluciones IA
+Período: sprint 1.
+Estado: completo.
+Prioridad: alta.
 
-**Período:** Sprint 1  
-**Estado:** ✅ Completado  
-**Prioridad:** Urgente
-
-Se revisó bibliografía y recursos técnicos sobre pipelines de IA aplicados a datos forestales y LiDAR. El objetivo fue identificar enfoques probados en la literatura antes de diseñar la arquitectura del modelo.
+Se revisó bibliografía y recursos técnicos sobre pipelines de IA aplicados a datos forestales y *LiDAR* con el fin de identificar enfoques probados antes de diseñar la arquitectura del modelo.
 
 #### 4.1 Recursos revisados
 
-- **Forest Data Processing with AI** (PDF adjunto en ticket [86ae98udk](https://app.clickup.com/t/86ae98udk)): revisión de pipelines para datos forestales incluyendo segmentación de copas, clasificación de especies y estimación de biomasa con deep learning sobre nubes de puntos.
-- **IA Resources — Student Annual Project** (PDF adjunto en ticket [86ae98udk](https://app.clickup.com/t/86ae98udk)): guía de recursos de IA orientada a proyectos académicos de un año, con referencias a arquitecturas de point cloud (PointNet, PointNet++, DGCNN) y benchmarks en datasets forestales.
+* Forest Data Processing with AI, revisión de pipelines para datos forestales que incluye segmentación de copas, clasificación de especies y estimación de biomasa con aprendizaje profundo sobre nubes de puntos;
+* IA Resources: Student Annual Project, guía de recursos de IA para proyectos académicos anuales con referencias a arquitecturas de nube de puntos como *PointNet*, *PointNet++* y *DGCNN* y a bancos de prueba en conjuntos forestales.
 
 #### 4.2 Enfoques identificados
 
 | Enfoque | Descripción | Relevancia para este proyecto |
 |---|---|---|
-| **Clasificación punto a punto** | Cada punto recibe una clase (suelo, vegetación baja, copa) | Útil para pre-procesamiento / denoising, menos para clasificación de especie |
-| **Segmentación de instancias** | Detección de árboles individuales mediante DBSCAN o algoritmos CHM-based | Necesario como paso previo antes del clasificador de especie |
-| **Point cloud deep learning (PointNet++)** | Clasificación de nubes de puntos por árbol individual | Enfoque central del proyecto |
-| **Feature engineering clásico + ML** | Extracción de métricas LiDAR (percentiles de Z, densidad, retornos) + Random Forest / XGBoost | Baseline sólido, menor exigencia de datos etiquetados |
+| clasificación punto a punto | cada punto recibe una clase como suelo, vegetación baja o copa | útil para preprocesamiento y eliminación de ruido, con menor aporte para clasificación de especie |
+| segmentación de instancias | detección de árboles individuales mediante DBSCAN o algoritmos basados en modelo de altura de copas | paso previo necesario antes del clasificador de especie |
+| aprendizaje profundo sobre nubes de puntos con *PointNet++* | clasificación de nubes de puntos por árbol individual | enfoque central del proyecto |
+| ingeniería de características clásica con aprendizaje automático | extracción de métricas *LiDAR* como percentiles de altura, densidad y retornos, con Random Forest o *XGBoost* | línea de base sólida con menor exigencia de datos etiquetados |
 
 #### 4.3 Decisiones técnicas derivadas
 
-1. **Arquitectura objetivo:** PointNet++ (o variante) para clasificación de especie por árbol individual, dado el tamaño pequeño del dataset y la naturaleza irregular de los puntos.
-2. **Baseline imprescindible:** Random Forest sobre features estadísticas LiDAR (percentiles de altura, intensidad, densidad) para comparación. No requiere GPU y es interpretable.
-3. **Pipeline en dos fases:**
-   - Fase 1 (ingesta + features): DVC, ejecutable en CPU.
-   - Fase 2 (entrenamiento): configurable para GPU, con experimentos rastreados en DagsHub.
+1. arquitectura objetivo: *PointNet++* o variante para clasificación de especie por árbol individual, adecuada para conjuntos pequeños y puntos con distribución irregular;
+2. línea de base imprescindible: Random Forest sobre características estadísticas *LiDAR* como percentiles de altura, intensidad y densidad, que no requiere placa gráfica y resulta interpretable;
+3. pipeline en dos fases: fase uno para ingesta y características, ejecutable en CPU, y fase dos para entrenamiento, configurable para GPU con experimentos registrados en DagsHub.
 
----
+### 5. Configuración de la estructura de carpetas y pipeline
 
-### 5. Configuración de la estructura de carpetas y pipeline (HU1)
+Período: sprint 1, posterior al análisis exploratorio.
+Estado: completo.
 
-**Período:** Sprint 1 (depende del EDA)  
-**Estado:** ✅ Completado  
-
-Este bloque implementó la arquitectura MLOps del proyecto:
+Este bloque implementó la arquitectura MLOps del proyecto, que sostiene la reproducibilidad de punta a punta.
 
 #### 5.1 Repositorio y gestión de dependencias
 
-- **Repositorio:** `CEIA-lidar-tree-detection` (este repo)
-- **Gestión de dependencias:** `uv` con `pyproject.toml`
-- **Versionado de datos:** DVC con backend en DagsHub
+* repositorio: `CEIA-lidar-tree-detection`, que corresponde a este repositorio;
+* gestión de dependencias: `uv` con `pyproject.toml`;
+* versionado de datos: DVC con almacenamiento en DagsHub.
+
+El archivo `forest_lidar_pipeline/pyproject.toml` organiza las dependencias en dos grupos. El grupo principal incluye `pdal` y `laspy` para *LiDAR*, `geopandas` y `shapely` para geometrías, `scikit-learn`, `xgboost` y `lightgbm` para modelado tabular y `torch` para la variante tridimensional. El grupo de desarrollo y documentación incluye `pytest`, `matplotlib` y `sphinx` con `myst-parser` para esta wiki. La instalación se realiza con `uv sync --all-groups` desde `forest_lidar_pipeline/`.
 
 #### 5.2 Estructura de datos
 
 ```
 forest_lidar_pipeline/data/
-├── 01_raw/          # Archivos .las crudos (inmutable)
-├── 01_raw_tiles/    # Tiles .laz (100×100m, 15m overlap)
-├── 02_external/     # Shapefiles INTA (Copa.shp, Arboles.shp)
-├── 03_interim/      # Tiles denoised (cleaned_tiles/)
-├── 04_features/     # Tensores para deep learning (futuro)
-├── 05_models/       # Checkpoints y artefactos de entrenamiento (futuro)
-└── 06_reporting/    # Reportes JSON del pipeline
+├── 01_raw/          # archivos .las crudos, inmutables
+├── 01_raw_tiles/    # teselas .laz de 100 por 100 metros con solape de 15 metros
+├── 02_external/     # archivos vectoriales de INTA Yuto, como Copa.shp y Arboles.shp
+├── 03_interim/      # teselas sin ruido en cleaned_tiles/
+├── 04_features/     # tensores para aprendizaje profundo, previsto para etapas posteriores
+├── 05_models/       # puntos de control y artefactos de entrenamiento, previsto para etapas posteriores
+└── 06_reporting/    # reportes en formato JSON del pipeline
 ```
 
-Diseño guiado por el principio de **inmutabilidad de datos crudos**: cada stage escribe en su propio directorio de salida, nunca modifica el input.
+El diseño sigue el principio de inmutabilidad de los datos crudos: cada etapa escribe en su propio directorio de salida y nunca modifica la entrada.
 
-#### 5.3 Pipeline DVC
+#### 5.3 Pipeline con DVC
 
-El archivo `dvc.yaml` define los stages en orden:
+El archivo `dvc.yaml` define las etapas en orden:
 
 ```
-tiling → eda → denoise → ingest_labels → consistency_check
+tiling: teselado
+eda: análisis exploratorio
+denoise: eliminación de ruido
+ingest_labels: ingesta de etiquetas
+consistency_check: control de consistencia
 ```
 
-Parámetros configurables centralizados en `params.yaml` (CRS, tile_size, overlap, filtros de ruido, thresholds de consistencia).
+Los parámetros configurables se concentran en `params.yaml`, que incluye sistema de referencia, tamaño de tesela, solape, filtros de ruido y umbrales de consistencia.
 
 #### 5.4 Integración con DagsHub
 
 El remoto de DVC apunta a DagsHub para:
-- Versionado de datos binarios (tiles, reportes)
-- Tracking de experimentos (MLflow compatible)
-- Visibilidad del pipeline para el director y INTA
 
-Para detalles de configuración: ver [forest_lidar_pipeline/DVC_GUIDE.md](../../forest_lidar_pipeline/DVC_GUIDE.md)
+* versionado de datos binarios como teselas y reportes;
+* seguimiento de experimentos con compatibilidad *MLflow*;
+* visibilidad del pipeline para la dirección y para INTA Yuto.
 
----
+Para detalles de configuración, ver `forest_lidar_pipeline/DVC_GUIDE.md` en el repositorio.
 
-## 6. Tickets de referencia
+## Navegación cruzada
 
-| Sprint | Ticket | Nombre | Estado |
-|---|---|---|---|
-| Sprint 0 | [86adb56tx](https://app.clickup.com/t/86adb56tx) | Redacción del plan de proyecto (charter) | ✅ Closed |
-| Sprint 0 | [86adb56uj](https://app.clickup.com/t/86adb56uj) | Conversaciones iniciales con INTA y director | ✅ Closed |
-| Sprint 1 | [86adb56vt](https://app.clickup.com/t/86adb56vt) | Familiarización con herramientas (PDAL, laspy, lidR) | ✅ Closed |
-| Sprint 1 | [86ae98udk](https://app.clickup.com/t/86ae98udk) | Investigación de pipelines en soluciones IA | ✅ Closed |
-| Sprint 1 | [86adb56w6](https://app.clickup.com/t/86adb56w6) | Configurar estructura de carpetas y config (HU1) | ✅ Closed |
+* decisiones de arquitectura y compromisos de diseño: [design_decisions.md](design_decisions.md)
+* evolución por sprints y métricas: [development_timeline.md](development_timeline.md)
+* relato del avance: `informes/2026-05-22-informe-avance-01.md` en el repositorio
 
----
-
-## 7. Navegación cruzada
-
-- Decisiones de arquitectura y trade-offs: [design_decisions.md](design_decisions.md)
-- Evolución por sprints y métricas: [development_timeline.md](development_timeline.md)
-- Relato del avance: [../informes/2026-05-22-informe-avance-01.md](../informes/2026-05-22-informe-avance-01.md)
+*Documento actualizado en septiembre de 2026 con los resultados de la primera versión del proyecto.*

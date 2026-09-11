@@ -1,87 +1,133 @@
-# Bitácora Del Proyecto — Detección De Árboles Con LiDAR
+# Bitácora técnica: detección y clasificación de árboles con *LiDAR* e inteligencia artificial
 
-Este directorio concentra la memoria técnica del proyecto. Su función es documentar el contexto, la metodología y las decisiones relevantes de cada bloque de trabajo sin depender del historial de tickets o PRs.
+> Documento actualizado en septiembre de 2026 con los resultados de la primera versión del proyecto.
 
-Estos documentos sirven como base de redacción para la tesis y como referencia técnica del estado actual de `main`.
+## Introducción
 
-## Índice
+Esta bitácora concentra la memoria técnica del proyecto desarrollado con INTA Yuto para la detección y la clasificación de árboles individuales en bosque nativo mediante *LiDAR*, que corresponde a *Light Detection and Ranging*, e inteligencia artificial (IA). El propósito, con base en la planificación acordada en octubre de 2025, es dotar al equipo técnico de una herramienta automatizada que permita clasificar especies arbóreas e identificar la cantidad de individuos por especie a partir de nubes de puntos *LiDAR* y datos de campo.
+
+El proyecto se concentra en un caso de estudio de 200 a 300 hectáreas en Yungas, con un conjunto inicial de 120 árboles georreferenciados en campo. De ese conjunto, 38 árboles pudieron vincularse de forma confiable con la nube *LiDAR* mediante un umbral de 7,0 metros, y el pipeline segmentó 2442 árboles individuales en la zona de vuelo. La clasificación operativa por grupos ecológicos alcanzó un desempeño de referencia de 0,71 en *macro-F1* con validación cruzada espacial, que corresponde al promedio no ponderado de la medida *F1* por clase, y de 0,58 en una zona de prueba no vista.
+
+Esta carpeta documenta el contexto, la metodología y las decisiones relevantes de cada bloque de trabajo sin depender del historial de tickets. Sirve como base de redacción para la tesis y como referencia técnica del estado actual de la rama principal.
+
+![Mapa de altura del bosque de Yuto con copas detectadas](assets/chm_yuto.png)
+*Mapa de altura de copas generado a partir del vuelo LiDAR. Los colores varían desde tonos violetas para el suelo hasta amarillos para los árboles más altos. Las cruces indican la posición de cada árbol detectado.*
+
+## Objetivos y alcance
+
+### Objetivos
+
+Los objetivos específicos acordados con INTA Yuto son:
+
+* construir un flujo de trabajo modular, reproducible y escalable que integre datos *LiDAR*, imágenes RGB y etiquetas de campo;
+* segmentar árboles individuales con alta precisión en la nube de puntos;
+* calcular variables estructurales por árbol, como altura, volumen y cobertura de copa;
+* clasificar cada árbol a nivel de familia botánica y, cuando los datos lo permitan, a nivel de especie;
+* generar entregables listos para uso en investigación y monitoreo forestal, con reportes de desempeño y documentación para la reproducibilidad.
+
+### Alcance
+
+El alcance de esta primera versión incluye desde la carga y la validación de los datos hasta la generación de predicciones por árbol y de los reportes de desempeño. Quedan fuera de esta versión: la adquisición de nuevos vuelos, la recolección de nuevas etiquetas en campo, el desarrollo de una interfaz gráfica y el despliegue en infraestructura de producción. Esas instancias se abordan mediante la documentación técnica que permite al equipo desplegar la solución cuando lo considere oportuno. El análisis se limita a árboles de gran porte organizados en hasta seis categorías, sin incluir arbustos.
+
+## Índice de la bitácora
 
 | Directorio | Contenido | Estado |
 |---|---|---|
-| [`00_contexto/`](00_contexto/) | origen del proyecto, stakeholders, decisiones de stack y setup inicial | ✅ Completo |
-| [`01_ingestion/`](01_ingestion/) | incorporación del dataset, validaciones, pipeline DVC y resultados del bloque de ingesta | ✅ Completo |
-| [`02_classification/`](02_classification/) | clasificación suelo/no-suelo de HU2, decisiones metodológicas y contrato de salida | ✅ Completo |
-| [`03_preprocessing/`](03_preprocessing/) | normalización HAG (HU3): baseline de suelo, `filters.hag_nn`, controles y reportes por tile | ✅ Completo |
-| [`04_segmentation/`](04_segmentation/) | segmentación individual de árboles (HU5): VWF pixel-level + watershed marker-controlled, F1=0.8163, IDs globales consolidados | ✅ Completo |
-| [`05_rasterization/`](05_rasterization/) | generación de DTM y DSM: algoritmos TIN y Max-Z binning, reportes por tile | ✅ Completo |
-| [`06_site_summary/`](06_site_summary/) | resumen por sitio: conteo, densidad, cobertura de copas y exportación GeoJSON | ✅ Completo |
-| [`07_features/`](07_features/) | extracción de features estructurales (HU5) y espectrales RGB (HU6) por árbol | ✅ Completo |
-| [`08_model/`](08_model/) | ablación RF estructural vs +RGB (HU6) y baselines tabulares con spatial CV (HU7 grupos / HU8 especie draft, `config/taxonomy.yaml`) | ✅ Completo |
-| [`09_pointnet/`](09_pointnet/) | clasificación con PointNet++ (HU7 grupos / HU8 draft) + infraestructura UNC | ✅ Completo |
+| [00_contexto/metodologia.md](00_contexto/metodologia.md) | origen del proyecto, partes interesadas, decisiones de stack y configuración inicial | completo |
+| [01_ingestion/metodologia.md](01_ingestion/metodologia.md) | incorporación del conjunto de datos, validaciones, pipeline DVC y resultados del bloque de ingesta | completo |
+| [02_classification/metodologia.md](02_classification/metodologia.md) | clasificación suelo y vegetación de HU2, decisiones metodológicas y contrato de salida | completo |
+| [03_preprocessing/metodologia.md](03_preprocessing/metodologia.md) | normalización de altura sobre el suelo, HU3: línea de base de suelo, filtro *hag_nn*, controles y reportes por tesela | completo |
+| [04_segmentation/metodologia.md](04_segmentation/metodologia.md) | segmentación individual de árboles, HU5: detección de máximos con ventana variable y cuencas con marcadores, *F1* de 0,82, identificadores globales consolidados | completo |
+| [05_rasterization/metodologia.md](05_rasterization/metodologia.md) | generación de modelo digital del terreno y de superficie: algoritmos TIN y *max-Z binning*, reportes por tesela | completo |
+| [06_site_summary/site_summary.md](06_site_summary/site_summary.md) | resumen por sitio: conteo, densidad, cobertura de copas y exportación a GeoJSON | completo |
+| [07_features/metodologia.md](07_features/metodologia.md) | extracción de características estructurales, HU5, y espectrales RGB, HU6, por árbol | completo |
+| [08_model/metodologia.md](08_model/metodologia.md) | ablación de Random Forest estructural contra estructural más RGB, HU6, y líneas de base tabulares con validación cruzada espacial, HU7 grupos y HU8 especie borrador con `config/taxonomy.yaml` | completo |
+| [09_pointnet/metodologia.md](09_pointnet/metodologia.md) | clasificación con *PointNet++*, HU7 grupos y HU8 borrador, e infraestructura del cluster UNC | completo |
 
-## Mapeo De Directorios
+## Correspondencia entre carpetas
 
-La numeración entre `steps/`, `data/` y `docs/` es histórica. Esta tabla clarifica la correspondencia:
+La numeración entre `steps/`, `data/` y `docs/` responde a decisiones históricas. Esta tabla clarifica la correspondencia:
 
-| Stage | `steps/` | `data/` | `docs/` | DVC stages |
+| Etapa | `steps/` | `data/` | `docs/` | Etapas DVC |
 |---|---|---|---|---|
 | Ingesta | `01_ingestion` | `01_raw`, `01_raw_tiles`, `03_interim` | `01_ingestion` | `tiling`, `eda`, `denoise`, `ingest_labels`, `consistency_check` |
 | Clasificación | `02_classification` | `04_features/classified_tiles` | `02_classification` | `classify_ground_veg` |
 | Normalización | `03_normalization` | `04_features/normalized_tiles` | `03_preprocessing` | `check_ground_baseline`, `normalize_heights` |
 | Rasterización | `04_rasterization` | `04_features/dtm`, `04_features/dsm` | `05_rasterization` | `generate_dtm`, `generate_dsm`, `cleanup_classified` |
 | Segmentación | `05_segmentation` | `04_features/segmented_tiles`, `06_reporting` | `04_segmentation` | `segment_trees`, `validate_segmentation`, `consolidate_global_ids`, `generate_tree_outputs`, `clean_border_tiles` |
-| Site summary | `06_site_summary` | `06_reporting` | `06_site_summary` | `generate_site_summary` |
-| Feature extraction | `07_features` | `04_features`, `06_reporting` | `07_features` | `extract_features` |
-| RGB integration | `07_features` | `04_features`, `06_reporting` | `07_features` | `integrate_rgb` |
-| Modelado | `08_model` | `06_reporting` | `08_model` | `spatial_join`, `train_model` (ablación), `spatial_split`, `load_tree_clouds_labeled`, `train_baselines` (`_grupo` HU7 / `_especie` HU8), `predict_species` (`_especie`), `organize_results`, `export_predictions` (`_especie`), `export_predicted_las` (`_especie`), `evaluate_holdout` (26/12) |
-| Clasificación 3D | `09_pointnet` | `06_reporting` | `09_pointnet` | `train_pointnet` (`_especie`), `predict_pointnet` (`_especie`), `tune_pointnet` |
+| Resumen por sitio | `06_site_summary` | `06_reporting` | `06_site_summary` | `generate_site_summary` |
+| Extracción de características | `07_features` | `04_features`, `06_reporting` | `07_features` | `extract_features` |
+| Integración RGB | `07_features` | `04_features`, `06_reporting` | `07_features` | `integrate_rgb` |
+| Modelado | `08_model` | `06_reporting` | `08_model` | `spatial_join`, `train_model` de ablación, `spatial_split`, `load_tree_clouds_labeled`, `train_baselines` con sufijos `_grupo` para HU7 y `_especie` para HU8, `predict_species` con sufijo `_especie`, `organize_results`, `export_predictions` con sufijo `_especie`, `export_predicted_las` con sufijo `_especie`, `evaluate_holdout` del 26 de diciembre |
+| Clasificación tridimensional | `09_pointnet` | `06_reporting` | `09_pointnet` | `train_pointnet` con sufijo `_especie`, `predict_pointnet` con sufijo `_especie`, `tune_pointnet` |
 
-**Nota:** `data/` usa nombres funcionales (`raw`, `interim`, `features`, `reporting`) mientras que `steps/` y `docs/` usan numeración secuencial.
+Nota: `data/` usa nombres funcionales como `raw`, `interim`, `features` y `reporting`, mientras que `steps/` y `docs/` usan numeración secuencial.
 
-## Cómo Leer Esta Carpeta
+## Cómo leer esta carpeta
 
-- empezar por [`00_contexto/`](00_contexto/) para entender el problema, el vínculo con INTA y las decisiones fundacionales
-- seguir con [`01_ingestion/`](01_ingestion/) para ver cómo se incorporó y validó el primer dataset real
-- continuar con [`02_classification/`](02_classification/) para ver la decisión de reutilizar clasificación del proveedor en HU2
-- continuar con [`03_preprocessing/`](03_preprocessing/) para ver la normalización HAG (HU3) y la generación de DTM/DSM (HU4)
-- continuar con [`04_segmentation/`](04_segmentation/) para ver la segmentación individual de árboles (HU5) y la validación contra etiquetas de campo
-- usar los README del pipeline solo como apoyo operativo
-- continuar con [`08_model/`](08_model/) para ver la ablación de features RGB (HU6) y los baselines tabulares con spatial CV (HU7 grupos / HU8 especie draft, `config/taxonomy.yaml`)
-- continuar con [`09_pointnet/`](09_pointnet/) para ver la clasificación 3D con PointNet++ (HU7 grupos, `taxonomy_level`) y el uso del cluster UNC
+Para una lectura ordenada se sugiere el siguiente recorrido:
 
-## Documentación De Apoyo
+* comenzar por [00_contexto/metodologia.md](00_contexto/metodologia.md) para comprender el problema, el vínculo con INTA Yuto y las decisiones fundacionales;
+* seguir con [01_ingestion/metodologia.md](01_ingestion/metodologia.md) para ver cómo se incorporó y validó el primer conjunto de datos real;
+* continuar con [02_classification/metodologia.md](02_classification/metodologia.md) para ver la decisión de reutilizar la clasificación del proveedor en HU2;
+* continuar con [03_preprocessing/metodologia.md](03_preprocessing/metodologia.md) para ver la normalización de altura sobre el suelo, HU3, y la generación de modelo digital del terreno y de superficie, HU4;
+* continuar con [04_segmentation/metodologia.md](04_segmentation/metodologia.md) para ver la segmentación individual de árboles, HU5, y la validación contra etiquetas de campo;
+* usar los README del pipeline solo como apoyo operativo;
+* continuar con [08_model/metodologia.md](08_model/metodologia.md) para ver la ablación de características RGB, HU6, y las líneas de base tabulares con validación cruzada espacial, HU7 grupos y HU8 especie borrador con `config/taxonomy.yaml`;
+* continuar con [09_pointnet/metodologia.md](09_pointnet/metodologia.md) para ver la clasificación tridimensional con *PointNet++*, HU7 grupos con `taxonomy_level`, y el uso del cluster UNC.
 
-Para operación y reproducibilidad del pipeline:
+## Documentación de apoyo
 
-- [`../forest_lidar_pipeline/README.md`](../forest_lidar_pipeline/README.md)
-- [`../forest_lidar_pipeline/steps/01_ingestion/README.md`](../forest_lidar_pipeline/steps/01_ingestion/README.md)
-- [`../forest_lidar_pipeline/steps/02_classification/README.md`](../forest_lidar_pipeline/steps/02_classification/README.md)
-- [`../forest_lidar_pipeline/steps/05_segmentation/README.md`](../forest_lidar_pipeline/steps/05_segmentation/README.md)
-- [`../forest_lidar_pipeline/DATA_STRUCTURE.md`](../forest_lidar_pipeline/DATA_STRUCTURE.md)
-- [`../forest_lidar_pipeline/DVC_GUIDE.md`](../forest_lidar_pipeline/DVC_GUIDE.md)
+### Operación y reproducibilidad del pipeline
 
-Documentación adicional de tesis:
+* `forest_lidar_pipeline/README.md` en el repositorio
+* `forest_lidar_pipeline/steps/01_ingestion/README.md` en el repositorio
+* `forest_lidar_pipeline/steps/02_classification/README.md` en el repositorio
+* `forest_lidar_pipeline/steps/05_segmentation/README.md` en el repositorio
+* `forest_lidar_pipeline/DATA_STRUCTURE.md` en el repositorio
+* `forest_lidar_pipeline/DVC_GUIDE.md` en el repositorio
 
-- [`00_contexto/design_decisions.md`](00_contexto/design_decisions.md)
-- [`00_contexto/development_timeline.md`](00_contexto/development_timeline.md)
-- [`05_rasterization/metodologia.md`](05_rasterization/metodologia.md)
-- [`reporting/outputs_reference.md`](reporting/outputs_reference.md)
-- [`informes/thesis_structure.md`](informes/thesis_structure.md)
-- [`informes/figures_index.md`](informes/figures_index.md)
+### Memoria de tesis
 
-## Estado Actual
+* [00_contexto/design_decisions.md](00_contexto/design_decisions.md)
+* [00_contexto/development_timeline.md](00_contexto/development_timeline.md)
+* [05_rasterization/metodologia.md](05_rasterization/metodologia.md)
+* [reporting/outputs_reference.md](reporting/outputs_reference.md)
+* `informes/thesis_structure.md` en el repositorio
+* `informes/figures_index.md` en el repositorio
+
+## Librerías y dependencias
+
+El archivo `forest_lidar_pipeline/pyproject.toml` concentra las dependencias y las organiza en grupos. Las dependencias principales incluyen: `pdal` y `laspy` con `lazrs` para lectura de nubes, `rasterio` para rásters, `geopandas` y `shapely` para geometrías, `scikit-learn`, `xgboost` y `lightgbm` para modelado tabular, `torch` para *PointNet++*, y `dvc` con `dvc-task` para reproducibilidad. El grupo de desarrollo y documentación agrega `pytest`, `matplotlib`, `seaborn`, `sphinx` con `myst-parser` y `furo` para esta wiki. La instalación canónica es `uv sync --all-groups` desde `forest_lidar_pipeline/`, que instala ambos grupos y deja el entorno listo para `uv run dvc repro`.
+
+## Estructura del repositorio y autonomía de INTA Yuto
+
+INTA Yuto opera desde `forest_lidar_pipeline/` con un único archivo `params.yaml`, el archivo `config/taxonomy.yaml` que mapea especie a grupo con 23 a 15, y `dvc.yaml` con 43 etapas:
+
+| Ruta | Canónica | Notas |
+|---|---|---|
+| `forest_lidar_pipeline/data/` | sí | `06_reporting/consolidated_report` con 0,71, `holdout` del 26 de diciembre, `shap_grupo` y `error_analysis` |
+| `data/` en la raíz con 4,4 gigabytes y `lab/` con 995 megabytes | no | legado exploratorio previo a `steps/`, solo documental, historial de git intacto, ignorado en `.gitignore` línea 62 |
+| `docs/` | sí, wiki con *Sphinx* y tema *furo* | `conf.py` con navegación de siete capítulos, búsqueda en español, carpeta `_build/html` y publicación en `GitHub Pages`; `forest_lidar_pipeline/` contiene solo código |
+| `taller/`, `gestion_de_proyectos/` y `unc/` | complementos | memoria de tesis, plan con diagrama de Gantt, cluster Mendieta con *SLURM* |
+
+Con esta organización, el equipo puede clonar el repositorio y ejecutar `uv sync --all-groups`, luego `uv run dvc repro` y finalmente `./serve_docs.sh` sin necesidad de tocar el legado.
+
+## Estado actual
 
 La documentación consolidada cubre:
 
-- **00_contexto:** origen del proyecto, stakeholders y decisiones de stack
-- **01_ingestion:** incorporación del dataset, validaciones y pipeline DVC
-- **02_classification:** clasificación suelo/no-suelo (HU2) y contrato de salida
-- **03_preprocessing:** normalización HAG (HU3), baseline de suelo y parámetros
-- **04_segmentation:** VWF pixel-level + watershed marker-controlled, F1=0.8163, 2442 árboles tras deduplicación
-- **05_rasterization:** DTM (TIN interpolation) y DSM (Max-Z binning), resolución 2 m
-- **06_site_summary:** tabla por sitio, densidad y cobertura de copas, exportación GeoJSON
-- **07_features:** 27 features estructurales (volumen, altura, forma, asimetría, intensidad, retornos) + 84 features espectrales RGB (media, desvío, percentiles, índices vegetación, textura, estratificación vertical, soleado/sombreado, correlaciones, base copa), QC 0 % faltantes, diccionario publicado, matriz de correlación + visualizaciones
-- **08_model:** ablación RF estructural vs estructural+RGB (HU6, RGB accepted +12.78pp) y baselines tabulares RF/XGBoost/LightGBM con spatial CV 3 folds (`n=38` 7m, `max_distance 7.0` → 23 Dominante/15 Subdominante) — HU7 grupo **RF 0.705** tuned (`275/16/6`, 111 feats, SOTA unbiased) y hold-out 26/12 sin leakage **0.580** (`evaluate_holdout`); HU8 especie draft 5 clases **RF 0.543** tuned (`425/14/8`) y hold-out 0.611 (test sin HAIM/ANCO)
-- **09_pointnet:** PointNet++ con spatial CV y `taxonomy_level` (HU7 2 clases 0.566 final, 0.593 tuning; HU8 5 clases 0.137) — `config/taxonomy.yaml` centraliza especie→grupo; `pointnet_tuning`/`train` Mendieta `short` <1h con prioridad
+* 00_contexto: origen del proyecto, partes interesadas y decisiones de stack;
+* 01_ingestion: incorporación del conjunto de datos, validaciones y pipeline DVC;
+* 02_classification: clasificación suelo y vegetación, HU2, y contrato de salida;
+* 03_preprocessing: normalización de altura sobre el suelo, HU3, línea de base de suelo y parámetros;
+* 04_segmentation: detección con ventana variable a nivel de píxel y cuencas con marcadores, *F1* de 0,82 y 2442 árboles tras deduplicación;
+* 05_rasterization: modelo digital del terreno con interpolación TIN y modelo digital de superficie con *max-Z binning*, resolución de dos metros;
+* 06_site_summary: tabla por sitio, densidad y cobertura de copas, exportación a GeoJSON;
+* 07_features: 27 características estructurales como volumen, altura y forma, y 84 características espectrales RGB como media, desvío, percentiles e índices de vegetación, con control de calidad sin faltantes, diccionario publicado y matriz de correlación;
+* 08_model: ablación de Random Forest estructural contra estructural más RGB, HU6 con RGB aceptado y mejora de 12,78 puntos, y líneas de base tabulares con Random Forest, *XGBoost* y *LightGBM* con validación cruzada espacial en tres particiones y 38 muestras a 7,0 metros con 23 del grupo dominante y 15 del subdominante; HU7 grupo con Random Forest en 0,71 ajustado y prueba externa del 26 de diciembre sin fuga en 0,58; HU8 especie borrador con cinco clases en 0,54 ajustado y prueba externa en 0,61;
+* 09_pointnet: *PointNet++* con validación cruzada espacial y parámetro `taxonomy_level`, HU7 con dos clases en 0,57 final y 0,59 en ajuste, y HU8 con cinco clases en 0,14; `config/taxonomy.yaml` centraliza el mapeo de especie a grupo; el ajuste y el entrenamiento de *PointNet* en Mendieta insumen menos de una hora en cola corta con prioridad.
 
-**Estado:** pipeline DVC limpio salvo `tune: always_changed`; `hu8-especie` con `HU8_factibilidad.md` y `holdout` como test externo.
+Estado general: el pipeline DVC se encuentra limpio salvo la etapa `tune` que se marca como siempre modificada por diseño; la rama `hu8-especie` cuenta con informe de factibilidad y prueba externa como evaluación externa.
+
+*Documento actualizado en septiembre de 2026 con los resultados de la primera versión del proyecto.*

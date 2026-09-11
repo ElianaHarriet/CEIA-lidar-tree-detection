@@ -1,30 +1,34 @@
 # Estructura sugerida de tesis
 
-> Last Updated: 2026-06-05
-> Purpose: mapear capitulos de tesis con documentacion ya existente y detectar brechas.
+> **Documento archivado - plan de trabajo de junio de 2026. Conservado por historial.**
+>
+> Propuesta histórica de estructura de tesis. No forma parte de la entrega; se conserva por trazabilidad.
+
+> Última actualización: septiembre de 2026 (archivado; original 5 de junio de 2026)
+> Propósito: mapear capítulos de tesis con documentación ya existente y detectar brechas.
 
 ---
 
-## Mapa capitulo -> fuente
+## Mapa capítulo a fuente
 
-| Capitulo propuesto | Contenido | Fuente principal |
+| Capítulo propuesto | Contenido | Fuente principal |
 |---|---|---|
-| 1. Introduccion y problema | contexto forestal, motivacion, objetivos, alcance | [../00_contexto/metodologia.md](../00_contexto/metodologia.md) |
-| 2. Marco metodologico | pipeline general, decisiones de arquitectura | [../00_contexto/design_decisions.md](../00_contexto/design_decisions.md) |
-| 3. Datos y preprocesamiento | ingesta, consistencia, clasificacion, HAG | [../01_ingestion/metodologia.md](../01_ingestion/metodologia.md), [../02_classification/metodologia.md](../02_classification/metodologia.md), [../03_preprocessing/metodologia.md](../03_preprocessing/metodologia.md) |
-| 4. Rasterizacion y segmentacion | DTM/DSM, VWF+Watershed, consolidacion IDs | [../05_rasterization/metodologia.md](../05_rasterization/metodologia.md), [../04_segmentation/metodologia.md](../04_segmentation/metodologia.md) |
-| 5. Resultados y validacion | metricas formales, arboles detectados, quality checks | [../reporting/outputs_reference.md](../reporting/outputs_reference.md), [2026-05-22-informe-avance-01.md](2026-05-22-informe-avance-01.md) |
+| 1. Introducción y problema | contexto forestal, motivación, objetivos, alcance | [../00_contexto/metodología.md](../00_contexto/metodología.md) |
+| 2. Marco metodológico | pipeline general, decisiones de arquitectura | [../00_contexto/design_decisions.md](../00_contexto/design_decisions.md) |
+| 3. Datos y preprocesamiento | ingesta, consistencia, clasificación, HAG | [../01_ingestion/metodología.md](../01_ingestion/metodología.md), [../02_classification/metodología.md](../02_classification/metodología.md), [../03_preprocessing/metodología.md](../03_preprocessing/metodología.md) |
+| 4. Rasterización y segmentación | DTM/DSM, VWF+Watershed, consolidación de ID | [../05_rasterization/metodología.md](../05_rasterization/metodología.md), [../04_segmentation/metodología.md](../04_segmentation/metodología.md) |
+| 5. Resultados y validación | métricas formales, árboles detectados, controles de calidad | [../reporting/outputs_reference.md](../reporting/outputs_reference.md), [2026-05-22-informe-avance-01.md](2026-05-22-informe-avance-01.md) |
 | 6. Resumen por sitio y aplicabilidad | densidad, cobertura, salidas geoespaciales | [../06_site_summary/site_summary.md](../06_site_summary/site_summary.md) |
-| 7. Discusion y trabajo futuro | limites, trade-offs, roadmap | [../00_contexto/design_decisions.md](../00_contexto/design_decisions.md), [../00_contexto/development_timeline.md](../00_contexto/development_timeline.md) |
-| 8. Conclusiones | aportes, reproducibilidad, transferencia | sintesis transversal de docs anteriores |
+| 7. Discusión y trabajo futuro | límites, contrapartidas, hoja de ruta | [../00_contexto/design_decisions.md](../00_contexto/design_decisions.md), [../00_contexto/development_timeline.md](../00_contexto/development_timeline.md) |
+| 8. Conclusiones | aportes, reproducibilidad, transferencia | síntesis transversal de documentos anteriores |
 
 ---
 
 ## Brechas detectadas para escritura final
 
-1. Marco teorico academico (estado del arte formal con citas) todavia no esta consolidado en un unico documento.
-2. Seccion de comparacion con literatura (benchmarks externos) requiere tabla dedicada.
-3. Seccion economica/operativa (costos de ejecucion, tiempos, hardware) necesita cuantificacion sistematica.
+1. Marco teórico académico (estado del arte formal con citas) todavía no está consolidado en un único documento.
+2. Sección de comparación con literatura (benchmarks externos) requiere tabla dedicada.
+3. Sección económica/operativa (costos de ejecución, tiempos, hardware) necesita cuantificación sistemática.
 
 ---
 
@@ -32,17 +36,17 @@
 
 - Esquemas de reportes y contratos JSON: [../reporting/outputs_reference.md](../reporting/outputs_reference.md)
 - Informe de avance: [2026-05-22-informe-avance-01.md](2026-05-22-informe-avance-01.md)
-- Producto geoespacial final: `trees.gpkg` (documentado en metodologias HU5/HU4)
+- Producto geoespacial final: `trees.gpkg` (documentado en metodologías HU5/HU4)
 
 ---
 
-## Propuesta de orden de redaccion
+## Propuesta de orden de redacción
 
-1. Capitulo 3 (Datos y preprocesamiento)
-2. Capitulo 4 (Rasterizacion y segmentacion)
-3. Capitulo 5 (Resultados y validacion)
-4. Capitulo 2 (Marco metodologico)
-5. Capitulo 7 (Discusion)
-6. Capitulos 1 y 8 (Introduccion y conclusiones)
+1. Capítulo 3 (Datos y preprocesamiento)
+2. Capítulo 4 (Rasterización y segmentación)
+3. Capítulo 5 (Resultados y validación)
+4. Capítulo 2 (Marco metodológico)
+5. Capítulo 7 (Discusión)
+6. Capítulos 1 y 8 (Introducción y conclusiones)
 
-Este orden acelera redaccion porque parte de contenido tecnico ya consolidado.
+Este orden acelera la redacción porque parte del contenido técnico ya está consolidado.

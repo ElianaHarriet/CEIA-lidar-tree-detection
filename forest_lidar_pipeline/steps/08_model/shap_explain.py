@@ -166,7 +166,7 @@ def build_shap_grupo(
     plt.figure(figsize=(6, 5))
     plt.barh(top15["feature"], top15["mean_abs_shap"], color="#1f77b4")
     plt.xlabel("mean |SHAP| (Subdominante)")
-    plt.title("SHAP grupo — top15 mean |SHAP| (38, RF 275/16/6)")
+    plt.title("Impacto medio por variable")
     plt.tight_layout()
     p_bar = out / "shap_bar.png"
     plt.savefig(p_bar, dpi=180)

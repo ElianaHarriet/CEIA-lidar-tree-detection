@@ -1,75 +1,73 @@
-# Bloque 02 — Clasificación Suelo/No-Suelo (HU2)
+# Bloque 02: clasificación de suelo y vegetación
 
-## Objetivo
+> Documento actualizado en septiembre de 2026 con los resultados de la primera versión del proyecto.
 
-Definir una etapa reproducible que deje la nube preparada para HU2 posterior, separando suelo/no-suelo con trazabilidad explícita y reporte auditable por tile.
+## Introducción
 
----
+Este bloque documenta la separación entre suelo y vegetación que prepara la nube para la normalización de alturas, la rasterización y la segmentación posterior. El propósito del proyecto, con base en la planificación acordada en octubre de 2025, es dotar al equipo técnico de una herramienta automatizada que permita clasificar especies arbóreas e identificar la cantidad de individuos por especie en bosques nativos, a partir de nubes de puntos *LiDAR*, que corresponde a *Light Detection and Ranging*, y datos de campo.
 
-## Contexto Y Decisión Metodológica
+El caso de estudio se concentra en un sitio de 200 a 300 hectáreas en Yungas, Jujuy, con un conjunto inicial de 120 árboles georreferenciados, de los que 38 se vincularon de forma confiable con la nube *LiDAR*. El alcance se limita a árboles de gran porte organizados en hasta seis categorías y a datos de una única campaña *LiDAR*, sin análisis multitemporal. Este bloque usa la clasificación provista por el proveedor y la deja en un formato auditable para las etapas siguientes.
 
-Luego del bloque de ingesta (HU1), los tiles limpios (`data/03_interim/cleaned_tiles/`) ya contienen clasificación de origen y puntos de ruido detectados en preprocesamiento.
+## Objetivos de este bloque
 
-Para Sprint 3 se decidió:
-- **reutilizar clasificación del proveedor (INTA)**,
-- **remover clase 7 (ruido)**,
-- **no introducir reclasificación avanzada** en este ticket.
+* reutilizar la clasificación de origen provista por INTA Yuto sin introducir reclasificación adicional en esta etapa;
+* excluir el ruido de tipo 7 y dejar suelo y vegetación en un contrato explícito por tesela;
+* generar un reporte consolidado reproducible que sirva como centinela para las etapas que siguen.
 
-Esta decisión mantiene el alcance acotado y deja un contrato claro para etapas siguientes (DTM/DSM, normalización y controles de offset).
+## Contexto y decisión metodológica
 
----
+Tras el bloque de ingesta, las teselas limpias en `data/03_interim/cleaned_tiles/` ya contienen clasificación de origen y puntos de ruido detectados en el preprocesamiento.
 
-## Esquema De Clases En Este Dataset
+Para este bloque se decidió:
 
-- **Clase 2**: suelo (`ground`)
-- **Clase 0**: no clasificado/no-suelo (`non-ground`, usado como vegetación en este contexto)
-- **Clase 7**: ruido (`low-point noise`, se excluye de la salida)
+* reutilizar la clasificación del proveedor, INTA Yuto;
+* remover la clase siete, que corresponde a ruido;
+* no introducir reclasificación avanzada en esta etapa.
 
-Definición operativa del reporte:
-- `n_non_ground` representa puntos de entrada que **no son** ni `ground` ni `noise`.
+Esta decisión mantiene el alcance acotado y deja un contrato claro para las etapas siguientes de modelo digital de terreno, modelo digital de superficie, normalización y controles de desplazamiento vertical.
 
----
+## Dependencias y librerías
 
-## Flujo Del Stage HU2
+El archivo `forest_lidar_pipeline/pyproject.toml` organiza las dependencias en dos grupos. Para este bloque se usan `laspy` con `lazrs` para lectura y escritura de archivos `.laz`, `numpy` para conteos vectorizados por clase, `pyyaml` para parámetros y `pytest` para pruebas en `tests/test_classification/`. La instalación se realiza con `uv sync --all-groups` desde `forest_lidar_pipeline/`.
 
-Stage DVC: `classify_ground_veg`
+## Esquema de clases en este conjunto de datos
 
-Input (sentinels):
-- `data/06_reporting/denoise_report.json`
-- `data/06_reporting/consistency_report.json`
+* clase dos: suelo, que corresponde a `ground`;
+* clase cero: no clasificado o no suelo, que corresponde a `non-ground` y que en este contexto se usa como vegetación;
+* clase siete: ruido, que corresponde a `low-point noise` y que se excluye de la salida.
 
-Output:
-- `data/06_reporting/classification_report.json` (sentinel para stages downstream)
+Definición operativa del reporte: `n_non_ground` representa puntos de entrada que no son suelo ni ruido.
 
-Los tiles de salida (`data/04_features/classified_tiles/`) son efímeros: no son trackeados por DVC y son eliminados automáticamente una vez que `normalize_heights`, `generate_dtm` y `generate_dsm` terminan (stage `cleanup_classified`). Los tiles de entrada (`data/03_interim/cleaned_tiles/`) son eliminados por el propio stage `classify_ground_veg` al finalizar, controlado también por `pipeline.cleanup_intermediate`.
+## Flujo de la etapa con DVC
 
-Validaciones por tile:
-1. Clases esperadas (`expected_classes: [0, 2, 7]`)
-2. Fracción mínima de suelo (`min_ground_fraction: 0.05`)
-3. Tile vacío (`empty_tile`)
+Etapa de DVC: `classify_ground_veg`.
 
-Estados posibles por tile y global:
-- `OK`
-- `WARNING`
-- `ERROR`
+Entradas como centinelas:
 
----
+* `data/06_reporting/denoise_report.json`;
+* `data/06_reporting/consistency_report.json`.
 
-## Resultado Observado En La Corrida De Referencia
+Salida:
 
-Reporte global:
-- 54 tiles procesados
-- 51 `OK`
-- 3 `WARNING`
-- 0 `ERROR`
+* `data/06_reporting/classification_report.json` como centinela para etapas que siguen.
 
-El `WARNING` global proviene de tiles de borde con `low_ground_fraction`; no implica fallo del stage ni clases inesperadas.
+Las teselas de salida en `data/04_features/classified_tiles/` son efímeras: no se versionan con DVC y se eliminan de forma automática una vez que terminan `normalize_heights`, `generate_dtm` y `generate_dsm`, a través de la etapa `cleanup_classified`. Las teselas de entrada en `data/03_interim/cleaned_tiles/` las elimina la propia etapa `classify_ground_veg` al finalizar, también controlada por `pipeline.cleanup_intermediate`.
 
----
+### Validaciones por tesela
 
-## Reproducibilidad
+1. clases esperadas con `expected_classes` en cero, dos y siete;
+2. fracción mínima de suelo con `min_ground_fraction` en 0,05;
+3. tesela vacía con marca `empty_tile`.
 
-Comandos:
+Estados posibles por tesela y a nivel global:
+
+* `OK`;
+* `WARNING`;
+* `ERROR`.
+
+### Reproducibilidad
+
+Para ejecutar la etapa y verificar el estado se usa:
 
 ```bash
 uv run dvc repro classify_ground_veg
@@ -77,36 +75,54 @@ uv run pytest tests/test_classification/ -q
 uv run dvc status
 ```
 
-Criterio de consistencia:
-- pipeline en estado `Data and pipelines are up to date`
-- reporte JSON disponible y coherente con parámetros
+Criterio de consistencia: el pipeline queda en estado `Data and pipelines are up to date` y el reporte en formato JSON resulta coherente con los parámetros.
 
----
+## Resultado observado en la corrida de referencia
 
-## Alcance Y Límites
+Reporte global:
+
+* 54 teselas procesadas;
+* 51 con estado `OK`;
+* tres con estado `WARNING`;
+* cero con estado `ERROR`.
+
+La advertencia global proviene de teselas de borde con fracción baja de suelo y no implica fallo de la etapa ni clases inesperadas.
+
+## Alcance y límites
 
 Incluido en este bloque:
-- validación de clases esperadas,
-- exclusión de ruido clase 7,
-- reporte consolidado reproducible.
 
-Fuera de alcance (futuras etapas):
-- reclasificación avanzada completa,
-- modelado geométrico de copa,
-- entrenamiento/evaluación de modelos.
+* validación de clases esperadas;
+* exclusión de ruido de clase siete;
+* reporte consolidado reproducible.
 
----
+Fuera de alcance y previsto para etapas futuras:
+
+* reclasificación avanzada completa;
+* modelado geométrico de copa;
+* entrenamiento y evaluación de modelos.
 
 ## Alternativas consideradas
 
 | Aspecto | Alternativa | Razón de descarte |
 |---|---|---|
-| Clasificación | Reclasificar con CSF/SMRF | la clasificación del proveedor resultó suficiente para HU2 |
-| Clase 7 (ruido) | Mantener en salida | introduce ruido para rasterización y segmentación |
-| Política de warnings | Escalar todos a error | reduce robustez operativa en tiles de borde |
+| clasificación | reclasificar con CSF o SMRF | la clasificación del proveedor resultó suficiente para este bloque |
+| clase siete con ruido | mantener en la salida | introduce ruido para rasterización y segmentación |
+| política de advertencias | escalar toda advertencia a error | reduce robustez operativa en teselas de borde |
 
 ## Lecciones aprendidas
 
-1. Reutilizar clasificación confiable acelera entrega sin degradar trazabilidad.
+1. Reutilizar una clasificación confiable acelera la entrega sin degradar trazabilidad.
 2. Separar `WARNING` de `ERROR` evita cortes innecesarios del pipeline.
-3. El reporte por tile permite identificar patrones de borde y ajustar umbrales con evidencia.
+3. El reporte por tesela permite identificar patrones de borde y ajustar umbrales con evidencia.
+
+## Referencias de código
+
+| Módulo | Ruta |
+|---|---|
+| clasificación suelo y vegetación | steps/02_classification/classify_ground_veg.py |
+| pipeline con DVC | forest_lidar_pipeline/dvc.yaml |
+| parámetros | forest_lidar_pipeline/params.yaml |
+| pruebas | tests/test_classification/ |
+
+*Documento actualizado en septiembre de 2026 con los resultados de la primera versión del proyecto.*

@@ -1,35 +1,41 @@
-# Indice de figuras y visuales
+# Índice de figuras y visuales
 
-> Last Updated: 2026-06-05
-> Purpose: catalogar visuales generados para reutilizacion en informe/tesis.
+> **Documento archivado - plan de trabajo de junio de 2026. Conservado por historial.**
+>
+> Índice histórico de visuales previstos para tesis. No forma parte de la entrega; se conserva por trazabilidad.
+
+> Última actualización: septiembre de 2026 (archivado; original 5 de junio de 2026)
+> Propósito: catalogar visuales generados para reutilización en informe/tesis.
 
 ---
 
-## 1. Visuales de exploracion y calidad (pipeline)
+## 1. Visuales de exploración y calidad (pipeline)
 
-Fuente: `forest_lidar_pipeline/outputs/figures/`
+Fuente vigente: `forest_lidar_pipeline/data/06_reporting/figures/`
+(Ruta histórica `forest_lidar_pipeline/outputs/figures/` obsoleta; reemplazada por `data/06_reporting/figures/`)
 
 | Archivo | Tipo | Uso sugerido en tesis |
 |---|---|---|
-| `density_comparison.png` | grafico comparativo | justificar heterogeneidad de densidad por tile |
-| `height_distributions.png` | distribuciones | describir perfil vertical del dataset |
+| `density_comparison.png` | gráfico comparativo | justificar heterogeneidad de densidad por tesela |
+| `height_distributions.png` | distribuciones | describir perfil vertical del conjunto de datos |
 | `quality_summary.png` | resumen QA | mostrar chequeos de calidad iniciales |
-| `spatial_coverage.png` | cobertura espacial | visualizar extension del vuelo procesado |
+| `spatial_coverage.png` | cobertura espacial | visualizar extensión del vuelo procesado |
 | `tiles_profile_lateral.png` | perfil lateral | explicar estructura vertical de puntos |
-| `tiles_validation.png` | validacion de tiles | soporte para controles de ingesta |
-| `tiles_validation_simple.png` | validacion simplificada | version sintetica para anexos |
-| `Pasto_tile_000_000_3d.png` | render 3D demo | material didactico de setup inicial |
-| `Taller UNJu_tile_000_000_3d.png` | render 3D demo | material didactico de setup inicial |
-| `Taller UNJu_tile_000_001_3d.png` | render 3D demo | material didactico de setup inicial |
+| `tiles_validation.png` | validación de teselas | soporte para controles de ingesta |
+| `tiles_validation_simple.png` | validación simplificada | versión sintética para anexos |
+| `Pasto_tile_000_000_3d.png` | render 3D demo | material didáctico de configuración inicial |
+| `Taller UNJu_tile_000_000_3d.png` | render 3D demo | material didáctico de configuración inicial |
+| `Taller UNJu_tile_000_001_3d.png` | render 3D demo | material didáctico de configuración inicial |
 
 ---
 
-## 2. Inspeccion por arbol
+## 2. Inspección por árbol
 
-Fuentes:
-- `forest_lidar_pipeline/outputs/figures/tree_inspection/`
-- `outputs/figures/tree_inspection/`
+Fuente vigente:
+
 - `forest_lidar_pipeline/data/06_reporting/figures/tree_inspection/`
+
+Rutas históricas obsoletas (conservadas por trazabilidad, no vigentes): `forest_lidar_pipeline/outputs/figures/tree_inspection/`, `outputs/figures/tree_inspection/`
 
 ### PNG disponibles (muestra)
 
@@ -49,23 +55,23 @@ Fuentes:
 - `tree_*.json`
 
 Uso sugerido:
-- Casos representativos en capitulo de resultados.
-- Casos borde o sobre-segmentacion en capitulo de discusion.
+- Casos representativos en capítulo de resultados.
+- Casos de borde o sobresegmentación en capítulo de discusión.
 
 ---
 
-## 3. Figuras recomendadas por capitulo
+## 3. Figuras recomendadas por capítulo
 
-| Capitulo | Figura sugerida |
+| Capítulo | Figura sugerida |
 |---|---|
 | Datos y preprocesamiento | `spatial_coverage.png`, `height_distributions.png` |
 | QA de ingesta | `quality_summary.png`, `tiles_validation_simple.png` |
-| Segmentacion | 2-3 imagenes `tree_inspection/tree_*.png` |
-| Discusion de limites | caso de borde desde `tree_inspection` + metadato JSON |
+| Segmentación | 2-3 imágenes `tree_inspection/tree_*.png` |
+| Discusión de límites | caso de borde desde `tree_inspection` + metadato JSON |
 
 ---
 
-## 4. Trazabilidad de generacion
+## 4. Trazabilidad de generación
 
 Scripts y fuentes relacionadas:
 - [../../forest_lidar_pipeline/steps/01_ingestion/eda_spatial.py](../../forest_lidar_pipeline/steps/01_ingestion/eda_spatial.py)
@@ -73,4 +79,4 @@ Scripts y fuentes relacionadas:
 - [../../forest_lidar_pipeline/steps/06_site_summary/generate_site_summary.py](../../forest_lidar_pipeline/steps/06_site_summary/generate_site_summary.py)
 
 Nota operativa:
-- Si se regeneran figuras, actualizar este indice con fecha y nuevos nombres de archivo.
+- Si se regeneran figuras, actualizar este índice con fecha y nuevos nombres de archivo.

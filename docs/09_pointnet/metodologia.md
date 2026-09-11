@@ -1,217 +1,241 @@
-# Bloque 09 — Clasificación de Especies/Grupos con PointNet++ (HU7/HU8)
+# Bloque 09: clasificación de especies y grupos con PointNet++
 
-> **Last Updated:** 2026-09-04
-> **Purpose:** Clasificar árboles a partir de nubes de puntos LiDAR 3D usando PointNet++ con validación cruzada espacial (3 folds Y-contiguous, n=38, 7.0m). HU7 opera sobre **grupos ecológicos** (2 clases 23/15); HU8 draft mantiene especie (5 clases 22/9/5/1/1).
+> Documento actualizado en septiembre de 2026 con los resultados de la primera versión del proyecto.
 
----
+## Introducción
 
-## Arquitectura del Módulo (`steps/09_pointnet/`)
+Este bloque documenta la clasificación de árboles a partir de nubes de puntos tridimensionales con *PointNet++* y validación cruzada espacial. El propósito del proyecto, con base en la planificación acordada en octubre de 2025, es dotar al equipo técnico de una herramienta automatizada que permita clasificar especies arbóreas e identificar la cantidad de individuos por especie en bosques nativos, a partir de nubes de puntos *LiDAR*, que corresponde a *Light Detection and Ranging*, y datos de campo.
+
+El caso de estudio se concentra en un sitio de 200 a 300 hectáreas en Yungas, Jujuy, con un conjunto inicial de 120 árboles georreferenciados, de los que 38 se vincularon de forma confiable con la nube *LiDAR*. El alcance se limita a árboles de gran porte organizados en hasta seis categorías y a datos de una única campaña *LiDAR*, sin análisis multitemporal. La evaluación se realiza con validación espacial dentro del sitio y con métricas como *macro-F1*, que corresponde al promedio no ponderado de la medida *F1* por clase, y con explicabilidad mediante *SHAP*, que corresponde a *SHapley Additive exPlanations*.
+
+Para facilitar la lectura no técnica: *PointNet++* es una red neuronal que aprende directamente sobre nubes de puntos sin rasterizar; la validación cruzada espacial divide el predio en franjas geográficas para probar generalización a zonas no vistas; y el nivel taxonómico permite elegir entre grupo ecológico, familia o especie según la cantidad de muestras disponibles.
+
+![Matriz de confusión normalizada por grupo ecológico](../assets/confusion_grupo.png)
+*Matriz de confusión normalizada para los dos grupos ecológicos. Las filas corresponden al grupo real y las columnas al grupo predicho. Los valores se expresan en proporción por fila.*
+
+## Objetivos y criterios de aceptación
+
+### Objetivos
+
+* entrenar clasificación directa sobre nubes por árbol con *PointNet++* con validación cruzada espacial en tres franjas contiguas en Y;
+* comparar contra líneas de base tabulares y reportar desempeño por grupo ecológico con matriz de confusión y por especie como borrador;
+* dejar trazabilidad completa de taxonomía, particiones y métricas con reproducibilidad entre CPU y GPU.
+
+### Criterios de aceptación
+
+* HU7 opera sobre grupos ecológicos con dos clases y 38 muestras con 23 y 15 por grupo;
+* HU8 por especie con cinco clases se mantiene como borrador aspiracional con 22, nueve, cinco, uno y uno por clase;
+* la comparación usa *macro-F1* como métrica primaria y validación espacial sin fuga entre franjas.
+
+## Definición taxonómica
+
+El archivo `config/taxonomy.yaml`, compartido con el bloque 08, mapea cada código de especie a su familia y a su grupo ecológico.
+
+* `species_to_family` con cinco mapeos en Apocynaceae, Fabaceae, Anacardiaceae, Bignoniaceae y Rubiaceae, con correspondencia uno a uno con especie y sin ganancia de balance;
+* `species_to_group` con HAIM y SCLO en dominante con 23 casos y ASQU, ANCO y CAPA en subdominante con 15 casos, usado como objetivo de HU7;
+* el parámetro `train.taxonomy.level` en `params.yaml` controla el valor por defecto y la opción `--taxonomy-level` en la línea de comandos lo sobreescribe para HU8.
+
+Por qué grupos y no familia: familia replica especie en este conjunto y no mejora balance, mientras que el agrupamiento ecológico reduce a dos clases más balanceadas y mantiene relevancia para el manejo forestal de INTA Yuto.
+
+## Arquitectura del módulo
+
+El código se encuentra en `steps/09_pointnet/`:
 
 | Archivo | Responsabilidad |
 |---|---|
-| `dataset.py` | `TreePointCloudDataset` — carga LAZ por árbol, sampling, normalización, `taxonomy_level` (grupo/familia/especie), split espacial |
-| `model.py` | `PointNetPlusPlus` — red PointNet++ con LayerNorm, dropout configurable, in_channels variable (3 sin RGB, 6 con RGB) |
-| `utils.py` | `compute_metrics` (macro-F1, accuracy, balanced_accuracy, per-class F1, confusion matrix), `EarlyStopping` |
-| `train.py` | CLI + training loop con spatial CV, Adam, early stopping, persistence de checkpoints y métricas (`--taxonomy-level`) |
-| `tune_pointnet.py` | Búsqueda Optuna de hiperparámetros (lr, dropout, batch, n_points, channels, use_rgb) |
-| `predict.py` | Inferencia sobre los árboles etiquetados (`tree_clouds_labeled/`) con el modelo entrenado |
-| `load_tree_clouds.py` | Extracción de nubes de puntos por árbol desde los tiles segmentados |
+| `dataset.py` | `TreePointCloudDataset` para carga de LAZ por árbol, muestreo, normalización, niveles `grupo`, `familia` o `especie` y partición espacial |
+| `model.py` | `PointNetPlusPlus` con normalización por capas, dropout configurable y canales de entrada variables con tres sin RGB y seis con RGB |
+| `utils.py` | `compute_metrics` con *macro-F1*, exactitud, exactitud balanceada, *F1* por clase y matriz de confusión, y `EarlyStopping` |
+| `train.py` | interfaz de línea de comandos y bucle de entrenamiento con validación cruzada espacial, Adam, frenado temprano y persistencia de puntos de control y métricas |
+| `tune_pointnet.py` | búsqueda de hiperparámetros con Optuna sobre tasa de aprendizaje, dropout, lote, cantidad de puntos, canales y uso de RGB |
+| `predict.py` | inferencia sobre árboles etiquetados en `tree_clouds_labeled/` con el modelo entrenado |
+| `load_tree_clouds.py` | extracción de nubes por árbol desde teselas segmentadas |
 
----
+## Dependencias y librerías
 
-## Dataset
+El archivo `forest_lidar_pipeline/pyproject.toml` organiza las dependencias en dos grupos. Para este bloque se usan `torch` en versión 2.9 o superior para la red *PointNet++*, `laspy` con `lazrs` para lectura de LAZ por árbol, `scikit-learn` para exactitud balanceada y matriz de confusión, `optuna` para búsqueda de hiperparámetros, `pyyaml` para taxonomía y `numpy` para normalización de nubes. La instalación se realiza con `uv sync --all-groups` desde `forest_lidar_pipeline/`.
+
+## Conjunto de datos
 
 ### TreePointCloudDataset
 
-- Lee archivos LAZ individuales por árbol (`tree_clouds_labeled/{treeID}.laz`)
-- Cada árbol se samplea a `n_points` fijos (default 2048) con o sin reemplazo
-- Si el árbol tiene < n_points, se hace up-sampling con reemplazo
-- Normalización: centrado en media cero y escalado a norma unitaria por nube
-- Si `use_rgb=True`, las 3 coordenadas RGB (normalizadas a [0,1]) se concatenan → 6 canales
-- `taxonomy_level` (`grupo`/`familia`/`especie`, default `grupo` vía `params.yaml → train.taxonomy.level`) elige la columna target en `fold_assignments.csv` (`Grupo`/`Familia`/`Especie`). `species_mapping` refleja las 2 clases de grupo o 5 de especie.
-- `get_fold(fold_id)` devuelve subsets train/val según `fold_assignments.csv`
+* lee archivos LAZ individuales por árbol en `tree_clouds_labeled/{treeID}.laz`;
+* cada árbol se muestrea a `n_points` fijos con valor por defecto en 2048 con o sin reemplazo y con sobremuestreo con reemplazo si tiene menos puntos;
+* normalización con centrado en media cero y escalado a norma unitaria por nube;
+* si `use_rgb` es verdadero, las tres coordenadas RGB normalizadas entre cero y uno se concatenan y dan seis canales;
+* `taxonomy_level` con valores `grupo`, `familia` o `especie` y valor por defecto `grupo` vía `params.yaml` en `train.taxonomy.level` elige la columna objetivo en `fold_assignments.csv` con `Grupo`, `Familia` o `Especie` y define `species_mapping` con dos clases de grupo o cinco de especie;
+* `get_fold(fold_id)` devuelve subconjuntos de entrenamiento y validación según `fold_assignments.csv`.
 
 ```python
-# HU7 (grupo, default)
-ds = TreePointCloudDataset(..., fold_path=".../fold_assignments.csv", taxonomy_level="grupo")  # 2 clases: Dominante/Subdominante (21/13)
+# HU7 con grupo y valor por defecto
+ds = TreePointCloudDataset(..., fold_path=".../fold_assignments.csv", taxonomy_level="grupo")  # dos clases: Dominante y Subdominante con 23 y 15
 
-# HU8 draft (especie)
-ds = TreePointCloudDataset(..., taxonomy_level="especie")  # 5 clases: SCLO/CAPA/ASQU/HAIM/ANCO
+# HU8 borrador con especie
+ds = TreePointCloudDataset(..., taxonomy_level="especie")  # cinco clases: SCLO, CAPA, ASQU, HAIM y ANCO
 ```
 
-### Split Espacial (Y-contiguous)
+### Partición espacial con tres franjas contiguas en Y
 
-3 folds por banda contigua en Y (ver `steps/08_model/spatial_split.py:23`). Evita leakage espacial. Folds actuales para grupo: 0: 10 Dominante/2 Subdominante, 1: 4/7, 2: 7/4.
+Tres franjas por banda contigua en Y según `steps/08_model/spatial_split.py` con asignación en `assign_fold`. Este diseño evita fuga espacial y deja franjas con distribuciones desbalanceadas por geografía, con franja cero con diez dominantes y dos subdominantes, franja uno con cuatro y siete y franja dos con siete y cuatro para grupos.
 
----
-
-## Taxonomía
-
-`config/taxonomy.yaml` (compartido con `08_model`):
-
-- `species_to_family`: 5 mapeos (Apocynaceae, Fabaceae, Anacardiaceae, Bignoniaceae, Rubiaceae) — 1:1 con especie, no mejora balance
-- `species_to_group`: HAIM/SCLO → Dominante (21), ASQU/ANCO/CAPA → Subdominante (13) — usado por HU7
-- `params.yaml → train.taxonomy.level` controla el default; CLI `--taxonomy-level` lo sobreescribe para HU8
-
----
-
-## Modelo: PointNet++
+## Modelo con PointNet++
 
 ### Arquitectura
 
 ```
-Input: (B, N, C) — B batch, N puntos, C canales (3 o 6)
-  ↓
-Set Abstraction (MLP: 3 → 32 → 32 → 64)
-  ↓
-Set Abstraction (MLP: 64 → 64 → 64 → 128)
-  ↓
-Set Abstraction (MLP: 128 → 128 → 256 → 512)
-  ↓
-Global Point Features (max pooling)
-  ↓
-Classifier: Linear(512, num_classes)  # 2 para grupo, 5 para especie
-  ↓
-Output: (B, num_classes) — logits
+Entrada con (B, N, C) con B lote, N puntos y C canales con tres o seis
+  |
+Abstracción de conjunto con perceptrón multicapa 3 a 32 a 32 a 64
+  |
+Abstracción de conjunto con perceptrón multicapa 64 a 64 a 64 a 128
+  |
+Abstracción de conjunto con perceptrón multicapa 128 a 128 a 256 a 512
+  |
+Rasgos globales por agrupamiento de máximo
+  |
+Clasificador lineal 512 a cantidad de clases con dos para grupo y cinco para especie
+  |
+Salida con (B, cantidad de clases) con logits
 ```
 
-Canales ocultos configurables via `hidden_channels` (default: `32 64 128 256`).
+Los canales ocultos son configurables vía `hidden_channels` con valor por defecto `32 64 128 256` según `params.yaml` con `train.hidden_channels`. Este valor se propaga a `steps/09_pointnet/model.py` y define las cuatro etapas del *PointNet++*.
 
 ### Hiperparámetros
 
-| Parámetro | Default | Configurable |
+| Parámetro | Valor por defecto | Configurable en |
 |---|---|---|
-| `n_points` | 2048 | params.yaml |
-| `hidden_channels` | `32 64 128 256` | params.yaml |
-| `dropout` | 0.7 | params.yaml |
-| `learning_rate` | 0.001 | params.yaml |
-| `weight_decay` | 0.001 | params.yaml |
-| `batch_size` | 32 | params.yaml |
-| `epochs` | 100 | params.yaml |
-| `patience` | 10 | params.yaml |
-| `use_rgb` | true | params.yaml |
-| `taxonomy_level` | grupo | params.yaml / CLI |
+| `n_points` | 2048 | `params.yaml` |
+| `hidden_channels` | `32 64 128 256` | `params.yaml` |
+| `dropout` | 0,7 | `params.yaml` |
+| `learning_rate` | 0,001 | `params.yaml` |
+| `weight_decay` | 0,001 | `params.yaml` |
+| `batch_size` | 32 | `params.yaml` |
+| `epochs` | 100 | `params.yaml` |
+| `patience` | diez | `params.yaml` |
+| `use_rgb` | verdadero | `params.yaml` |
+| `taxonomy_level` | grupo | `params.yaml` y línea de comandos |
 
 ### Regularización
 
-- LayerNorm después de cada capa MLP
-- Weight decay (L2)
-- Early stopping con paciencia configurable (métrica: macro-F1)
-- Dropout en clasificador
+* normalización por capas después de cada capa del perceptrón multicapa;
+* decaimiento de pesos con L2;
+* frenado temprano con paciencia configurable sobre *macro-F1*;
+* dropout en el clasificador.
 
----
+## Entrenamiento con validación cruzada espacial
 
-## Entrenamiento
-
-### Spatial CV (k=3)
+### Validación cruzada con k en tres
 
 ```
-Para cada fold f en [0, 1, 2]:
-    train_mask = fold_id != f   →  ~2/3 datos (22-23 / 34)
-    val_mask   = fold_id == f   →  ~1/3 datos (11-12 / 34)
+Para cada franja f en [0, 1, 2]:
+    máscara de entrenamiento con fold_id distinto de f con cerca de dos tercios de los datos y 22 a 23 de 38
+    máscara de validación con fold_id igual a f con cerca de un tercio y 11 a 12 de 38
 
     Por época:
-        1. train_epoch: forward + backward + step
-        2. validate: evaluar en val set
-        3. early_stopping.step(val_f1)
+        1. train_epoch con pasada hacia adelante, retropropagación y paso de optimizador
+        2. validate con evaluación en el conjunto de validación
+        3. early_stopping.step con F1 de validación
 
-    Guardar mejor modelo (por val macro-F1)
+    Guardar el mejor modelo por macro-F1 de validación
 ```
 
-Métrica de early stopping: macro-F1 en validation set. Para grupo es binario (Dominante/Subdominante); para especie es 5-clases.
+La métrica de frenado temprano es *macro-F1* en el conjunto de validación, binaria para grupo con Dominante y Subdominante y de cinco clases para especie.
 
-### Métricas por Fold
+### Métricas por franja y agregadas
 
-Por cada fold se reportan:
-- macro-F1, accuracy, balanced_accuracy
-- Pérdida (cross-entropy)
-- Confusion matrix, per-class F1
+Por cada franja se reportan *macro-F1*, exactitud, exactitud balanceada, pérdida con entropía cruzada, matriz de confusión y *F1* por clase.
 
-### Métricas Agregadas
-
-- `mean_macro_f1` / `std_macro_f1`
-- `balanced_accuracy`
-- Checkpoints por fold: `fold_{id}_best.pt`
-
----
+Métricas agregadas con `mean_macro_f1` y `std_macro_f1`, exactitud balanceada y puntos de control por franja con `fold_{id}_best.pt`.
 
 ## Resultados
 
-Con 38 árboles etiquetados (sweep 7.0m +4 vs 34), el rendimiento está acotado por n pero mejora la señal del agrupamiento a 2 clases vs 5 especies.
+Con 38 árboles etiquetados tras el barrido con 7,0 metros, el rendimiento queda acotado por cantidad de muestras pero mejora la señal del agrupamiento a dos clases frente a cinco especies.
 
-### Baselines tabulares de referencia (spatial CV, 3 folds Y-contiguous, `Grupo` 23/15, `max_distance 7.0`)
+### Líneas de base tabulares de referencia con validación espacial en tres franjas contiguas en Y
 
-| Modelo | macro-F1 | micro-F1 | balanced_accuracy | n clases | nota |
+Las líneas de base usan `Grupo` con 23 y 15 y `max_distance` en 7,0 según `consolidated_report.json` de septiembre de 2026:
+
+| Modelo | *macro-F1* | micro-*F1* | exactitud balanceada | clases | Nota |
 |---|---|---|---|---|---|
-| RF tuned 275/16/6 | **0.705 ±0.109** | 0.711 | 0.774 | 2 | SOTA HU7 `consolidated_report` |
-| RF | 0.641 ±0.16 | 0.707 | 0.742 | 2 | unbiased 111 feats |
-| XGBoost | 0.576 ±0.188 | 0.605 | 0.667 | 2 |  |
-| LightGBM | 0.386 ±0.026 | 0.632 | 0.500 | 2 |  |
+| *Random Forest* tuneado con 275, 16 y 6 | 0,705 con desvío 0,109 | 0,711 | 0,774 | dos | mejor HU7 en `consolidated_report` |
+| *Random Forest* sin ajuste | 0,64 con desvío 0,16 | 0,71 | 0,74 | dos | 111 características sin sesgo, referencia |
+| *XGBoost* | 0,576 con desvío 0,188 | 0,605 | 0,667 | dos |  |
+| *LightGBM* | 0,386 con desvío 0,026 | 0,632 | 0,50 | dos |  |
 
-A nivel especie (5 clases 22/9/5/1/1, HU8 draft): RF tuned `425/14/8` **0.544 ±0.059 micro 0.705** `P 0.0/0.50/0.58/0.0/0.86`, XGB `0.452`, LGBM `0.086`. Familia 1:1 con especie. Holdout grupo `0.580 [[3,5],[0,4]]` train `0.974` — ver `consolidated_report`.
+A nivel de especie con cinco clases y 22, nueve, cinco, uno y uno, HU8 borrador: *Random Forest* tuneado con 425, 14 y 8 con 0,544 y micro 0,737, *XGBoost* con 0,452 y *LightGBM* con 0,086. Familia mantiene correspondencia uno a uno con especie. Prueba externa por grupo con 0,580 y matriz `[[3, 5], [0, 4]]` con entrenamiento en 0,972 ya reportada en `consolidated_report`.
 
-### PointNet++ — estado actual
+### *PointNet++* y estado actual
 
 | Estado | Detalle |
 |---|---|
-| Código | Implementado, `taxonomy_level` soportado, tests pasan |
-| Entrenamiento GPU | Cluster Mendieta operativo; re-entrenar con `taxonomy_level=grupo` (2 clases) mejora convergencia vs 5 |
-| Local | `train.gpu_available: false` → placeholder `data/06_reporting/pointnet_results/metrics.json` |
-| Dataset local | `TreePointCloudDataset` verifica 38 LAZ, 2 clases para grupo 23/15, 5 para especie 22/9/5/1/1 |
+| código | implementado con `taxonomy_level` y pruebas que superan |
+| entrenamiento en GPU | clúster Mendieta operativo y reentrenamiento con `taxonomy_level` en grupo con dos clases mejora convergencia frente a cinco; métrica real con 0,567 y desvío 0,044 según `consolidated_report.json` |
+| ejecución local | `train.gpu_available` en falso genera salida transitoria con `placeholder` en `data/06_reporting/pointnet_results/metrics.json` para permitir `dvc repro` en CPU; el despliegue real en GPU se realiza con `unc/deploy_pointnet.sh` |
+| conjunto local | `TreePointCloudDataset` verifica 38 LAZ con dos clases para grupo con 23 y 15 y cinco para especie con 22, nueve, cinco, uno y uno, con `n_points` en 2.048 y `hidden_channels` en `32 64 128 256` |
 
-Los checkpoints previos (2026-07-25, 5 clases) son incompatibles con el modelo de 2 clases; se reentrenan con `unc/deploy_pointnet.sh` que ahora propaga `train.taxonomy.level`.
+Los puntos de control previos del 25 de julio de 2026 con cinco clases son incompatibles con el modelo de dos clases y requieren reentrenamiento con `unc/deploy_pointnet.sh` que propaga `train.taxonomy.level`.
 
-Resultados agregados en `data/06_reporting/model_results/comparison.json` tras `dvc repro`.
+Los resultados agregados quedan en `data/06_reporting/model_results/comparison.json` tras `dvc repro`.
 
-### Tuning de hiperparámetros (Optuna)
+### Ajuste de hiperparámetros con Optuna
 
-`steps/09_pointnet/tune_pointnet.py` reutiliza `train_with_spatial_cv`:
+El módulo `steps/09_pointnet/tune_pointnet.py` reutiliza `train_with_spatial_cv`:
 
 | Parámetro | Espacio de búsqueda |
 |---|---|
-| `lr` | log-uniform `[1e-4, 1e-2]` |
-| `weight_decay` | log-uniform `[1e-6, 1e-2]` |
-| `dropout` | `[0.2, 0.8]` |
-| `batch_size` | `{4, 8, 16}` |
-| `n_points` | `{1024, 2048, 4096}` |
-| `hidden_channels` | `{32 64 128 256, 64 128 256 512, 32 64 128}` |
-| `use_rgb` | `{true, false}` |
+| `learning_rate` | log uniforme entre 1e-4 y 1e-2 |
+| `weight_decay` | log uniforme entre 1e-6 y 1e-2 |
+| `dropout` | entre 0,2 y 0,8 |
+| `batch_size` | cuatro, ocho, 16 |
+| `n_points` | 1024, 2048, 4096 |
+| `hidden_channels` | `32 64 128 256`, `64 128 256 512`, `32 64 128` |
+| `use_rgb` | verdadero, falso |
 
-Cada trial entrena 3 folds (GPU). Para HU8 draft añadir `--taxonomy-level especie` al comando Optuna.
+Cada ensayo entrena tres franjas en GPU. Para HU8 borrador se añade `--taxonomy-level especie` al comando de Optuna.
 
-### Workflow de deploy (GPU en Mendieta)
+### Flujo de despliegue en GPU con Mendieta
 
 | Script | Rol |
 |---|---|
-| `unc/deploy_pointnet.sh --watch` | Sincroniza código+datos (incluye `config/taxonomy.yaml`), envía `train_pointnet.slurm`, espera y baja resultados |
-| `unc/integrate_pointnet.sh <dir>` | Copia a `pointnet_results/`, `dvc commit train_pointnet`, luego `dvc repro organize_results export_predictions` |
-| `unc/retry_fetch_and_integrate.sh` | Reintento resiliente |
+| `unc/deploy_pointnet.sh --watch` | sincroniza código y datos con `config/taxonomy.yaml`, envía `train_pointnet.slurm`, espera y descarga resultados |
+| `unc/integrate_pointnet.sh <dir>` | copia a `pointnet_results/`, ejecuta `dvc commit train_pointnet` y luego `dvc repro organize_results export_predictions` |
+| `unc/retry_fetch_and_integrate.sh` | reintento resiliente |
 
 Flujo típico:
 
 ```bash
-# 1. Baselines HU7 (grupo)
+# 1. Líneas de base HU7 con grupo
 cd forest_lidar_pipeline
 uv run python steps/08_model/train_baselines.py --taxonomy-level grupo --output-dir data/06_reporting/baseline_results_grupo ...
 
-# 2. PointNet HU7 (grupo) - placeholder local
+# 2. PointNet HU7 con grupo y salida transitoria local
 uv run python steps/09_pointnet/train.py --taxonomy-level grupo --gpu-available false ...
 
-# 3. HU8 draft (especie) para INTA - sin tocar HU7
+# 3. HU8 borrador con especie para INTA Yuto sin afectar HU7
 uv run python steps/08_model/train_baselines.py --taxonomy-level especie --output-dir data/06_reporting/baseline_results_especie ...
 uv run python steps/09_pointnet/train.py --taxonomy-level especie --output-dir data/06_reporting/pointnet_results_especie ...
 
-# 4. Deploy Mendieta (entrenar real)
+# 4. Despliegue en Mendieta con entrenamiento real
 cd unc
-./deploy_pointnet.sh --watch  # lee train.taxonomy.level=grupo por defecto
+./deploy_pointnet.sh --watch  # lee train.taxonomy.level con grupo por defecto
 ```
 
----
+## Reproducibilidad
 
-## Dependencias
+Para reproducir líneas de base y *PointNet++* con salida transitoria local se usa:
 
-- `torch >= 2.0` — PointNet++ backbone
-- `laspy` — lectura LAZ
-- `scikit-learn` — balanced_accuracy_score
-- `joblib` — persistencia de modelos
-- `config/taxonomy.yaml` — mapeos compartidos con 08_model
+```bash
+uv run dvc repro train_baselines train_pointnet --force
+uv run pytest tests/test_pointnet/ -q
+uv run dvc status
+```
+
+Criterio de consistencia: el pipeline queda en estado `Data and pipelines are up to date`, los reportes en formato JSON quedan disponibles con `metrics.json` por franja y el modo con `gpu_available` en falso no bloquea `organize_results` ni `export_predictions`.
+
+## Referencias cruzadas
+
+* metodología de ablación y líneas de base tabulares: [../08_model/metodologia.md](../08_model/metodologia.md)
+* infraestructura UNC con Mendieta: [infra_unc.md](infra_unc.md)
+* esquemas de reportes en formato JSON: [../reporting/outputs_reference.md](../reporting/outputs_reference.md)
+
+*Documento actualizado en septiembre de 2026 con los resultados de la primera versión del proyecto.*
