@@ -1,5 +1,7 @@
 # Detección de Árboles con LiDAR — CEIA
 
+> **Wiki publicada en GitHub Pages:** https://elianaharriet.github.io/CEIA-lidar-tree-detection/ — guía para clonar, reproducir y adaptar el pipeline sin depender del equipo original.
+
 Pipeline de ingesta, procesamiento, segmentación y análisis de datos LiDAR para detección individual de árboles a partir de vuelos aerotransportados.
 
 ---

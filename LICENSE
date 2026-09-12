@@ -1,0 +1,36 @@
+Licencia del proyecto — Datos y desarrollo
+
+Copyright (c) 2025-2026 CEIA FIUBA, Laboratorio de Sistemas Embebidos (LSE) e INTA Yuto.
+
+Este repositorio contiene código, documentación y resultados derivados de datos
+LiDAR y de campo provistos por INTA Yuto. INTA Yuto es propietario de los datos
+crudos y de campo. El uso de los datos y de los desarrollos se rige por los
+siguientes términos, con permiso previo de INTA Yuto para publicación y
+reutilización.
+
+1. Código
+   Licencia MIT. Se permite uso, copia, modificación y distribución con
+   conservación del aviso de copyright y de esta licencia.
+
+2. Documentación y wiki
+   Licencia Creative Commons Atribución 4.0 Internacional (CC BY 4.0).
+   Se permite compartir y adaptar con atribución a CEIA FIUBA e INTA Yuto.
+
+3. Datos y resultados derivados
+   Los datos crudos (LAS/LAZ, shapefiles de campo, ortomosaicos) permanecen
+   bajo titularidad de INTA Yuto y no se redistribuyen sin autorización.
+   Los resultados derivados (reportes JSON, GeoPackage con predicciones,
+   rasters DTM/DSM y figuras) se comparten bajo CC BY 4.0 con atribución y
+   con permiso previo de INTA Yuto para publicación abierta.
+
+4. Atribución
+   En cualquier publicación o reutilización, citar:
+   "CEIA FIUBA - INTA Yuto. Detección y clasificación de árboles en bosque
+   nativo con LiDAR e inteligencia artificial. 2026."
+
+Para solicitudes de uso de datos o de colaboración, contactar al equipo de
+INTA Yuto a través del director del trabajo.
+
+MIT License (código) y CC BY 4.0 (documentación y resultados derivados) rigen
+según corresponda. En caso de conflicto entre este resumen y los textos
+legales oficiales de MIT y CC BY 4.0, prevalecen estos últimos.
