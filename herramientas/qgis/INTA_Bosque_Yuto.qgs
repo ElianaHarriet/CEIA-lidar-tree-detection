@@ -1,0 +1,8 @@
+<!DOCTYPE qgis PUBLIC 'http://mrcc.com/qgis.dtd' 'SYSTEM'>
+<qgis projectname="INTA Bosque Yuto — 2442 árboles con grupo ecológico" version="3.28">
+ <legendlayers>
+  <legendlayer name="species_predictions" providerKey="ogr" source="./species_predictions.gpkg|layername=species_predictions"/>
+  <legendlayer name="trees" providerKey="ogr" source="./trees.gpkg|layername=apices"/>
+  <legendlayer name="tiles" providerKey="ogr" source="./site_summary_tiles.geojson"/>
+ </legendlayers>
+</qgis>
