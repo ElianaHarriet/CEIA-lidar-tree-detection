@@ -74,7 +74,19 @@ El pipeline toma la nube de puntos y la transforma, en siete etapas, en un mapa 
 | `forest_lidar_pipeline/data/` | Resultados finales y reportes | Ruta canónica para `dvc repro` |
 | `data/` en la raíz y `lab/` | Exploración previa | Se conservan por historial |
 | `docs/` | Esta wiki | Documentación navegable con búsqueda |
+| `herramientas/` | Herramientas listas para usar | Ver siguiente sección |
 | `taller/`, `gestion_de_proyectos/` y `unc/` | Complementos | Memoria de tesis, planificación y soporte de cómputo |
+
+## Herramientas para aprovechar los resultados
+
+La carpeta `herramientas/` reúne todo lo necesario para que público técnico y no técnico aproveche los resultados finales y también una muestra de los intermedios, sin instalar el pipeline completo:
+
+* **Para no técnico:** `herramientas/qgis/INTA_Bosque_Yuto.qgz` con `trees.gpkg` y `species_predictions.gpkg` y `site_summary_tiles.geojson` ya estilizados, y `herramientas/viewer/index.html` con mapa satelital con `2442` árboles y `4` imágenes `spatial_coverage` `confusion` `shap_bar` `error_map`.
+* **Para técnico:** `herramientas/scripts/inspect_tree.py` con `laspy` para ver un árbol por identificador, `compare_models.py` con `comparison.json`, `export_subset.py` con `ogr2ogr` por `bbox` y `herramientas/dashboards/app.py` con `Streamlit` con cuatro pestañas con `Mapa` `Tabla` `SHAP` `Errores`.
+* **Muestra intermedia:** `herramientas/intermedio/dtm_sample.tif` `dsm_sample.tif` `chm_sample.tif` con `65` por `65` celdas de `2` metros y `herramientas/qgis/muestra_laz/` con `2` `LAZ` con altura sobre el suelo.
+* **Cuadernos:** `herramientas/notebooks/01_mapa_no_tecnico.ipynb` con `geopandas` y `02_exploracion_tecnica.ipynb` con `shap` y `03_intermedio_tecnica.ipynb` con `rasterio` para `DTM` `DSM` `CHM`.
+
+La carpeta pesa menos de `20` `MB` con `3` a `5` árboles de ejemplo y no incluye los `1,6` `GB` completos de `predicted_las`.
 
 ## Resultados principales en lenguaje accesible
 

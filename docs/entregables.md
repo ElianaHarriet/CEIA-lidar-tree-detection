@@ -53,6 +53,16 @@ uv run dvc repro export_predicted_las      # LAZ por árbol
 uv run dvc repro generate_consolidated_report analyze_errors explain_shap_grupo
 ```
 
+## Herramientas listas para usar
+
+La carpeta `herramientas/` reúne una versión liviana de los entregables y también una muestra de los intermedios para que público técnico y no técnico los aproveche sin instalar el pipeline:
+
+* **Finales para no técnico:** `herramientas/qgis/INTA_Bosque_Yuto.qgz` y `herramientas/viewer/index.html` con `trees.gpkg` `species_predictions.gpkg` `site_summary_tiles.geojson` y `4` imágenes con `spatial_coverage` `confusion` `shap_bar` `error_map`.
+* **Intermedios como muestra:** `herramientas/intermedio/dtm_sample.tif` `dsm_sample.tif` `chm_sample.tif` con `65` por `65` celdas y `herramientas/qgis/muestra_laz/` con `2` `LAZ` con altura sobre el suelo.
+* **Para técnico:** `herramientas/scripts/` con `inspect_tree.py` `compare_models.py` `export_subset.py` `inspect_intermedio.py` y `herramientas/dashboards/app.py` con `Streamlit` con `Mapa` `Tabla` `SHAP` `Errores`, y `herramientas/notebooks/` con `01` no técnico y `02` y `03` técnico.
+
+Ver `herramientas/README.md` para el detalle de cada carpeta.
+
 ## Cesión a terceros
 
 Para ceder los resultados de forma ordenada se sugiere comprimir en un único archivo el GeoPackage de predicciones, el reporte consolidado en markdown, el mapa de errores, el gráfico de importancia y el README de entrega. La propiedad de los datos corresponde a la institución y la publicación requiere permiso previo, con licencia `CC BY` cuando corresponda.
