@@ -20,20 +20,27 @@ if not inp.exists():
     inp = Path("../forest_lidar_pipeline/data/06_reporting/species_predictions.gpkg")
 out = Path(args.output)
 
-# Usa ogr2ogr si está instalado, si no usa geopandas
-try:
+# Usa ogr2ogr si está instalado y funciona, si no usa geopandas
+def run_ogr2ogr():
     cmd = ["ogr2ogr", "-f", "GPKG", str(out), str(inp), "-spat", xmin, ymin, xmax, ymax]
     print("Ejecutando:", " ".join(cmd))
     subprocess.run(cmd, check=True)
     print(f"Subconjunto creado: {out}")
-except FileNotFoundError:
+    return True
+
+def run_geopandas():
     import geopandas as gpd
-    gdf = gpd.read_file(inp)
-    # Filtrar por bbox
     from shapely.geometry import box
+    gdf = gpd.read_file(inp)
     bbox_geom = box(float(xmin), float(ymin), float(xmax), float(ymax))
     subset = gdf[gdf.geometry.within(bbox_geom)]
     subset.to_file(out, driver="GPKG")
     print(f"Subconjunto con geopandas: {len(subset)} de {len(gdf)} árboles en {out}")
-except subprocess.CalledProcessError as e:
-    print(f"ogr2ogr falló: {e}")
+    return True
+
+try:
+    if run_ogr2ogr():
+        pass
+except (FileNotFoundError, subprocess.CalledProcessError) as e:
+    print(f"ogr2ogr falló ({e}), usando geopandas...")
+    run_geopandas()
