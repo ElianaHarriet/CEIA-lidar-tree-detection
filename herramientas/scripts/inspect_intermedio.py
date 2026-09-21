@@ -7,13 +7,30 @@ import laspy
 
 parser = argparse.ArgumentParser(description="Inspeccionar intermedio")
 parser.add_argument("--tile", default="IA_LIDAR_Data_001_tile_001_002", help="Tile ID sin sufijo")
-parser.add_argument("--data-dir", default="forest_lidar_pipeline/data/04_features", help="Ruta a 04_features")
+parser.add_argument("--data-dir", default=".", help="Directorio raíz del repo (donde está forest_lidar_pipeline/)")
 args = parser.parse_args()
 
 tile = args.tile
-data_dir = Path(args.data_dir)
-if not data_dir.exists():
-    data_dir = Path("../forest_lidar_pipeline/data/04_features")
+repo_root = Path(args.data_dir).resolve()
+
+# Resolver 04_features probando varias ubicaciones
+candidates = [
+    repo_root / "forest_lidar_pipeline" / "data" / "04_features",
+    Path("forest_lidar_pipeline") / "data" / "04_features",
+    Path("../forest_lidar_pipeline") / "data" / "04_features",
+    Path("forest_lidar_pipeline") / "data" / "04_features",
+]
+
+data_dir = None
+for c in candidates:
+    if c.exists():
+        data_dir = c
+        break
+
+if data_dir is None:
+    raise FileNotFoundError(f"No se encontró data_dir 04_features. Probados: {[str(c) for c in candidates]}")
+
+print(f"Usando data_dir: {data_dir}")
 
 for name in ["dtm", "dsm"]:
     path = data_dir / name / f"{tile}_{name}.tif"
