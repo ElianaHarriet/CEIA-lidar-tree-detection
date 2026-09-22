@@ -94,6 +94,22 @@ El sistema clasifica cada árbol en dos grupos ecológicos definidos por su espe
 
 Con los 38 árboles etiquetados disponibles, el modelo principal acierta en siete de cada diez casos cuando se evalúa con validación cruzada espacial y en seis de cada diez cuando se evalúa en una zona desconocida para el modelo, apartada exclusivamente para prueba al norte del predio. Ese equilibrio entre precisión en zonas conocidas y capacidad de generalización a zonas no vistas durante el entrenamiento es el mejor compromiso alcanzado en esta primera versión. La clasificación que intenta distinguir las cinco especies por separado aún necesita más ejemplos con mejor balance entre especies; se estima un mínimo de 58 árboles bien distribuidos para alcanzar un desempeño estable. El detalle completo se presenta en la página de [resultados](resultados.md).
 
+## Herramientas listas para usar
+
+La carpeta `herramientas/` en la raíz del repositorio reúne una versión liviana de los entregables finales y una muestra de los intermedios, pensada para que tanto perfiles técnicos como no técnicos puedan aprovechar los resultados sin instalar el pipeline completo.
+
+| Carpeta | Para quién | Qué incluye |
+|---------|------------|-------------|
+| `herramientas/qgis/` | No técnico | Proyecto QGIS listo (`INTA_Bosque_Yuto.qgz`) con capas estilizadas: `trees.gpkg` (2442 árboles), `species_predictions.gpkg` (Dominante/Subdominante con probabilidad), `site_summary_tiles.geojson` (54 teselas con densidad y cobertura). |
+| `herramientas/viewer/` | No técnico | `index.html` con Leaflet + OpenStreetMap. Abre en el navegador: mapa satelital con 2442 árboles, `spatial_coverage.png`, `confusion_grupo.png`, `shap_bar.png`, `error_map.png`. |
+| `herramientas/scripts/` | Técnico | `inspect_tree.py` (ver árbol por ID), `compare_models.py` (comparar métricas), `export_subset.py` (recortar GPKG por bbox), `inspect_intermedio.py` (DTM/DSM/CHM + nubes normalizadas). |
+| `herramientas/dashboards/` | Técnico | `streamlit run app.py` → 4 pestañas: Mapa, Tabla, SHAP, Errores. |
+| `herramientas/notebooks/` | Técnico | `01_mapa_no_tecnico.ipynb` (geopandas+folium), `02_exploracion_tecnica.ipynb` (SHAP, folds), `03_intermedio_tecnica.ipynb` (DTM/DSM/CHM con rasterio). |
+| `herramientas/intermedio/` | Técnico | `dtm_sample.tif`, `dsm_sample.tif`, `chm_sample.tif` (65×65 celdas, 2m), `README.md` con `gdal_calc.py` para CHM. `qgis/muestra_laz/` con 2 LAZ con altura sobre el suelo. |
+| `herramientas/scripts/` | Técnico | `inspect_tree.py` (ver árbol por ID), `compare_models.py` (comparar métricas), `export_subset.py` (recortar GPKG por bbox), `inspect_intermedio.py` (DTM/DSM/CHM + nubes normalizadas). |
+
+La carpeta `herramientas/` pesa menos de 20 MB (3-5 LAZ de ejemplo + 12 PNG). No incluye los 1,6 GB completos de `predicted_las`. Ver `herramientas/README.md` para el detalle completo.
+
 ## Cómo seguir
 
 1. Leer la [guía rápida](quickstart.md) para instalar y ejecutar el pipeline paso a paso.
@@ -142,4 +158,24 @@ reporting/outputs_reference
 informes/factibilidad_HU7_HU8
 informes/resultados_HU7_grupo
 informes/resultados_HU8_especie
+```
+
+```{toctree}
+:maxdepth: 1
+:caption: Herramientas para aprovechar los resultados
+:hidden:
+
+herramientas/README
+herramientas/qgis/README
+herramientas/viewer/README
+herramientas/scripts/inspect_tree
+herramientas/scripts/compare_models
+herramientas/scripts/export_subset
+herramientas/scripts/inspect_intermedio
+herramientas/dashboards/app
+herramientas/notebooks/01_mapa_no_tecnico
+herramientas/notebooks/02_exploracion_tecnica
+herramientas/notebooks/03_intermedio_tecnica
+herramientas/intermedio/README
+herramientas/qgis/README
 ```
