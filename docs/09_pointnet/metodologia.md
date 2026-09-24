@@ -115,12 +115,26 @@ Los canales ocultos son configurables vía `hidden_channels` con valor por defec
 | `use_rgb` | verdadero | `params.yaml` |
 | `taxonomy_level` | grupo | `params.yaml` y línea de comandos |
 
-### Regularización
+### Regularización y estrategia de tasa de aprendizaje
 
 * normalización por capas después de cada capa del perceptrón multicapa;
-* decaimiento de pesos con L2;
-* frenado temprano con paciencia configurable sobre *macro-F1*;
-* dropout en el clasificador.
+* decaimiento de pesos con L2 (*weight_decay* configurable, por defecto 0,001);
+* frenado temprano con paciencia configurable sobre *macro-F1* (por defecto diez épocas);
+* dropout en el clasificador (configurable, por defecto 0,7).
+
+#### Estrategia de tasa de aprendizaje
+
+Se utiliza **tasa de aprendizaje fija** (*learning rate* fijo en 0,001 por defecto, configurable en `params.yaml` bajo `train.learning_rate`) **sin programador de tasa de aprendizaje** (*learning rate scheduler*). La decisión técnica se fundamenta en:
+
+1. **Tamaño de muestra por franja**: con validación cruzada espacial en tres franjas, cada franja de entrenamiento contiene aproximadamente 25 árboles (25-23 muestras). Un programador de tasa de aprendizaje típico (p. ej., *ReduceLROnPlateau*, *CosineAnnealing*, *OneCycleLR*) requiere múltiples épocas sin mejora para activarse o ciclos completos de oscilación; con ~25 muestras por franja y validación cada época, el número de épocas efectivas antes del frenado temprano (paciencia de diez) es insuficiente para que un programador actúe de manera significativa.
+
+2. **Frenado temprano como regularización principal**: el criterio de parada temprana con paciencia de diez épocas sobre *macro-F1* de validación actúa como mecanismo de regularización principal. Al detener el entrenamiento cuando la métrica deja de mejorar, se evita el sobreajuste sin necesidad de reducir la tasa de aprendizaje.
+
+3. **Estabilidad con tasa fija**: la tasa de aprendizaje fija de 0,001 (configurable en `params.yaml` bajo `train.learning_rate`) combinada con decaimiento de pesos L2 (*weight_decay* = 0,001) y *dropout* 0,7 en el clasificador proporciona estabilidad suficiente para la convergencia en el número de épocas efectivas (típicamente 20-40 antes del frenado temprano).
+
+3. **Simplicidad y reproducibilidad**: una tasa fija elimina hiperparámetros adicionales del programador (factor de reducción, paciencia del programador, umbral, longitud de ciclo, etc.), simplifica la reproducción y reduce el espacio de búsqueda en la optimización de hiperparámetros con Optuna.
+
+> **Nota de redacción**: esta justificación se incluye como decisión de redacción técnica, no como historia del proyecto. La ausencia de *scheduler* es una decisión de diseño deliberada dados los tamaños de muestra por franja (~25 árboles/ franja) y el uso de frenado temprano como mecanismo principal de regularización. No se evaluaron programadores alternativos durante el proyecto; la decisión se documenta aquí por transparencia metodológica.
 
 ## Entrenamiento con validación cruzada espacial
 
