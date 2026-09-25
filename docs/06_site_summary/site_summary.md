@@ -151,7 +151,7 @@ Tabla simplificada para análisis rápido:
 
 ```text
 site,area_ha,n_individuos,densidad_ind_ha,crown_area_gross_ha,crown_area_net_ha,coverage_pct_net
-IA_LIDAR_Data_001,40.5,2442,60.3,62.02,38.5,95.1
+IA_LIDAR_Data_001,55.32,2442,44.14,62.02,34.89,63.07
 ```
 
 ### Reporte en formato JSON

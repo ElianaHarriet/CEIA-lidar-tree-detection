@@ -13,7 +13,7 @@ filters: hag_nn con hag_neighbors en 8
 segmentation: window_size_a en 3,0 y window_size_b en 0,75
 train:
   gpu_available: false
-  n_points: 1024
+  n_points: 2048
   batch_size: 32
   learning_rate: 0.001
   epochs: 100
@@ -109,7 +109,7 @@ El archivo `forest_lidar_pipeline/pyproject.toml` declara las dependencias en do
 
 ### Documentación y pruebas
 
-* `just-the-docs` genera esta wiki en GitHub Pages con búsqueda en español.
+* `Sphinx` con `myst-parser` y tema `furo` genera esta wiki en GitHub Pages con búsqueda en español.
 * `pytest`, `pytest-cov` e `hypothesis` ejecutan pruebas automatizadas.
 
 La instalación con `uv sync --all-groups` descarga todas las dependencias. La primera instalación demora varios minutos. Las actualizaciones posteriores son incrementales.

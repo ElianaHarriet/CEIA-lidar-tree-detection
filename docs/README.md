@@ -6,7 +6,7 @@
 
 Esta bitácora concentra la memoria técnica del proyecto desarrollado con INTA Yuto para la detección y la clasificación de árboles individuales en bosque nativo mediante *LiDAR*, que corresponde a *Light Detection and Ranging*, e inteligencia artificial (IA). El propósito, con base en la planificación acordada en octubre de 2025, es dotar al equipo técnico de una herramienta automatizada que permita clasificar especies arbóreas e identificar la cantidad de individuos por especie a partir de nubes de puntos *LiDAR* y datos de campo.
 
-El proyecto se concentra en un caso de estudio de 200 a 300 hectáreas en Yungas, con un conjunto inicial de 120 árboles georreferenciados en campo. De ese conjunto, 38 árboles pudieron vincularse de forma confiable con la nube *LiDAR* mediante un umbral de 7,0 metros, y el pipeline segmentó 2442 árboles individuales en la zona de vuelo. La clasificación operativa por grupos ecológicos alcanzó un desempeño de referencia de 0,71 en *macro-F1* con validación cruzada espacial, que corresponde al promedio no ponderado de la medida *F1* por clase, y de 0,58 en una zona de prueba no vista.
+El proyecto se concentra en un caso de estudio de 200 a 300 hectáreas en Yungas, con un conjunto inicial de 120 árboles georreferenciados en campo. De ese conjunto, 38 árboles pudieron vincularse de forma confiable con la nube *LiDAR* mediante un umbral de 7,0 metros, y el pipeline segmentó 2442 árboles individuales en la zona de vuelo. La clasificación operativa por grupos ecológicos alcanzó un desempeño de referencia de 0,705 en *macro-F1* con validación cruzada espacial, que corresponde al promedio no ponderado de la medida *F1* por clase, y de 0,580 en una zona de prueba no vista.
 
 Esta carpeta documenta el contexto, la metodología y las decisiones relevantes de cada bloque de trabajo sin depender del historial de tickets. Sirve como base de redacción para la tesis y como referencia técnica del estado actual de la rama principal.
 
@@ -58,7 +58,7 @@ La numeración entre `steps/`, `data/` y `docs/` responde a decisiones históric
 | Resumen por sitio | `06_site_summary` | `06_reporting` | `06_site_summary` | `generate_site_summary` |
 | Extracción de características | `07_features` | `04_features`, `06_reporting` | `07_features` | `extract_features` |
 | Integración RGB | `07_features` | `04_features`, `06_reporting` | `07_features` | `integrate_rgb` |
-| Modelado | `08_model` | `06_reporting` | `08_model` | `spatial_join`, `train_model` de ablación, `spatial_split`, `load_tree_clouds_labeled`, `train_baselines` con sufijos `_grupo` para HU7 y `_especie` para HU8, `predict_species` con sufijo `_especie`, `organize_results`, `export_predictions` con sufijo `_especie`, `export_predicted_las` con sufijo `_especie`, `evaluate_holdout` del 26 de diciembre |
+| Modelado | `08_model` | `06_reporting` | `08_model` | `spatial_join`, `train_model` de ablación, `spatial_split`, `load_tree_clouds_labeled`, `train_baselines` con sufijos `_grupo` para HU7 y `_especie` para HU8, `predict_species` con sufijo `_especie`, `organize_results`, `export_predictions` con sufijo `_especie`, `export_predicted_las` con sufijo `_especie`, `evaluate_holdout` con partición 26/12 (26 entrenamiento, 12 prueba) |
 | Clasificación tridimensional | `09_pointnet` | `06_reporting` | `09_pointnet` | `train_pointnet` con sufijo `_especie`, `predict_pointnet` con sufijo `_especie`, `tune_pointnet` |
 
 Nota: `data/` usa nombres funcionales como `raw`, `interim`, `features` y `reporting`, mientras que `steps/` y `docs/` usan numeración secuencial.
@@ -93,8 +93,8 @@ Para una lectura ordenada se sugiere el siguiente recorrido:
 * [00_contexto/development_timeline.md](00_contexto/development_timeline.md)
 * [05_rasterization/metodologia.md](05_rasterization/metodologia.md)
 * [reporting/outputs_reference.md](reporting/outputs_reference.md)
-* `informes/thesis_structure.md` en el repositorio
-* `informes/figures_index.md` en el repositorio
+* `misc/thesis_structure.md` en el repositorio
+* `misc/figures_index.md` en el repositorio
 
 ## Librerías y dependencias
 
@@ -110,7 +110,7 @@ INTA Yuto opera desde `forest_lidar_pipeline/` con un único archivo `params.yam
 
 | Ruta | Canónica | Notas |
 |---|---|---|
-| `forest_lidar_pipeline/data/` | sí | `06_reporting/consolidated_report` con 0,71, `holdout` del 26 de diciembre, `shap_grupo` y `error_analysis` |
+| `forest_lidar_pipeline/data/` | sí | `06_reporting/consolidated_report` con 0,705, partición `holdout` 26/12, `shap_grupo` y `error_analysis` |
 | `herramientas/` | sí, sin datos | 5 CLI (`inspect_tree`, `filter_trees`, `site_summary`, `compare_models`, `export_subset`) + proyecto `QGIS` que leen `forest_lidar_pipeline/data/06_reporting/` |
 | `data/` en la raíz con 4,4 gigabytes y `lab/` con 995 megabytes | no | legado exploratorio previo a `steps/`, solo documental, historial de git intacto, ignorado en `.gitignore` línea 62 |
 | `docs/` | sí, wiki con *Sphinx* y tema *furo* | `conf.py` con navegación de siete capítulos, búsqueda en español, carpeta `_build/html` y publicación en `GitHub Pages`; `forest_lidar_pipeline/` contiene solo código |
@@ -130,8 +130,8 @@ La documentación consolidada cubre:
 * 05_rasterization: modelo digital del terreno con interpolación TIN y modelo digital de superficie con *max-Z binning*, resolución de dos metros;
 * 06_site_summary: tabla por sitio, densidad y cobertura de copas, exportación a GeoJSON;
 * 07_features: 27 características estructurales como volumen, altura y forma, y 84 características espectrales RGB como media, desvío, percentiles e índices de vegetación, con control de calidad sin faltantes, diccionario publicado y matriz de correlación;
-* 08_model: ablación de Random Forest estructural contra estructural más RGB, HU6 con RGB aceptado y mejora de 12,78 puntos, y líneas de base tabulares con Random Forest, *XGBoost* y *LightGBM* con validación cruzada espacial en tres particiones y 38 muestras a 7,0 metros con 23 del grupo dominante y 15 del subdominante; HU7 grupo con Random Forest en 0,71 ajustado y prueba externa del 26 de diciembre sin fuga en 0,58; HU8 especie borrador con cinco clases en 0,54 ajustado y prueba externa en 0,61;
-* 09_pointnet: *PointNet++* con validación cruzada espacial y parámetro `taxonomy_level`, HU7 con dos clases en 0,57 final y 0,59 en ajuste, y HU8 con cinco clases en 0,14; `config/taxonomy.yaml` centraliza el mapeo de especie a grupo; el ajuste y el entrenamiento de *PointNet* en Mendieta insumen menos de una hora en cola corta con prioridad.
+* 08_model: ablación de Random Forest estructural contra estructural más RGB, HU6 con RGB rechazado (caída de 16,63 puntos, umbral +2,0) y líneas de base tabulares con Random Forest, *XGBoost* y *LightGBM* con validación cruzada espacial en tres particiones y 38 muestras a 7,0 metros con 23 del grupo dominante y 15 del subdominante; HU7 grupo con Random Forest en 0,705 ajustado y prueba externa 26/12 sin fuga en 0,580; HU8 especie borrador con cinco clases en 0,544 ajustado y prueba externa en 0,611;
+* 09_pointnet: *PointNet++* con validación cruzada espacial y parámetro `taxonomy_level`, HU7 con dos clases en 0,567 en validación cruzada, 0,621 en prueba externa y 0,725 en entrenamiento con 38, y HU8 con cinco clases en 0,137; `config/taxonomy.yaml` centraliza el mapeo de especie a grupo; el ajuste y el entrenamiento de *PointNet* en Mendieta insumen menos de una hora en cola corta con prioridad.
 
 Estado general: el pipeline DVC se encuentra limpio salvo la etapa `tune` que se marca como siempre modificada por diseño; la rama `hu8-especie` cuenta con informe de factibilidad y prueba externa como evaluación externa.
 

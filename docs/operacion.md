@@ -6,7 +6,7 @@
 
 El objetivo de esta guía es permitir que cualquier integrante del equipo ejecute, verifique y mantenga el flujo completo sin depender del equipo original. Presenta los comandos habituales, los requisitos de configuración y los procedimientos de recuperación ante incidencias.
 
-El alcance comprende el pipeline definido en `dvc.yaml` con alrededor de 30 etapas, desde la ingestión hasta la exportación de predicciones, junto con los scripts de despliegue en el clúster Mendieta y las pruebas automatizadas. Quedan fuera del alcance la adquisición de nuevos vuelos y la recolección de etiquetas en campo, que se gestionan según la planificación en `gestion_de_proyectos/`.
+El alcance comprende el pipeline definido en `dvc.yaml` con 59 etapas, desde la ingestión hasta la exportación de predicciones, junto con los scripts de despliegue en el clúster Mendieta y las pruebas automatizadas. Quedan fuera del alcance la adquisición de nuevos vuelos y la recolección de etiquetas en campo, que se gestionan según la planificación en `gestion_de_proyectos/`.
 
 El comando `uv run dvc repro` es idempotente y responde con el mensaje `Everything up to date` cuando no hay cambios pendientes.
 
@@ -16,7 +16,7 @@ El comando `uv run dvc repro` es idempotente y responde con el mensaje `Everythi
 cd forest_lidar_pipeline
 uv run dvc status          # verifica que falta por ejecutar
 uv run dvc dag --dot | dot -Tpng > dag.png  # visualiza el grafo de dependencias
-uv run dvc repro           # ejecuta el flujo completo con alrededor de 30 etapas
+uv run dvc repro           # ejecuta el flujo completo con 59 etapas
 uv run dvc repro -f generate_consolidated_report  # fuerza la ejecución de una etapa
 uv run dvc repro train_baselines predict_species organize_results export_predictions  # subconjunto habitual
 ```
