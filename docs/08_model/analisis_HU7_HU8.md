@@ -105,6 +105,6 @@ Las etapas DVC asociadas son `train_baselines` con sufijo `_especie`, `train_poi
 
 * datos: 38 muestras a 7,0 metros, que recupera cuatro etiquetas reales respecto de 5,0 metros, con el árbol 48 no recuperable por geometría nula. Para HU8 estable, priorizar en campo parcelas con HAIM y ANCO de las familias Bignoniaceae y Fabaceae en el pedemonte norte donde hoy faltan, con *GNSS* *RTK* por debajo de un metro;
 * modelos: mantener la línea de base con 111 características como canónica en 0,705 y reservar diez características solo como exploratorio; *PointNet++* permanece como secundario hasta contar con al menos diez muestras por clase;
-* entregables HU8: `baseline_results_especie`, `pointnet_results_especie`, `species_predictions_especie.gpkg` con `predicted_las_especie`, `holdout_especie_111.json` y `HU8_factibilidad.md` con `notebooks/HU8_especie.ipynb` ya disponibles en `main`.
+* entregables HU8: `baseline_results_especie`, `pointnet_results_especie`, `species_predictions_especie.gpkg` con `predicted_las_especie`, `holdout_especie_111.json` y `HU8_factibilidad.md` con `lab/HU8_especie_borrador.ipynb` (borrador, no entregable Charter §4) ya disponibles en `main`.
 
 *Documento actualizado en septiembre de 2026 con los resultados de la primera versión del proyecto.*

@@ -165,19 +165,19 @@ Reporte completo con metadatos y controles de calidad:
   "status": "OK",
   "site": {
     "name": "IA_LIDAR_Data_001",
-    "area_ha": 40.5,
-    "area_m2": 405000,
+    "area_ha": 55.32,
+    "area_m2": 553184.27,
     "calculation_method": "from_tiles"
   },
   "trees": {
     "n_individuos": 2442,
-    "densidad_ind_ha": 60.3
+    "densidad_ind_ha": 44.14
   },
   "coverage": {
     "crown_area_total_m2": 620201.73,
-    "crown_area_union_m2": 385000.0,
-    "coverage_pct_gross": 153.1,
-    "coverage_pct_net": 95.1
+    "crown_area_union_m2": 348920.68,
+    "coverage_pct_gross": 112.11,
+    "coverage_pct_net": 63.07
   },
   "quality_checks": {
     "consistency_hu3_vs_hu4": {

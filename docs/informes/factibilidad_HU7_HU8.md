@@ -49,4 +49,4 @@
 
 ## 6. Entregables HU7-8 en `hu8-especie`
 
-`baseline_results_grupo/_especie/` + `tuning_results_*/` + `pointnet_results_*/` + `species_predictions*.{csv,gpkg}` + `predicted_las*` + `holdout_*.json` + `analisis_HU7_HU8.md` + `HU8_factibilidad.md` + `notebooks/HU8_especie.ipynb` - todo `dvc repro` con `taxonomy_level`.
+`baseline_results_grupo/_especie/` + `tuning_results_*/` + `pointnet_results_*/` + `species_predictions*.{csv,gpkg}` + `predicted_las*` + `holdout_*.json` + `analisis_HU7_HU8.md` + `HU8_factibilidad.md` + `lab/HU8_especie_borrador.ipynb` (borrador) - todo `dvc repro` con `taxonomy_level`.

@@ -40,6 +40,8 @@ cd unc
 
 Los archivos asociados son `unc/train_pointnet.slurm` para ejecución corta de menos de una hora, `tune_pointnet.slurm` para 50 ensayos con Optuna, `setup_env.sh` y `requirements-mendieta.txt`.
 
+Artefacto canónico: `data/06_reporting/pointnet_results/` (métricas 0,567, con candado DVC vigente y `dvc status` limpio). `results_from_mendieta/` es archivo crudo de GPU, no canónico: no re-ejecutar `train_pointnet` en CPU porque el transitorio sobrescribe las métricas reales.
+
 ## Pruebas
 
 ```bash
@@ -54,7 +56,7 @@ La siguiente tabla resume incidencias frecuentes y su tratamiento. La columna de
 
 | Síntoma | Causa | Solución |
 |---|---|---|
-| `dvc status` muestra `always_changed` en la etapa de ajuste | La etapa de ajuste está configurada con `always_changed: true` en `dvc.yaml` para ejecutarse siempre, no es un error | Comportamiento esperado, no requiere acción |
+| `dvc status` muestra `tune_baselines` como `frozen` | Las etapas de ajuste están congeladas (`frozen: true`) para que `dvc repro` quede `up to date`; el ajuste Optuna de 50 ensayos es costoso y sus resultados ya están bloqueados | Para re-ajustar: `uv run dvc repro -f tune_baselines tune_baselines_especie` |
 | `tiling_report.json` aparece como eliminado | Archivo de bloqueo `dvc.lock` desactualizado tras una interrupción | Ejecutar `uv run dvc checkout tiling` para restaurar el archivo |
 | `comparison.json` con valor desactualizado distinto de 0,705 | El archivo de comparación no se regeneró tras `organize_results`, el valor vigente en `consolidated_report` es 0,705 | Ejecutar `uv run python steps/08_model/compare_models.py` o `uv run dvc repro organize_results` |
 | `CUDA not found` | La placa gráfica no está disponible porque `train.gpu_available` es falso en `params.yaml` | Cambiar a verdadero y desplegar con `unc/deploy_pointnet.sh` |

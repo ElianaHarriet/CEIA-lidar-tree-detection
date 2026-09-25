@@ -193,7 +193,7 @@ Los resultados agregados quedan en `data/06_reporting/model_results/comparison.j
 
 ### Ajuste de hiperparámetros con Optuna
 
-El módulo `steps/09_pointnet/tune_pointnet.py` reutiliza `train_with_spatial_cv`:
+El módulo `steps/09_pointnet/tune_pointnet.py` reutiliza `train_with_spatial_cv` (no está cableado en `dvc.yaml`; el ajuste versionado es `tune_baselines*` para el tabular):
 
 | Parámetro | Espacio de búsqueda |
 |---|---|

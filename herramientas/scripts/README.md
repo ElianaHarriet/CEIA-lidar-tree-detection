@@ -11,3 +11,4 @@
 Entradas por defecto: `forest_lidar_pipeline/data/06_reporting/` (requisito: correr el pipeline antes).
 `export_subset.py` usa ogr2ogr si funciona, si no cae a geopandas (`intersects`, reproyecta a EPSG:5346 si hace falta).
 `compare_models.py` marca el PointNet transitorio de CPU (`macro_f1 0.0`) y lo excluye del ranking.
+`inspect_tree.py` es el CLI mantenido; los `inspect_*.py` de `forest_lidar_pipeline/scripts/python/` son exploraciones de desarrollo sin cablear a DVC.

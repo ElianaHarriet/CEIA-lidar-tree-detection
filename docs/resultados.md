@@ -50,7 +50,7 @@ El análisis de factibilidad indica que se requieren al menos 58 árboles, con u
 
 ## Aporte de la información RGB
 
-La integración de información de color se evaluó con un esquema de ablación simple, con y sin variables RGB, sobre cinco pliegues estratificados. El resultado directo mostró 0,72 sin RGB y 0,56 con RGB, lo que contradice la hipótesis técnica. El análisis posterior con explicabilidad mostró que el color sí aporta, con dos puntos porcentuales de mejora, explicados por la variable de saturación media. Esa diferencia sugiere que la primera evaluación mezcló zonas y subestimó el aporte del color.
+La integración de información de color se evaluó con un esquema de ablación simple, con y sin variables RGB, sobre cinco pliegues estratificados. El resultado directo mostró 0,72 sin RGB y 0,56 con RGB. El análisis posterior con explicabilidad mostró señal local del color (dos puntos por saturación media, primera en SHAP), pero sin ganancia neta en validación cruzada (−16,63 puntos con 38 muestras y 111 características, por sobreajuste). Decisión registrada: RGB rechazado.
 
 ## Errores y patrones espaciales
 
@@ -77,7 +77,7 @@ Los valores de cada característica para el modelo se resumen en `data/06_report
 cd forest_lidar_pipeline
 uv run python steps/08_model/generate_consolidated_report.py --results-dir data/06_reporting --output-dir data/06_reporting/consolidated_report
 uv run python steps/08_model/error_analysis.py --results-dir data/06_reporting --output-dir data/06_reporting/error_analysis
-uv run python steps/08_model/shap_explain.py --model-path data/06_reporting/baseline_results_grupo/rf_model.joblib
+uv run python steps/08_model/shap_explain.py --feature-path data/04_features/tree_features_with_rgb.parquet --fold-path data/06_reporting/fold_assignments.csv --holdout-path data/06_reporting/holdout_assignments.csv --model-path data/06_reporting/baseline_results_grupo/rf_model.joblib --output-dir data/06_reporting/shap_grupo
 ```
 
 Los reportes consolidados, los GeoPackage de errores y las figuras quedan en `data/06_reporting/` y se copian a `docs/assets/` para su visualización en esta wiki.
