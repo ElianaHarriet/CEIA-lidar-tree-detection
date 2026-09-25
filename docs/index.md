@@ -53,15 +53,15 @@ El pipeline incluye desde la carga y validación de los datos hasta la generaci�
 
 ## Qué hace el pipeline
 
-El pipeline toma la nube de puntos y la transforma, en siete etapas, en un mapa con la ubicación y la copa de cada árbol. Parte de un vuelo de 131 millones de puntos y genera 2442 árboles individuales con sus medidas.
+El pipeline toma la nube de puntos y la transforma, en siete etapas, en un mapa con la ubicación y la copa de cada árbol. Parte de un vuelo de 131 millones de puntos (217,3 acumulados al procesar por teselas con solape) y genera 2442 árboles individuales con sus medidas.
 
 | Etapa | Qué genera | Dónde se explica |
 |---|---|---|
 | 01 Ingestión | Nube validada y dividida en teselas | [01 Ingestión](01_ingestion/metodologia.md) |
 | 02 Clasificación | Puntos de suelo y vegetación separados | [02 Clasificación](02_classification/metodologia.md) |
-| 03 Normalización | Alturas sobre el suelo | [03 Preprocesamiento](03_preprocessing/metodologia.md) |
-| 04 Rasterización | Modelos del terreno y de la superficie | [05 Rasterización](05_rasterization/metodologia.md) |
-| 05 Segmentación | Mapa de árboles individuales | [04 Segmentación](04_segmentation/metodologia.md) |
+| 03 Preprocesamiento | Alturas sobre el suelo | [03 Preprocesamiento](03_preprocessing/metodologia.md) |
+| 04 Segmentación | Mapa de árboles individuales | [04 Segmentación](04_segmentation/metodologia.md) |
+| 05 Rasterización | Modelos del terreno y de la superficie | [05 Rasterización](05_rasterization/metodologia.md) |
 | 06 Resumen | Tabla por sitio con densidad y cobertura | [06 Site summary](06_site_summary/site_summary.md) |
 | 07 Características | Tabla con medidas por árbol | [07 Features](07_features/metodologia.md) |
 | 08 Modelado | Clasificación por grupo ecológico con Random Forest 0,705 ±0,109 | [08 Modelado](08_model/metodologia.md) |

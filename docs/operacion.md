@@ -42,6 +42,8 @@ Los archivos asociados son `unc/train_pointnet.slurm` para ejecución corta de m
 
 Artefacto canónico: `data/06_reporting/pointnet_results/` (métricas 0,567, con candado DVC vigente y `dvc status` limpio). `results_from_mendieta/` es archivo crudo de GPU, no canónico: no re-ejecutar `train_pointnet` en CPU porque el transitorio sobrescribe las métricas reales.
 
+Directorios de archivo (experimentos no cableados a DVC, citados solo como referencia): `*_finetuned*`, `*_tuned_grupo`, `pointnet_tuning_*`, `feature_selection*`, `tuning_results_grupo`. Los canónicos son `baseline_results_grupo/`, `baseline_results_especie/`, `tuning_results/`, `tuning_results_especie/`, `pointnet_results/` y `pointnet_results_especie/`.
+
 ## Pruebas
 
 ```bash

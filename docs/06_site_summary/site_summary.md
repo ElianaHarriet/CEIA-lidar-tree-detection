@@ -147,12 +147,16 @@ graph TD
 
 Ruta: `data/06_reporting/site_summary_table.csv`.
 
+Desvío documentado respecto del Charter: no se genera carpeta con sello temporal ni tabla en Parquet; la trazabilidad la dan `dvc.lock` (etapa `generate_site_summary`) más el historial git, y la tabla vive en CSV más GeoJSON.
+
 Tabla simplificada para análisis rápido:
 
 ```text
 site,area_ha,n_individuos,densidad_ind_ha,crown_area_gross_ha,crown_area_net_ha,coverage_pct_net
 IA_LIDAR_Data_001,55.32,2442,44.14,62.02,34.89,63.07
 ```
+
+La cobertura bruta (112,11 %) supera el 100 % porque suma copas superpuestas; la neta (63,07 %) descuenta la unión y es la referencia operativa.
 
 ### Reporte en formato JSON
 

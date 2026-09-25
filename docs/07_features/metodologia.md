@@ -222,7 +222,7 @@ Cada punto *LiDAR* en el archivo LAS crudo con formato tres contiene valores `re
 
 El archivo LAS crudo tiene formato tres con RGB nativo. El RGB se perdía en dos puntos del pipeline histórico: en teselado con `steps/01_ingestion/tiling.py` que convertía de formato tres a seis sin RGB y que se corrigió a formato siete; y en eliminación de ruido con `steps/01_ingestion/denoise_data.py` con PDAL sin `extra_dims` en `all` que descartaba dimensiones extra y que se corrigió al agregar `extra_dims` en `all`.
 
-Tras la corrección, 2442 de 2442 árboles tienen características RGB válidas con tasa de valores nulos de 0,12 por ciento y estado `OK` por debajo del umbral de dos por ciento.
+Tras la corrección, 2427 de 2442 árboles tienen RGB completo, con tasa de valores nulos por canal de 0,12 por ciento y estado `OK` por debajo del umbral de dos por ciento.
 
 ## Diccionario de variables
 
