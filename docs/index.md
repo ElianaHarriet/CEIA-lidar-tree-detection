@@ -74,13 +74,32 @@ El pipeline toma la nube de puntos y la transforma, en siete etapas, en un mapa 
 | `forest_lidar_pipeline/data/` | Resultados finales y reportes | Ruta canónica para `dvc repro` |
 | `data/` en la raíz y `lab/` | Exploración previa | Se conservan por historial |
 | `docs/` | Esta wiki | Documentación navegable con búsqueda |
+| `herramientas/` | Herramientas listas para usar | Ver siguiente sección |
 | `taller/`, `gestion_de_proyectos/` y `unc/` | Complementos | Memoria de tesis, planificación y soporte de cómputo |
+
+## Herramientas para aprovechar los resultados
+
+La carpeta `herramientas/` reúne scripts de línea de comandos y un proyecto QGIS que trabajan sobre los resultados del pipeline (sin copias de datos: primero se corre el pipeline):
+
+* **Para no técnico:** `herramientas/qgis/INTA_Bosque_Yuto.qgz`, cuyas capas leen por ruta relativa `forest_lidar_pipeline/data/06_reporting/` (predicciones por grupo, ápices, 54 teselas).
+* **Para técnico:** `herramientas/scripts/` con 5 CLI: `inspect_tree.py` (árbol por ID), `filter_trees.py` (filtrar por grupo/probabilidad/altura), `site_summary.py` (resumen por tesela), `compare_models.py` (`consolidated_report.json`), `export_subset.py` (recorte por `bbox`).
 
 ## Resultados principales en lenguaje accesible
 
 El sistema clasifica cada árbol en dos grupos ecológicos definidos por su especie y por su posición en el bosque. El grupo dominante agrupa quebracho colorado y lapacho, que emergen del dosel superior. El grupo subdominante agrupa las tres especies restantes, que ocupan estratos más bajos.
 
 Con los 38 árboles etiquetados disponibles, el modelo principal acierta en siete de cada diez casos cuando se evalúa con validación cruzada espacial y en seis de cada diez cuando se evalúa en una zona desconocida para el modelo, apartada exclusivamente para prueba al norte del predio. Ese equilibrio entre precisión en zonas conocidas y capacidad de generalización a zonas no vistas durante el entrenamiento es el mejor compromiso alcanzado en esta primera versión. La clasificación que intenta distinguir las cinco especies por separado aún necesita más ejemplos con mejor balance entre especies; se estima un mínimo de 58 árboles bien distribuidos para alcanzar un desempeño estable. El detalle completo se presenta en la página de [resultados](resultados.md).
+
+## Herramientas listas para usar
+
+La carpeta `herramientas/` en la raíz del repositorio reúne scripts de línea de comandos y un proyecto QGIS que trabajan sobre los resultados del pipeline (sin copias de datos).
+
+| Carpeta | Para quién | Qué incluye |
+|---------|------------|-------------|
+| `herramientas/qgis/` | No técnico | Proyecto QGIS (`INTA_Bosque_Yuto.qgz`) cuyas capas leen `forest_lidar_pipeline/data/06_reporting/` (predicciones, ápices, 54 teselas). |
+| `herramientas/scripts/` | Técnico | `inspect_tree.py` (árbol por ID), `filter_trees.py` (filtro grupo/prob/altura), `site_summary.py` (resumen por tesela), `compare_models.py` (métricas), `export_subset.py` (recorte por bbox). |
+
+Ver `herramientas/README.md` para el detalle completo.
 
 ## Cómo seguir
 

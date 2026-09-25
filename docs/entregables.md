@@ -53,6 +53,15 @@ uv run dvc repro export_predicted_las      # LAZ por árbol
 uv run dvc repro generate_consolidated_report analyze_errors explain_shap_grupo
 ```
 
+## Herramientas listas para usar
+
+La carpeta `herramientas/` reúne scripts de línea de comandos y un proyecto QGIS que trabajan sobre los resultados del pipeline (sin copias de datos: primero se corre el pipeline):
+
+* **Para no técnico:** `herramientas/qgis/INTA_Bosque_Yuto.qgz`, cuyas capas leen por ruta relativa `forest_lidar_pipeline/data/06_reporting/`.
+* **Para técnico:** `herramientas/scripts/` con `inspect_tree.py`, `filter_trees.py`, `site_summary.py`, `compare_models.py` y `export_subset.py`.
+
+Ver `herramientas/README.md` para el detalle de cada script.
+
 ## Cesión a terceros
 
 Para ceder los resultados de forma ordenada se sugiere comprimir en un único archivo el GeoPackage de predicciones, el reporte consolidado en markdown, el mapa de errores, el gráfico de importancia y el README de entrega. La propiedad de los datos corresponde a la institución y la publicación requiere permiso previo, con licencia `CC BY` cuando corresponda.

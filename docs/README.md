@@ -100,13 +100,18 @@ Para una lectura ordenada se sugiere el siguiente recorrido:
 
 El archivo `forest_lidar_pipeline/pyproject.toml` concentra las dependencias y las organiza en grupos. Las dependencias principales incluyen: `pdal` y `laspy` con `lazrs` para lectura de nubes, `rasterio` para rásters, `geopandas` y `shapely` para geometrías, `scikit-learn`, `xgboost` y `lightgbm` para modelado tabular, `torch` para *PointNet++*, y `dvc` con `dvc-task` para reproducibilidad. El grupo de desarrollo y documentación agrega `pytest`, `matplotlib`, `seaborn`, `sphinx` con `myst-parser` y `furo` para esta wiki. La instalación canónica es `uv sync --all-groups` desde `forest_lidar_pipeline/`, que instala ambos grupos y deja el entorno listo para `uv run dvc repro`.
 
+## Herramientas para aprovechar los resultados
+
+La carpeta `herramientas/` en la raíz reúne scripts de línea de comandos y un proyecto QGIS que trabajan sobre los resultados del pipeline (sin copias de datos: primero se corre el pipeline). Ver `herramientas/README.md` y `docs/entregables.md`.
+
 ## Estructura del repositorio y autonomía de INTA Yuto
 
-INTA Yuto opera desde `forest_lidar_pipeline/` con un único archivo `params.yaml`, el archivo `config/taxonomy.yaml` que mapea especie a grupo con 23 a 15, y `dvc.yaml` con 43 etapas:
+INTA Yuto opera desde `forest_lidar_pipeline/` con un único archivo `params.yaml`, el archivo `config/taxonomy.yaml` que mapea especie a grupo con 23 a 15, y `dvc.yaml` con alrededor de 30 etapas:
 
 | Ruta | Canónica | Notas |
 |---|---|---|
 | `forest_lidar_pipeline/data/` | sí | `06_reporting/consolidated_report` con 0,71, `holdout` del 26 de diciembre, `shap_grupo` y `error_analysis` |
+| `herramientas/` | sí, sin datos | 5 CLI (`inspect_tree`, `filter_trees`, `site_summary`, `compare_models`, `export_subset`) + proyecto `QGIS` que leen `forest_lidar_pipeline/data/06_reporting/` |
 | `data/` en la raíz con 4,4 gigabytes y `lab/` con 995 megabytes | no | legado exploratorio previo a `steps/`, solo documental, historial de git intacto, ignorado en `.gitignore` línea 62 |
 | `docs/` | sí, wiki con *Sphinx* y tema *furo* | `conf.py` con navegación de siete capítulos, búsqueda en español, carpeta `_build/html` y publicación en `GitHub Pages`; `forest_lidar_pipeline/` contiene solo código |
 | `taller/`, `gestion_de_proyectos/` y `unc/` | complementos | memoria de tesis, plan con diagrama de Gantt, cluster Mendieta con *SLURM* |

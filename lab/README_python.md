@@ -116,14 +116,14 @@ El notebook `analisis_lidar.ipynb` incluye:
 
 ### Con Python (uv)
 ```bash
-cd /Users/elianah/code/CEIA/CEIA-proyecto_final
+cd ~/CEIA-proyecto_final
 uv sync --no-install-project
 uv run jupyter lab analisis_lidar.ipynb
 ```
 
 ### Con R (renv)
 ```bash
-cd /Users/elianah/code/CEIA/CEIA-proyecto_final
+cd ~/CEIA-proyecto_final
 R
 ```
 ```r
