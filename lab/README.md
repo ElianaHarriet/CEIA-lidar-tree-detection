@@ -29,7 +29,7 @@ This project uses **renv** (R's environment manager, similar to Python's virtual
 
 1. **Open R in this project directory:**
    ```bash
-   cd /Users/elianah/code/CEIA/CEIA-proyecto_final
+   cd ~/CEIA-proyecto_final
    R
    ```
 

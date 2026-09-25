@@ -30,8 +30,8 @@ options(rgl.printRglwidget = TRUE)
 
 ################################################################################
 
-# Definición del directorio de trabajo
-setwd("/Users/elianah/code/CEIA/CEIA-proyecto_final/demo")
+# Definición del directorio de trabajo (ajustar a tu ruta local)
+setwd("~/CEIA-proyecto_final/demo")
 
 # Crear directorio de resultados
 dir.create("resultados", showWarnings = FALSE)
