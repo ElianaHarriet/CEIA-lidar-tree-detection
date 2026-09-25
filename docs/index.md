@@ -122,6 +122,7 @@ entregables
 operacion
 gobernanza
 cierre
+recomendaciones
 ```
 
 ```{toctree}
