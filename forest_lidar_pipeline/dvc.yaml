@@ -92,7 +92,7 @@ stages:
     - data/06_reporting/normalization_report.json
 
   generate_dtm:
-    desc: 'Step 8 (HU4): Generate per-tile DTM rasters from ground points'
+    desc: 'Step 8 (HU2): Generate per-tile DTM rasters from ground points'
     cmd: uv run python steps/04_rasterization/generate_dtm.py
     deps:
     - data/06_reporting/classification_report.json
@@ -105,7 +105,7 @@ stages:
     - data/06_reporting/dtm_report.json
 
   generate_dsm:
-    desc: 'Step 9 (HU4): Generate per-tile DSM rasters via max-Z binning + TIN gap-fill'
+    desc: 'Step 9 (HU2): Generate per-tile DSM rasters via max-Z binning + TIN gap-fill'
     cmd: uv run python steps/04_rasterization/generate_dsm.py
     deps:
     - data/06_reporting/classification_report.json
@@ -131,7 +131,7 @@ stages:
         cache: false
 
   param_sweep:
-    desc: 'Step 11a (HU5): Grid search to find optimal segmentation hyperparameters'
+    desc: 'Step 11a (HU3): Grid search to find optimal segmentation hyperparameters'
     cmd: uv run python scripts/python/param_sweep_segmentation.py
     deps:
     - data/02_external/Copa/
@@ -143,7 +143,7 @@ stages:
     # Outputs are not tracked by default to keep regular `dvc status` clean.
     frozen: true
   segment_trees:
-    desc: 'Step 11 (HU5): Individual tree segmentation via VWF pixel-level + NMS +
+    desc: 'Step 11 (HU3): Individual tree segmentation via VWF pixel-level + NMS +
       watershed marker-controlled'
     cmd: uv run python steps/05_segmentation/segment_trees.py
     deps:
@@ -157,7 +157,7 @@ stages:
     - data/06_reporting/segmentation_report.json
 
   validate_segmentation:
-    desc: 'Step 12 (HU5): Validate tree segmentation against Copa.shp crown polygons'
+    desc: 'Step 12 (HU3): Validate tree segmentation against Copa.shp crown polygons'
     cmd: uv run python steps/05_segmentation/validate_segmentation.py
     deps:
     - data/06_reporting/segmentation_report.json
@@ -169,7 +169,7 @@ stages:
         cache: false
 
   consolidate_global_ids:
-    desc: 'Step 13 (HU5): Verify and consolidate global treeIDs across all segmented
+    desc: 'Step 13 (HU3): Verify and consolidate global treeIDs across all segmented
       tiles'
     cmd: uv run python steps/05_segmentation/consolidate_global_ids.py
     deps:
@@ -259,7 +259,7 @@ stages:
         cache: false
 
   spatial_join:
-    desc: 'Step 19 (HU6): Link field labels (Arboles.shp) to pipeline treeIDs via spatial nearest-neighbor'
+    desc: 'Step 19 (HU7): Link field labels (Arboles.shp) to pipeline treeIDs via spatial nearest-neighbor'
     cmd: uv run python steps/08_model/spatial_join.py --labels-path data/02_external/Arboles/Arboles.shp --apices-path data/06_reporting/trees.gpkg --output-path data/06_reporting/spatial_join.csv --max-distance-m ${train.spatial_join.max_distance_m}
     deps:
     - data/02_external/Arboles/Arboles.shp
@@ -367,7 +367,7 @@ stages:
     - train.tune
     outs:
     - data/06_reporting/tuning_results/
-    always_changed: true
+    frozen: true
 
   train_baselines_especie:
     desc: 'Step 24c (HU8): Train RF/XGB/LGBM baselines with spatial CV for species (5 clases)'
@@ -398,7 +398,7 @@ stages:
     - train.taxonomy
     outs:
     - data/06_reporting/tuning_results_especie/
-    always_changed: true
+    frozen: true
 
   train_pointnet_especie:
     desc: 'Step 23b (HU8): Train PointNet++ with spatial CV for species (5 clases)'
