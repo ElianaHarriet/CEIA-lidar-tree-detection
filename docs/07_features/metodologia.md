@@ -246,6 +246,7 @@ El reporte `features_qc_report.json` incluye:
 * `status` con `OK` si la tasa de valores faltantes global es menor que dos por ciento y `WARNING` en caso contrario;
 * `n_trees_total` con total de árboles en el registro;
 * `n_trees_with_features` con árboles con características calculadas;
+* tiempo total de referencia de 63 segundos para 2.442 árboles (objetivo operativo: menos de 300 segundos; el criterio Charter "tiempo ≤ objetivo" se verifica contra esta referencia);
 * `missing_rate_pct_overall` con porcentaje global de valores faltantes;
 * `feature_stats` por variable con mínimo, máximo, media, mediana y desvío;
 * `params_used` con parámetros de la corrida;

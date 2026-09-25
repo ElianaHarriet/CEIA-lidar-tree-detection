@@ -20,6 +20,7 @@
 - **Familia frente a grupo.** El Charter pide clasificación a nivel familia (hasta 6 categorías); lo implementado y medido es el grupo ecológico binario (Dominante/Subdominante) como proxy operativo acordado, y especie con 5 clases para HU8.
 - **HU7 no alcanza el umbral en hold-out** (0,580 < 0,70); solo en validación cruzada (0,705). El valor de referencia para decisiones es el de la zona norte.
 - **HU8 no es aprendible con n=38** (HAIM y ANCO con un ejemplar); se entrega factibilidad y plan de muestreo (mínimo 58 árboles, diez por especie prioritaria).
+- **Varianza por semillas.** RF tuneado con semillas 42/1/7/123: grupo 0,682 ±0,037, especie 0,457 ±0,052 (`seed_variance_report.json`). HU7 es limítrofe según la semilla; el 0,705 reportado corresponde a semilla 42.
 
 ## Entregado
 

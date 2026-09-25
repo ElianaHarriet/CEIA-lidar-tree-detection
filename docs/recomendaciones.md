@@ -39,3 +39,4 @@ El proyecto `herramientas/qgis/INTA_Bosque_Yuto.qgz` abre en QGIS 3.28+ y lee lo
 - **Revisión humana.** Validar en campo las teselas donde el modelo falla más (ver `error_analysis/`), y re-entrenar cuando se sumen etiquetas nuevas.
 - **RGB.** No integrar salvo mejora medida ≥ 2 pp en macro-F1 (hoy resta 16,63 pp); repetir la ablación si cambian el sensor o la campaña.
 - **Nuevas campañas.** Cada vuelo nuevo requiere re-ejecutar el pipeline completo y revalidar el hold-out espacial antes de usar las predicciones.
+- **Proxy grupo→familia.** El modelo clasifica grupo ecológico binario, no las ≤6 familias del Charter; validar con INTA que el proxy cubre sus decisiones antes de usarlo en inventarios oficiales.

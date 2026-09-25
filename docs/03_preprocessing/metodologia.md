@@ -243,6 +243,8 @@ Solución adoptada: usar solo clase dos en ambos módulos, ya que la normalizaci
 
 Implementación: la función interna de autodetección ahora recibe clasificaciones y clase de suelo, filtra por igualdad con la clase de suelo y luego calcula `abs_p95` y `z_std` con umbrales en `abs_p95 ≤ 1,5` y `z_std ≤ 2,0`, con registro que incluye clase de suelo, métricas y conteo de puntos usados.
 
+Desvío documentado respecto del Charter: el plan pedía T = ±0,10 m (ajustable a ±0,20 m) sobre la mediana de suelo. En la práctica se verificó el equivalente (`z_median` 0,0 en 54/54 en `ground_baseline_report.json`, dentro de ±0,10) y se agregaron dos compuertas de dispersión (`abs_p95`, `z_std`) más exigentes que la mediana sola para teselas de borde.
+
 Mapeo de campos entre reportes:
 
 | Reporte | Campo | Descripción |
