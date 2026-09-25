@@ -239,7 +239,7 @@ La configuración de búsqueda en `params.yaml` dentro de `train.tune` define ca
 
 ### Análisis de dimensionalidad
 
-Con solo 38 muestras etiquetadas frente a 111 características, el sobreajuste por alta dimensionalidad es la principal limitación, por encima del ajuste fino. El script `select_features.py` ordena características por importancia de Random Forest, poda alta correlación por encima de 0,9 y evalúa subconjuntos crecientes con validación espacial. El subconjunto decorrelacionado de diez características supera a las 111 con 0,78 contra 0,71, pero con fuga si el ranking se calcula sobre las 38 muestras completas.
+Con solo 38 muestras etiquetadas frente a 111 características, el sobreajuste por alta dimensionalidad es la principal limitación, por encima del ajuste fino. El script `select_features.py` ordena características por importancia de Random Forest, poda alta correlación por encima de 0,9 y evalúa subconjuntos crecientes con validación espacial. El subconjunto decorrelacionado de diez características supera a las 111 con 0,78 contra 0,71, pero con fuga si el ranking se calcula sobre las 38 muestras completas. No está cableado en `dvc.yaml` (experimental): los valores canónicos son los de 111 características en `consolidated_report.json`.
 
 ### Resultados
 
@@ -254,7 +254,11 @@ HU7 por grupos ecológicos con dos clases y validación cruzada espacial en tres
 | *PointNet++* tuneado con 12 por 60 | 0,567 con desvío 0,044 | 0,044 | 0,585 | no aplica | `pointnet_results/` con 2.048 puntos y capas `32 64 128 256`, final 60 épocas |
 | *PointNet++* final | 0,567 con desvío 0,044 | 0,044 | 0,585 | no aplica | tres particiones con 0,567, 0,513 y 0,621 |
 
-Canónico para tesis: 0,705 con 111 características y 38 muestras queda como `baseline_results_grupo/` y `species_predictions` con 23 dominantes y 15 subdominantes en entrenamiento. El valor de 0,78 con diez características queda fuera de tabla por fuga al calcular el *ranking* sobre las 38 muestras completas.
+Canónico para tesis: 0,705 con 111 características y 38 muestras queda como `baseline_results_grupo/` y `species_predictions` con 23 dominantes y 15 subdominantes en entrenamiento.
+
+```{warning}
+El valor de 0,78 con diez características queda fuera de tabla por fuga: el *ranking* se calculó sobre las 38 muestras completas. No es comparable con los valores canónicos de esta tabla.
+```
 
 Prueba externa sin fuga con `evaluate_holdout` y partición 26 en entrenamiento y 12 en prueba, con la partición dos norte como prueba y `holdout_assignments.csv` con 38 filas: el modelo ajustado con 111 características y parámetros 275, 16 y 6 alcanza 0,580 por grupo con matriz `[[3, 5], [0, 4]]` y 0,611 por especie con ocho SCLO, tres ASQU y un CAPA en prueba, en `holdout_grupo_111_tuned.json` y `holdout_especie_111.json`. La prueba nunca intervino en el ajuste.
 

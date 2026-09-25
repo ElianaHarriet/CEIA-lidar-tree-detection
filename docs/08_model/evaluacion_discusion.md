@@ -68,6 +68,10 @@ El mejor resultado de 0,705 queda a 0,005 del umbral de 0,70 previsto para famil
 
 Para HU8, HAIM y ANCO con una muestra exigen un plan de muestreo hacia al menos 58 muestras totales, con diez casos adicionales de HAIM y ANCO con *GNSS* *RTK* por debajo de un metro en el pedemonte norte, para alcanzar 0,60 de forma estable según `HU8_factibilidad.md`.
 
+## 4b. Varianza por semillas
+
+El Charter exige reporte de varianza por semillas, no solo entre pliegues. Se ejecutó RF tuneado con semillas 42, 1, 7 y 123 (`data/06_reporting/seed_variance_report.json`): grupo 0,682 de media con desvío 0,037 (por semilla: 0,7054, 0,6466, 0,6466, 0,7298); especie 0,457 con desvío 0,052 (0,5438, 0,4409, 0,4028, 0,4411). Conclusión: HU7 es limítrofe según la semilla (dos de cuatro corridas bajo 0,70) y HU8 es inestable, lo que refuerza el plan de muestreo. Reproducir con `steps/08_model/train_baselines.py` variando `--seed` (configs de `train.final_eval` en `params.yaml`).
+
 ## 5. Entregables
 
 Los entregables asociados a esta evaluación son:

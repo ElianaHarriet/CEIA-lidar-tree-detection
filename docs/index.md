@@ -47,24 +47,24 @@ Los objetivos específicos son:
 
 ## Alcance
 
-El proyecto se concentra en un caso de estudio de 200 a 300 hectáreas en bosque nativo del noroeste argentino, con un conjunto de 120 árboles georreferenciados en campo como referencia inicial. De ese conjunto, 38 árboles pudieron vincularse de forma confiable con la nube LiDAR para el entrenamiento y la validación de los modelos. El alcance se limita a árboles de gran porte organizados en hasta seis categorías.
+El proyecto se concentra en un caso de estudio de 200 a 300 hectáreas en bosque nativo del noroeste argentino, con un conjunto de 120 árboles georreferenciados en campo como referencia inicial. De ese conjunto, 38 árboles pudieron vincularse de forma confiable con la nube LiDAR para el entrenamiento y la validación de los modelos. El alcance se limita a árboles de gran porte organizados en hasta seis categorías. El sitio procesado en esta primera versión (`IA_LIDAR_Data_001`) cubre 55,32 hectáreas con 2.442 árboles segmentados (44,14 ind/ha); las 200 a 300 hectáreas corresponden a la campaña completa disponible.
 
 El pipeline incluye desde la carga y validación de los datos hasta la generación de predicciones por árbol y de los reportes de desempeño. Quedan fuera del alcance de esta primera versión: la adquisición de nuevos vuelos, la recolección de nuevas etiquetas en campo, el desarrollo de una interfaz gráfica y el despliegue en infraestructura de producción. Esas instancias se abordan mediante la documentación técnica que permite al equipo desplegar la solución cuando lo considere oportuno.
 
 ## Qué hace el pipeline
 
-El pipeline toma la nube de puntos y la transforma, en siete etapas, en un mapa con la ubicación y la copa de cada árbol. Parte de un vuelo de 131 millones de puntos y genera 2442 árboles individuales con sus medidas.
+El pipeline toma la nube de puntos y la transforma, en siete etapas, en un mapa con la ubicación y la copa de cada árbol. Parte de un vuelo de 131 millones de puntos (217,3 acumulados al procesar por teselas con solape) y genera 2442 árboles individuales con sus medidas.
 
 | Etapa | Qué genera | Dónde se explica |
 |---|---|---|
 | 01 Ingestión | Nube validada y dividida en teselas | [01 Ingestión](01_ingestion/metodologia.md) |
 | 02 Clasificación | Puntos de suelo y vegetación separados | [02 Clasificación](02_classification/metodologia.md) |
-| 03 Normalización | Alturas sobre el suelo | [03 Preprocesamiento](03_preprocessing/metodologia.md) |
-| 04 Rasterización | Modelos del terreno y de la superficie | [05 Rasterización](05_rasterization/metodologia.md) |
-| 05 Segmentación | Mapa de árboles individuales | [04 Segmentación](04_segmentation/metodologia.md) |
+| 03 Preprocesamiento | Alturas sobre el suelo | [03 Preprocesamiento](03_preprocessing/metodologia.md) |
+| 04 Segmentación | Mapa de árboles individuales | [04 Segmentación](04_segmentation/metodologia.md) |
+| 05 Rasterización | Modelos del terreno y de la superficie | [05 Rasterización](05_rasterization/metodologia.md) |
 | 06 Resumen | Tabla por sitio con densidad y cobertura | [06 Site summary](06_site_summary/site_summary.md) |
 | 07 Características | Tabla con medidas por árbol | [07 Features](07_features/metodologia.md) |
-| 08 Modelado | Clasificación por grupo ecológico con Random Forest 0,71 ±0,11 | [08 Modelado](08_model/metodologia.md) |
+| 08 Modelado | Clasificación por grupo ecológico con Random Forest 0,705 ±0,109 | [08 Modelado](08_model/metodologia.md) |
 | 09 PointNet | Clasificación tridimensional experimental | [09 PointNet](09_pointnet/metodologia.md) |
 
 ## Dónde está cada cosa
@@ -121,6 +121,8 @@ resultados
 entregables
 operacion
 gobernanza
+cierre
+recomendaciones
 ```
 
 ```{toctree}
@@ -132,7 +134,9 @@ README
 00_contexto/metodologia
 00_contexto/design_decisions
 00_contexto/development_timeline
+00_contexto/interesados
 01_ingestion/metodologia
+01_ingestion/datos_reales
 02_classification/metodologia
 03_preprocessing/metodologia
 04_segmentation/metodologia
@@ -145,8 +149,13 @@ README
 08_model/HU8_factibilidad
 09_pointnet/metodologia
 09_pointnet/infra_unc
+12_gobernanza/etica
 reporting/outputs_reference
 informes/factibilidad_HU7_HU8
 informes/resultados_HU7_grupo
 informes/resultados_HU8_especie
+informes/2026-05-22-informe-avance-01
+informes/2026-06-23-resumen-congreso-drones
+misc/figures_index
+misc/thesis_structure
 ```

@@ -30,14 +30,19 @@ def main():
         std = m.get(f"{args.metric}_std")
         if mean is None:
             continue
-        rows.append((name, mean, std))
+        placeholder = mean == 0.0 and "pointnet" in name
+        rows.append((name, mean, std, placeholder))
+    if not rows:
+        sys.exit(f"error: metrica {args.metric} ausente en models_{args.level}")
     rows.sort(key=lambda r: r[1], reverse=True)
     print(f"nivel={args.level} metrica={args.metric} (media +- std, CV espacial 3-fold)")
-    for name, mean, std in rows:
+    for name, mean, std, placeholder in rows:
         s = f"{std:.3f}" if isinstance(std, (int, float)) else "—"
-        print(f"  {name:15s} {mean:.3f} +- {s}")
-    if rows:
-        print(f"mejor: {rows[0][0]}")
+        tag = " (transitorio CPU, sin GPU)" if placeholder else ""
+        print(f"  {name:15s} {mean:.3f} +- {s}{tag}")
+    valid = [r for r in rows if not r[3]]
+    if valid:
+        print(f"mejor: {valid[0][0]}")
 
 
 if __name__ == "__main__":

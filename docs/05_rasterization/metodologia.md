@@ -69,7 +69,7 @@ Módulo: `steps/04_rasterization/generate_dtm.py`.
 * teselas con `ok` en 52, con `warning` en dos y con `error` en cero;
 * teselas con *DTM* en 52.
 
-Interpretación: las advertencias se concentran en bordes o zonas con suelo escaso y no bloquean el resto del pipeline.
+Interpretación: las advertencias se concentran en bordes o zonas con suelo escaso y no bloquean el resto del pipeline. Plan de remediación: interpolar las dos teselas desde vecinas o completar con un vuelo complementario antes de usar el DTM en análisis que exijan cobertura total.
 
 ## Modelo digital de superficie: algoritmo y criterios
 

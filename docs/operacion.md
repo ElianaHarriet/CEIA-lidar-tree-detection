@@ -6,7 +6,7 @@
 
 El objetivo de esta guía es permitir que cualquier integrante del equipo ejecute, verifique y mantenga el flujo completo sin depender del equipo original. Presenta los comandos habituales, los requisitos de configuración y los procedimientos de recuperación ante incidencias.
 
-El alcance comprende el pipeline definido en `dvc.yaml` con alrededor de 30 etapas, desde la ingestión hasta la exportación de predicciones, junto con los scripts de despliegue en el clúster Mendieta y las pruebas automatizadas. Quedan fuera del alcance la adquisición de nuevos vuelos y la recolección de etiquetas en campo, que se gestionan según la planificación en `gestion_de_proyectos/`.
+El alcance comprende el pipeline definido en `dvc.yaml` con 59 etapas, desde la ingestión hasta la exportación de predicciones, junto con los scripts de despliegue en el clúster Mendieta y las pruebas automatizadas. Quedan fuera del alcance la adquisición de nuevos vuelos y la recolección de etiquetas en campo, que se gestionan según la planificación en `gestion_de_proyectos/`.
 
 El comando `uv run dvc repro` es idempotente y responde con el mensaje `Everything up to date` cuando no hay cambios pendientes.
 
@@ -16,7 +16,7 @@ El comando `uv run dvc repro` es idempotente y responde con el mensaje `Everythi
 cd forest_lidar_pipeline
 uv run dvc status          # verifica que falta por ejecutar
 uv run dvc dag --dot | dot -Tpng > dag.png  # visualiza el grafo de dependencias
-uv run dvc repro           # ejecuta el flujo completo con alrededor de 30 etapas
+uv run dvc repro           # ejecuta el flujo completo con 59 etapas
 uv run dvc repro -f generate_consolidated_report  # fuerza la ejecución de una etapa
 uv run dvc repro train_baselines predict_species organize_results export_predictions  # subconjunto habitual
 ```
@@ -40,6 +40,10 @@ cd unc
 
 Los archivos asociados son `unc/train_pointnet.slurm` para ejecución corta de menos de una hora, `tune_pointnet.slurm` para 50 ensayos con Optuna, `setup_env.sh` y `requirements-mendieta.txt`.
 
+Artefacto canónico: `data/06_reporting/pointnet_results/` (métricas 0,567, con candado DVC vigente y `dvc status` limpio). `results_from_mendieta/` es archivo crudo de GPU, no canónico: no re-ejecutar `train_pointnet` en CPU porque el transitorio sobrescribe las métricas reales.
+
+Directorios de archivo (experimentos no cableados a DVC, citados solo como referencia): `*_finetuned*`, `*_tuned_grupo`, `pointnet_tuning_*`, `feature_selection*`, `tuning_results_grupo`. Los canónicos son `baseline_results_grupo/`, `baseline_results_especie/`, `tuning_results/`, `tuning_results_especie/`, `pointnet_results/` y `pointnet_results_especie/`.
+
 ## Pruebas
 
 ```bash
@@ -54,10 +58,12 @@ La siguiente tabla resume incidencias frecuentes y su tratamiento. La columna de
 
 | Síntoma | Causa | Solución |
 |---|---|---|
-| `dvc status` muestra `always_changed` en la etapa de ajuste | La etapa de ajuste está configurada con `always_changed: true` en `dvc.yaml` para ejecutarse siempre, no es un error | Comportamiento esperado, no requiere acción |
+| `dvc status` muestra `tune_baselines` como `frozen` | Las etapas de ajuste están congeladas (`frozen: true`) para que `dvc repro` quede `up to date`; el ajuste Optuna de 50 ensayos es costoso y sus resultados ya están bloqueados | Para re-ajustar: `uv run dvc repro -f tune_baselines tune_baselines_especie` |
 | `tiling_report.json` aparece como eliminado | Archivo de bloqueo `dvc.lock` desactualizado tras una interrupción | Ejecutar `uv run dvc checkout tiling` para restaurar el archivo |
 | `comparison.json` con valor desactualizado distinto de 0,705 | El archivo de comparación no se regeneró tras `organize_results`, el valor vigente en `consolidated_report` es 0,705 | Ejecutar `uv run python steps/08_model/compare_models.py` o `uv run dvc repro organize_results` |
 | `CUDA not found` | La placa gráfica no está disponible porque `train.gpu_available` es falso en `params.yaml` | Cambiar a verdadero y desplegar con `unc/deploy_pointnet.sh` |
+| `FileNotFoundError: fold_*_best.pt` en `predict_pointnet*` o `evaluate_*_pointnet_*` en CPU | Con `train.gpu_available: false`, `train_pointnet` genera un transitorio (`metrics.json` con `macro_f1: 0.0`, sin punto de control); las etapas PointNet posteriores exigen el `.pt` real | Limitación por diseño: entrenar en GPU (Mendieta, `unc/deploy_pointnet.sh`) o reutilizar los artefactos existentes sin re-ejecutar esas etapas |
+| Cobertura neta por tesela superior a 100 % en `site_summary` | `generate_site_summary` lee `segmented_tiles/` previo a deduplicación, de modo que copas de borde cuentan doble; no afecta la clasificación (features usan `segmented_tiles_dedup/`) | Limitación conocida documentada; no requiere acción salvo revalidación de HU4 si se unifica la fuente |
 | Archivos `.DS_Store` o `__pycache__` | Archivos generados por macOS o Python | Eliminar con `find . -name .DS_Store -delete`, ya ignorados por `.gitignore` |
 | `non-fast-forward` al publicar | Rama desactualizada respecto del remoto tras un rebase en `feat/shap-grupo-reportes` | Ejecutar `git pull --rebase` o `git push --force-with-lease` |
 

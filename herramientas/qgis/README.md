@@ -5,10 +5,11 @@ Abrir `INTA_Bosque_Yuto.qgz` en QGIS 3.28+. Las 3 capas apuntan por ruta relativ
 
 ## Capas
 
-* `species_predictions.gpkg|layername=predictions` — Dominante / Subdominante + probabilidades
-* `trees.gpkg|layername=apices` — 2442 ápices detectados
-* `site_summary_tiles.geojson` — 54 teselas con densidad y cobertura
+* `species_predictions` (Dominante verde / Subdominante naranja, categorizado por `predicted_species`, estilo incrustado en el proyecto)
+* `trees` (ápices, puntos tenues de referencia)
+* `tiles` (54 teselas, contorno gris)
 
-## Estilos
+## Archivos
 
-* `estilos/dominante_subdominante.qml` — verde Dominante, naranja Subdominante
+* `INTA_Bosque_Yuto.qgs` es el canónico (texto, versionado); el `.qgz` se regenera desde él.
+* `estilos/dominante_subdominante.qml` conserva la simbología original como respaldo.

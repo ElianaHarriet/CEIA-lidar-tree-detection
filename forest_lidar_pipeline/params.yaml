@@ -98,6 +98,13 @@ train:
     max_depth: 10
     min_samples_leaf: 2
     learning_rate: 0.1
+  final_eval:
+    # Tuned configs reused by evaluate_holdout* and evaluate_train_all* (Step 27b/27c).
+    # Values equal the tuned RF configs (summary_grupo/summary_especie); xgb/lgbm fall back to train.baselines.
+    rf_grupo: {n_estimators: 275, max_depth: 16, min_samples_leaf: 6, class_weight: balanced_subsample}
+    rf_especie: {n_estimators: 425, max_depth: 14, min_samples_leaf: 8, class_weight: balanced}
+    pointnet_epochs: 30
+    pointnet_device: cpu
   tune:
     n_trials: 50
     timeout: null

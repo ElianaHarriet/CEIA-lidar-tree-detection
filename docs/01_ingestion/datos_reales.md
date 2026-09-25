@@ -19,4 +19,4 @@
 
 ## Implicancias
 
-Con 38 árboles se alcanza validación cruzada con 0,71 y prueba en zona desconocida con 0,58 para el grupo. Para especie se requiere al menos 58 árboles con diez por especie prioritaria para estabilidad por encima de 0,60.
+Con 38 árboles se alcanza validación cruzada con 0,705 y prueba en zona desconocida con 0,580 para el grupo. Para especie se requiere al menos 58 árboles con diez por especie prioritaria para estabilidad por encima de 0,60.

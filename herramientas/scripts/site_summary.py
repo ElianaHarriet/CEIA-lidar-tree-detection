@@ -38,6 +38,12 @@ def main():
     except Exception:
         trees = gpd.read_file(trees_p)
 
+    need_tiles = ["tile", "area_ha", "n_individuos", "densidad_ind_ha", "coverage_pct_net"]
+    missing = [c for c in need_tiles if c not in tiles.columns]
+    if missing:
+        sys.exit(f"error: {tiles_p} sin columnas {missing}")
+    has_pred = "predicted_species" in trees.columns
+
     # join espacial puntos -> teselas
     try:
         joined = gpd.sjoin(trees, tiles[["tile", "geometry"]], how="left", predicate="within")
@@ -45,22 +51,27 @@ def main():
         joined = trees.copy()
         joined["tile"] = None
 
-    grp = joined.groupby(["tile", "predicted_species"]).size().unstack(fill_value=0)
     base = tiles.set_index("tile")[["area_ha", "n_individuos", "densidad_ind_ha", "coverage_pct_net"]]
-    out = base.join(grp)
-    for c in ("Dominante", "Subdominante"):
-        if c not in out.columns:
-            out[c] = 0
+    if has_pred:
+        grp = joined.groupby(["tile", "predicted_species"]).size().unstack(fill_value=0)
+        out = base.join(grp)
+        for c in ("Dominante", "Subdominante"):
+            if c not in out.columns:
+                out[c] = 0
+    else:
+        out = base
     out = out.reset_index()
 
     print(f"teselas: {len(out)}  arboles: {len(trees)}")
-    print(f"Dominante: {(trees['predicted_species']=='Dominante').sum()}  "
-          f"Subdominante: {(trees['predicted_species']=='Subdominante').sum()}")
+    if has_pred:
+        print(trees["predicted_species"].value_counts().to_string())
     print(f"densidad media [ind/ha]: {out['densidad_ind_ha'].mean():.1f}  "
           f"cobertura mediana [%]: {out['coverage_pct_net'].median():.1f}")
     print()
-    print(out[["tile", "n_individuos", "densidad_ind_ha", "coverage_pct_net",
-               "Dominante", "Subdominante"]].head(54).to_string(index=False))
+    cols = ["tile", "n_individuos", "densidad_ind_ha", "coverage_pct_net"]
+    if has_pred:
+        cols += ["Dominante", "Subdominante"]
+    print(out[cols].head(54).to_string(index=False))
     if args.output:
         out.to_csv(args.output, index=False)
         print(f"escrito: {args.output}")
