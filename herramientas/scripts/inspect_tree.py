@@ -1,49 +1,75 @@
 #!/usr/bin/env python3
-"""Inspeccionar un árbol por ID: muestra CHM, métricas y predicción."""
+"""Inspeccionar un arbol por ID: altura, puntos, prediccion y features."""
 import argparse
+import json
+import sys
 from pathlib import Path
-import pandas as pd
-import geopandas as gpd
 
-parser = argparse.ArgumentParser(description="Inspeccionar árbol por treeID")
-parser.add_argument("--tree-id", type=int, required=True, help="ID del árbol (ej. 10)")
-parser.add_argument("--data-dir", default="forest_lidar_pipeline/data/06_reporting", help="Ruta a 06_reporting")
-args = parser.parse_args()
+RPT = Path("forest_lidar_pipeline/data/06_reporting")
+FEAT = Path("forest_lidar_pipeline/data/04_features/tree_features.parquet")
 
-tree_id = args.tree_id
-data_dir = Path(args.data_dir)
-if not data_dir.exists():
-    data_dir = Path("../forest_lidar_pipeline/data/06_reporting")
 
-# Carga predicciones y features
-trees = gpd.read_file(data_dir / "trees.gpkg", layer="apices")
-pred = pd.read_csv(data_dir / "species_predictions/predictions.csv")
-feat = pd.read_parquet(data_dir.parent / "04_features/tree_features.parquet")
+def main():
+    ap = argparse.ArgumentParser(description="Inspeccionar arbol por treeID")
+    ap.add_argument("--tree-id", type=int, required=True)
+    ap.add_argument("--data-dir", default=str(RPT))
+    ap.add_argument("--format", choices=["text", "json"], default="text")
+    args = ap.parse_args()
 
-row_tree = trees[trees["treeID"] == tree_id]
-row_pred = pred[pred["treeID"] == tree_id]
-row_feat = feat[feat["treeID"] == tree_id]
+    import geopandas as gpd
+    import pandas as pd
 
-if row_tree.empty:
-    print(f"Árbol {tree_id} no encontrado en trees.gpkg")
-    exit(1)
+    data_dir = Path(args.data_dir)
+    if not data_dir.exists():
+        sys.exit(f"error: no existe --data-dir {data_dir}")
 
-print(f"Árbol {tree_id}")
-print(f"  Altura: {row_tree.iloc[0].get('height_m', '—')} m")
-print(f"  Puntos: {row_tree.iloc[0].get('n_points', '—')}")
-if not row_pred.empty:
-    print(f"  Predicción: {row_pred.iloc[0]['predicted_species']} (prob {row_pred.iloc[0].get('prob_Dominante', row_pred.iloc[0].get('prob_SCLO', '—')):.2f})")
-if not row_feat.empty:
-    cols = [c for c in ["height_m", "area_m2", "crown_volume_m3", "point_density_2d"] if c in row_feat.columns]
-    print("  Features:")
-    for c in cols:
-        print(f"    {c}: {row_feat.iloc[0][c]:.2f}")
+    trees_p = data_dir / "trees.gpkg"
+    pred_p = data_dir / "species_predictions" / "predictions.csv"
+    if not trees_p.exists():
+        sys.exit(f"error: falta {trees_p}")
+    if not pred_p.exists():
+        sys.exit(f"error: falta {pred_p}")
 
-# Intento de mostrar PNG de inspección si existe
-png = Path(f"forest_lidar_pipeline/outputs/figures/tree_inspection/tree_{tree_id}.png")
-if not png.exists():
-    png = Path(f"../forest_lidar_pipeline/outputs/figures/tree_inspection/tree_{tree_id}.png")
-if png.exists():
-    print(f"  Imagen: {png} (abrir con visor de imágenes)")
-else:
-    print(f"  Sin imagen de inspección para {tree_id}, ver viewer/muestra/tree_1004.png como ejemplo")
+    trees = gpd.read_file(trees_p, layer="apices")
+    pred = pd.read_csv(pred_p)
+    feat = pd.read_parquet(FEAT) if FEAT.exists() else None
+
+    rt = trees[trees["treeID"] == args.tree_id]
+    if rt.empty:
+        sys.exit(f"error: arbol {args.tree_id} no encontrado (n={len(trees)})")
+    rp = pred[pred["treeID"] == args.tree_id]
+    rf = feat[feat["treeID"] == args.tree_id] if feat is not None else None
+
+    t = rt.iloc[0]
+    info = {
+        "treeID": int(args.tree_id),
+        "height_m": round(float(t["height_m"]), 2),
+        "n_points": int(t["n_points"]),
+        "predicted_species": rp.iloc[0]["predicted_species"] if not rp.empty else None,
+        "prob_Dominante": round(float(rp.iloc[0]["prob_Dominante"]), 4) if not rp.empty else None,
+        "prob_Subdominante": round(float(rp.iloc[0]["prob_Subdominante"]), 4) if not rp.empty else None,
+    }
+    if rf is not None and not rf.empty:
+        for c in ["area_m2", "crown_volume_m3", "point_density_2d", "h_p95", "h_mean"]:
+            if c in rf.columns:
+                info[c] = round(float(rf.iloc[0][c]), 2)
+
+    if args.format == "json":
+        print(json.dumps(info, indent=2))
+    else:
+        print(f"Arbol {info['treeID']}")
+        print(f"  Altura: {info['height_m']} m")
+        print(f"  Puntos: {info['n_points']}")
+        print(f"  Prediccion: {info['predicted_species']} "
+              f"(P_dom={info['prob_Dominante']}, P_sub={info['prob_Subdominante']})")
+        extra = {k: v for k, v in info.items()
+                 if k not in ("treeID", "height_m", "n_points", "predicted_species",
+                              "prob_Dominante", "prob_Subdominante")}
+        if extra:
+            print("  Features:")
+            for k, v in extra.items():
+                print(f"    {k}: {v}")
+
+
+if __name__ == "__main__":
+    main()

@@ -79,14 +79,10 @@ El pipeline toma la nube de puntos y la transforma, en siete etapas, en un mapa 
 
 ## Herramientas para aprovechar los resultados
 
-La carpeta `herramientas/` reúne todo lo necesario para que público técnico y no técnico aproveche los resultados finales y también una muestra de los intermedios, sin instalar el pipeline completo:
+La carpeta `herramientas/` reúne scripts de línea de comandos y un proyecto QGIS que trabajan sobre los resultados del pipeline (sin copias de datos: primero se corre el pipeline):
 
-* **Para no técnico:** `herramientas/qgis/INTA_Bosque_Yuto.qgz` con `trees.gpkg` y `species_predictions.gpkg` y `site_summary_tiles.geojson` ya estilizados, y `herramientas/viewer/index.html` con mapa satelital con `2442` árboles y `4` imágenes `spatial_coverage` `confusion` `shap_bar` `error_map`.
-* **Para técnico:** `herramientas/scripts/inspect_tree.py` con `laspy` para ver un árbol por identificador, `compare_models.py` con `comparison.json`, `export_subset.py` con `ogr2ogr` por `bbox` y `herramientas/dashboards/app.py` con `Streamlit` con cuatro pestañas con `Mapa` `Tabla` `SHAP` `Errores`.
-* **Muestra intermedia:** `herramientas/intermedio/dtm_sample.tif` `dsm_sample.tif` `chm_sample.tif` con `65` por `65` celdas de `2` metros y `herramientas/qgis/muestra_laz/` con `2` `LAZ` con altura sobre el suelo.
-* **Cuadernos:** `herramientas/notebooks/01_mapa_no_tecnico.ipynb` con `geopandas` y `02_exploracion_tecnica.ipynb` con `shap` y `03_intermedio_tecnica.ipynb` con `rasterio` para `DTM` `DSM` `CHM`.
-
-La carpeta pesa menos de `20` `MB` con `3` a `5` árboles de ejemplo y no incluye los `1,6` `GB` completos de `predicted_las`.
+* **Para no técnico:** `herramientas/qgis/INTA_Bosque_Yuto.qgz`, cuyas capas leen por ruta relativa `forest_lidar_pipeline/data/06_reporting/` (predicciones por grupo, ápices, 54 teselas).
+* **Para técnico:** `herramientas/scripts/` con 5 CLI: `inspect_tree.py` (árbol por ID), `filter_trees.py` (filtrar por grupo/probabilidad/altura), `site_summary.py` (resumen por tesela), `compare_models.py` (`consolidated_report.json`), `export_subset.py` (recorte por `bbox`).
 
 ## Resultados principales en lenguaje accesible
 
@@ -96,19 +92,14 @@ Con los 38 árboles etiquetados disponibles, el modelo principal acierta en siet
 
 ## Herramientas listas para usar
 
-La carpeta `herramientas/` en la raíz del repositorio reúne una versión liviana de los entregables finales y una muestra de los intermedios, pensada para que tanto perfiles técnicos como no técnicos puedan aprovechar los resultados sin instalar el pipeline completo.
+La carpeta `herramientas/` en la raíz del repositorio reúne scripts de línea de comandos y un proyecto QGIS que trabajan sobre los resultados del pipeline (sin copias de datos).
 
 | Carpeta | Para quién | Qué incluye |
 |---------|------------|-------------|
-| `herramientas/qgis/` | No técnico | Proyecto QGIS listo (`INTA_Bosque_Yuto.qgz`) con capas estilizadas: `trees.gpkg` (2442 árboles), `species_predictions.gpkg` (Dominante/Subdominante con probabilidad), `site_summary_tiles.geojson` (54 teselas con densidad y cobertura). |
-| `herramientas/viewer/` | No técnico | `index.html` con Leaflet + OpenStreetMap. Abre en el navegador: mapa satelital con 2442 árboles, `spatial_coverage.png`, `confusion_grupo.png`, `shap_bar.png`, `error_map.png`. |
-| `herramientas/scripts/` | Técnico | `inspect_tree.py` (ver árbol por ID), `compare_models.py` (comparar métricas), `export_subset.py` (recortar GPKG por bbox), `inspect_intermedio.py` (DTM/DSM/CHM + nubes normalizadas). |
-| `herramientas/dashboards/` | Técnico | `streamlit run app.py` → 4 pestañas: Mapa, Tabla, SHAP, Errores. |
-| `herramientas/notebooks/` | Técnico | `01_mapa_no_tecnico.ipynb` (geopandas+folium), `02_exploracion_tecnica.ipynb` (SHAP, folds), `03_intermedio_tecnica.ipynb` (DTM/DSM/CHM con rasterio). |
-| `herramientas/intermedio/` | Técnico | `dtm_sample.tif`, `dsm_sample.tif`, `chm_sample.tif` (65×65 celdas, 2m), `README.md` con `gdal_calc.py` para CHM. `qgis/muestra_laz/` con 2 LAZ con altura sobre el suelo. |
-| `herramientas/scripts/` | Técnico | `inspect_tree.py` (ver árbol por ID), `compare_models.py` (comparar métricas), `export_subset.py` (recortar GPKG por bbox), `inspect_intermedio.py` (DTM/DSM/CHM + nubes normalizadas). |
+| `herramientas/qgis/` | No técnico | Proyecto QGIS (`INTA_Bosque_Yuto.qgz`) cuyas capas leen `forest_lidar_pipeline/data/06_reporting/` (predicciones, ápices, 54 teselas). |
+| `herramientas/scripts/` | Técnico | `inspect_tree.py` (árbol por ID), `filter_trees.py` (filtro grupo/prob/altura), `site_summary.py` (resumen por tesela), `compare_models.py` (métricas), `export_subset.py` (recorte por bbox). |
 
-La carpeta `herramientas/` pesa menos de 20 MB (3-5 LAZ de ejemplo + 12 PNG). No incluye los 1,6 GB completos de `predicted_las`. Ver `herramientas/README.md` para el detalle completo.
+Ver `herramientas/README.md` para el detalle completo.
 
 ## Cómo seguir
 
@@ -158,24 +149,4 @@ reporting/outputs_reference
 informes/factibilidad_HU7_HU8
 informes/resultados_HU7_grupo
 informes/resultados_HU8_especie
-```
-
-```{toctree}
-:maxdepth: 1
-:caption: Herramientas para aprovechar los resultados
-:hidden:
-
-herramientas/README
-herramientas/qgis/README
-herramientas/viewer/README
-herramientas/scripts/inspect_tree
-herramientas/scripts/compare_models
-herramientas/scripts/export_subset
-herramientas/scripts/inspect_intermedio
-herramientas/dashboards/app
-herramientas/notebooks/01_mapa_no_tecnico
-herramientas/notebooks/02_exploracion_tecnica
-herramientas/notebooks/03_intermedio_tecnica
-herramientas/intermedio/README
-herramientas/qgis/README
 ```

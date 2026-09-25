@@ -55,13 +55,12 @@ uv run dvc repro generate_consolidated_report analyze_errors explain_shap_grupo
 
 ## Herramientas listas para usar
 
-La carpeta `herramientas/` reúne una versión liviana de los entregables y también una muestra de los intermedios para que público técnico y no técnico los aproveche sin instalar el pipeline:
+La carpeta `herramientas/` reúne scripts de línea de comandos y un proyecto QGIS que trabajan sobre los resultados del pipeline (sin copias de datos: primero se corre el pipeline):
 
-* **Finales para no técnico:** `herramientas/qgis/INTA_Bosque_Yuto.qgz` y `herramientas/viewer/index.html` con `trees.gpkg` `species_predictions.gpkg` `site_summary_tiles.geojson` y `4` imágenes con `spatial_coverage` `confusion` `shap_bar` `error_map`.
-* **Intermedios como muestra:** `herramientas/intermedio/dtm_sample.tif` `dsm_sample.tif` `chm_sample.tif` con `65` por `65` celdas y `herramientas/qgis/muestra_laz/` con `2` `LAZ` con altura sobre el suelo.
-* **Para técnico:** `herramientas/scripts/` con `inspect_tree.py` `compare_models.py` `export_subset.py` `inspect_intermedio.py` y `herramientas/dashboards/app.py` con `Streamlit` con `Mapa` `Tabla` `SHAP` `Errores`, y `herramientas/notebooks/` con `01` no técnico y `02` y `03` técnico.
+* **Para no técnico:** `herramientas/qgis/INTA_Bosque_Yuto.qgz`, cuyas capas leen por ruta relativa `forest_lidar_pipeline/data/06_reporting/`.
+* **Para técnico:** `herramientas/scripts/` con `inspect_tree.py`, `filter_trees.py`, `site_summary.py`, `compare_models.py` y `export_subset.py`.
 
-Ver `herramientas/README.md` para el detalle de cada carpeta.
+Ver `herramientas/README.md` para el detalle de cada script.
 
 ## Cesión a terceros
 

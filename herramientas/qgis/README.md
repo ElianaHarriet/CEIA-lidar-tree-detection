@@ -1,14 +1,14 @@
-# QGIS — Bosque Yuto
+# QGIS — Bosque Yuto (sin datos, lee del pipeline)
 
-Abrir `INTA_Bosque_Yuto.qgz` en QGIS 3.28 o superior. El proyecto ya tiene 5 capas estilizadas con `estilos/*.qml`.
+Abrir `INTA_Bosque_Yuto.qgz` en QGIS 3.28+. Las 3 capas apuntan por ruta relativa a
+`forest_lidar_pipeline/data/06_reporting/` (se generan al correr el pipeline, no se copian aquí).
 
 ## Capas
 
-* `trees.gpkg` apices y crowns con 2442 árboles
-* `species_predictions.gpkg` con Dominante 1062 y Subdominante 1380 y prob_Dominante
-* `site_summary_tiles.geojson` con 54 teselas con densidad 34 a 91 y cobertura
+* `species_predictions.gpkg|layername=predictions` — Dominante / Subdominante + probabilidades
+* `trees.gpkg|layername=apices` — 2442 ápices detectados
+* `site_summary_tiles.geojson` — 54 teselas con densidad y cobertura
 
 ## Estilos
 
-* `estilos/dominante_subdominante.qml` verde para Dominante y naranja para Subdominante con transparencia por prob_Dominante 0,5 a 0,7 semitransparente y >0,7 opaco
-* `estilos/densidad.qml` rampa verde claro a oscuro para densidad
+* `estilos/dominante_subdominante.qml` — verde Dominante, naranja Subdominante
