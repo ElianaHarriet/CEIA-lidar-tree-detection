@@ -14,7 +14,7 @@ Este repositorio toma una nube de puntos LiDAR de un vuelo aéreo y la procesa a
 - **Modelo digital de terreno** (DTM) y **modelo digital de superficie** (DSM)
 - **Altura normalizada** de cada punto sobre el suelo
 - **Tabla resumen** del sitio: cantidad de árboles, densidad por hectárea, cobertura de copas
-- **Archivos** listos para modelado (`tree_features.parquet` con 24 variables estructurales, `tree_features_with_rgb.parquet` con 108 variables estructurales + RGB por árbol)
+- **Archivos** listos para modelado (`tree_features.parquet` con 27 variables estructurales, `tree_features_with_rgb.parquet` con 111 variables estructurales + RGB por árbol)
 
 ---
 
@@ -27,8 +27,8 @@ Todos los reportes y productos finales se generan dentro de `forest_lidar_pipeli
 | `data/06_reporting/` | Todos los reportes JSON, la tabla resumen (`site_summary_table.csv`), el GeoPackage con árboles (`trees.gpkg`) |
 | `data/04_features/` | Archivos procesados: tiles normalizados, DTM/DSM, segmentación, features por árbol (`tree_features.parquet`) |
 | `forest_lidar_pipeline/outputs/figures/` | Figuras y visualizaciones |
-| `data/04_features/tree_features.parquet` | Dataset con 29 variables estructurales por árbol, listo para ML |
-| `data/04_features/tree_features_with_rgb.parquet` | Dataset con 108 variables (estructurales + RGB extendido), listo para ML multi-modal |
+| `data/04_features/tree_features.parquet` | Dataset con 27 variables estructurales por árbol (29 columnas con `treeID` y `qc_flag`), listo para ML |
+| `data/04_features/tree_features_with_rgb.parquet` | Dataset con 111 variables (estructurales + RGB extendido, 113 columnas), listo para ML multi-modal |
 
 ### Reportes principales (`data/06_reporting/`)
 
@@ -75,7 +75,7 @@ Depende de tu computadora. El dataset de referencia tiene **131 millones de punt
 
 ### ¿Qué esperar?
 
-1. La terminal va mostrando el progreso de cada etapa (18 etapas en total, la búsqueda de hiperparámetros `param_sweep` queda afuera por estar congelada)
+1. La terminal va mostrando el progreso de cada etapa (59 etapas en total, el ajuste de hiperparámetros `tune_baselines` queda afuera por estar congelado)
 2. Los reportes se generan incrementalmente en `data/06_reporting/`
 3. Si el pipeline ya se ejecutó antes y no hubo cambios, solo muestra "Everything is up to date"
 4. Al finalizar, vas a tener todos los archivos listos en `data/06_reporting/` y `data/04_features/`
@@ -103,7 +103,7 @@ Depende de tu computadora. El dataset de referencia tiene **131 millones de punt
 - **Vuelo**: IA_LIDAR_Data_001.las, ~4.5 GB, 131M puntos
 - **Etiquetas de campo**: 47 copas (Copa.shp) y 48 puntos (Arboles.shp)
 - **CRS**: EPSG:5346 (POSGAR 2007 / Argentina 5)
-- **Resultados**: 2.442 árboles detectados, ~60 ind/ha, F1=0.81
+- **Resultados**: 2.442 árboles detectados, 44,14 ind/ha, F1=0.81
 
 ---
 
@@ -113,7 +113,7 @@ Depende de tu computadora. El dataset de referencia tiene **131 millones de punt
 
 | Ruta | Canónico | Legado / notas |
 |---|---|---|
-| `forest_lidar_pipeline/data/` | **sí** `01_raw 01_raw_tiles 04_features 06_reporting` `dvc.yaml 43 stages` | único con `dvc repro` |
+| `forest_lidar_pipeline/data/` | **sí** `01_raw 01_raw_tiles 04_features 06_reporting` `dvc.yaml 59 stages` | único con `dvc repro` |
 | `data/` raíz `4.4G` | no | copia exploratoria pre-pipeline `1 LIDAR - preliminary data` + `0 demo` — **ignorado por `.gitignore:62`** |
 | `lab/ 995M` | no | exploración `R/renv` pre-`forest_lidar_pipeline/steps` — **no copiar**, solo referencia |
 | `outputs/` raíz `0B` | no | vacío; figuras reales en `forest_lidar_pipeline/outputs/figures/ 11 PNG` + `data/06_reporting/figures/` |

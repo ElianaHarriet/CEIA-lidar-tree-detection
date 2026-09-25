@@ -181,7 +181,7 @@ Genera tabla consolidada por sitio con conteo de árboles, densidad, cobertura d
 - **Cobertura neta:** Área de la unión de copas (sin superposición, representa cobertura real)
 - **Quality checks:** Validación de consistencia entre conteos de HU3 (tree_outputs) y HU4 (site_summary)
 
-Resultado de referencia: 2.442 árboles, ~60 ind/ha, cobertura neta ~95%
+Resultado de referencia: 2.442 árboles, 44,14 ind/ha, cobertura neta 63,07 %
 
 ---
 
