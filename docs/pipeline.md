@@ -51,7 +51,7 @@ Salida: `trees.gpkg` con 2442 individuos.
 
 ### 06 y 07 Resumen y características
 
-Calcula el resumen por sitio, con densidad y cobertura de copa, y extrae 27 variables estructurales por árbol, como altura, área y volumen de copa, forma y densidad de puntos, junto con 84 variables espectrales RGB cuando aportan valor. El conjunto resultante tiene 111 columnas por árbol.
+Calcula el resumen por sitio, con densidad y cobertura de copa, y extrae 27 variables estructurales por árbol, como altura, área y volumen de copa, forma y densidad de puntos, junto con 84 variables espectrales RGB cuando aportan valor. El conjunto resultante tiene 113 columnas por árbol (111 features más `treeID` y `qc_flag`).
 
 Salida: `tree_features.parquet` y `tree_features_with_rgb.parquet`.
 
@@ -61,8 +61,8 @@ Entrena modelos de clasificación para asignar cada árbol a un grupo ecológico
 
 ## Datos de entrada
 
-* **Vuelo:** archivo `IA_LIDAR_Data_001.las` de 4,2 gigabytes con 131 millones de puntos, sistema EPSG:5346.
-* **Etiquetas:** `Arboles.shp` con 48 puntos y `Copa.shp` con 47 polígonos. Luego del vínculo espacial con tolerancia de 7,0 metros, 38 árboles quedan asociados de forma confiable y se organizan en tres pliegues espaciales de 13, 13 y 12 árboles, con un conjunto de prueba de 26 para entrenamiento y 12 para evaluación en una zona desconocida para el modelo, apartada exclusivamente para prueba al norte del predio.
+* **Vuelo:** archivo `IA_LIDAR_Data_001.las` de 4,2 gigabytes con 131 millones de puntos, sistema EPSG:5346. Al procesar por 54 teselas con solape, el conteo acumulado es 217,3 millones (214,2 tras limpieza): la diferencia es doble conteo de bordes entre teselas, no puntos nuevos.
+* **Etiquetas:** de 120 árboles georreferenciados en campo, 48 llegaron a `Arboles.shp` con 47 polígonos en `Copa.shp`. Luego del vínculo espacial con tolerancia de 7,0 metros, 38 árboles quedan asociados de forma confiable y se organizan en tres pliegues espaciales de 13, 13 y 12 árboles, con un conjunto de prueba de 26 para entrenamiento y 12 para evaluación en una zona desconocida para el modelo, apartada exclusivamente para prueba al norte del predio.
 * **Taxonomía:** archivo `config/taxonomy.yaml` que define el mapeo de especies a grupos. Quebracho colorado y lapacho forman el grupo dominante con 23 individuos; las tres especies restantes forman el subdominante con 15.
 
 ## Parámetros principales
@@ -86,7 +86,7 @@ Cambiar `max_distance_m` modifica cuántos árboles se vinculan. Cambiar `taxono
 | Etapa | Etapa DVC | Archivo generado | Uso |
 |---|---|---|---|
 | Teselado | `tiling` | `01_raw_tiles` con 54 teselas | Entrada para todo el flujo |
-| Nube normalizada | `normalize_heights` | `04_features/normalized_tiles` con 56 teselas | Altura sobre el suelo |
+| Nube normalizada | `normalize_heights` | `04_features/normalized_tiles` con 54 teselas | Altura sobre el suelo |
 | Modelos del terreno | `generate_dtm` y `generate_dsm` | `04_features/dtm` y `dsm` de dos metros | Base para segmentación |
 | Árboles segmentados | `segment_trees` | `04_features/segmented_tiles` y `trees.gpkg` | Mapa de individuos |
 | Características | `extract_features` | `04_features/tree_features*.parquet` | Tabla para modelado |
@@ -95,7 +95,7 @@ Cambiar `max_distance_m` modifica cuántos árboles se vinculan. Cambiar `taxono
 | Explicabilidad | `explain_shap_grupo` | `06_reporting/shap_grupo` | Importancia de variables |
 | Entregables | `export_predictions` | `06_reporting/species_predictions.gpkg` y `predicted_las` | Archivos para QGIS |
 
-Para la referencia completa de etapas, ver `forest_lidar_pipeline/dvc.yaml` con cerca de 30 etapas definidas.
+Para la referencia completa de etapas, ver `forest_lidar_pipeline/dvc.yaml` con 59 etapas definidas.
 
 ## Imagen de referencia
 

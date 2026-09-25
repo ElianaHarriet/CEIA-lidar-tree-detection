@@ -21,16 +21,16 @@ Se evaluó un Random Forest con 111 variables por árbol y ajuste de hiperparám
 
 | Modelo | Validación cruzada | Prueba en zona desconocida para el modelo | Entrenamiento con 38 árboles |
 |---|---|---|---|
-| Random Forest ajustado | 0,71 en macro F1 con variación de 0,11 | 0,58 con precisión de 1,00 para dominante y 0,44 para subdominante | 0,97 |
-| XGBoost | 0,58 | 0,49 | 1,00 |
-| LightGBM | 0,39 | 0,40 | 0,28 |
-| PointNet para grupo | 0,57 | 0,62 | 0,72 |
+| Random Forest ajustado | 0,705 en macro F1 con variación de 0,109 | 0,580 con precisión por clase de 1,00 para dominante y 0,44 para subdominante | 0,972 |
+| XGBoost | 0,576 con variación de 0,188 | 0,486 | 1,000 |
+| LightGBM | 0,386 con variación de 0,026 | 0,400 | 0,283 |
+| PointNet para grupo | 0,567 con variación de 0,044 | 0,400 | 0,696 |
 
 > Con la rama `feat/holdout-all-models` del 10 al 11 de septiembre de 2026 la prueba en zona desconocida y el entrenamiento con 38 se ejecutan de forma automática para todos los modelos. La zona reservada es la misma para cada modelo con 26 para entrenamiento y 12 para prueba.
 
-La validación cruzada promedia los tres pliegues. Los valores por pliegue son 0,69, 0,85 y 0,58 para el pliegue norte, que concentra ocho árboles dominantes y cuatro subdominantes. Esa variabilidad explica la diferencia entre el promedio de 0,71 y el resultado de 0,58 en la zona norte, que es la más exigente.
+La validación cruzada promedia los tres pliegues. Los valores por pliegue son 0,690, 0,845 y 0,580 para el pliegue norte, que concentra ocho árboles dominantes y cuatro subdominantes. Esa variabilidad explica la diferencia entre el promedio de 0,705 y el resultado de 0,580 en la zona norte, que es la más exigente.
 
-La prueba en zona norte utiliza 26 árboles para entrenar y 12 para evaluar, sin mezcla entre zonas. El entrenamiento con los 38 árboles alcanza 0,97, un valor alto que indica buen ajuste a los datos vistos, pero que no refleja la generalización a zonas nuevas. Por eso el valor de referencia para la toma de decisiones es el de la zona norte.
+La prueba en zona norte utiliza 26 árboles para entrenar y 12 para evaluar, sin mezcla entre zonas. El entrenamiento con los 38 árboles alcanza 0,972, un valor alto que indica buen ajuste a los datos vistos, pero que no refleja la generalización a zonas nuevas. Por eso el valor de referencia para la toma de decisiones es el de la zona norte.
 
 ![Matriz de confusión para grupo ecológico](assets/confusion_grupo.png)
 *Matriz de confusión normalizada para grupo ecológico. Cada celda indica la proporción de árboles asignados a cada categoría. La diagonal muestra los aciertos. La matriz agregada de validación cruzada es 14 aciertos para dominante, 9 errores hacia subdominante, 2 errores hacia dominante y 13 aciertos para subdominante.*
@@ -41,16 +41,16 @@ La clasificación en cinco especies parte de una distribución de 22, 9, 5, 1 y 
 
 | Modelo | Validación cruzada | Prueba en zona desconocida para el modelo | Entrenamiento con 38 |
 |---|---|---|---|
-| Random Forest con 425 árboles y profundidad 14 | 0,54 | 0,61 sin las dos especies con un ejemplar | 0,98 |
-| XGBoost | 0,45 | 0,65 sin las dos especies con un ejemplar | 0,73 |
-| LightGBM | 0,39 | 0,27 sin las dos especies con un ejemplar | 0,08 |
-| PointNet para especie | 0,14 | 0,17 | 0,47 |
+| Random Forest con 425 árboles y profundidad 14 | 0,544 con variación de 0,059 | 0,611 sin las dos especies con un ejemplar | 0,985 |
+| XGBoost (0,452 por defecto; 0,524 tuneado) | 0,452 con variación de 0,152 | 0,647 sin las dos especies con un ejemplar | 0,733 |
+| LightGBM | 0,086 con variación de 0,122 | 0,267 sin las dos especies con un ejemplar | 0,077 |
+| PointNet para especie | 0,137 con variación de 0,014 | 0,160 | 0,530 |
 
 El análisis de factibilidad indica que se requieren al menos 58 árboles, con un mínimo de diez por especie prioritaria, para aspirar a un desempeño estable por encima de 0,60 en macro F1, que es el umbral acordado en la planificación. La página de [factibilidad HU8](08_model/HU8_factibilidad.md) detalla el plan de muestreo.
 
 ## Aporte de la información RGB
 
-La integración de información de color se evaluó con un esquema de ablación simple, con y sin variables RGB, sobre cinco pliegues estratificados. El resultado directo mostró 0,72 sin RGB y 0,56 con RGB, lo que contradice la hipótesis técnica. El análisis posterior con explicabilidad mostró que el color sí aporta, con dos puntos porcentuales de mejora, explicados por la variable de saturación media. Esa diferencia sugiere que la primera evaluación mezcló zonas y subestimó el aporte del color.
+La integración de información de color se evaluó con un esquema de ablación simple, con y sin variables RGB, sobre cinco pliegues estratificados. El resultado directo mostró 0,72 sin RGB y 0,56 con RGB. El análisis posterior con explicabilidad mostró señal local del color (dos puntos por saturación media, primera en SHAP), pero sin ganancia neta en validación cruzada (−16,63 puntos con 38 muestras y 111 características, por sobreajuste). Decisión registrada: RGB rechazado.
 
 ## Errores y patrones espaciales
 
@@ -77,7 +77,7 @@ Los valores de cada característica para el modelo se resumen en `data/06_report
 cd forest_lidar_pipeline
 uv run python steps/08_model/generate_consolidated_report.py --results-dir data/06_reporting --output-dir data/06_reporting/consolidated_report
 uv run python steps/08_model/error_analysis.py --results-dir data/06_reporting --output-dir data/06_reporting/error_analysis
-uv run python steps/08_model/shap_explain.py --model-path data/06_reporting/baseline_results_grupo/rf_model.joblib
+uv run python steps/08_model/shap_explain.py --feature-path data/04_features/tree_features_with_rgb.parquet --fold-path data/06_reporting/fold_assignments.csv --holdout-path data/06_reporting/holdout_assignments.csv --model-path data/06_reporting/baseline_results_grupo/rf_model.joblib --output-dir data/06_reporting/shap_grupo
 ```
 
 Los reportes consolidados, los GeoPackage de errores y las figuras quedan en `data/06_reporting/` y se copian a `docs/assets/` para su visualización en esta wiki.

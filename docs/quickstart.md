@@ -66,7 +66,7 @@ Este comando instala alrededor de treinta librerías. La primera vez demora vari
 uv run dvc repro
 ```
 
-Este comando ejecuta las 43 etapas de forma secuencial y genera los resultados en `data/06_reporting/`. Si el pipeline ya se ejecutó y no hubo cambios, el mensaje es `Everything is up to date`.
+Este comando ejecuta las 59 etapas de forma secuencial y genera los resultados en `data/06_reporting/`. Si el pipeline ya se ejecutó y no hubo cambios, el mensaje es `Everything is up to date`.
 
 Para ejecutar solo una parte:
 
@@ -104,7 +104,7 @@ error_analysis/errors.gpkg  # 12 casos de prueba con tipo de error
 error_analysis/error_map.png  # mapa de errores en el predio
 shap_grupo/shap_beeswarm.png  # importancia de variables
 species_predictions.gpkg  # 2442 árboles para abrir en QGIS
-predicted_las/  # 2443 archivos LAZ por árbol
+predicted_las/  # 2443 archivos (2442 LAZ, uno por árbol, más species_mapping.json)
 ```
 
 Para abrir `species_predictions.gpkg` en QGIS: capa, añadir capa vectorial, seleccionar el archivo, elegir el sistema EPSG:5346 y simbolizar por `predicted_species` con las categorías dominante y subdominante.

@@ -106,3 +106,8 @@ docs/_build/
 site/
 _site/
 test_final.gpkg
+
+# Outputs of herramientas/ CLI (run from repo root)
+marca.gpkg
+subset.gpkg
+resumen.csv

@@ -18,9 +18,9 @@ La evaluación combina validación cruzada espacial con tres particiones contigu
 |---|---|---|---|---|---|---|---|
 | HU7 | grupo con dominante y subdominante | 38 | dos | *Random Forest* con 111 características y parámetros 275, 16 y 6 con `balanced_subsample` | 0,705 con desvío 0,109 | 0,580 con matriz `[[3, 5], [0, 4]]` | cumple 0,50 y queda a 0,005 del 0,70 aspirado para familia, defendible con 38 muestras |
 |  |  | 38 | dos | *Random Forest* con diez características anidadas | 0,59 | 0,58 | exploratorio con fuga |
-|  |  | 38 | dos | *PointNet++* ajustado con 2.048 puntos y capas `32 64 128 256` | 0,567 con desvío 0,044 | 0,57 | por debajo de tabular |
+|  |  | 38 | dos | *PointNet++* ajustado con 2.048 puntos y capas `32 64 128 256` | 0,567 con desvío 0,044 | 0,400 | por debajo de tabular |
 | HU8 | especie con cinco clases | 38 | cinco | *Random Forest* tuneado con 425, 14 y 8 | 0,544 con desvío 0,059 | 0,611 con ocho SCLO, tres ASQU y un CAPA en prueba, sin HAIM ni ANCO | cumple 0,50 de HU8, no alcanza 0,60 aspirado; se mantiene como borrador con plan de muestreo |
-|  |  | 38 | cinco | *XGBoost* | 0,452 con desvío 0,152 | 0,61 |  |
+|  |  | 38 | cinco | *XGBoost* | 0,452 con desvío 0,152 | 0,647 |  |
 |  |  | 38 | cinco | *PointNet++* | 0,137 con desvío 0,014 | 0,14 |  |
 
 Canónico para tesis en HU7: 0,705 con desvío 0,109 y 111 características con 50 ensayos queda como `consolidated_report.json` con `baseline_rf` 0,705. El valor de 0,78 con diez características queda fuera por fuga, ya que el *ranking* se calculó sobre las 38 muestras completas. El plan preveía 120 árboles, que no se alcanzó; con 38 muestras el techo honesto se ubica cerca de 0,70.
@@ -105,6 +105,6 @@ Las etapas DVC asociadas son `train_baselines` con sufijo `_especie`, `train_poi
 
 * datos: 38 muestras a 7,0 metros, que recupera cuatro etiquetas reales respecto de 5,0 metros, con el árbol 48 no recuperable por geometría nula. Para HU8 estable, priorizar en campo parcelas con HAIM y ANCO de las familias Bignoniaceae y Fabaceae en el pedemonte norte donde hoy faltan, con *GNSS* *RTK* por debajo de un metro;
 * modelos: mantener la línea de base con 111 características como canónica en 0,705 y reservar diez características solo como exploratorio; *PointNet++* permanece como secundario hasta contar con al menos diez muestras por clase;
-* entregables HU8: `baseline_results_especie`, `pointnet_results_especie`, `species_predictions_especie.gpkg` con `predicted_las_especie`, `holdout_especie_111.json` y `HU8_factibilidad.md` con `notebooks/HU8_especie.ipynb` ya disponibles en `main`.
+* entregables HU8: `baseline_results_especie`, `pointnet_results_especie`, `species_predictions_especie.gpkg` con `predicted_las_especie`, `holdout_especie_111.json` y `HU8_factibilidad.md` con `lab/HU8_especie_borrador.ipynb` (borrador, no entregable Charter §4) ya disponibles en `main`.
 
 *Documento actualizado en septiembre de 2026 con los resultados de la primera versión del proyecto.*

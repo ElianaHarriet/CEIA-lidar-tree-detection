@@ -48,7 +48,12 @@ def main():
         gdf = gpd.read_file(inp, layer="predictions")
     except Exception:
         gdf = gpd.read_file(inp)
-    subset = gdf[gdf.geometry.intersects(box(xmin, ymin, xmax, ymax))]
+    if gdf.crs is None:
+        sys.exit("error: el GPKG no declara CRS; se requiere EPSG:5346")
+    op = gdf if gdf.crs.to_epsg() == 5346 else gdf.to_crs(epsg=5346)
+    if gdf.crs.to_epsg() != 5346:
+        print("aviso: reproyectado a EPSG:5346 para el recorte", file=sys.stderr)
+    subset = op[op.geometry.intersects(box(xmin, ymin, xmax, ymax))]
     subset.to_file(out, driver="GPKG")
     print(f"escrito: {out} ({len(subset)} de {len(gdf)} arboles, geopandas)")
 

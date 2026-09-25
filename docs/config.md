@@ -13,7 +13,7 @@ filters: hag_nn con hag_neighbors en 8
 segmentation: window_size_a en 3,0 y window_size_b en 0,75
 train:
   gpu_available: false
-  n_points: 1024
+  n_points: 2048
   batch_size: 32
   learning_rate: 0.001
   epochs: 100
@@ -62,7 +62,7 @@ El grupo dominante reúne 23 individuos que emergen del dosel superior. El subdo
 | Ajustar la profundidad del Random Forest | `train.baselines` y la etapa de ajuste | `tune_baselines` |
 | Usar información RGB en PointNet | `train.use_rgb` y `hidden_channels` | `train_pointnet` |
 | Habilitar placa gráfica | `train.gpu_available` y el script de cluster | `train_pointnet` |
-| Cambiar la partición norte y sur | `evaluate_holdout` y el archivo de asignaciones | `evaluate_holdout` |
+| Cambiar la partición norte y sur | `holdout_assignments.csv` y `train.final_eval` | `evaluate_holdout_grupo_rf`, `evaluate_holdout_especie_rf` (y el resto de `evaluate_holdout_*`) |
 
 ## Integración con DVC
 
@@ -109,7 +109,7 @@ El archivo `forest_lidar_pipeline/pyproject.toml` declara las dependencias en do
 
 ### Documentación y pruebas
 
-* `just-the-docs` genera esta wiki en GitHub Pages con búsqueda en español.
+* `Sphinx` con `myst-parser` y tema `furo` genera esta wiki en GitHub Pages con búsqueda en español.
 * `pytest`, `pytest-cov` e `hypothesis` ejecutan pruebas automatizadas.
 
 La instalación con `uv sync --all-groups` descarga todas las dependencias. La primera instalación demora varios minutos. Las actualizaciones posteriores son incrementales.

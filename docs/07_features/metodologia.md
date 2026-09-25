@@ -222,7 +222,7 @@ Cada punto *LiDAR* en el archivo LAS crudo con formato tres contiene valores `re
 
 El archivo LAS crudo tiene formato tres con RGB nativo. El RGB se perdía en dos puntos del pipeline histórico: en teselado con `steps/01_ingestion/tiling.py` que convertía de formato tres a seis sin RGB y que se corrigió a formato siete; y en eliminación de ruido con `steps/01_ingestion/denoise_data.py` con PDAL sin `extra_dims` en `all` que descartaba dimensiones extra y que se corrigió al agregar `extra_dims` en `all`.
 
-Tras la corrección, 2442 de 2442 árboles tienen características RGB válidas con tasa de valores nulos de 0,12 por ciento y estado `OK` por debajo del umbral de dos por ciento.
+Tras la corrección, 2427 de 2442 árboles tienen RGB completo, con tasa de valores nulos por canal de 0,12 por ciento y estado `OK` por debajo del umbral de dos por ciento.
 
 ## Diccionario de variables
 
@@ -246,6 +246,7 @@ El reporte `features_qc_report.json` incluye:
 * `status` con `OK` si la tasa de valores faltantes global es menor que dos por ciento y `WARNING` en caso contrario;
 * `n_trees_total` con total de árboles en el registro;
 * `n_trees_with_features` con árboles con características calculadas;
+* tiempo total de referencia de 63 segundos para 2.442 árboles (objetivo operativo: menos de 300 segundos; el criterio Charter "tiempo ≤ objetivo" se verifica contra esta referencia);
 * `missing_rate_pct_overall` con porcentaje global de valores faltantes;
 * `feature_stats` por variable con mínimo, máximo, media, mediana y desvío;
 * `params_used` con parámetros de la corrida;

@@ -1,8 +1,101 @@
 <!DOCTYPE qgis PUBLIC 'http://mrcc.com/qgis.dtd' 'SYSTEM'>
 <qgis projectname="INTA Bosque Yuto — 2442 árboles con grupo ecológico" version="3.28">
- <legendlayers>
-  <legendlayer name="species_predictions" providerKey="ogr" source="../../forest_lidar_pipeline/data/06_reporting/species_predictions.gpkg|layername=predictions"/>
-  <legendlayer name="trees" providerKey="ogr" source="../../forest_lidar_pipeline/data/06_reporting/trees.gpkg|layername=apices"/>
-  <legendlayer name="tiles" providerKey="ogr" source="../../forest_lidar_pipeline/data/06_reporting/site_summary_tiles.geojson"/>
- </legendlayers>
+ <projectCrs>
+  <spatialrefsys>
+   <proj4>+proj=tmerc +lat_0=-90 +lon_0=-66 +k=1 +x_0=3500000 +y_0=0 +ellps=WGS84 +units=m +no_defs</proj4>
+   <srsid>100028</srsid>
+   <srid>5346</srid>
+   <authid>EPSG:5346</authid>
+   <description>POSGAR 2007 / Argentina 4</description>
+  </spatialrefsys>
+ </projectCrs>
+ <projectlayers>
+  <maplayer>
+   <id>species_predictions_5346</id>
+   <datasource>../../forest_lidar_pipeline/data/06_reporting/species_predictions.gpkg|layername=predictions</datasource>
+   <provider>ogr</provider>
+   <srs>
+    <spatialrefsys>
+     <authid>EPSG:5346</authid>
+    </spatialrefsys>
+   </srs>
+   <layername>species_predictions (Dominante/Subdominante)</layername>
+   <renderer-v2 type="categorizedSymbol" attr="predicted_species" symbollevels="0">
+    <categories>
+     <category value="Dominante" symbol="0" label="Dominante"/>
+     <category value="Subdominante" symbol="1" label="Subdominante"/>
+    </categories>
+    <symbols>
+     <symbol name="0" type="marker" alpha="1">
+      <layer class="SimpleMarker" locked="0" pass="0">
+       <prop k="color" v="46,125,50,255"/>
+       <prop k="size" v="2"/>
+       <prop k="outline_color" v="0,0,0,255"/>
+       <prop k="outline_width" v="0.2"/>
+      </layer>
+     </symbol>
+     <symbol name="1" type="marker" alpha="1">
+      <layer class="SimpleMarker" locked="0" pass="0">
+       <prop k="color" v="239,108,0,255"/>
+       <prop k="size" v="2"/>
+       <prop k="outline_color" v="0,0,0,255"/>
+       <prop k="outline_width" v="0.2"/>
+      </layer>
+     </symbol>
+    </symbols>
+   </renderer-v2>
+  </maplayer>
+  <maplayer>
+   <id>trees_apices_5346</id>
+   <datasource>../../forest_lidar_pipeline/data/06_reporting/trees.gpkg|layername=apices</datasource>
+   <provider>ogr</provider>
+   <srs>
+    <spatialrefsys>
+     <authid>EPSG:5346</authid>
+    </spatialrefsys>
+   </srs>
+   <layername>trees (apices)</layername>
+   <renderer-v2 type="singleSymbol">
+    <symbols>
+     <symbol name="0" type="marker" alpha="0.6">
+      <layer class="SimpleMarker" locked="0" pass="0">
+       <prop k="color" v="33,33,33,255"/>
+       <prop k="size" v="1.2"/>
+      </layer>
+     </symbol>
+    </symbols>
+   </renderer-v2>
+  </maplayer>
+  <maplayer>
+   <id>tiles_5346</id>
+   <datasource>../../forest_lidar_pipeline/data/06_reporting/site_summary_tiles.geojson</datasource>
+   <provider>ogr</provider>
+   <srs>
+    <spatialrefsys>
+     <authid>EPSG:5346</authid>
+    </spatialrefsys>
+   </srs>
+   <layername>tiles (54 teselas)</layername>
+   <renderer-v2 type="singleSymbol">
+    <symbols>
+     <symbol name="0" type="fill" alpha="1">
+      <layer class="SimpleFill" locked="0" pass="0">
+       <prop k="color" v="0,0,0,0"/>
+       <prop k="outline_color" v="90,90,90,255"/>
+       <prop k="outline_width" v="0.3"/>
+      </layer>
+     </symbol>
+    </symbols>
+   </renderer-v2>
+  </maplayer>
+ </projectlayers>
+ <mapcanvas>
+  <units>meters</units>
+  <extent>
+   <xmin>4444222.98</xmin>
+   <ymin>7514359.82</ymin>
+   <xmax>4445034.66</xmax>
+   <ymax>7515041.35</ymax>
+  </extent>
+ </mapcanvas>
 </qgis>
