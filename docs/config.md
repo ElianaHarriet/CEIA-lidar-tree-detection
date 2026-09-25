@@ -62,7 +62,7 @@ El grupo dominante reúne 23 individuos que emergen del dosel superior. El subdo
 | Ajustar la profundidad del Random Forest | `train.baselines` y la etapa de ajuste | `tune_baselines` |
 | Usar información RGB en PointNet | `train.use_rgb` y `hidden_channels` | `train_pointnet` |
 | Habilitar placa gráfica | `train.gpu_available` y el script de cluster | `train_pointnet` |
-| Cambiar la partición norte y sur | `evaluate_holdout` y el archivo de asignaciones | `evaluate_holdout` |
+| Cambiar la partición norte y sur | `holdout_assignments.csv` y `train.final_eval` | `evaluate_holdout_grupo_rf`, `evaluate_holdout_especie_rf` (y el resto de `evaluate_holdout_*`) |
 
 ## Integración con DVC
 
