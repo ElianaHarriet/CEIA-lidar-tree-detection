@@ -491,9 +491,24 @@ stages:
     - data/06_reporting/holdout_assignments.csv:
         cache: false
 
-  evaluate_holdout:
-    desc: 'Step 27b (HU7/HU8): Hold-out 26 train /12 test without leakage for final test - all baselines'
-    cmd: uv run python steps/08_model/evaluate_holdout.py --feature-path data/04_features/tree_features_with_rgb.parquet --holdout-path data/06_reporting/holdout_assignments.csv --output-path data/06_reporting/holdout_grupo_111_tuned.json --taxonomy-level grupo --model-type rf --n-estimators 275 --max-depth 16 --min-samples-leaf 6 --class-weight balanced_subsample && uv run python steps/08_model/evaluate_holdout.py --feature-path data/04_features/tree_features_with_rgb.parquet --holdout-path data/06_reporting/holdout_assignments.csv --output-path data/06_reporting/holdout_grupo_xgb.json --taxonomy-level grupo --model-type xgb && uv run python steps/08_model/evaluate_holdout.py --feature-path data/04_features/tree_features_with_rgb.parquet --holdout-path data/06_reporting/holdout_assignments.csv --output-path data/06_reporting/holdout_grupo_lgbm.json --taxonomy-level grupo --model-type lgbm && uv run python steps/08_model/evaluate_holdout.py --feature-path data/04_features/tree_features_with_rgb.parquet --holdout-path data/06_reporting/holdout_assignments.csv --output-path data/06_reporting/holdout_especie_111.json --taxonomy-level especie --model-type rf --n-estimators 425 --max-depth 14 --min-samples-leaf 8 --class-weight balanced && uv run python steps/08_model/evaluate_holdout.py --feature-path data/04_features/tree_features_with_rgb.parquet --holdout-path data/06_reporting/holdout_assignments.csv --output-path data/06_reporting/holdout_especie_xgb.json --taxonomy-level especie --model-type xgb && uv run python steps/08_model/evaluate_holdout.py --feature-path data/04_features/tree_features_with_rgb.parquet --holdout-path data/06_reporting/holdout_assignments.csv --output-path data/06_reporting/holdout_especie_lgbm.json --taxonomy-level especie --model-type lgbm
+  evaluate_holdout_grupo_rf:
+    desc: 'Step 27b (HU7/HU8): Hold-out 26/12 rf tuned - grupo'
+    cmd: uv run python steps/08_model/evaluate_holdout.py --feature-path data/04_features/tree_features_with_rgb.parquet --holdout-path data/06_reporting/holdout_assignments.csv --output-path data/06_reporting/holdout_grupo_111_tuned.json --taxonomy-level grupo --model-type rf --n-estimators ${train.final_eval.rf_grupo.n_estimators} --max-depth ${train.final_eval.rf_grupo.max_depth} --min-samples-leaf ${train.final_eval.rf_grupo.min_samples_leaf} --class-weight ${train.final_eval.rf_grupo.class_weight}
+    deps:
+    - data/04_features/tree_features_with_rgb.parquet
+    - data/06_reporting/holdout_assignments.csv
+    - data/06_reporting/fold_assignments.csv
+    - steps/08_model/evaluate_holdout.py
+    - steps/08_model/train_model.py
+    params:
+    - train.final_eval
+    outs:
+    - data/06_reporting/holdout_grupo_111_tuned.json:
+        cache: false
+
+  evaluate_holdout_grupo_xgb:
+    desc: 'Step 27b (HU7/HU8): Hold-out 26/12 xgb tuned - grupo'
+    cmd: uv run python steps/08_model/evaluate_holdout.py --feature-path data/04_features/tree_features_with_rgb.parquet --holdout-path data/06_reporting/holdout_assignments.csv --output-path data/06_reporting/holdout_grupo_xgb.json --taxonomy-level grupo --model-type xgb
     deps:
     - data/04_features/tree_features_with_rgb.parquet
     - data/06_reporting/holdout_assignments.csv
@@ -503,22 +518,72 @@ stages:
     params:
     - train.baselines
     outs:
-    - data/06_reporting/holdout_grupo_111_tuned.json:
-        cache: false
     - data/06_reporting/holdout_grupo_xgb.json:
         cache: false
+
+  evaluate_holdout_grupo_lgbm:
+    desc: 'Step 27b (HU7/HU8): Hold-out 26/12 lgbm tuned - grupo'
+    cmd: uv run python steps/08_model/evaluate_holdout.py --feature-path data/04_features/tree_features_with_rgb.parquet --holdout-path data/06_reporting/holdout_assignments.csv --output-path data/06_reporting/holdout_grupo_lgbm.json --taxonomy-level grupo --model-type lgbm
+    deps:
+    - data/04_features/tree_features_with_rgb.parquet
+    - data/06_reporting/holdout_assignments.csv
+    - data/06_reporting/fold_assignments.csv
+    - steps/08_model/evaluate_holdout.py
+    - steps/08_model/train_model.py
+    params:
+    - train.baselines
+    outs:
     - data/06_reporting/holdout_grupo_lgbm.json:
         cache: false
+
+  evaluate_holdout_especie_rf:
+    desc: 'Step 27b (HU7/HU8): Hold-out 26/12 rf tuned - especie'
+    cmd: uv run python steps/08_model/evaluate_holdout.py --feature-path data/04_features/tree_features_with_rgb.parquet --holdout-path data/06_reporting/holdout_assignments.csv --output-path data/06_reporting/holdout_especie_111.json --taxonomy-level especie --model-type rf --n-estimators ${train.final_eval.rf_especie.n_estimators} --max-depth ${train.final_eval.rf_especie.max_depth} --min-samples-leaf ${train.final_eval.rf_especie.min_samples_leaf} --class-weight ${train.final_eval.rf_especie.class_weight}
+    deps:
+    - data/04_features/tree_features_with_rgb.parquet
+    - data/06_reporting/holdout_assignments.csv
+    - data/06_reporting/fold_assignments.csv
+    - steps/08_model/evaluate_holdout.py
+    - steps/08_model/train_model.py
+    params:
+    - train.final_eval
+    outs:
     - data/06_reporting/holdout_especie_111.json:
         cache: false
+
+  evaluate_holdout_especie_xgb:
+    desc: 'Step 27b (HU7/HU8): Hold-out 26/12 xgb tuned - especie'
+    cmd: uv run python steps/08_model/evaluate_holdout.py --feature-path data/04_features/tree_features_with_rgb.parquet --holdout-path data/06_reporting/holdout_assignments.csv --output-path data/06_reporting/holdout_especie_xgb.json --taxonomy-level especie --model-type xgb
+    deps:
+    - data/04_features/tree_features_with_rgb.parquet
+    - data/06_reporting/holdout_assignments.csv
+    - data/06_reporting/fold_assignments.csv
+    - steps/08_model/evaluate_holdout.py
+    - steps/08_model/train_model.py
+    params:
+    - train.baselines
+    outs:
     - data/06_reporting/holdout_especie_xgb.json:
         cache: false
+
+  evaluate_holdout_especie_lgbm:
+    desc: 'Step 27b (HU7/HU8): Hold-out 26/12 lgbm tuned - especie'
+    cmd: uv run python steps/08_model/evaluate_holdout.py --feature-path data/04_features/tree_features_with_rgb.parquet --holdout-path data/06_reporting/holdout_assignments.csv --output-path data/06_reporting/holdout_especie_lgbm.json --taxonomy-level especie --model-type lgbm
+    deps:
+    - data/04_features/tree_features_with_rgb.parquet
+    - data/06_reporting/holdout_assignments.csv
+    - data/06_reporting/fold_assignments.csv
+    - steps/08_model/evaluate_holdout.py
+    - steps/08_model/train_model.py
+    params:
+    - train.baselines
+    outs:
     - data/06_reporting/holdout_especie_lgbm.json:
         cache: false
 
-  evaluate_holdout_pointnet:
-    desc: 'Step 27b-pointnet (HU7/HU8): Hold-out PointNet++ 26 train /12 test CPU'
-    cmd: uv run python steps/09_pointnet/evaluate_holdout.py --cloud-dir data/04_features/tree_clouds_labeled --holdout-path data/06_reporting/holdout_assignments.csv --output-path data/06_reporting/holdout_grupo_pointnet.json --taxonomy-level grupo --epochs 30 --device cpu && uv run python steps/09_pointnet/evaluate_holdout.py --cloud-dir data/04_features/tree_clouds_labeled --holdout-path data/06_reporting/holdout_assignments.csv --output-path data/06_reporting/holdout_especie_pointnet.json --taxonomy-level especie --epochs 30 --device cpu
+  evaluate_holdout_pointnet_grupo:
+    desc: 'Step 27b-pointnet (HU7/HU8): Hold-out PointNet++ 26/12 CPU - grupo'
+    cmd: uv run python steps/09_pointnet/evaluate_holdout.py --cloud-dir data/04_features/tree_clouds_labeled --holdout-path data/06_reporting/holdout_assignments.csv --output-path data/06_reporting/holdout_grupo_pointnet.json --taxonomy-level grupo --epochs ${train.final_eval.pointnet_epochs} --device ${train.final_eval.pointnet_device}
     deps:
     - data/04_features/tree_clouds_labeled/
     - data/06_reporting/holdout_assignments.csv
@@ -527,43 +592,140 @@ stages:
     - steps/09_pointnet/model.py
     - steps/09_pointnet/utils.py
     params:
-    - train.n_points
-    - train.epochs
-    - train.batch_size
+    - train.final_eval
     outs:
     - data/06_reporting/holdout_grupo_pointnet.json:
         cache: false
+
+  evaluate_holdout_pointnet_especie:
+    desc: 'Step 27b-pointnet (HU7/HU8): Hold-out PointNet++ 26/12 CPU - especie'
+    cmd: uv run python steps/09_pointnet/evaluate_holdout.py --cloud-dir data/04_features/tree_clouds_labeled --holdout-path data/06_reporting/holdout_assignments.csv --output-path data/06_reporting/holdout_especie_pointnet.json --taxonomy-level especie --epochs ${train.final_eval.pointnet_epochs} --device ${train.final_eval.pointnet_device}
+    deps:
+    - data/04_features/tree_clouds_labeled/
+    - data/06_reporting/holdout_assignments.csv
+    - steps/09_pointnet/evaluate_holdout.py
+    - steps/09_pointnet/dataset.py
+    - steps/09_pointnet/model.py
+    - steps/09_pointnet/utils.py
+    params:
+    - train.final_eval
+    outs:
     - data/06_reporting/holdout_especie_pointnet.json:
         cache: false
 
-  evaluate_train_all:
-    desc: 'Step 27c: Train on all 38 and evaluate on same 38 - all baselines'
-    cmd: uv run python steps/08_model/evaluate_train_all.py --feature-path data/04_features/tree_features_with_rgb.parquet --fold-path data/06_reporting/fold_assignments.csv --output-path data/06_reporting/train_grupo_rf.json --taxonomy-level grupo --model-type rf --n-estimators 275 --max-depth 16 --min-samples-leaf 6 --class-weight balanced_subsample && uv run python steps/08_model/evaluate_train_all.py --feature-path data/04_features/tree_features_with_rgb.parquet --fold-path data/06_reporting/fold_assignments.csv --output-path data/06_reporting/train_grupo_xgb.json --taxonomy-level grupo --model-type xgb && uv run python steps/08_model/evaluate_train_all.py --feature-path data/04_features/tree_features_with_rgb.parquet --fold-path data/06_reporting/fold_assignments.csv --output-path data/06_reporting/train_grupo_lgbm.json --taxonomy-level grupo --model-type lgbm && uv run python steps/08_model/evaluate_train_all.py --feature-path data/04_features/tree_features_with_rgb.parquet --fold-path data/06_reporting/fold_assignments.csv --output-path data/06_reporting/train_especie_rf.json --taxonomy-level especie --model-type rf --n-estimators 425 --max-depth 14 --min-samples-leaf 8 --class-weight balanced && uv run python steps/08_model/evaluate_train_all.py --feature-path data/04_features/tree_features_with_rgb.parquet --fold-path data/06_reporting/fold_assignments.csv --output-path data/06_reporting/train_especie_xgb.json --taxonomy-level especie --model-type xgb && uv run python steps/08_model/evaluate_train_all.py --feature-path data/04_features/tree_features_with_rgb.parquet --fold-path data/06_reporting/fold_assignments.csv --output-path data/06_reporting/train_especie_lgbm.json --taxonomy-level especie --model-type lgbm && uv run python steps/09_pointnet/evaluate_train_all.py --cloud-dir data/04_features/tree_clouds_labeled --fold-path data/06_reporting/fold_assignments.csv --output-path data/06_reporting/train_grupo_pointnet.json --taxonomy-level grupo --epochs 30 --device cpu && uv run python steps/09_pointnet/evaluate_train_all.py --cloud-dir data/04_features/tree_clouds_labeled --fold-path data/06_reporting/fold_assignments.csv --output-path data/06_reporting/train_especie_pointnet.json --taxonomy-level especie --epochs 30 --device cpu
+  evaluate_train_all_grupo_rf:
+    desc: 'Step 27c: Train on all 38 rf - grupo'
+    cmd: uv run python steps/08_model/evaluate_train_all.py --feature-path data/04_features/tree_features_with_rgb.parquet --fold-path data/06_reporting/fold_assignments.csv --output-path data/06_reporting/train_grupo_rf.json --taxonomy-level grupo --model-type rf --n-estimators ${train.final_eval.rf_grupo.n_estimators} --max-depth ${train.final_eval.rf_grupo.max_depth} --min-samples-leaf ${train.final_eval.rf_grupo.min_samples_leaf} --class-weight ${train.final_eval.rf_grupo.class_weight}
     deps:
     - data/04_features/tree_features_with_rgb.parquet
-    - data/04_features/tree_clouds_labeled/
     - data/06_reporting/fold_assignments.csv
     - steps/08_model/evaluate_train_all.py
     - steps/08_model/train_model.py
+    params:
+    - train.final_eval
+    outs:
+    - data/06_reporting/train_grupo_rf.json:
+        cache: false
+
+  evaluate_train_all_grupo_xgb:
+    desc: 'Step 27c: Train on all 38 xgb - grupo'
+    cmd: uv run python steps/08_model/evaluate_train_all.py --feature-path data/04_features/tree_features_with_rgb.parquet --fold-path data/06_reporting/fold_assignments.csv --output-path data/06_reporting/train_grupo_xgb.json --taxonomy-level grupo --model-type xgb
+    deps:
+    - data/04_features/tree_features_with_rgb.parquet
+    - data/06_reporting/fold_assignments.csv
+    - steps/08_model/evaluate_train_all.py
+    - steps/08_model/train_model.py
+    params:
+    - train.baselines
+    outs:
+    - data/06_reporting/train_grupo_xgb.json:
+        cache: false
+
+  evaluate_train_all_grupo_lgbm:
+    desc: 'Step 27c: Train on all 38 lgbm - grupo'
+    cmd: uv run python steps/08_model/evaluate_train_all.py --feature-path data/04_features/tree_features_with_rgb.parquet --fold-path data/06_reporting/fold_assignments.csv --output-path data/06_reporting/train_grupo_lgbm.json --taxonomy-level grupo --model-type lgbm
+    deps:
+    - data/04_features/tree_features_with_rgb.parquet
+    - data/06_reporting/fold_assignments.csv
+    - steps/08_model/evaluate_train_all.py
+    - steps/08_model/train_model.py
+    params:
+    - train.baselines
+    outs:
+    - data/06_reporting/train_grupo_lgbm.json:
+        cache: false
+
+  evaluate_train_all_especie_rf:
+    desc: 'Step 27c: Train on all 38 rf - especie'
+    cmd: uv run python steps/08_model/evaluate_train_all.py --feature-path data/04_features/tree_features_with_rgb.parquet --fold-path data/06_reporting/fold_assignments.csv --output-path data/06_reporting/train_especie_rf.json --taxonomy-level especie --model-type rf --n-estimators ${train.final_eval.rf_especie.n_estimators} --max-depth ${train.final_eval.rf_especie.max_depth} --min-samples-leaf ${train.final_eval.rf_especie.min_samples_leaf} --class-weight ${train.final_eval.rf_especie.class_weight}
+    deps:
+    - data/04_features/tree_features_with_rgb.parquet
+    - data/06_reporting/fold_assignments.csv
+    - steps/08_model/evaluate_train_all.py
+    - steps/08_model/train_model.py
+    params:
+    - train.final_eval
+    outs:
+    - data/06_reporting/train_especie_rf.json:
+        cache: false
+
+  evaluate_train_all_especie_xgb:
+    desc: 'Step 27c: Train on all 38 xgb - especie'
+    cmd: uv run python steps/08_model/evaluate_train_all.py --feature-path data/04_features/tree_features_with_rgb.parquet --fold-path data/06_reporting/fold_assignments.csv --output-path data/06_reporting/train_especie_xgb.json --taxonomy-level especie --model-type xgb
+    deps:
+    - data/04_features/tree_features_with_rgb.parquet
+    - data/06_reporting/fold_assignments.csv
+    - steps/08_model/evaluate_train_all.py
+    - steps/08_model/train_model.py
+    params:
+    - train.baselines
+    outs:
+    - data/06_reporting/train_especie_xgb.json:
+        cache: false
+
+  evaluate_train_all_especie_lgbm:
+    desc: 'Step 27c: Train on all 38 lgbm - especie'
+    cmd: uv run python steps/08_model/evaluate_train_all.py --feature-path data/04_features/tree_features_with_rgb.parquet --fold-path data/06_reporting/fold_assignments.csv --output-path data/06_reporting/train_especie_lgbm.json --taxonomy-level especie --model-type lgbm
+    deps:
+    - data/04_features/tree_features_with_rgb.parquet
+    - data/06_reporting/fold_assignments.csv
+    - steps/08_model/evaluate_train_all.py
+    - steps/08_model/train_model.py
+    params:
+    - train.baselines
+    outs:
+    - data/06_reporting/train_especie_lgbm.json:
+        cache: false
+
+  evaluate_train_all_pointnet_grupo:
+    desc: 'Step 27c-pointnet: Train on all 38 PointNet++ CPU - grupo'
+    cmd: uv run python steps/09_pointnet/evaluate_train_all.py --cloud-dir data/04_features/tree_clouds_labeled --fold-path data/06_reporting/fold_assignments.csv --output-path data/06_reporting/train_grupo_pointnet.json --taxonomy-level grupo --epochs ${train.final_eval.pointnet_epochs} --device ${train.final_eval.pointnet_device}
+    deps:
+    - data/04_features/tree_clouds_labeled/
+    - data/06_reporting/fold_assignments.csv
     - steps/09_pointnet/evaluate_train_all.py
     - steps/09_pointnet/dataset.py
     - steps/09_pointnet/model.py
     - steps/09_pointnet/utils.py
+    params:
+    - train.final_eval
     outs:
-    - data/06_reporting/train_grupo_rf.json:
-        cache: false
-    - data/06_reporting/train_grupo_xgb.json:
-        cache: false
-    - data/06_reporting/train_grupo_lgbm.json:
-        cache: false
     - data/06_reporting/train_grupo_pointnet.json:
         cache: false
-    - data/06_reporting/train_especie_rf.json:
-        cache: false
-    - data/06_reporting/train_especie_xgb.json:
-        cache: false
-    - data/06_reporting/train_especie_lgbm.json:
-        cache: false
+
+  evaluate_train_all_pointnet_especie:
+    desc: 'Step 27c-pointnet: Train on all 38 PointNet++ CPU - especie'
+    cmd: uv run python steps/09_pointnet/evaluate_train_all.py --cloud-dir data/04_features/tree_clouds_labeled --fold-path data/06_reporting/fold_assignments.csv --output-path data/06_reporting/train_especie_pointnet.json --taxonomy-level especie --epochs ${train.final_eval.pointnet_epochs} --device ${train.final_eval.pointnet_device}
+    deps:
+    - data/04_features/tree_clouds_labeled/
+    - data/06_reporting/fold_assignments.csv
+    - steps/09_pointnet/evaluate_train_all.py
+    - steps/09_pointnet/dataset.py
+    - steps/09_pointnet/model.py
+    - steps/09_pointnet/utils.py
+    params:
+    - train.final_eval
+    outs:
     - data/06_reporting/train_especie_pointnet.json:
         cache: false
 

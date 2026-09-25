@@ -1777,3 +1777,518 @@ stages:
       hash: md5
       md5: d543398f1882985f0ccb74d89078ea3b
       size: 1780
+  create_holdout:
+    cmd: uv run python steps/08_model/create_holdout.py --fold-path 
+      data/06_reporting/fold_assignments.csv --output-path 
+      data/06_reporting/holdout_assignments.csv --holdout-fold 2
+    deps:
+    - path: data/06_reporting/fold_assignments.csv
+      hash: md5
+      md5: 66a9c00429d63c4bfff2edba00a9508d
+      size: 1564
+    - path: steps/08_model/create_holdout.py
+      hash: md5
+      md5: 0fd20f8c39c9f6d6a99d9ddbde2fabc4
+      size: 1463
+      isexec: true
+    outs:
+    - path: data/06_reporting/holdout_assignments.csv
+      hash: md5
+      md5: 7445ac674eff427cc089fd9417ad0aa4
+      size: 1786
+  evaluate_holdout_grupo_rf:
+    cmd: uv run python steps/08_model/evaluate_holdout.py --feature-path 
+      data/04_features/tree_features_with_rgb.parquet --holdout-path 
+      data/06_reporting/holdout_assignments.csv --output-path 
+      data/06_reporting/holdout_grupo_111_tuned.json --taxonomy-level grupo 
+      --model-type rf --n-estimators 275 --max-depth 16 --min-samples-leaf 6 
+      --class-weight balanced_subsample
+    deps:
+    - path: data/04_features/tree_features_with_rgb.parquet
+      hash: md5
+      md5: 67bc634933cdd3f5a39c6301841107cf
+      size: 1897529
+    - path: data/06_reporting/fold_assignments.csv
+      hash: md5
+      md5: 66a9c00429d63c4bfff2edba00a9508d
+      size: 1564
+    - path: data/06_reporting/holdout_assignments.csv
+      hash: md5
+      md5: 7445ac674eff427cc089fd9417ad0aa4
+      size: 1786
+    - path: steps/08_model/evaluate_holdout.py
+      hash: md5
+      md5: 6b1f44a3ba5b98626795a950b8f67ad8
+      size: 9176
+    - path: steps/08_model/train_model.py
+      hash: md5
+      md5: e2671a6e55cfd0a97cb244c7cbef654c
+      size: 12306
+    params:
+      params.yaml:
+        train.final_eval:
+          rf_grupo:
+            n_estimators: 275
+            max_depth: 16
+            min_samples_leaf: 6
+            class_weight: balanced_subsample
+          rf_especie:
+            n_estimators: 425
+            max_depth: 14
+            min_samples_leaf: 8
+            class_weight: balanced
+          pointnet_epochs: 30
+          pointnet_device: cpu
+    outs:
+    - path: data/06_reporting/holdout_grupo_111_tuned.json
+      hash: md5
+      md5: 98c80fcf81a17f9f45f6f3a2cde27b23
+      size: 1261
+  evaluate_holdout_especie_rf:
+    cmd: uv run python steps/08_model/evaluate_holdout.py --feature-path 
+      data/04_features/tree_features_with_rgb.parquet --holdout-path 
+      data/06_reporting/holdout_assignments.csv --output-path 
+      data/06_reporting/holdout_especie_111.json --taxonomy-level especie 
+      --model-type rf --n-estimators 425 --max-depth 14 --min-samples-leaf 8 
+      --class-weight balanced
+    deps:
+    - path: data/04_features/tree_features_with_rgb.parquet
+      hash: md5
+      md5: 67bc634933cdd3f5a39c6301841107cf
+      size: 1897529
+    - path: data/06_reporting/fold_assignments.csv
+      hash: md5
+      md5: 66a9c00429d63c4bfff2edba00a9508d
+      size: 1564
+    - path: data/06_reporting/holdout_assignments.csv
+      hash: md5
+      md5: 7445ac674eff427cc089fd9417ad0aa4
+      size: 1786
+    - path: steps/08_model/evaluate_holdout.py
+      hash: md5
+      md5: 6b1f44a3ba5b98626795a950b8f67ad8
+      size: 9176
+    - path: steps/08_model/train_model.py
+      hash: md5
+      md5: e2671a6e55cfd0a97cb244c7cbef654c
+      size: 12306
+    params:
+      params.yaml:
+        train.final_eval:
+          rf_grupo:
+            n_estimators: 275
+            max_depth: 16
+            min_samples_leaf: 6
+            class_weight: balanced_subsample
+          rf_especie:
+            n_estimators: 425
+            max_depth: 14
+            min_samples_leaf: 8
+            class_weight: balanced
+          pointnet_epochs: 30
+          pointnet_device: cpu
+    outs:
+    - path: data/06_reporting/holdout_especie_111.json
+      hash: md5
+      md5: ebbc538f8fc01b570a7cc3a2a9173850
+      size: 1562
+  evaluate_holdout_especie_lgbm:
+    cmd: uv run python steps/08_model/evaluate_holdout.py --feature-path 
+      data/04_features/tree_features_with_rgb.parquet --holdout-path 
+      data/06_reporting/holdout_assignments.csv --output-path 
+      data/06_reporting/holdout_especie_lgbm.json --taxonomy-level especie 
+      --model-type lgbm
+    deps:
+    - path: data/04_features/tree_features_with_rgb.parquet
+      hash: md5
+      md5: 67bc634933cdd3f5a39c6301841107cf
+      size: 1897529
+    - path: data/06_reporting/fold_assignments.csv
+      hash: md5
+      md5: 66a9c00429d63c4bfff2edba00a9508d
+      size: 1564
+    - path: data/06_reporting/holdout_assignments.csv
+      hash: md5
+      md5: 7445ac674eff427cc089fd9417ad0aa4
+      size: 1786
+    - path: steps/08_model/evaluate_holdout.py
+      hash: md5
+      md5: 6b1f44a3ba5b98626795a950b8f67ad8
+      size: 9176
+    - path: steps/08_model/train_model.py
+      hash: md5
+      md5: e2671a6e55cfd0a97cb244c7cbef654c
+      size: 12306
+    params:
+      params.yaml:
+        train.baselines:
+          n_estimators: 100
+          random_state: 42
+          class_weight: balanced
+          max_depth: 10
+          min_samples_leaf: 2
+          learning_rate: 0.1
+    outs:
+    - path: data/06_reporting/holdout_especie_lgbm.json
+      hash: md5
+      md5: b8e83139614b44c4968f54a89ec507d0
+      size: 1554
+  evaluate_holdout_especie_xgb:
+    cmd: uv run python steps/08_model/evaluate_holdout.py --feature-path 
+      data/04_features/tree_features_with_rgb.parquet --holdout-path 
+      data/06_reporting/holdout_assignments.csv --output-path 
+      data/06_reporting/holdout_especie_xgb.json --taxonomy-level especie 
+      --model-type xgb
+    deps:
+    - path: data/04_features/tree_features_with_rgb.parquet
+      hash: md5
+      md5: 67bc634933cdd3f5a39c6301841107cf
+      size: 1897529
+    - path: data/06_reporting/fold_assignments.csv
+      hash: md5
+      md5: 66a9c00429d63c4bfff2edba00a9508d
+      size: 1564
+    - path: data/06_reporting/holdout_assignments.csv
+      hash: md5
+      md5: 7445ac674eff427cc089fd9417ad0aa4
+      size: 1786
+    - path: steps/08_model/evaluate_holdout.py
+      hash: md5
+      md5: 6b1f44a3ba5b98626795a950b8f67ad8
+      size: 9176
+    - path: steps/08_model/train_model.py
+      hash: md5
+      md5: e2671a6e55cfd0a97cb244c7cbef654c
+      size: 12306
+    params:
+      params.yaml:
+        train.baselines:
+          n_estimators: 100
+          random_state: 42
+          class_weight: balanced
+          max_depth: 10
+          min_samples_leaf: 2
+          learning_rate: 0.1
+    outs:
+    - path: data/06_reporting/holdout_especie_xgb.json
+      hash: md5
+      md5: 76cc2c76244e25969801cc53679c031f
+      size: 1570
+  evaluate_holdout_grupo_lgbm:
+    cmd: uv run python steps/08_model/evaluate_holdout.py --feature-path 
+      data/04_features/tree_features_with_rgb.parquet --holdout-path 
+      data/06_reporting/holdout_assignments.csv --output-path 
+      data/06_reporting/holdout_grupo_lgbm.json --taxonomy-level grupo 
+      --model-type lgbm
+    deps:
+    - path: data/04_features/tree_features_with_rgb.parquet
+      hash: md5
+      md5: 67bc634933cdd3f5a39c6301841107cf
+      size: 1897529
+    - path: data/06_reporting/fold_assignments.csv
+      hash: md5
+      md5: 66a9c00429d63c4bfff2edba00a9508d
+      size: 1564
+    - path: data/06_reporting/holdout_assignments.csv
+      hash: md5
+      md5: 7445ac674eff427cc089fd9417ad0aa4
+      size: 1786
+    - path: steps/08_model/evaluate_holdout.py
+      hash: md5
+      md5: 6b1f44a3ba5b98626795a950b8f67ad8
+      size: 9176
+    - path: steps/08_model/train_model.py
+      hash: md5
+      md5: e2671a6e55cfd0a97cb244c7cbef654c
+      size: 12306
+    params:
+      params.yaml:
+        train.baselines:
+          n_estimators: 100
+          random_state: 42
+          class_weight: balanced
+          max_depth: 10
+          min_samples_leaf: 2
+          learning_rate: 0.1
+    outs:
+    - path: data/06_reporting/holdout_grupo_lgbm.json
+      hash: md5
+      md5: 99ea201c44558691522af6dd70bd2a61
+      size: 1181
+  evaluate_holdout_grupo_xgb:
+    cmd: uv run python steps/08_model/evaluate_holdout.py --feature-path 
+      data/04_features/tree_features_with_rgb.parquet --holdout-path 
+      data/06_reporting/holdout_assignments.csv --output-path 
+      data/06_reporting/holdout_grupo_xgb.json --taxonomy-level grupo 
+      --model-type xgb
+    deps:
+    - path: data/04_features/tree_features_with_rgb.parquet
+      hash: md5
+      md5: 67bc634933cdd3f5a39c6301841107cf
+      size: 1897529
+    - path: data/06_reporting/fold_assignments.csv
+      hash: md5
+      md5: 66a9c00429d63c4bfff2edba00a9508d
+      size: 1564
+    - path: data/06_reporting/holdout_assignments.csv
+      hash: md5
+      md5: 7445ac674eff427cc089fd9417ad0aa4
+      size: 1786
+    - path: steps/08_model/evaluate_holdout.py
+      hash: md5
+      md5: 6b1f44a3ba5b98626795a950b8f67ad8
+      size: 9176
+    - path: steps/08_model/train_model.py
+      hash: md5
+      md5: e2671a6e55cfd0a97cb244c7cbef654c
+      size: 12306
+    params:
+      params.yaml:
+        train.baselines:
+          n_estimators: 100
+          random_state: 42
+          class_weight: balanced
+          max_depth: 10
+          min_samples_leaf: 2
+          learning_rate: 0.1
+    outs:
+    - path: data/06_reporting/holdout_grupo_xgb.json
+      hash: md5
+      md5: b77e6ae17ca65aa3607ea2e4b23da685
+      size: 1227
+  evaluate_train_all_especie_rf:
+    cmd: uv run python steps/08_model/evaluate_train_all.py --feature-path 
+      data/04_features/tree_features_with_rgb.parquet --fold-path 
+      data/06_reporting/fold_assignments.csv --output-path 
+      data/06_reporting/train_especie_rf.json --taxonomy-level especie 
+      --model-type rf --n-estimators 425 --max-depth 14 --min-samples-leaf 8 
+      --class-weight balanced
+    deps:
+    - path: data/04_features/tree_features_with_rgb.parquet
+      hash: md5
+      md5: 67bc634933cdd3f5a39c6301841107cf
+      size: 1897529
+    - path: data/06_reporting/fold_assignments.csv
+      hash: md5
+      md5: 66a9c00429d63c4bfff2edba00a9508d
+      size: 1564
+    - path: steps/08_model/evaluate_train_all.py
+      hash: md5
+      md5: ca3deb191651ec223ca05b7ce9466113
+      size: 4881
+    - path: steps/08_model/train_model.py
+      hash: md5
+      md5: e2671a6e55cfd0a97cb244c7cbef654c
+      size: 12306
+    params:
+      params.yaml:
+        train.final_eval:
+          rf_grupo:
+            n_estimators: 275
+            max_depth: 16
+            min_samples_leaf: 6
+            class_weight: balanced_subsample
+          rf_especie:
+            n_estimators: 425
+            max_depth: 14
+            min_samples_leaf: 8
+            class_weight: balanced
+          pointnet_epochs: 30
+          pointnet_device: cpu
+    outs:
+    - path: data/06_reporting/train_especie_rf.json
+      hash: md5
+      md5: 1f5983ee019a1c33cfd067ab5afa5b2b
+      size: 1659
+  evaluate_train_all_especie_xgb:
+    cmd: uv run python steps/08_model/evaluate_train_all.py --feature-path 
+      data/04_features/tree_features_with_rgb.parquet --fold-path 
+      data/06_reporting/fold_assignments.csv --output-path 
+      data/06_reporting/train_especie_xgb.json --taxonomy-level especie 
+      --model-type xgb
+    deps:
+    - path: data/04_features/tree_features_with_rgb.parquet
+      hash: md5
+      md5: 67bc634933cdd3f5a39c6301841107cf
+      size: 1897529
+    - path: data/06_reporting/fold_assignments.csv
+      hash: md5
+      md5: 66a9c00429d63c4bfff2edba00a9508d
+      size: 1564
+    - path: steps/08_model/evaluate_train_all.py
+      hash: md5
+      md5: ca3deb191651ec223ca05b7ce9466113
+      size: 4881
+    - path: steps/08_model/train_model.py
+      hash: md5
+      md5: e2671a6e55cfd0a97cb244c7cbef654c
+      size: 12306
+    params:
+      params.yaml:
+        train.baselines:
+          n_estimators: 100
+          random_state: 42
+          class_weight: balanced
+          max_depth: 10
+          min_samples_leaf: 2
+          learning_rate: 0.1
+    outs:
+    - path: data/06_reporting/train_especie_xgb.json
+      hash: md5
+      md5: 5313bfac76413026c28739f6f5f8df82
+      size: 1631
+  evaluate_train_all_grupo_lgbm:
+    cmd: uv run python steps/08_model/evaluate_train_all.py --feature-path 
+      data/04_features/tree_features_with_rgb.parquet --fold-path 
+      data/06_reporting/fold_assignments.csv --output-path 
+      data/06_reporting/train_grupo_lgbm.json --taxonomy-level grupo 
+      --model-type lgbm
+    deps:
+    - path: data/04_features/tree_features_with_rgb.parquet
+      hash: md5
+      md5: 67bc634933cdd3f5a39c6301841107cf
+      size: 1897529
+    - path: data/06_reporting/fold_assignments.csv
+      hash: md5
+      md5: 66a9c00429d63c4bfff2edba00a9508d
+      size: 1564
+    - path: steps/08_model/evaluate_train_all.py
+      hash: md5
+      md5: ca3deb191651ec223ca05b7ce9466113
+      size: 4881
+    - path: steps/08_model/train_model.py
+      hash: md5
+      md5: e2671a6e55cfd0a97cb244c7cbef654c
+      size: 12306
+    params:
+      params.yaml:
+        train.baselines:
+          n_estimators: 100
+          random_state: 42
+          class_weight: balanced
+          max_depth: 10
+          min_samples_leaf: 2
+          learning_rate: 0.1
+    outs:
+    - path: data/06_reporting/train_grupo_lgbm.json
+      hash: md5
+      md5: 7592e2224181ad992b6629334c05caad
+      size: 1896
+  evaluate_train_all_especie_lgbm:
+    cmd: uv run python steps/08_model/evaluate_train_all.py --feature-path 
+      data/04_features/tree_features_with_rgb.parquet --fold-path 
+      data/06_reporting/fold_assignments.csv --output-path 
+      data/06_reporting/train_especie_lgbm.json --taxonomy-level especie 
+      --model-type lgbm
+    deps:
+    - path: data/04_features/tree_features_with_rgb.parquet
+      hash: md5
+      md5: 67bc634933cdd3f5a39c6301841107cf
+      size: 1897529
+    - path: data/06_reporting/fold_assignments.csv
+      hash: md5
+      md5: 66a9c00429d63c4bfff2edba00a9508d
+      size: 1564
+    - path: steps/08_model/evaluate_train_all.py
+      hash: md5
+      md5: ca3deb191651ec223ca05b7ce9466113
+      size: 4881
+    - path: steps/08_model/train_model.py
+      hash: md5
+      md5: e2671a6e55cfd0a97cb244c7cbef654c
+      size: 12306
+    params:
+      params.yaml:
+        train.baselines:
+          n_estimators: 100
+          random_state: 42
+          class_weight: balanced
+          max_depth: 10
+          min_samples_leaf: 2
+          learning_rate: 0.1
+    outs:
+    - path: data/06_reporting/train_especie_lgbm.json
+      hash: md5
+      md5: 4ade7dbf3210d9b7f0a6691bdfdadcb9
+      size: 1634
+  evaluate_train_all_grupo_rf:
+    cmd: uv run python steps/08_model/evaluate_train_all.py --feature-path 
+      data/04_features/tree_features_with_rgb.parquet --fold-path 
+      data/06_reporting/fold_assignments.csv --output-path 
+      data/06_reporting/train_grupo_rf.json --taxonomy-level grupo --model-type 
+      rf --n-estimators 275 --max-depth 16 --min-samples-leaf 6 --class-weight 
+      balanced_subsample
+    deps:
+    - path: data/04_features/tree_features_with_rgb.parquet
+      hash: md5
+      md5: 67bc634933cdd3f5a39c6301841107cf
+      size: 1897529
+    - path: data/06_reporting/fold_assignments.csv
+      hash: md5
+      md5: 66a9c00429d63c4bfff2edba00a9508d
+      size: 1564
+    - path: steps/08_model/evaluate_train_all.py
+      hash: md5
+      md5: ca3deb191651ec223ca05b7ce9466113
+      size: 4881
+    - path: steps/08_model/train_model.py
+      hash: md5
+      md5: e2671a6e55cfd0a97cb244c7cbef654c
+      size: 12306
+    params:
+      params.yaml:
+        train.final_eval:
+          rf_grupo:
+            n_estimators: 275
+            max_depth: 16
+            min_samples_leaf: 6
+            class_weight: balanced_subsample
+          rf_especie:
+            n_estimators: 425
+            max_depth: 14
+            min_samples_leaf: 8
+            class_weight: balanced
+          pointnet_epochs: 30
+          pointnet_device: cpu
+    outs:
+    - path: data/06_reporting/train_grupo_rf.json
+      hash: md5
+      md5: e2eeda4c748ed66e8c948876f2756303
+      size: 1851
+  evaluate_train_all_grupo_xgb:
+    cmd: uv run python steps/08_model/evaluate_train_all.py --feature-path 
+      data/04_features/tree_features_with_rgb.parquet --fold-path 
+      data/06_reporting/fold_assignments.csv --output-path 
+      data/06_reporting/train_grupo_xgb.json --taxonomy-level grupo --model-type
+      xgb
+    deps:
+    - path: data/04_features/tree_features_with_rgb.parquet
+      hash: md5
+      md5: 67bc634933cdd3f5a39c6301841107cf
+      size: 1897529
+    - path: data/06_reporting/fold_assignments.csv
+      hash: md5
+      md5: 66a9c00429d63c4bfff2edba00a9508d
+      size: 1564
+    - path: steps/08_model/evaluate_train_all.py
+      hash: md5
+      md5: ca3deb191651ec223ca05b7ce9466113
+      size: 4881
+    - path: steps/08_model/train_model.py
+      hash: md5
+      md5: e2671a6e55cfd0a97cb244c7cbef654c
+      size: 12306
+    params:
+      params.yaml:
+        train.baselines:
+          n_estimators: 100
+          random_state: 42
+          class_weight: balanced
+          max_depth: 10
+          min_samples_leaf: 2
+          learning_rate: 0.1
+    outs:
+    - path: data/06_reporting/train_grupo_xgb.json
+      hash: md5
+      md5: d543398f1882985f0ccb74d89078ea3b
+      size: 1780
