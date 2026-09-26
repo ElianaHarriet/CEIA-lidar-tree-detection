@@ -66,7 +66,7 @@ treeID,predicted_species,prob_ANCO,prob_ASQU,prob_CAPA,prob_HAIM,prob_SCLO
 
 ## Productos visuales
 
-Existen: render del CHM (`docs/assets/chm_yuto.png` y ejemplo con copas `docs/assets/render_ejemplo_chm_copas.png`), proyecto QGIS `herramientas/qgis/INTA_Bosque_Yuto.qgs` con las tres capas estilizadas, matrices de confusión, mapa de errores y gráficos SHAP en `docs/assets/`. No hay ortomosaico fotogramétrico: el pipeline no lo genera; el mosaico más cercano es el DSM con RGB por punto. La herramienta `herramientas/scripts/render_productos.py` regenera estos visuales desde los resultados (`--tile`, `--level grupo|especie`, `--products chm_copas dsm_relieve`).
+Existen: render del CHM (`docs/assets/chm_yuto.png` y ejemplo con copas `docs/assets/render_ejemplo_chm_copas.png`), proyecto QGIS `herramientas/qgis/INTA_Bosque_Yuto.qgs` con las tres capas estilizadas, matrices de confusión, mapa de errores y gráficos SHAP en `docs/assets/`. No hay ortomosaico fotogramétrico: el pipeline no lo genera; el mosaico más cercano es el DSM con RGB por punto. La herramienta `herramientas/scripts/render_productos.py` regenera estos visuales desde los resultados (`--tile`, `--level grupo|especie`, `--products chm_map dsm_hillshade`).
 
 ```bash
 uv run python steps/08_model/export_predicted_las.py --tile-dir data/04_features/segmented_tiles_dedup --predictions-path data/06_reporting/species_predictions/predictions.csv --output-dir data/06_reporting/predicted_las

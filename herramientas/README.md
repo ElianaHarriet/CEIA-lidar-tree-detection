@@ -43,11 +43,23 @@ uv run python herramientas/scripts/compare_models.py --level grupo --metric macr
 # Recorte espacial para campo
 uv run --with geopandas python herramientas/scripts/export_subset.py --bbox "4444228,7514370,4445029,7515033" --output subset.gpkg
 
-# Generar productos visuales (CHM con copas, relieve DSM)
-uv run --with rasterio --with geopandas --with matplotlib python herramientas/scripts/render_productos.py --tile IA_LIDAR_Data_001_tile_001_003 --level grupo --output-dir visuales
+### Generar productos visuales (CHM con copas, relieve DSM)
+
+```bash
+uv run --with rasterio --with geopandas --with matplotlib python herramientas/scripts/render_productos.py \
+  --tile IA_LIDAR_Data_001_tile_001_003 \
+  --level grupo \
+  --products chm_map dsm_hillshade \
+  --output-dir visuales
 ```
 
-## QGIS
+> **Nota:** En zsh/fish, usar comillas o escapar el pipe (`\|`). Teselas disponibles:
+> - `IA_LIDAR_Data_001_tile_001_003` (154 árboles)
+> - `IA_LIDAR_Data_001_tile_000_003` (138 árboles)
+> - `IA_LIDAR_Data_001_tile_001_004` (152 árboles)
+> Ver todas: `ls forest_lidar_pipeline/data/04_features/dsm/`
+
+### QGIS
 
 Abrir `herramientas/qgis/INTA_Bosque_Yuto.qgz` en QGIS 3.28+. Capas: `species_predictions` (Dominante verde / Subdominante naranja), `trees` (ápices), `tiles` (54 teselas).
 
