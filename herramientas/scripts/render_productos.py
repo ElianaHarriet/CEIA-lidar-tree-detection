@@ -24,10 +24,9 @@ import argparse
 import sys
 from pathlib import Path
 
-RPT = Path("forest_lidar_pipeline/data/06_reporting")
-FEAT = Path("forest_lidar_pipeline/data/04_features")
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from _common import FEAT, GRUPO_COLORS, RPT  # noqa: E402
 
-GRUPO_COLORS = {"Dominante": "#1a6b3c", "Subdominante": "#c1660f"}
 GRUPO_LABEL = {"Dominante": "Dominante", "Subdominante": "Subdominante"}
 
 ESPECIE_COLORS = {
@@ -145,6 +144,14 @@ def palette_for(level, values):
     lut.update({v: "#8a8a8a" for v in uniq if v not in base})
     labels = {v: (ESPECIE_LABEL.get(v, v) if level == "especie" else GRUPO_LABEL.get(v, v))
               for v in lut}
+    if level == "especie":
+        # Una especie que no este en la paleta significa que el modelo predijo
+        # una clase que el pipeline no documenta. Se avisa en vez de dibujarla
+        # en gris sin explicacion.
+        desconocidas = [v for v in lut if v not in ESPECIE_COLORS]
+        if desconocidas:
+            print(f"aviso: especies sin color definido: {desconocidas}",
+                  file=sys.stderr)
     return lut, labels
 
 

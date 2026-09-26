@@ -14,11 +14,12 @@ import argparse
 import sys
 from pathlib import Path
 
-RPT = "forest_lidar_pipeline/data/06_reporting"
-PRED_LAYER = "predictions"
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from _common import PRED_GPKG, PRED_LAYER, RPT  # noqa: E402
+
 LEVEL_FILES = {
-    "grupo": "species_predictions.gpkg",
-    "especie": "species_predictions_especie.gpkg",
+    "grupo": PRED_GPKG["grupo"].name,
+    "especie": PRED_GPKG["especie"].name,
 }
 BASE_COLS = ["area_ha", "n_individuos", "densidad_ind_ha", "coverage_pct_net"]
 OPTIONAL_BASE = ["site", "crown_area_gross_ha", "crown_area_net_ha"]
@@ -27,7 +28,7 @@ COVERAGE_WARN = 100.0
 
 def pick(*names):
     for n in names:
-        p = Path(RPT) / n
+        p = RPT / n
         if p.exists():
             return p
     sys.exit(f"error: no se encontro {names[0]} (corre el pipeline o pasa --tiles/--trees)")

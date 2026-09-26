@@ -12,11 +12,11 @@ import argparse
 import sys
 from pathlib import Path
 
-CANDIDATES = [
-    "forest_lidar_pipeline/data/06_reporting/species_predictions.gpkg",
-]
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from _common import PRED_GPKG, PRED_LAYER  # noqa: E402
 
-PRED_LAYER = "predictions"
+CANDIDATES = [str(PRED_GPKG["grupo"])]
+
 DRIVERS = {
     ".gpkg": "GPKG",
     ".geojson": "GeoJSON",

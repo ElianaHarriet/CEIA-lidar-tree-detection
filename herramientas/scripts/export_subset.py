@@ -11,9 +11,10 @@ import subprocess
 import sys
 from pathlib import Path
 
-DEFAULT_IN = "forest_lidar_pipeline/data/06_reporting/species_predictions.gpkg"
-TARGET_EPSG = 5346
-PRED_LAYER = "predictions"
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from _common import PRED_GPKG, PRED_LAYER, TARGET_EPSG  # noqa: E402
+
+DEFAULT_IN = str(PRED_GPKG["grupo"])
 
 
 def parse_bbox(text):

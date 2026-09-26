@@ -12,8 +12,10 @@ import json
 import sys
 from pathlib import Path
 
-RPT = Path("forest_lidar_pipeline/data/06_reporting")
-FEAT_DIR = Path("forest_lidar_pipeline/data/04_features")
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from _common import FEAT as FEAT_DIR  # noqa: E402
+from _common import RPT  # noqa: E402
+
 FEAT_FILE = "tree_features.parquet"
 PRED_DIRS = {"grupo": "species_predictions", "especie": "species_predictions_especie"}
 FEATURE_COLS = ["area_m2", "crown_volume_m3", "point_density_2d", "h_p95", "h_mean"]
