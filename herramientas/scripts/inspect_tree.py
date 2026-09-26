@@ -1,18 +1,40 @@
 #!/usr/bin/env python3
-"""Inspeccionar un arbol por ID: altura, puntos, prediccion y features."""
+"""Inspeccionar un arbol por ID: altura, puntos, prediccion y features.
+
+  inspect_tree.py --tree-id 3
+  inspect_tree.py --tree-id 3 --level especie --format json
+
+--data-dir y --feat-dir son independientes: apuntar el primero a otro dataset
+no hace que las features se lean del repo.
+"""
 import argparse
 import json
 import sys
 from pathlib import Path
 
 RPT = Path("forest_lidar_pipeline/data/06_reporting")
-FEAT = Path("forest_lidar_pipeline/data/04_features/tree_features.parquet")
+FEAT_DIR = Path("forest_lidar_pipeline/data/04_features")
+FEAT_FILE = "tree_features.parquet"
+PRED_DIRS = {"grupo": "species_predictions", "especie": "species_predictions_especie"}
+FEATURE_COLS = ["area_m2", "crown_volume_m3", "point_density_2d", "h_p95", "h_mean"]
+
+
+def read_layer(gpd, path, layer):
+    try:
+        return gpd.read_file(path, layer=layer)
+    except Exception:
+        return gpd.read_file(path)
 
 
 def main():
     ap = argparse.ArgumentParser(description="Inspeccionar arbol por treeID")
     ap.add_argument("--tree-id", type=int, required=True)
-    ap.add_argument("--data-dir", default=str(RPT))
+    ap.add_argument("--data-dir", default=str(RPT),
+                    help="Carpeta 06_reporting (trees.gpkg + predictions.csv)")
+    ap.add_argument("--feat-dir", default=str(FEAT_DIR),
+                    help=f"Carpeta 04_features (de donde se lee {FEAT_FILE})")
+    ap.add_argument("--no-features", action="store_true",
+                    help="No leer el parquet de features")
     ap.add_argument("--level", choices=["grupo", "especie"], default="grupo")
     ap.add_argument("--format", choices=["text", "json"], default="text")
     args = ap.parse_args()
@@ -21,23 +43,35 @@ def main():
     import pandas as pd
 
     data_dir = Path(args.data_dir)
+    feat_dir = Path(args.feat_dir)
     if not data_dir.exists():
         sys.exit(f"error: no existe --data-dir {data_dir}")
 
     trees_p = data_dir / "trees.gpkg"
-    pred_dir = "species_predictions" if args.level == "grupo" else "species_predictions_especie"
-    pred_p = data_dir / pred_dir / "predictions.csv"
-    if not trees_p.exists():
-        sys.exit(f"error: falta {trees_p}")
-    if not pred_p.exists():
-        sys.exit(f"error: falta {pred_p}")
+    pred_p = data_dir / PRED_DIRS[args.level] / "predictions.csv"
+    for p in (trees_p, pred_p):
+        if not p.exists():
+            sys.exit(f"error: falta {p}")
 
-    try:
-        trees = gpd.read_file(trees_p, layer="apices")
-    except Exception:
-        trees = gpd.read_file(trees_p)
+    feat = None
+    feat_p = feat_dir / FEAT_FILE
+    if not args.no_features:
+        if not feat_dir.exists():
+            print(f"aviso: no existe --feat-dir {feat_dir}; se omiten las features",
+                  file=sys.stderr)
+        elif not feat_p.exists():
+            print(f"aviso: falta {feat_p}; se omiten las features "
+                  f"(usa --no-features para silenciar)", file=sys.stderr)
+        else:
+            feat = pd.read_parquet(feat_p)
+
+    trees = read_layer(gpd, trees_p, "apices")
     pred = pd.read_csv(pred_p)
-    feat = pd.read_parquet(FEAT) if FEAT.exists() else None
+    for name, df, need in (("trees", trees, ("treeID", "height_m", "n_points")),
+                           ("predictions", pred, ("treeID", "predicted_species"))):
+        missing = [c for c in need if c not in df.columns]
+        if missing:
+            sys.exit(f"error: {name} sin columnas {missing}")
 
     rt = trees[trees["treeID"] == args.tree_id]
     if rt.empty:
@@ -54,10 +88,10 @@ def main():
         "predicted_species": rp.iloc[0]["predicted_species"] if not rp.empty else None,
     }
     if not rp.empty:
-        for c in sorted([c for c in rp.columns if c.startswith("prob_")]):
+        for c in sorted(c for c in rp.columns if c.startswith("prob_")):
             info[c] = round(float(rp.iloc[0][c]), 4)
     if rf is not None and not rf.empty:
-        for c in ["area_m2", "crown_volume_m3", "point_density_2d", "h_p95", "h_mean"]:
+        for c in FEATURE_COLS:
             if c in rf.columns:
                 info[c] = round(float(rf.iloc[0][c]), 2)
 
