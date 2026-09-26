@@ -1,8 +1,17 @@
 #!/usr/bin/env python3
-"""Smoke tests de los 5 CLI (uv run --with pandas --with geopandas --with pytest pytest herramientas/scripts/test_cli_smoke.py -q).
+"""Tests de las herramientas CLI de herramientas/.
 
-Los tests funcionales se omiten si faltan los datos del pipeline.
+    cd forest_lidar_pipeline && uv run pytest ../herramientas -q
+
+Tambien se pueden correr desde la raiz del repo:
+
+    uv run --with pytest python -m pytest herramientas -q
+
+Los tests funcionales se omiten si faltan los datos del pipeline. Los de
+argumentos, de formato de salida y de errores de usuario corren siempre: no
+necesitan datos ni geopandas.
 """
+import importlib.util
 import subprocess
 import sys
 from pathlib import Path
@@ -11,57 +20,268 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPTS = ROOT / "herramientas" / "scripts"
-DATA = ROOT / "forest_lidar_pipeline" / "data" / "06_reporting"
+REPORTING = ROOT / "forest_lidar_pipeline" / "data" / "06_reporting"
+FEATURES = ROOT / "forest_lidar_pipeline" / "data" / "04_features"
 
-CLI = ["inspect_tree.py", "filter_trees.py", "site_summary.py", "compare_models.py", "export_subset.py", "render_productos.py"]
+CLI = ["inspect_tree.py", "filter_trees.py", "site_summary.py",
+       "compare_models.py", "export_subset.py", "render_productos.py"]
+
 needs_data = pytest.mark.skipif(
-    not (DATA / "species_predictions.gpkg").exists(),
+    not (REPORTING / "species_predictions.gpkg").exists(),
     reason="sin datos del pipeline (correr dvc repro primero)",
 )
+needs_geo = pytest.mark.skipif(
+    importlib.util.find_spec("geopandas") is None,
+    reason="sin geopandas (uv run --with geopandas ...)",
+)
+needs_pandas_stack = pytest.mark.skipif(
+    importlib.util.find_spec("geopandas") is None
+    or importlib.util.find_spec("pyarrow") is None,
+    reason="sin geopandas/pyarrow (uv run --with geopandas --with pyarrow ...)",
+)
+needs_render = pytest.mark.skipif(
+    importlib.util.find_spec("rasterio") is None
+    or importlib.util.find_spec("matplotlib") is None,
+    reason="sin rasterio/matplotlib",
+)
+has_tiles = pytest.mark.skipif(
+    not (FEATURES / "dsm").exists() or not (FEATURES / "dtm").exists(),
+    reason="sin tiles de DSM/DTM (correr dvc repro primero)",
+)
+
+
+def run(script, *args, cwd=None):
+    """Corre un CLI y devuelve el CompletedProcess."""
+    return subprocess.run([sys.executable, str(SCRIPTS / script), *args],
+                          capture_output=True, text=True,
+                          cwd=str(cwd or ROOT))
 
 
 @pytest.mark.parametrize("script", CLI)
 def test_help_ok(script):
-    r = subprocess.run([sys.executable, str(SCRIPTS / script), "--help"],
-                       capture_output=True, text=True)
+    r = run(script, "--help")
     assert r.returncode == 0, r.stderr
     assert "usage:" in r.stdout.lower()
 
 
-@needs_data
-def test_inspect_tree_grupo():
-    r = subprocess.run([sys.executable, str(SCRIPTS / "inspect_tree.py"),
-                        "--tree-id", "3", "--format", "json"],
-                       capture_output=True, text=True, cwd=ROOT)
+@pytest.mark.parametrize("script", CLI)
+def test_help_needs_no_third_party(script, tmp_path):
+    """--help no debe depender de numpy, geopandas ni matplotlib.
+
+    Regresion: render_productos.py tenia numpy a nivel de modulo, unico caso
+    entre los seis, y por eso fallaba --help con un interprete pelado.
+    """
+    r = subprocess.run(
+        [sys.executable, "-S", "-c",
+         f"import runpy,sys;sys.argv=['{script}','--help'];"
+         f"runpy.run_path({str(SCRIPTS / script)!r}, run_name='__main__')"],
+        capture_output=True, text=True, cwd=str(tmp_path))
     assert r.returncode == 0, r.stderr
-    assert '"treeID": 3' in r.stdout
+    assert "usage:" in r.stdout.lower()
+
+
+@pytest.mark.parametrize("script", CLI)
+def test_no_traceback_on_missing_input(script, tmp_path):
+    """Un input inexistente debe dar error limpio, no un traceback."""
+    r = run(script, "--tile", "NO_EXISTE", "--input", str(tmp_path / "nope.gpkg"),
+            "--trees", str(tmp_path / "nope.gpkg"),
+            "--data-dir", str(tmp_path / "nope"),
+            cwd=tmp_path)
+    assert "Traceback" not in r.stderr, r.stderr
+
+
+@needs_geo
+def test_filter_trees_output_extension_decides_format(tmp_path):
+    """La extension de --output manda, no --format.
+
+    Regresion: --format csv --output x.gpkg escribia texto CSV dentro de un
+    archivo .gpkg y reportaba 'escrito'.
+    """
+    out = tmp_path / "salida.gpkg"
+    r = run("filter_trees.py", "--grupo", "Dominante", "--format", "csv",
+            "--output", str(out), "--overwrite")
+    assert r.returncode == 0, r.stderr
+    import geopandas as gpd
+    gdf = gpd.read_file(out, layer="predictions")
+    assert len(gdf) > 0
+    assert gdf.crs is not None
+
+
+@needs_geo
+def test_filter_trees_rejects_unknown_extension(tmp_path):
+    r = run("filter_trees.py", "--grupo", "Dominante",
+            "--output", str(tmp_path / "salida.bogus"))
+    assert r.returncode != 0
+    assert "Traceback" not in r.stderr
+    assert "no soportada" in (r.stdout + r.stderr)
+
+
+@needs_geo
+def test_filter_trees_refuses_overwrite_without_flag(tmp_path):
+    out = tmp_path / "ya.gpkg"
+    out.write_bytes(b"no soy un geopackage")
+    r = run("filter_trees.py", "--grupo", "Dominante", "--output", str(out))
+    assert r.returncode != 0
+    assert "ya existe" in (r.stdout + r.stderr)
+    assert out.read_bytes() == b"no soy un geopackage"
+
+
+@needs_geo
+def test_filter_trees_reports_missing_columns(tmp_path):
+    r = run("filter_trees.py", "--input",
+            str(REPORTING / "error_analysis" / "cv_errors.gpkg"),
+            "--grupo", "Dominante")
+    assert r.returncode != 0
+    assert "Traceback" not in r.stderr
+    assert "predicted_species" in (r.stdout + r.stderr)
+
+
+@needs_data
+@needs_geo
+def test_site_summary_especie_has_no_zero_columns(tmp_path):
+    """Con --level especie las columnas de clase no pueden quedar en cero.
+
+    Regresion: las columnas estavam fijas a Dominante/Subdominante, asi que
+    con predicciones de especie la tabla por tesela salia entera en ceros.
+    """
+    out = tmp_path / "especie.csv"
+    r = run("site_summary.py", "--level", "especie", "--output", str(out))
+    assert r.returncode == 0, r.stderr
+    import pandas as pd
+    df = pd.read_csv(out)
+    assert "Dominante" not in df.columns
+    assert "Subdominante" not in df.columns
+    assert df["SCLO"].sum() > 0
+    assert df["CAPA"].sum() > 0
+
+
+@needs_data
+@needs_geo
+def test_site_summary_grupo_still_has_group_columns(tmp_path):
+    out = tmp_path / "grupo.csv"
+    r = run("site_summary.py", "--level", "grupo", "--output", str(out))
+    assert r.returncode == 0, r.stderr
+    import pandas as pd
+    df = pd.read_csv(out)
+    assert {"Dominante", "Subdominante"} <= set(df.columns)
+    assert df["Dominante"].sum() > 0
+
+
+@needs_data
+@needs_pandas_stack
+def test_inspect_tree_feat_dir_does_not_leak_repo_features(tmp_path):
+    """Un --feat-dir que no existe no puede devolver features del repo.
+
+    Regresion: FEAT era constante de modulo, asi que --data-dir no aislaba
+    nada y las features se leian siempre del parquet del repo.
+    """
+    r = run("inspect_tree.py", "--tree-id", "3",
+            "--feat-dir", str(tmp_path / "no_existe"))
+    assert r.returncode == 0, r.stderr
+    assert "area_m2" not in r.stdout
+    assert "aviso" in r.stderr
+
+
+@needs_data
+@needs_pandas_stack
+def test_inspect_tree_json_shape():
+    r = run("inspect_tree.py", "--tree-id", "3", "--format", "json")
+    assert r.returncode == 0, r.stderr
+    import json
+    info = json.loads(r.stdout)
+    assert info["treeID"] == 3
+    assert "height_m" in info and "predicted_species" in info
 
 
 @needs_data
 def test_compare_models_grupo():
-    r = subprocess.run([sys.executable, str(SCRIPTS / "compare_models.py"),
-                        "--level", "grupo", "--metric", "macro_f1"],
-                       capture_output=True, text=True, cwd=ROOT)
+    r = run("compare_models.py", "--level", "grupo", "--metric", "macro_f1")
     assert r.returncode == 0, r.stderr
     assert "baseline_rf" in r.stdout and "mejor:" in r.stdout
 
 
 @needs_data
+@needs_geo
 def test_filter_trees_table(tmp_path):
     out = tmp_path / "marca.csv"
-    r = subprocess.run([sys.executable, str(SCRIPTS / "filter_trees.py"),
-                        "--grupo", "Dominante", "--min-prob", "0.7",
-                        "--output", str(out)],
-                       capture_output=True, text=True, cwd=ROOT)
+    r = run("filter_trees.py", "--grupo", "Dominante", "--min-prob", "0.7",
+            "--output", str(out))
     assert r.returncode == 0, r.stderr
     assert out.exists() and out.stat().st_size > 0
 
 
 @needs_data
+@needs_geo
 def test_site_summary_csv(tmp_path):
     out = tmp_path / "resumen.csv"
-    r = subprocess.run([sys.executable, str(SCRIPTS / "site_summary.py"),
-                        "--output", str(out)],
-                       capture_output=True, text=True, cwd=ROOT)
+    r = run("site_summary.py", "--output", str(out))
     assert r.returncode == 0, r.stderr
     assert out.exists() and out.stat().st_size > 0
+
+
+@needs_data
+@needs_geo
+def test_export_subset_bbox_validation(tmp_path):
+    """Un bbox invalido debe fallar con mensaje, no escribir un archivo."""
+    for bad in ["1,2,3", "5,5,1,1", "a,b,c,d"]:
+        r = run("export_subset.py", "--bbox", bad,
+                "--output", str(tmp_path / f"{bad}.gpkg"))
+        assert r.returncode != 0, f"bbox {bad} deberia fallar"
+        assert "Traceback" not in r.stderr, r.stderr
+
+
+@needs_data
+@needs_geo
+def test_export_subset_writes_features(tmp_path):
+    out = tmp_path / "subset.gpkg"
+    r = run("export_subset.py", "--bbox", "4444228,7514370,4445029,7515033",
+            "--output", str(out), "--overwrite")
+    assert r.returncode == 0, r.stderr
+    assert out.exists() and out.stat().st_size > 0
+    import geopandas as gpd
+    assert len(gpd.read_file(out)) > 0
+
+
+def _renderable_tiles():
+    """Teselas con DSM y DTM. Las que solo tienen DSM no se pueden renderizar."""
+    dsm = {p.name[: -len("_dsm.tif")] for p in (FEATURES / "dsm").glob("*_dsm.tif")}
+    dtm = {p.name[: -len("_dtm.tif")] for p in (FEATURES / "dtm").glob("*_dtm.tif")}
+    return sorted(dsm & dtm)
+
+
+@needs_render
+@has_tiles
+@pytest.mark.slow
+def test_render_productos_writes_pngs(tmp_path):
+    """Un render real produce los dos PNG pedidos, a resolucion baja."""
+    tiles = _renderable_tiles()
+    if not tiles:
+        pytest.skip("sin teselas con DSM y DTM")
+    r = run("render_productos.py", "--tile", tiles[0], "--level", "grupo",
+            "--products", "chm_map", "dsm_hillshade",
+            "--output-dir", str(tmp_path / "vis"), "--dpi", "30")
+    assert r.returncode == 0, r.stderr
+    pngs = sorted((tmp_path / "vis").glob("*.png"))
+    assert len(pngs) == 2, [p.name for p in pngs]
+    assert all(p.stat().st_size > 0 for p in pngs)
+
+
+@needs_render
+@has_tiles
+def test_render_productos_no_dir_on_invalid_tile(tmp_path):
+    """Un --tile invalido no debe dejar el directorio de salida creado.
+
+    Regresion: out_dir.mkdir se ejecutaba antes de validar la tesela.
+    """
+    out = tmp_path / "vis"
+    r = run("render_productos.py", "--tile", "NO_EXISTE",
+            "--output-dir", str(out), "--dpi", "30")
+    assert r.returncode != 0
+    assert not out.exists(), "creo el directorio pese a fallar"
+
+
+@needs_render
+def test_render_productos_list_tiles_runs():
+    r = run("render_productos.py", "--list-tiles")
+    assert r.returncode == 0, r.stderr
+    assert "renderizables" in r.stdout
