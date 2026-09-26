@@ -42,6 +42,7 @@ uv run python herramientas/scripts/compare_models.py --level grupo --metric macr
 
 # Recorte espacial para campo
 uv run --with geopandas python herramientas/scripts/export_subset.py --bbox "4444228,7514370,4445029,7515033" --output subset.gpkg
+```
 
 ### Generar productos visuales (CHM con copas, relieve DSM)
 
@@ -53,17 +54,30 @@ uv run --with rasterio --with geopandas --with matplotlib python herramientas/sc
   --output-dir visuales
 ```
 
+Con las librerías opcionales el resultado mejora (cortes Fisher-Jenks en la leyenda,
+escala gráfica y norte cartográfico):
+
+```bash
+uv run --with rasterio --with geopandas --with matplotlib \
+  --with mapclassify --with matplotlib-scalebar --with matplotlib-map-utils \
+  python herramientas/scripts/render_productos.py \
+  --tile IA_LIDAR_Data_001_tile_001_003 --level grupo --output-dir visuales
+```
+
+Opciones: `--dpi` (300 por defecto), `--azimuth` / `--altitude` (dirección del sol para
+el sombreado, 315°/50° por defecto), `--data-dir`, `--feat-dir`.
+
 > **Nota:** En zsh/fish, usar comillas para el nivel si se usa el pipe (`--level "grupo|especie"`) o simplemente usar uno solo (`--level grupo`). Teselas disponibles:
 > - `IA_LIDAR_Data_001_tile_001_003` (154 árboles)
 > - `IA_LIDAR_Data_001_tile_000_003` (138 árboles)
 > - `IA_LIDAR_Data_001_tile_001_004` (152 árboles)
 > Ver todas: `ls forest_lidar_pipeline/data/04_features/dsm/`
 
-### QGIS
+## QGIS
 
 Abrir `herramientas/qgis/INTA_Bosque_Yuto.qgz` en QGIS 3.28+. Capas: `species_predictions` (Dominante verde / Subdominante naranja), `trees` (ápices), `tiles` (54 teselas).
 
-### Licencia y cesión
+## Licencia y cesión
 
 - **Código**: MIT License
 - **Documentación/Resultados**: CC BY 4.0 (CEIA FIUBA + INTA Yuto)

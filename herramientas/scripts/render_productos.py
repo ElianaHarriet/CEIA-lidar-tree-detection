@@ -1,11 +1,24 @@
 #!/usr/bin/env python3
-"""Mapas temáticos LiDAR estilo profesional INTA/CONAE.
+"""Mapas temáticos LiDAR para inventario y campo (estilo operativo).
 
 Productos:
-  - chm_map: CHM con copas rellenas por clase + relieve fusionado + leyenda + escala + norte
-  - dsm_hillshade: relieve DSM con copas rellenas por clase
+  - chm_map: altura de copas fusionada con sombreado + copas por clase
+  - dsm_hillshade: relieve del dosel fusionado con sombreado + copas por clase
 
-Estilo: paleta profesional, escala gráfica, norte, leyenda con conteos, tipografía limpia.
+Ambos comparten un mismo sistema cartográfico: marco con coordenadas, CRS,
+escala gráfica graduada, norte, leyenda con conteos, encabezado y pie con fuente.
+
+Dependencias de render: rasterio, geopandas, matplotlib.
+Opcionales: mapclassify (cortes Fisher-Jenks en la leyenda), matplotlib-scalebar
+(escala grafica) y matplotlib-map-utils (norte). Si no estan, el script cae a
+equivalentes construidos internamente y el resultado sigue siendo utilizable.
+
+Uso:
+  uv run --with rasterio --with geopandas --with matplotlib --with mapclassify \\
+      --with matplotlib-scalebar --with matplotlib-map-utils \\
+      python herramientas/scripts/render_productos.py \\
+      --tile IA_LIDAR_Data_001_tile_001_003 --level grupo \\
+      --products chm_map dsm_hillshade --output-dir visuales
 """
 import argparse
 import sys
@@ -15,12 +28,14 @@ import numpy as np
 
 RPT = Path("forest_lidar_pipeline/data/06_reporting")
 FEAT = Path("forest_lidar_pipeline/data/04_features")
-GRUPO_COLORS = {"Dominante": "#1b7d32", "Subdominante": "#e65c00"}
-ESPECIE_COLORS = {
-    "SCLO": "#1b7d32", "HAIM": "#2e7d32", "ASQU": "#e65c00",
-    "ANCO": "#f57c00", "CAPA": "#ffb300",
-}
 
+GRUPO_COLORS = {"Dominante": "#1a6b3c", "Subdominante": "#c1660f"}
+GRUPO_LABEL = {"Dominante": "Dominante", "Subdominante": "Subdominante"}
+
+ESPECIE_COLORS = {
+    "SCLO": "#2d6a4f", "HAIM": "#5a9367", "ASQU": "#8fbc8f",
+    "ANCO": "#c98a4b", "CAPA": "#a4674a",
+}
 ESPECIE_LABEL = {
     "SCLO": "Schinopsis lorentzii (quebracho colorado)",
     "HAIM": "Handroanthus impetiginosus (lapacho rosado)",
@@ -29,21 +44,34 @@ ESPECIE_LABEL = {
     "CAPA": "Calycophyllum multiflorum (palo blanco)",
 }
 
+CHM_RAMP = ["#f2efe6", "#e3dcc8", "#cfc4a5", "#b8a97f", "#9c8b5f", "#7d6c45", "#5c4e2f"]
+DSM_RAMP = ["#e9efe0", "#cdd9bc", "#adc294", "#c9b458", "#b3853f", "#8a5a2b", "#5c3a1e"]
+
+INK = "#1a1a1a"
+MUTED = "#5a5a5a"
+FAINT = "#7a7a7a"
+PANEL = "#f7f7f4"
+
 
 def parse_args(argv=None):
-    ap = argparse.ArgumentParser(description="Mapas temáticos LiDAR estilo profesional")
-    ap.add_argument("--tile", default="IA_LIDAR_Data_001_tile_001_003")
+    ap = argparse.ArgumentParser(
+        description="Mapas temáticos LiDAR (operativo) con escala, norte y leyenda")
+    ap.add_argument("--tile", default="IA_LIDAR_Data_001_tile_001_003",
+                    help="nombre de la tesela, sin sufijos _dsm/_dtm")
     ap.add_argument("--level", choices=["grupo", "especie"], default="grupo")
     ap.add_argument("--products", nargs="+", choices=["chm_map", "dsm_hillshade"],
                     default=["chm_map", "dsm_hillshade"])
     ap.add_argument("--output-dir", default="visuales")
-    ap.add_argument("--dpi", type=int, default=200)
+    ap.add_argument("--dpi", type=int, default=300)
+    ap.add_argument("--azimuth", type=float, default=315.0, help="azimut del sol (deg)")
+    ap.add_argument("--altitude", type=float, default=50.0, help="altura del sol (deg)")
     ap.add_argument("--data-dir", default=str(RPT))
     ap.add_argument("--feat-dir", default=str(FEAT))
     return ap.parse_args(argv)
 
 
 def load_tile(feat_dir, tile):
+    """Lee DSM y DTM de la tesela y enmascara nodata antes de restar."""
     import rasterio
     dsm_p = Path(feat_dir) / "dsm" / f"{tile}_dsm.tif"
     dtm_p = Path(feat_dir) / "dtm" / f"{tile}_dtm.tif"
@@ -52,172 +80,285 @@ def load_tile(feat_dir, tile):
             sys.exit(f"error: falta {p}")
     with rasterio.open(dsm_p) as src:
         dsm = src.read(1).astype(float)
-        transform, crs, bounds = src.transform, src.crs, src.bounds
+        nod = -9999.0 if src.nodata is None else float(src.nodata)
+        transform, crs, bounds, res = src.transform, src.crs, src.bounds, src.res
     with rasterio.open(dtm_p) as src:
         dtm = src.read(1).astype(float)
-    chm = np.clip(dsm - dtm, 0, None)
-    return chm, dsm, transform, crs, bounds
+    valid = np.isfinite(dsm) & np.isfinite(dtm) & (dsm > nod + 1) & (dtm > nod + 1)
+    if not valid.any():
+        sys.exit(f"error: {tile} no tiene celdas válidas")
+    chm = np.where(valid, np.clip(dsm - dtm, 0.0, None), np.nan)
+    dsm_clean = np.where(valid, dsm, np.nan)
+    return chm, dsm_clean, transform, crs, bounds, res
 
 
 def load_vectors(data_dir, level, bounds):
     import geopandas as gpd
     trees_p = Path(data_dir) / "trees.gpkg"
-    spec_name = "species_predictions.gpkg" if level == "grupo" else "species_predictions_especie.gpkg"
-    spec_p = Path(data_dir) / spec_name
+    spec_p = Path(data_dir) / (
+        "species_predictions.gpkg" if level == "grupo"
+        else "species_predictions_especie.gpkg")
     for p in (trees_p, spec_p):
         if not p.exists():
             sys.exit(f"error: falta {p}")
-    xmin, ymin, xmax, ymax = bounds.left, bounds.bottom, bounds.right, bounds.top
-    crowns = gpd.read_file(trees_p, layer="crowns", bbox=(xmin, ymin, xmax, ymax))
+    bbox = (bounds.left, bounds.bottom, bounds.right, bounds.top)
+    crowns = gpd.read_file(trees_p, layer="crowns", bbox=bbox)
     try:
-        spec = gpd.read_file(spec_p, layer="predictions", bbox=(xmin, ymin, xmax, ymax))
+        spec = gpd.read_file(spec_p, layer="predictions", bbox=bbox)
     except Exception:
-        spec = gpd.read_file(spec_p, bbox=(xmin, ymin, xmax, ymax))
-    return crowns, spec
+        spec = gpd.read_file(spec_p, bbox=bbox)
+    merged = crowns.merge(spec[["treeID", "predicted_species"]], on="treeID", how="left")
+    return merged, spec
 
 
-def colors_for(spec, level):
-    import matplotlib.pyplot as plt
+def palette_for(level, values):
     if level == "grupo":
-        return [GRUPO_COLORS.get(v, "#777777") for v in spec["predicted_species"]], GRUPO_COLORS
-    cmap = plt.get_cmap("tab10")
-    cats = sorted(spec["predicted_species"].unique())
-    lut = {c: cmap(i % 10) for i, c in enumerate(cats)}
-    return [lut[v] for v in spec["predicted_species"]], lut
-
-
-def style_axes(ax, title, subtitle, crs_note="EPSG:5346"):
-    ax.set_title(title, fontsize=13, fontweight="bold", loc="left", pad=10)
-    ax.text(0.0, 1.02, subtitle, transform=ax.transAxes, fontsize=9, color="#555555",
-            ha="left", va="bottom")
-    ax.set_axis_off()
-    ax.set_facecolor("#f2f2f2")
-    for spine in ax.spines.values():
-        spine.set_visible(True)
-        spine.set_edgecolor("#333333")
-        spine.set_linewidth(1.2)
-
-
-def add_scalebar(ax, extent, length_m=50):
-    from matplotlib.patches import Rectangle
-    xmin, xmax, ymin, ymax = extent
-    x0, y0 = xmin + (xmax - xmin) * 0.03, ymin + (ymax - ymin) * 0.04
-    ax.add_patch(Rectangle((x0, y0), length_m, (ymax - ymin) * 0.008,
-                           facecolor="black", edgecolor="white", linewidth=0.8, zorder=5))
-    ax.text(x0 + length_m / 2, y0 + (ymax - ymin) * 0.02, f"{length_m} m",
-            ha="center", va="bottom", fontsize=8, zorder=5,
-            bbox=dict(facecolor="white", edgecolor="none", pad=1.5, alpha=0.85))
-
-
-def add_north(ax):
-    ax.annotate("N", xy=(0.96, 0.10), xytext=(0.96, 0.05), xycoords="axes fraction",
-                ha="center", va="center", fontsize=11, fontweight="bold",
-                arrowprops=dict(arrowstyle="-|>", color="black", lw=1.5),
-                bbox=dict(facecolor="white", edgecolor="black", boxstyle="circle,pad=0.35", alpha=0.9))
-
-
-def class_legend(ax, lut, counts=None):
-    from matplotlib.lines import Line2D
-    from matplotlib.patches import Patch
-    if counts:
-        handles = [Patch(facecolor=c, edgecolor="black", linewidth=0.6,
-                         label=f"{k} (n={counts.get(k, 0)})")
-                   for k, c in sorted(lut.items())]
+        base = GRUPO_COLORS
     else:
-        handles = [Line2D([0], [0], marker="o", color="w", markerfacecolor=c,
-                          markeredgecolor="black", markersize=8, label=k)
-                   for k, c in sorted(lut.items())]
-    leg = ax.legend(handles=handles, title="Clase predicha", loc="upper right",
-                    fontsize=8, title_fontsize=9, framealpha=0.94, edgecolor="#333333")
-    leg.get_frame().set_linewidth(0.8)
+        base = ESPECIE_COLORS
+    uniq = sorted({v for v in values if isinstance(v, str)})
+    lut = {v: base[v] for v in uniq if v in base}
+    lut.update({v: "#8a8a8a" for v in uniq if v not in base})
+    labels = {v: (ESPECIE_LABEL.get(v, v) if level == "especie" else GRUPO_LABEL.get(v, v))
+              for v in lut}
+    return lut, labels
 
 
-def hillshade(arr, azdeg=315, altdeg=45):
-    az, alt = np.radians(azdeg), np.radians(altdeg)
-    dy, dx = np.gradient(arr)
+def ramp(name):
+    from matplotlib.colors import LinearSegmentedColormap
+    return LinearSegmentedColormap.from_list(name, CHM_RAMP if name == "chm" else DSM_RAMP)
+
+
+def hillshade(arr, azimuth=315.0, altitude=50.0, vert_exag=1.6):
+    a = np.where(np.isfinite(arr), arr, np.nanmin(arr))
+    dy, dx = np.gradient(a * vert_exag)
     slope = np.pi / 2 - np.arctan(np.hypot(dx, dy))
     aspect = np.arctan2(-dx, dy)
+    az, alt = np.radians(azimuth), np.radians(altitude)
     shaded = np.sin(alt) * np.sin(slope) + np.cos(alt) * np.cos(slope) * np.cos(az - aspect)
-    return np.clip(shaded, 0, 1)
+    return np.clip(shaded, 0.0, 1.0)
 
 
-def relief_blend(values, vmin, vmax, cmap_name="viridis", shade_strength=0.55):
-    """Tintura de elevación fusionada con sombreado: aspecto de mapa LiDAR profesional."""
-    import numpy as np
+def shaded_rgb(values, cmap, vmin, vmax, azimuth, altitude, shade_mix=0.55):
+    from matplotlib.colors import Normalize
+    norm = Normalize(vmin=vmin, vmax=vmax)
+    filled = np.where(np.isfinite(values), values, vmin)
+    rgb = cmap(norm(filled))[..., :3]
+    shade = hillshade(values, azimuth, altitude)[..., None]
+    return np.clip(rgb * (1.0 - shade_mix + shade_mix * shade), 0.0, 1.0), norm
+
+
+def colorbar_ticks(values, k=5):
+    """Cortes Fisher-Jenks redondeados a multiplos legibles para la barra de color."""
+    vals = values[np.isfinite(values)]
+    vals = vals[vals > 0.5]
+    hi = float(np.nanpercentile(vals, 98)) if vals.size >= 20 else 0.0
+    if hi > 0:
+        try:
+            import mapclassify
+            bins = np.asarray(mapclassify.FisherJenks(vals, k=k).bins, dtype=float)
+            if bins.size:
+                hi = float(bins[-1])
+        except Exception:
+            pass
+    if hi <= 0:
+        finite = values[np.isfinite(values)]
+        hi = float(np.nanmax(finite)) if finite.size else 1.0
+    step = max(round(hi / k), 0.5)
+    ticks = [round(step * i, 1) for i in range(1, k + 1) if step * i < hi]
+    return ticks or [round(hi, 1)]
+
+
+def add_scalebar(ax, width_m, length_frac=0.22):
+    """Escala gráfica graduada con longitud redondeada (1-2-5)."""
+    target = width_m * length_frac
+    mag = 10 ** np.floor(np.log10(max(target, 1e-6)))
+    length = mag * 10
+    for mult in (1, 2, 2.5, 5, 10):
+        if mag * mult >= target:
+            length = mag * mult
+            break
+    try:
+        from matplotlib_scalebar.scalebar import ScaleBar
+        ax.add_artist(ScaleBar(
+            1, units="m", fixed_value=length, fixed_units="m", location="lower left",
+            box_alpha=0.88, box_color=PANEL, color=INK, border_pad=0.5, sep=3,
+            font_properties={"size": 7.5}))
+        return
+    except Exception:
+        pass
+    from matplotlib.patches import Rectangle
+    x0 = ax.get_xlim()[0] + width_m * 0.04
+    y0 = ax.get_ylim()[0] + (ax.get_ylim()[1] - ax.get_ylim()[0]) * 0.035
+    h = (ax.get_ylim()[1] - ax.get_ylim()[0]) * 0.006
+    ax.add_patch(Rectangle((x0, y0), length / 2, h, facecolor=INK,
+                           edgecolor=INK, linewidth=0.6, zorder=6))
+    ax.add_patch(Rectangle((x0 + length / 2, y0), length / 2, h, facecolor="white",
+                           edgecolor=INK, linewidth=0.6, zorder=6))
+    ax.text(x0, y0 + h * 2.2, "0", ha="center", va="bottom", fontsize=7, zorder=6)
+    ax.text(x0 + length, y0 + h * 2.2, f"{length:g} m", ha="center", va="bottom",
+            fontsize=7, zorder=6)
+
+
+def add_north(ax, crs):
+    """Norte cartográfico; usa matplotlib-map-utils si está disponible."""
+    try:
+        from matplotlib_map_utils.north_arrows import NorthArrow
+        ax.add_artist(NorthArrow(
+            ax=ax, loc="upper right", scale=0.085,
+            rotation={"crs": crs} if crs is not None else 0,
+            facecolor=PANEL, edgecolor=INK, linewidth=0.9))
+        return
+    except Exception:
+        pass
+    ax.annotate("N", xy=(0.955, 0.955), xytext=(0.955, 0.865),
+                xycoords="axes fraction", textcoords="axes fraction",
+                ha="center", va="center", fontsize=9, fontweight="bold", color=INK,
+                arrowprops=dict(arrowstyle="-|>,head_width=0.2,head_length=0.45",
+                                color=INK, lw=1.1), zorder=6)
+
+
+def frame_map(ax, extent, crs):
+    ax.set_xlim(extent.left, extent.right)
+    ax.set_ylim(extent.bottom, extent.top)
+    ax.set_aspect("equal")
+    ax.set_facecolor("white")
+    for sp in ax.spines.values():
+        sp.set_visible(True)
+        sp.set_color(INK)
+        sp.set_linewidth(0.9)
+    ax.tick_params(direction="out", length=3, width=0.7, colors=INK, labelsize=7.5)
+    ax.set_xlabel("Easting (m)", fontsize=7.5, color=INK)
+    ax.set_ylabel("Northing (m)", fontsize=7.5, color=INK)
+    ax.text(0.5, -0.085, f"CRS: {crs.to_string() if crs is not None else 'desconocido'}",
+            transform=ax.transAxes, ha="center", va="top", fontsize=6.8, color=FAINT)
+
+
+def draw_crowns(ax, merged, lut, filled=True, alpha=0.6):
+    for cls, sub in merged.groupby("predicted_species", dropna=True):
+        color = lut.get(cls, "#8a8a8a")
+        sub.plot(ax=ax, facecolor=color if filled else "none",
+                 edgecolor="white" if filled else INK,
+                 linewidth=0.35, alpha=alpha if filled else 0.85, zorder=3)
+
+
+def add_legend(ax, lut, labels, counts, title):
+    from matplotlib.patches import Patch
+    order = sorted(lut, key=lambda k: (-int(counts.get(k, 0)), k))
+    handles = [Patch(facecolor=lut[k], edgecolor=INK, linewidth=0.6,
+                     label=f"{labels[k]}  (n={int(counts.get(k, 0))})")
+               for k in order]
+    leg = ax.legend(handles=handles, title=title, loc="upper left",
+                    bbox_to_anchor=(0.0, -0.075), fontsize=7.5, title_fontsize=8,
+                    frameon=True, framealpha=0.95, edgecolor=INK, borderpad=0.7,
+                    labelspacing=0.5, handlelength=1.4, handletextpad=0.7)
+    leg.get_frame().set_linewidth(0.7)
+    leg.get_frame().set_facecolor("white")
+
+
+def new_figure():
     import matplotlib.pyplot as plt
-    norm = np.clip((np.nan_to_num(values) - vmin) / max(vmax - vmin, 1e-9), 0, 1)
-    rgb = plt.get_cmap(cmap_name)(norm)[..., :3]
-    shade = hillshade(np.nan_to_num(values))[..., None]
-    return np.clip(rgb * (1 - shade_strength + shade_strength * shade), 0, 1)
+    fig = plt.figure(figsize=(9.0, 9.9))
+    gs = fig.add_gridspec(1, 2, width_ratios=[1, 0.04], left=0.078, right=0.90,
+                          top=0.895, bottom=0.115, wspace=0.045)
+    return fig, fig.add_subplot(gs[0]), fig.add_subplot(gs[1])
+
+
+def add_header(fig, title, subtitle):
+    fig.text(0.035, 0.972, title, ha="left", va="top", fontsize=13,
+             fontweight="bold", color=INK)
+    fig.text(0.035, 0.940, subtitle, ha="left", va="top", fontsize=8.5, color=MUTED)
+
+
+def add_footer(fig, text):
+    fig.text(0.035, 0.022, text, ha="left", va="bottom", fontsize=6.8, color=FAINT)
 
 
 def main(argv=None):
     args = parse_args(argv)
-
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
-    import numpy as np
 
-    data_dir = Path(args.data_dir)
-    feat_dir = Path(args.feat_dir)
     out_dir = Path(args.output_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    chm, dsm, transform, crs, bounds = load_tile(feat_dir, args.tile)
-    crowns, spec = load_vectors(data_dir, args.level, bounds)
+    chm, dsm, _transform, crs, bounds, res = load_tile(args.feat_dir, args.tile)
+    merged, spec = load_vectors(args.data_dir, args.level, bounds)
+    lut, labels = palette_for(args.level, spec["predicted_species"])
+    counts = spec["predicted_species"].value_counts().to_dict()
     extent = [bounds.left, bounds.right, bounds.bottom, bounds.top]
-    cols, lut = colors_for(spec, args.level)
-    subtitle = f"{args.tile} · {len(spec)} árboles · {crs.to_string() if crs else 'EPSG:5346'}"
+    width_m = bounds.right - bounds.left
+    crs_txt = crs.to_string() if crs is not None else "desconocido"
+    subtitle = (f"{len(spec)} árboles · {width_m:.0f} × "
+                f"{bounds.top - bounds.bottom:.0f} m · resolución {res[0]:.0f} m · "
+                f"sombreado {args.azimuth:.0f}°/{args.altitude:.0f}°")
+    legend_title = "Predicción (grupo)" if args.level == "grupo" else "Predicción (especie)"
+    source = "CEIA FIUBA / INTA Yuto · fuente: forest_lidar_pipeline · MDT/CHM derivados de LiDAR"
 
     made = []
     if "chm_map" in args.products:
-        vmax = float(np.nanpercentile(chm, 99)) if np.any(~np.isnan(chm)) else 1.0
-        vmax = max(vmax, 0.5)
-        fig, ax = plt.subplots(figsize=(10, 10.5))
-        ax.imshow(relief_blend(chm, 0, vmax), extent=extent, origin="upper")
-        if not crowns.empty and not spec.empty:
-            merged = crowns.merge(spec[["treeID", "predicted_species"]], on="treeID", how="left")
-            for cls, sub in merged.groupby("predicted_species", dropna=False):
-                color = dict(lut).get(cls, "#777777") if isinstance(cls, str) else "#777777"
-                sub.plot(ax=ax, facecolor=color, edgecolor="black", linewidth=0.4,
-                         alpha=0.55, zorder=3)
-        style_axes(ax, "Altura de copas (CHM) con predicción por árbol", subtitle)
-        sm = plt.cm.ScalarMappable(cmap="viridis", norm=plt.Normalize(vmin=0, vmax=vmax))
-        cbar = fig.colorbar(sm, ax=ax, shrink=0.82, pad=0.02)
-        cbar.set_label("Altura sobre el suelo (m)", fontsize=9)
-        class_legend(ax, lut, spec["predicted_species"].value_counts().to_dict())
-        add_scalebar(ax, extent)
-        add_north(ax)
+        fig, ax, cax = new_figure()
+        cmap = ramp("chm")
+        vmax = float(np.nanpercentile(chm, 98))
+        rgb, norm = shaded_rgb(chm, cmap, 0.0, max(vmax, 0.5),
+                               args.azimuth, args.altitude, shade_mix=0.5)
+        rgb[np.isnan(chm)] = 1.0
+        ax.imshow(rgb, extent=extent, origin="upper", interpolation="bilinear", zorder=1)
+        draw_crowns(ax, merged, lut, filled=True, alpha=0.55)
+        ax.scatter(spec.geometry.x, spec.geometry.y, s=3.5, c=INK,
+                   edgecolors="none", zorder=4, alpha=0.6)
+        frame_map(ax, bounds, crs)
+        add_scalebar(ax, width_m)
+        add_north(ax, crs)
+        cb = fig.colorbar(plt.cm.ScalarMappable(norm=norm, cmap=cmap), cax=cax)
+        cb.set_ticks(colorbar_ticks(chm))
+        cb.ax.tick_params(labelsize=7.5, colors=INK, length=3, width=0.7)
+        cb.outline.set_linewidth(0.7)
+        cb.outline.set_color(INK)
+        cb.set_label("Altura sobre el suelo (m)", fontsize=8.5, color=INK, labelpad=8)
+        add_legend(ax, lut, labels, counts, legend_title)
+        add_header(fig, f"Altura de copas y composición por {args.level} — {args.tile}",
+                   subtitle)
+        add_footer(fig, source)
         p = out_dir / f"{args.tile}_{args.level}_chm_map.png"
-        fig.savefig(p, dpi=args.dpi, bbox_inches="tight")
+        fig.savefig(p, dpi=args.dpi, facecolor="white")
         plt.close(fig)
         made.append(p)
 
     if "dsm_hillshade" in args.products:
-        fig, ax = plt.subplots(figsize=(10, 10.5))
-        shade = hillshade(np.nan_to_num(dsm))[..., None]
-        ax.imshow(np.repeat(shade, 3, axis=2), cmap="gray", extent=extent, origin="upper")
-        if not crowns.empty and not spec.empty:
-            merged = crowns.merge(spec[["treeID", "predicted_species"]], on="treeID", how="left")
-            for cls, sub in merged.groupby("predicted_species", dropna=False):
-                color = dict(lut).get(cls, "#777777") if isinstance(cls, str) else "#777777"
-                sub.plot(ax=ax, facecolor=color, edgecolor="white", linewidth=0.4,
-                         alpha=0.6, zorder=3)
-        if not spec.empty:
-            ax.scatter(spec.geometry.x, spec.geometry.y, c="black", s=8,
-                       edgecolors="white", linewidths=0.4, zorder=4)
-        style_axes(ax, "Relieve del dosel (DSM) con copas por clase", subtitle)
-        class_legend(ax, lut, spec["predicted_species"].value_counts().to_dict())
-        add_scalebar(ax, extent)
-        add_north(ax)
+        fig, ax, cax = new_figure()
+        cmap = ramp("dsm")
+        z = dsm - np.nanmin(dsm)
+        lo = float(np.nanpercentile(z, 2))
+        hi = float(np.nanpercentile(z, 99))
+        rgb, norm = shaded_rgb(z, cmap, lo, max(hi, lo + 0.5),
+                               args.azimuth, args.altitude, shade_mix=0.6)
+        rgb[np.isnan(z)] = 1.0
+        ax.imshow(rgb, extent=extent, origin="upper", interpolation="bilinear", zorder=1)
+        draw_crowns(ax, merged, lut, filled=True, alpha=0.62)
+        ax.scatter(spec.geometry.x, spec.geometry.y, s=3.5, c=INK,
+                   edgecolors="none", zorder=4, alpha=0.65)
+        frame_map(ax, bounds, crs)
+        add_scalebar(ax, width_m)
+        add_north(ax, crs)
+        cb = fig.colorbar(plt.cm.ScalarMappable(norm=norm, cmap=cmap), cax=cax)
+        cb.outline.set_linewidth(0.7)
+        cb.outline.set_color(INK)
+        cb.ax.tick_params(labelsize=7.5, colors=INK, length=3, width=0.7)
+        cb.set_label("Cota sobre el nivel del mar (m)", fontsize=8.5, color=INK, labelpad=8)
+        add_legend(ax, lut, labels, counts, legend_title)
+        add_header(fig, f"Relieve del dosel y cobertura arbórea — {args.tile}", subtitle)
+        add_footer(fig, source + " · puntos = ápice de copa")
         p = out_dir / f"{args.tile}_{args.level}_dsm_hillshade.png"
-        fig.savefig(p, dpi=args.dpi, bbox_inches="tight")
+        fig.savefig(p, dpi=args.dpi, facecolor="white")
         plt.close(fig)
         made.append(p)
 
     for p in made:
         print(f"escrito: {p}")
+    if not made:
+        sys.exit("error: ningún producto generado")
 
 
 if __name__ == "__main__":
