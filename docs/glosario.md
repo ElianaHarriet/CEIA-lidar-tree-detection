@@ -8,8 +8,13 @@ Código estándar por punto (2 = suelo, 7 = ruido, vegetación = resto). En este
 ### CRS / EPSG:5346
 Sistema de referencia de coordenadas. En este proyecto: POSGAR 2007 faja 4 (metros); todo el pipeline y los GeoPackage trabajan en EPSG:5346. Los recortes de `export_subset.py` exigen ese CRS.
 
+### Filtrado de ruido (denoise)
+Eliminación de puntos atípicos (aves, retornos erráticos) antes de procesar. En este proyecto: etapa `denoise` con PDAL previa a la clasificación; sin este paso el ruido contamina suelo y copas.
+
 ### HAG (Height Above Ground)
 Altura de cada punto sobre el suelo local (nube normalizada). En este proyecto: se obtiene restando el DTM; `z_median` 0,0 en 54/54 teselas verifica la normalización.
+
+En profundidad: el LiDAR mide alturas absolutas (cota sobre el nivel del mar), pero un árbol de 15 m en una loma y otro de 15 m en un bajo tienen cotas distintas. Sin normalizar, ninguna medida de altura sirve para comparar árboles ni para segmentar. Restar el DTM convierte cada punto en "altura sobre el suelo que pisa", que es la magnitud con significado forestal. Por eso toda la cadena (CHM, features, modelos) cuelga de la calidad del DTM: si el suelo está mal clasificado, todas las alturas arrastran el error. El control es la mediana de puntos de suelo por tesela pegada a 0 m.
 
 ### Intensidad
 Amplitud del retorno, depende del material y la humedad. En este proyecto: `intensity_mean`, `intensity_std`, `intensity_cv` son features; `intensity_cv` es la segunda variable SHAP (0,027).
@@ -19,6 +24,9 @@ Formatos de nube de puntos; LAZ es la versión comprimida. En este proyecto: ent
 
 ### LiDAR
 Medición de distancias por pulsos láser desde un sensor aerotransportado. En este proyecto: vuelo `IA_LIDAR_Data_001.las` (4,5 GB, 131 millones de puntos, EPSG:5346).
+
+### PDAL
+Biblioteca de pipelines de nubes de puntos (filtros encadenables en JSON). En este proyecto: `denoise_data.py` filtra ruido con pipeline PDAL.
 
 ### Retorno (return)
 Cada pulso láser puede generar varios retornos (primer retorno = copa, último = suelo). En este proyecto: `number_of_returns` cuenta retornos por pulso; `mean_return_number` y `return_penetration_ratio` son features y la penetración distingue copas densas de ralas.
@@ -31,11 +39,18 @@ Subdivisión espacial para procesar la nube por partes. En este proyecto: 54 tes
 ### CHM / nDSM (Canopy Height Model)
 Altura de la vegetación: DSM menos DTM. En este proyecto: se construye por máximo HAG por celda (`_build_chm`); es la entrada de la segmentación.
 
+En profundidad: el CHM aplasta la nube 3D a una imagen 2D donde cada píxel vale "altura de lo más alto". Esa simplificación es lo que permite usar visión por computadora clásica (filtros de máximos, watershed) en vez de razonar en 3D. El costo: se pierde la estructura vertical interna (un árbol bajo tapado por otro desaparece del CHM) y la resolución de celda manda (a 2 m, dos ápices a menos de 2 m se fusionan en un píxel). Por eso el CHM de segmentación se construye más fino que el de 2 m de los rásteres de reporte.
+
 ### DSM (Digital Surface Model)
 Ráster de la superficie superior (vegetación incluida). En este proyecto: 54/54 teselas por máximo Z con relleno TIN.
 
 ### DTM (Digital Terrain Model)
 Ráster del terreno desnudo. En este proyecto: resolución 2 m por tesela; 52/54 teselas válidas (2 de borde sin celdas, WARNING documentado).
+
+### Efecto de borde
+Artefactos por cortar la nube en teselas: copas partidas y puntos contados dos veces. En este proyecto: `clean_border_tiles` y `border_dedup` (2.671 → 2.442) lo corrigen; explica el conteo acumulado de 217,3 M.
+
+En profundidad: partir en teselas es obligatorio (la nube no entra en memoria), pero todo árbol que cae sobre un corte aparece en dos teselas y se segmenta dos veces. Sin corrección, el inventario sobrestima individuos y las coberturas por tesela se inflan. La deduplicación compara pares de candidatos entre teselas vecinas y conserva uno solo, con 356 pares detectados y 229 removidos. Es también la razón de que la cobertura bruta supere el 100 %: antes de deduplicar, las copas de borde se suman dos veces.
 
 ### Suavizado gaussiano
 Promediado ponderado con campana gaussiana para atenuar ruido sin borrar picos. En este proyecto: `chm_smooth_sigma: 3.0` suaviza el CHM antes de detectar ápices.
@@ -63,10 +78,20 @@ Eliminación de picos duplicados cercanos (supresión de no-máximos). En este p
 ### VWF (Variable Window Filter)
 Detección de máximos locales con ventana proporcional a la altura local (Popescu y Wynne 2004): evita fragmentar copas altas. En este proyecto: `_detect_tree_tops` con ventana `a + b·h`, cuantizada a múltiplos de 4 píxeles.
 
+En profundidad: con ventana fija pasa lo peor de los dos mundos: si es chica, una copa grande y rugosa genera varios picos falsos (sobresegmentación); si es grande, dos árboles bajos y juntos se fusionan en uno (subsegmentación). La ventana variable adapta la búsqueda al tamaño esperado del árbol en cada píxel: donde el CHM es alto busca picos separados, donde es bajo admite picos juntos. Los parámetros `a` y `b` se calibraron por barrido y la cuantización a múltiplos de 4 píxeles abarata el cómputo con error acotado a 1,5 m. Aun así, el techo medido del método en este bosque ronda precisión 0,78: la validación de campo siempre hace falta.
+
 ### Watershed
 Crecimiento de regiones desde semilla (los ápices) sobre el CHM invertido. En este proyecto: `skimage.segmentation.watershed` delimita cada copa (`_watershed_crowns`).
 
+En profundidad: la idea es geográfica, los ápices son nacientes y el algoritmo inunda el relieve invertido hasta que las cuencas se tocan: cada cuenca es una copa. Funciona bien cuando los ápices están bien puestos y mal cuando hay picos falsos (cada pico espurio se vuelve un "árbol"). Por eso watershed nunca va solo: depende del VWF más la supresión de ápices y del filtrado por área mínima. El resultado son etiquetas por píxel que después se transfieren a los puntos 3D (`_assign_points_watershed`), porque la clasificación final necesita la nube completa, no solo el ráster.
+
 ## Features
+
+### Cobertura bruta / neta
+Bruta: suma de áreas de copas (supera 100 % por superposición). Neta: área de la unión (real). En este proyecto: 112,11 % bruta vs 63,07 % neta; la neta es la referencia operativa.
+
+### Coeficiente de variación (CV)
+Desvío sobre media: dispersión relativa. En este proyecto: `h_cv` (rango 0–5) describe copas parejas vs irregulares en altura.
 
 ### Densidad 2D / 3D
 Puntos por unidad de área o volumen. En este proyecto: `point_density_2d`, `point_density_3d`; diagnostican teselas ralas.
@@ -80,6 +105,12 @@ Relación entre eje mayor y menor de la proyección de la copa (componentes prin
 ### Envolvente convexa (convex hull)
 Polígono convexo mínimo que encierra los puntos: aproxima área y compacidad de copa. En este proyecto: `crown_area_m2` y `crown_solidity` (área sobre envolvente).
 
+### Esbeltez (hw_ratio)
+Altura sobre raíz del área de copa: árboles esbeltos vs achaparrados. En este proyecto: `hw_ratio` (rango 0–15), adimensional.
+
+### Especies del sitio (códigos)
+Cinco especies de gran porte: SCLO quebracho colorado (*Schinopsis lorentzii*), HAIM lapacho rosado (*Handroanthus impetiginosus*), ASQU quebracho blanco (*Aspidosperma quebracho-blanco*), ANCO cebil (*Anadenanthera colubrina*), CAPA palo blanco (*Calycophyllum multiflorum*). En este proyecto: `config/taxonomy.yaml`; Dominante = HAIM+SCLO, Subdominante = resto.
+
 ### Excentricidad de copa
 Desplazamiento del ápice respecto del centroide, normalizado por el radio. En este proyecto: `crown_eccentricity`; detecta copas inclinadas o segmentación corrida.
 
@@ -88,6 +119,9 @@ Proporción de puntos de la copa en carasoleada. En este proyecto: `sunlit_fract
 
 ### Índices de vegetación RGB
 Combinaciones de bandas que resaltan verdor: GLI, VARI, ExG, ExGR, NDI, TGI, RGBVI más cocientes rg/rb/gb. En este proyecto: `compute_vegetation_indices`; señal espectral sin sensor multiespectral.
+
+### Intensidad corregida
+Intensidad compensada por ángulo de escaneo (la reflectancia depende de la dirección). En este proyecto: `intensity_corrected_mean`; evita que la geometría del vuelo sesgue el color.
 
 ### Percentiles de altura (h_p10…h_p95)
 Distribución vertical de puntos por árbol. En este proyecto: `h_p95` y `h_mean` entre las variables SHAP principales.
@@ -115,8 +149,13 @@ Volumen 3D ocupado por la copa. En este proyecto: `crown_volume_m3`, séptima va
 ### Ablación
 Comparar con y sin un componente para medir su aporte. En este proyecto: estructural (0,724) vs estructural+RGB (0,558): RGB rechazado (−16,63 pp, umbral +2,0).
 
+En profundidad: la ablación responde si algo "aporta de verdad" o solo decora. Aquí el resultado fue contraintuitivo: agregar 84 variables de color empeoró 16 puntos. Con 38 muestras y 111 variables, el modelo no aprende color, aprende ruido: cada variable extra es una oportunidad más de memorizar los 38 casos. La lección es que "más información" no es "más señal" cuando los datos son pocos. El color queda guardado y versionado para cuando haya más etiquetas, y la decisión de hoy es no usarlo.
+
 ### Adam
 Optimizador por gradiente con momento adaptativo por parámetro. En este proyecto: entrena PointNet++ con tasa fija 0,001.
+
+### Barrido en grilla (grid search)
+Probar combinaciones exhaustivas de hiperparámetros. En este proyecto: `param_sweep_segmentation.py` calibra VWF y watershed (etapa congelada, ejecución manual).
 
 ### class_weight
 Ponderación de clases para compensar desbalance. En este proyecto: `balanced_subsample` en grupo, `balanced` en especie.
@@ -148,6 +187,8 @@ Búsqueda bayesiana de hiperparámetros. En este proyecto: `tune_baselines*` (50
 ### PointNet++
 Red neuronal que opera directo sobre nubes de puntos (conjuntos desordenados). En este proyecto: clasificador MLP `32-64-128-256` sobre 2.048 puntos por árbol; 0,567 en grupo, por debajo del tabular con n=38.
 
+En profundidad: en vez de resumir cada árbol en 27 números hechos a mano, PointNet++ mira los 2.048 puntos crudos y aprende sola qué mirar. Con miles de árboles etiquetados suele ganar; con 38 pierde contra Random Forest (0,567 vs 0,705) porque una red con miles de parámetros y 38 ejemplos memoriza en vez de generalizar. Queda como vía abierta: si INTA junta los 58+ árboles del plan de muestreo, el modelo 3D es el primer candidato a reevaluar. Necesita GPU para entrenar; en CPU solo se ejecuta inferencia.
+
 ### Random Forest
 Ensamble de árboles de decisión por voto. En este proyecto: mejor modelo HU7 (0,705 ±0,109) con 275 árboles, profundidad 16 (`train.final_eval.rf_grupo`).
 
@@ -156,6 +197,8 @@ Función que deja pasar solo valores positivos (max(0,x)). En este proyecto: act
 
 ### SHAP
 Atribución del aporte de cada variable a cada predicción. En este proyecto: `TreeExplainer` sobre RF (38×111) más importancia por permutación honesta sobre el hold-out.
+
+En profundidad: un modelo que acierta sin explicar por qué no sirve para gestión forestal: nadie marca un árbol para raleo porque "la computadora dice". SHAP reparte el crédito de cada predicción entre variables, y el ranking resultante (`saturation_mean`, `intensity_cv`, `height_m`) dice qué mira el modelo: color de copa, densidad del retorno y altura. Eso permite dos cosas: auditar que el modelo usa señales físicamente razonables (y no artefactos del vuelo) y orientar el próximo muestreo (si la altura manda, medir alturas de campo con más cuidado). La importancia por permutación sobre el hold-out es el control honesto: mide el aporte en datos que el modelo nunca vio.
 
 ### Softmax / entropía cruzada
 Softmax convierte puntajes en probabilidades; entropía cruzada es la pérdida a minimizar. En este proyecto: salida y pérdida de PointNet++ (`CrossEntropyLoss` con pesos de clase).
@@ -168,32 +211,51 @@ Potenciación por gradiente sobre árboles (implementaciones eficiente y ligera)
 
 ## Validación
 
+### Fuga de datos (leakage)
+Información de evaluación filtrada al entrenamiento (ej: elegir variables con todos los datos). En este proyecto: hold-out 26/12 sin fuga entre zonas; el 0,78 con 10 features se descarta por fuga en el ranking.
+
+En profundidad: la fuga es el error más caro porque infla las métricas sin que nada falle visiblemente. El caso de este proyecto es de manual: elegir las 10 mejores variables mirando los 38 árboles y después "evaluar" sobre esos mismos 38 da 0,78, un número que evapora en cuanto el modelo ve bosque nuevo. La defensa tiene dos capas: separación espacial estricta (nada del norte toca el entrenamiento) y la regla de que toda decisión (variables, umbrales, hiperparámetros) se toma solo con datos de entrenamiento. Cada vez que un número parece demasiado bueno, la primera sospecha es fuga.
+
 ### Hold-out 26/12
 Zona norte reservada: 26 entrenan, 12 evalúan. En este proyecto: RF grupo 0,580; es la referencia para decisiones, no el CV.
+
+En profundidad: la validación cruzada mezcla pliegues de todo el sitio, así que el modelo siempre vio bosque parecido al de prueba. El hold-out norte es otra historia: es una zona completa que el modelo nunca vio, con otra composición (8 dominantes y 4 subdominantes). Por eso 0,580 duele más que 0,705 pero vale más: mide lo que pasaría al llevar el modelo a un bosque nuevo. La regla operativa es directa: ninguna decisión de gestión se toma con el CV; se toma con el hold-out.
 
 ### Join espacial 7,0 m
 Vinculación de etiquetas de campo con ápices por cercanía. En este proyecto: 38/48 vinculadas a 7,0 m (óptimo del barrido 5–15 m); el árbol 48 con geometría nula no es recuperable.
 
+En profundidad: el GPS de campo y el ápice LiDAR del mismo árbol casi nunca coinciden exacto: hay error de GPS, la copa se desplaza del tronco y el ápice detectado puede correrse. El join une cada etiqueta con el ápice más cercano dentro de un radio, y el radio se eligió por barrido: a 5 m se pierden árboles reales (34 vinculados), a 15 m aparecen colisiones (un ápice reclamado por dos etiquetas). 7,0 m maximiza vinculados (38) con una sola ambigüedad. Es el cuello de botella silencioso del proyecto: de 120 árboles de campo solo 38 llegan al modelo, y cada metro de tolerancia de más o de menos cambia el conjunto de entrenamiento.
+
 ### macro-F1 / balanced accuracy
 macro-F1: promedio no ponderado del F1 por clase (castiga clases raras). En este proyecto: métrica principal HU7 (0,705) y HU8 (0,544).
+
+En profundidad: la exactitud global (accuracy) miente con clases desbalanceadas: un modelo que dice "todo es subdominante" acierta el 60 % sin saber nada. macro-F1 promedia el desempeño por clase con igual peso, así que una clase rara mal clasificada hunde el número aunque sean pocos casos. Por eso es la métrica del Charter y por eso HU8 da 0,544 aunque SCLO llegue a 0,86: HAIM y ANCO en cero arrastran el promedio. Leer macro-F1 es leer al peor alumno, no al promedio del curso.
 
 ### Matriz de confusión
 Tabla de aciertos y confusiones por clase. En este proyecto: grupo CV `[[14,9],[2,13]]`; hold-out `[[3,5],[0,4]]` (5 dominantes como subdominantes).
 
 ### Precisión / exhaustividad (recall)
-Precisión: de lo predicho como clase X, cuánto acierta. Exhaustividad: de la clase X real, cuánto recupera. En este proyecto: hold-out grupo con precisión 1,00/0,44 y exhaustividad 0,375/1,00 (dominante/subdominante).
+Precisión: de lo predicho como clase X, cuánto acierta. Exhaustividad: de la clase X real, cuánto recupera. El F1 las combina (F-beta las pondera). En este proyecto: hold-out grupo con precisión 1,00/0,44 y exhaustividad 0,375/1,00 (dominante/subdominante).
 
 ### Sobreajuste (train-38)
 Entrenar y evaluar sobre los mismos 38 da valores inflados. En este proyecto: 0,972 en grupo; solo referencia, nunca decisión.
 
+En profundidad: con 111 variables y 38 muestras, memorizar es más fácil que aprender: el modelo puede guardar cada árbol casi individualmente y "acertar" 0,972 sin haber entendido nada del bosque. Ese número no predice el futuro, describe el pasado. Sirve para una sola cosa: verificar que el pipeline funciona (si ni memorizando acierta, hay un bug). La generalización real la miden el CV espacial y el hold-out, siempre más bajos y siempre más honestos.
+
 ### Taxonomía grupo / especie
 Dos niveles: grupo ecológico binario (Dominante/Subdominante) y 5 especies. En este proyecto: el grupo es un proxy operativo (familia 1:1 con especie, sin ganancia); HU7 usa grupo, HU8 especie como borrador.
+
+En profundidad: el Charter pedía clasificar por familia (hasta 6 categorías), pero en este bosque cada familia tiene una sola especie muestreada: predecir familia o especie es exactamente el mismo problema. La salida fue agrupar por rol ecológico (emergentes del dosel vs estrato intermedio), que además de dar un problema binario aprendible con 38 casos, responde una pregunta de gestión directa: dónde están los grandes. El costo es honestidad taxonómica: el modelo no distingue quebracho colorado de lapacho, y eso debe quedar claro antes de usarlo en un inventario oficial.
 
 ### Validación cruzada espacial
 Pliegues contiguos en el espacio en vez de aleatorios, para no filtrar vecindad. En este proyecto: 3 pliegues contiguos en Y (13/13/12 árboles).
 
+En profundidad: con validación cruzada común, un árbol de prueba puede estar a 5 metros de uno de entrenamiento: misma loma, mismo suelo, casi el mismo bosque. El modelo "acierta" porque reconoce el lugar, no la especie. Los pliegues contiguos obligan a generalizar a otra zona del sitio, y la dispersión entre pliegues (0,690 / 0,845 / 0,580) ya avisa que el norte es distinto del resto. Esa varianza entre pliegues es información, no ruido: anticipa cuánto puede caer el modelo en bosque nuevo.
+
 ### Varianza por semillas
 Estabilidad ante distintas semillas aleatorias. En este proyecto: `seed_variance_report.json` (grupo 0,682 ±0,037 con semillas 42/1/7/123); HU7 es limítrofe según semilla.
+
+En profundidad: Random Forest tiene azar interno (qué muestras y variables prueba cada árbol). Con miles de datos ese azar se promedia y da igual; con 38, cambiar la semilla mueve el resultado de 0,647 a 0,730. Eso significa que el 0,705 reportado tiene suerte adentro: dos de cuatro semillas caen bajo el umbral 0,70. No invalida el modelo, pero obliga a reportar el rango y no un número puntual. Es la evidencia más directa de que hacen falta más etiquetas.
 
 ## Trazabilidad y reproducción
 
