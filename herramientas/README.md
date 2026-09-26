@@ -6,7 +6,7 @@ Scripts CLI sobre los resultados del pipeline. Se ejecutan desde la raíz del re
 
 | Carpeta | Contenido |
 |---|---|
-| `scripts/` | 5 CLI: `inspect_tree.py`, `filter_trees.py`, `site_summary.py`, `compare_models.py`, `export_subset.py` |
+| `scripts/` | 6 CLI: `inspect_tree.py`, `filter_trees.py`, `site_summary.py`, `compare_models.py`, `export_subset.py`, `render_productos.py` |
 | `qgis/` | `INTA_Bosque_Yuto.qgz` (lee `forest_lidar_pipeline/data/06_reporting/`, sin copias de datos), `estilos/` |
 
 ## Uso (desde la raíz del repo)

@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[2]
 SCRIPTS = ROOT / "herramientas" / "scripts"
 DATA = ROOT / "forest_lidar_pipeline" / "data" / "06_reporting"
 
-CLI = ["inspect_tree.py", "filter_trees.py", "site_summary.py", "compare_models.py", "export_subset.py"]
+CLI = ["inspect_tree.py", "filter_trees.py", "site_summary.py", "compare_models.py", "export_subset.py", "render_productos.py"]
 needs_data = pytest.mark.skipif(
     not (DATA / "species_predictions.gpkg").exists(),
     reason="sin datos del pipeline (correr dvc repro primero)",

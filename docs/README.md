@@ -111,7 +111,7 @@ INTA Yuto opera desde `forest_lidar_pipeline/` con un único archivo `params.yam
 | Ruta | Canónica | Notas |
 |---|---|---|
 | `forest_lidar_pipeline/data/` | sí | `06_reporting/consolidated_report` con 0,705, partición `holdout` 26/12, `shap_grupo` y `error_analysis` |
-| `herramientas/` | sí, sin datos | 5 CLI (`inspect_tree`, `filter_trees`, `site_summary`, `compare_models`, `export_subset`) + proyecto `QGIS` que leen `forest_lidar_pipeline/data/06_reporting/` |
+| `herramientas/` | sí, sin datos | 6 CLI (`inspect_tree`, `filter_trees`, `site_summary`, `compare_models`, `export_subset`, `render_productos`) + proyecto `QGIS` que leen `forest_lidar_pipeline/data/06_reporting/` |
 | `data/` en la raíz con 4,4 gigabytes y `lab/` con 995 megabytes | no | legado exploratorio previo a `steps/`, solo documental, historial de git intacto, ignorado en `.gitignore` línea 62 |
 | `docs/` | sí, wiki con *Sphinx* y tema *furo* | `conf.py` con navegación de siete capítulos, búsqueda en español, carpeta `_build/html` y publicación en `GitHub Pages`; `forest_lidar_pipeline/` contiene solo código |
 | `taller/`, `gestion_de_proyectos/` y `unc/` | complementos | memoria de tesis, plan con diagrama de Gantt, cluster Mendieta con *SLURM* |
