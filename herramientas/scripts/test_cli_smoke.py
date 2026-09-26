@@ -53,7 +53,7 @@ has_tiles = pytest.mark.skipif(
 def run(script, *args, cwd=None):
     """Corre un CLI y devuelve el CompletedProcess."""
     return subprocess.run([sys.executable, str(SCRIPTS / script), *args],
-                          capture_output=True, text=True,
+                          check=False, capture_output=True, text=True,
                           cwd=str(cwd or ROOT))
 
 
@@ -71,11 +71,10 @@ def test_help_needs_no_third_party(script, tmp_path):
     Regresion: render_productos.py tenia numpy a nivel de modulo, unico caso
     entre los seis, y por eso fallaba --help con un interprete pelado.
     """
-    r = subprocess.run(
-        [sys.executable, "-S", "-c",
-         f"import runpy,sys;sys.argv=['{script}','--help'];"
-         f"runpy.run_path({str(SCRIPTS / script)!r}, run_name='__main__')"],
-        capture_output=True, text=True, cwd=str(tmp_path))
+    code = (f"import runpy,sys;sys.argv=['{script}','--help'];"
+            f"runpy.run_path({str(SCRIPTS / script)!r}, run_name='__main__')")
+    r = subprocess.run([sys.executable, "-S", "-c", code], check=False,
+                       capture_output=True, text=True, cwd=str(tmp_path))
     assert r.returncode == 0, r.stderr
     assert "usage:" in r.stdout.lower()
 
@@ -285,3 +284,114 @@ def test_render_productos_list_tiles_runs():
     r = run("render_productos.py", "--list-tiles")
     assert r.returncode == 0, r.stderr
     assert "renderizables" in r.stdout
+
+
+# --- _common: una sola definicion de paths, EPSG, taxonomia y paleta --------
+
+needs_yaml = pytest.mark.skipif(
+    importlib.util.find_spec("yaml") is None,
+    reason="sin pyyaml (uv run --with pyyaml ...)",
+)
+
+
+def _common():
+    sys.path.insert(0, str(SCRIPTS))
+    import _common as mod
+    return mod
+
+
+def test_common_resolves_paths_against_repo_root():
+    """Las rutas por defecto no dependen del directorio de trabajo.
+
+    Regresion: todos los scripts usaban literales relativos, asi que solo
+    funcionaban corriendo desde la raiz del repo.
+    """
+    c = _common()
+    assert c.RPT == ROOT / "forest_lidar_pipeline" / "data" / "06_reporting"
+    assert c.FEAT == ROOT / "forest_lidar_pipeline" / "data" / "04_features"
+    assert c.RPT.is_absolute() and c.FEAT.is_absolute()
+
+
+def test_common_targets_epsg_5346():
+    c = _common()
+    assert c.TARGET_EPSG == 5346
+    assert c.PRED_LAYER == "predictions"
+
+
+@needs_yaml
+def test_common_loads_taxonomy():
+    """La taxonomia se lee del YAML del pipeline, no de una copia local."""
+    c = _common()
+    tax = c.load_taxonomy()
+    assert tax["species_to_group"]["HAIM"] == "Dominante"
+    assert tax["species_to_group"]["ASQU"] == "Subdominante"
+    assert c.grupo_de_especie("SCLO", tax) == "Dominante"
+    assert c.especies_de_grupo("Dominante", tax) == ["HAIM", "SCLO"]
+
+
+@needs_yaml
+def test_group_colors_cover_every_taxonomy_group():
+    """La paleta tiene que cubrir todos los grupos de taxonomy.yaml.
+
+    Si taxonomy.yaml gana un grupo y la paleta no, el mapa lo dibujaria con el
+    color de fallback en vez de fallar.
+    """
+    c = _common()
+    tax = c.load_taxonomy()
+    for grupo in set(tax["species_to_group"].values()):
+        assert grupo in c.GRUPO_COLORS, f"sin color definido para {grupo}"
+    assert list(c.GRUPO_COLORS) == c.GRUPO_ORDEN
+
+
+@needs_yaml
+def test_unknown_species_fails_loudly():
+    c = _common()
+    with pytest.raises(SystemExit):
+        c.grupo_de_especie("XXXX")
+
+
+def test_qgis_palette_matches_common():
+    """El .qml y el .qgs de QGIS usan la misma paleta que los mapas impresos.
+
+    Regresion: el .qml usaba la paleta Material Design y render_productos.py
+    otra oscura, asi que el mapa de QGIS y el PDF no coincidian.
+    """
+    c = _common()
+    qml = ROOT / "herramientas" / "qgis" / "estilos" / "dominante_subdominante.qml"
+    qgs = ROOT / "herramientas" / "qgis" / "INTA_Bosque_Yuto.qgs"
+    esperado = sorted(f'v="{int(col[1:3], 16)},{int(col[3:5], 16)},'
+                      f'{int(col[5:7], 16)},255"'
+                      for col in c.GRUPO_COLORS.values())
+    for path in (qml, qgs):
+        texto = path.read_text()
+        for rgba in esperado:
+            assert rgba in texto, f"{path.name} no usa {rgba} de _common.py"
+
+
+def test_qgz_contains_the_current_qgs():
+    """El .qgz no puede quedar desincronizado del .qgs que lo origina."""
+    import zipfile
+    qgz = ROOT / "herramientas" / "qgis" / "INTA_Bosque_Yuto.qgz"
+    qgs = ROOT / "herramientas" / "qgis" / "INTA_Bosque_Yuto.qgs"
+    with zipfile.ZipFile(qgz) as z:
+        assert "INTA_Bosque_Yuto.qgs" in z.namelist()
+        assert z.read("INTA_Bosque_Yuto.qgs") == qgs.read_bytes()
+
+
+@pytest.mark.parametrize("script", CLI)
+def test_scripts_run_from_any_cwd(script, tmp_path):
+    """Correr desde otro directorio no rompe la resolucion de defaults.
+
+    Con rutas relativas en el codigo, todos los scripts fallaban salvo que
+    el CWD fuera la raiz del repo.
+    """
+    r = run(script, "--help", cwd=tmp_path)
+    assert r.returncode == 0, r.stderr
+
+
+@needs_data
+def test_defaults_resolve_from_another_cwd(tmp_path):
+    """Un script que lee datos por default los encuentra desde otro CWD."""
+    r = run("site_summary.py", "--level", "grupo", cwd=tmp_path)
+    assert r.returncode == 0, r.stderr
+    assert "arboles" in r.stdout
