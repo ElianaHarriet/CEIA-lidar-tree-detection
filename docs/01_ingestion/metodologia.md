@@ -41,6 +41,10 @@ La planificación de datos futuros informada al inicio del bloque contempló:
 
 Sistema de referencia: EPSG:5346, que corresponde a POSGAR 2007 / Argentina Zona 4.
 
+### Precorte por polígonos: estado real
+
+Los shapefiles (`Copa.shp` con polígonos, `Arboles.shp` con puntos) se aceptan solo para validación y métricas (`ingest_labels`, `consistency_check` con punto en polígono): no existe precorte de la nube por polígonos ni categoría previa de distinción. El parámetro `ingest.crop_buffer: 2.0` figura en `params.yaml` pero sin implementación. Mini-guía para un técnico que lo tome: crear `steps/01_ingestion/clip_by_polygon.py` que lea `mask_path` (shapefile), aplique `clip_buffer` en metros y opcionalmente `category_col` como primera etiqueta, cablearlo como stage DVC antes de `tiling` con sus parámetros en `params.yaml`, y cubrirlo con tests de recorte dentro/fuera del polígono.
+
 ### Distribución de especies en `Arboles.shp`
 
 | Especie | Cantidad |
