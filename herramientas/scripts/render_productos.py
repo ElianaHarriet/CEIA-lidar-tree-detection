@@ -24,8 +24,6 @@ import argparse
 import sys
 from pathlib import Path
 
-import numpy as np
-
 RPT = Path("forest_lidar_pipeline/data/06_reporting")
 FEAT = Path("forest_lidar_pipeline/data/04_features")
 
@@ -72,6 +70,7 @@ def parse_args(argv=None):
 
 def load_tile(feat_dir, tile):
     """Lee DSM y DTM de la tesela y enmascara nodata antes de restar."""
+    import numpy as np
     import rasterio
     dsm_p = Path(feat_dir) / "dsm" / f"{tile}_dsm.tif"
     dtm_p = Path(feat_dir) / "dtm" / f"{tile}_dtm.tif"
@@ -130,6 +129,7 @@ def ramp(name):
 
 
 def hillshade(arr, azimuth=315.0, altitude=50.0, vert_exag=1.6):
+    import numpy as np
     a = np.where(np.isfinite(arr), arr, np.nanmin(arr))
     dy, dx = np.gradient(a * vert_exag)
     slope = np.pi / 2 - np.arctan(np.hypot(dx, dy))
@@ -140,6 +140,7 @@ def hillshade(arr, azimuth=315.0, altitude=50.0, vert_exag=1.6):
 
 
 def shaded_rgb(values, cmap, vmin, vmax, azimuth, altitude, shade_mix=0.55):
+    import numpy as np
     from matplotlib.colors import Normalize
     norm = Normalize(vmin=vmin, vmax=vmax)
     filled = np.where(np.isfinite(values), values, vmin)
@@ -150,6 +151,7 @@ def shaded_rgb(values, cmap, vmin, vmax, azimuth, altitude, shade_mix=0.55):
 
 def colorbar_ticks(values, k=5):
     """Cortes Fisher-Jenks redondeados a multiplos legibles para la barra de color."""
+    import numpy as np
     vals = values[np.isfinite(values)]
     vals = vals[vals > 0.5]
     hi = float(np.nanpercentile(vals, 98)) if vals.size >= 20 else 0.0
@@ -171,6 +173,7 @@ def colorbar_ticks(values, k=5):
 
 def add_scalebar(ax, width_m, length_frac=0.22):
     """Escala gráfica graduada con longitud redondeada (1-2-5)."""
+    import numpy as np
     target = width_m * length_frac
     mag = 10 ** np.floor(np.log10(max(target, 1e-6)))
     length = mag * 10
@@ -276,20 +279,21 @@ def add_footer(fig, text):
 
 def main(argv=None):
     args = parse_args(argv)
+    import numpy as np
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
-
-    out_dir = Path(args.output_dir)
-    out_dir.mkdir(parents=True, exist_ok=True)
 
     chm, dsm, _transform, crs, bounds, res = load_tile(args.feat_dir, args.tile)
     merged, spec = load_vectors(args.data_dir, args.level, bounds)
     lut, labels = palette_for(args.level, spec["predicted_species"])
     counts = spec["predicted_species"].value_counts().to_dict()
+
+    out_dir = Path(args.output_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+
     extent = [bounds.left, bounds.right, bounds.bottom, bounds.top]
     width_m = bounds.right - bounds.left
-    crs_txt = crs.to_string() if crs is not None else "desconocido"
     subtitle = (f"{len(spec)} árboles · {width_m:.0f} × "
                 f"{bounds.top - bounds.bottom:.0f} m · resolución {res[0]:.0f} m · "
                 f"sombreado {args.azimuth:.0f}°/{args.altitude:.0f}°")
