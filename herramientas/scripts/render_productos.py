@@ -65,7 +65,32 @@ def parse_args(argv=None):
     ap.add_argument("--altitude", type=float, default=50.0, help="altura del sol (deg)")
     ap.add_argument("--data-dir", default=str(RPT))
     ap.add_argument("--feat-dir", default=str(FEAT))
+    ap.add_argument("--list-tiles", action="store_true",
+                    help="Listar teselas renderizables y salir")
     return ap.parse_args(argv)
+
+
+def list_tiles(feat_dir):
+    """Teselas con DSM y DTM, que es lo que exige un render.
+
+    No alcanza con mirar 04_features/dsm/: hay mas DSM que DTM, y las teselas
+    sin DTM fallan al restar.
+    """
+    dsm_dir = Path(feat_dir) / "dsm"
+    dtm_dir = Path(feat_dir) / "dtm"
+    if not dsm_dir.exists():
+        sys.exit(f"error: no existe {dsm_dir} (corre el pipeline o pasa --feat-dir)")
+    dsm = {p.name[: -len("_dsm.tif")] for p in dsm_dir.glob("*_dsm.tif")}
+    dtm = {p.name[: -len("_dtm.tif")] for p in dtm_dir.glob("*_dtm.tif")} \
+        if dtm_dir.exists() else set()
+    ok = sorted(dsm & dtm)
+    faltan = sorted(dsm - dtm)
+    print(f"renderizables: {len(ok)} de {len(dsm)} teselas con DSM")
+    if faltan:
+        print(f"sin DTM (no renderizables): {len(faltan)}")
+        for t in faltan:
+            print(f"  {t}")
+    return ok
 
 
 def load_tile(feat_dir, tile):
@@ -279,6 +304,9 @@ def add_footer(fig, text):
 
 def main(argv=None):
     args = parse_args(argv)
+    if args.list_tiles:
+        list_tiles(args.feat_dir)
+        return
     import numpy as np
     import matplotlib
     matplotlib.use("Agg")
