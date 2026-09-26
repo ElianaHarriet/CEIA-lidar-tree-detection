@@ -21,7 +21,7 @@ Formatos de nube de puntos; LAZ es la versión comprimida. En este proyecto: ent
 Medición de distancias por pulsos láser desde un sensor aerotransportado. En este proyecto: vuelo `IA_LIDAR_Data_001.las` (4,5 GB, 131 millones de puntos, EPSG:5346).
 
 ### Retorno (return)
-Cada pulso láser puede generar varios retornos (primer retorno = copa, último = suelo). En este proyecto: `mean_return_number` y `return_penetration_ratio` son features; la penetración distingue copas densas de ralas.
+Cada pulso láser puede generar varios retornos (primer retorno = copa, último = suelo). En este proyecto: `number_of_returns` cuenta retornos por pulso; `mean_return_number` y `return_penetration_ratio` son features y la penetración distingue copas densas de ralas.
 
 ### Tesela (tile)
 Subdivisión espacial para procesar la nube por partes. En este proyecto: 54 teselas; el conteo acumulado por teselas con solape (217,3 M) supera los 131 M del LAS crudo por doble conteo de bordes.
@@ -37,6 +37,9 @@ Ráster de la superficie superior (vegetación incluida). En este proyecto: 54/5
 ### DTM (Digital Terrain Model)
 Ráster del terreno desnudo. En este proyecto: resolución 2 m por tesela; 52/54 teselas válidas (2 de borde sin celdas, WARNING documentado).
 
+### Suavizado gaussiano
+Promediado ponderado con campana gaussiana para atenuar ruido sin borrar picos. En este proyecto: `chm_smooth_sigma: 3.0` suaviza el CHM antes de detectar ápices.
+
 ### TIN (Triangulated Irregular Network)
 Interpolación con triángulos entre puntos irregulares. En este proyecto: relleno de huecos del DSM.
 
@@ -45,8 +48,14 @@ Interpolación con triángulos entre puntos irregulares. En este proyecto: relle
 ### Ápice / copa / treeID
 Ápice: punto máximo de un árbol. Copa: polígono de su proyección. treeID: identificador único global. En este proyecto: 2.671 ápices brutos → 2.442 finales tras deduplicar bordes (`border_dedup`, 229 removidos); capas `apices` y `crowns` en `trees.gpkg`.
 
+### Área mínima de copa
+Umbral que descarta regiones segmentadas demasiado chicas para ser un árbol. En este proyecto: `min_crown_area_m2: 10.0` filtra fragmentos en `_filter_small_crowns`.
+
+### Filtro de máximos (maximum_filter)
+Operador que conserva píxeles mayores o iguales que su ventana: detecta picos locales. En este proyecto: es el motor del VWF (`scipy`), aplicado una vez por cada tamaño de ventana cuantizado.
+
 ### hmin
-Altura mínima para considerar un máximo como árbol. En este proyecto: filtra arbustos y ruido bajo del CHM.
+Altura mínima para considerar un máximo como árbol. En este proyecto: filtra arbustos y ruido bajo del CHM; `min_veg_height: 2.0` m es el umbral general de vegetación en `params.yaml`.
 
 ### Supresión de ápices (NMS)
 Eliminación de picos duplicados cercanos (supresión de no-máximos). En este proyecto: `_suppress_nearby_apices` con `apex_nms_dist: 0.8` m en `params.yaml`.
@@ -65,11 +74,38 @@ Puntos por unidad de área o volumen. En este proyecto: `point_density_2d`, `poi
 ### Diccionario de features
 Esquema con nombre, unidad y rango por variable. En este proyecto: `features_dictionary.yaml`; 27 estructurales (29 columnas) y 111 con RGB (113 columnas).
 
+### Elongación / ejes principales (PCA)
+Relación entre eje mayor y menor de la proyección de la copa (componentes principales). En este proyecto: `crown_elongation`; copas alargadas vs redondas.
+
+### Envolvente convexa (convex hull)
+Polígono convexo mínimo que encierra los puntos: aproxima área y compacidad de copa. En este proyecto: `crown_area_m2` y `crown_solidity` (área sobre envolvente).
+
+### Excentricidad de copa
+Desplazamiento del ápice respecto del centroide, normalizado por el radio. En este proyecto: `crown_eccentricity`; detecta copas inclinadas o segmentación corrida.
+
+### Fracción iluminada (sunlit)
+Proporción de puntos de la copa en carasoleada. En este proyecto: `sunlit_fraction`; corrige el sesgo de color entre sol y sombra.
+
+### Índices de vegetación RGB
+Combinaciones de bandas que resaltan verdor: GLI, VARI, ExG, ExGR, NDI, TGI, RGBVI más cocientes rg/rb/gb. En este proyecto: `compute_vegetation_indices`; señal espectral sin sensor multiespectral.
+
 ### Percentiles de altura (h_p10…h_p95)
 Distribución vertical de puntos por árbol. En este proyecto: `h_p95` y `h_mean` entre las variables SHAP principales.
 
+### RGB normalizado
+Canales divididos por su suma (r+g+b): invariante al brillo. En este proyecto: `r_norm`, `g_norm`, `b_norm`, `brightness`; base de `saturation_mean`, primera variable SHAP (0,029).
+
+### RGB vertical estratificado
+Color por mitad superior e inferior de la copa más su gradiente. En este proyecto: `upper_r`, `lower_r`, `gradient_r` (y verde/azul); captura copa iluminada arriba y sombra abajo.
+
 ### Saturación media
 Componente de color HSV promediada por árbol. En este proyecto: `saturation_mean`, primera variable SHAP (0,029).
+
+### Sesgo y curtosis (skew, kurtosis)
+Tercer y cuarto momentos: asimetría y puntiagudez de una distribución. En este proyecto: `h_skew`, `h_kurt` (forma vertical) y `crown_asymmetry` (tercer momento en XY).
+
+### Textura espectral
+Variabilidad del color dentro de la copa (sesgo, curtosis y correlaciones entre canales). En este proyecto: `skew_r`, `kurt_r`; copas heterogéneas vs homogéneas.
 
 ### Volumen de copa
 Volumen 3D ocupado por la copa. En este proyecto: `crown_volume_m3`, séptima variable SHAP.
@@ -79,11 +115,32 @@ Volumen 3D ocupado por la copa. En este proyecto: `crown_volume_m3`, séptima va
 ### Ablación
 Comparar con y sin un componente para medir su aporte. En este proyecto: estructural (0,724) vs estructural+RGB (0,558): RGB rechazado (−16,63 pp, umbral +2,0).
 
+### Adam
+Optimizador por gradiente con momento adaptativo por parámetro. En este proyecto: entrena PointNet++ con tasa fija 0,001.
+
 ### class_weight
 Ponderación de clases para compensar desbalance. En este proyecto: `balanced_subsample` en grupo, `balanced` en especie.
 
 ### Dropout / weight_decay / early stopping
 Regularización: apagado aleatorio de neuronas, penalización de pesos grandes y freno al dejar de mejorar en validación. En este proyecto: dropout 0,7, `weight_decay` 0,001, paciencia 10; tasa de aprendizaje fija 0,001 sin planificador.
+
+### Hiperparámetros
+Ajustes del algoritmo fijados antes de entrenar (no aprendidos). En este proyecto: `n_estimators`, `max_depth`, `min_samples_leaf`, `learning_rate`; los finales viven en `train.final_eval` de `params.yaml`.
+
+### Impureza de Gini
+Medida de mezcla de clases que cada división del árbol minimiza. En este proyecto: importancia Gini como referencia rápida, corregida por SHAP (Gini sesga hacia variables continuas).
+
+### Importancia por permutación
+Aporte medido desordenando una variable y viendo cuánto cae la métrica. En este proyecto: 50 repeticiones sobre el hold-out como control honesto del SHAP.
+
+### Max-pooling global
+Resume cada nube al máximo por dimensión: invariante al orden de puntos. En este proyecto: agrega los MLP por punto en un vector global por árbol.
+
+### MLP compartido
+Misma red pequeña aplicada a cada punto por separado. En este proyecto: bloques `_MLPBlock` de PointNet++ con canales `32-64-128-256`.
+
+### Normalización por capas (LayerNorm)
+Reescalado de activaciones por capa para estabilizar el entrenamiento. En este proyecto: en cada bloque MLP de PointNet++ junto a ReLU.
 
 ### Optuna
 Búsqueda bayesiana de hiperparámetros. En este proyecto: `tune_baselines*` (50 ensayos, etapas congeladas); `tune_pointnet.py` no cableado.
@@ -94,8 +151,17 @@ Red neuronal que opera directo sobre nubes de puntos (conjuntos desordenados). E
 ### Random Forest
 Ensamble de árboles de decisión por voto. En este proyecto: mejor modelo HU7 (0,705 ±0,109) con 275 árboles, profundidad 16 (`train.final_eval.rf_grupo`).
 
+### ReLU
+Función que deja pasar solo valores positivos (max(0,x)). En este proyecto: activación de cada bloque MLP de PointNet++.
+
 ### SHAP
 Atribución del aporte de cada variable a cada predicción. En este proyecto: `TreeExplainer` sobre RF (38×111) más importancia por permutación honesta sobre el hold-out.
+
+### Softmax / entropía cruzada
+Softmax convierte puntajes en probabilidades; entropía cruzada es la pérdida a minimizar. En este proyecto: salida y pérdida de PointNet++ (`CrossEntropyLoss` con pesos de clase).
+
+### StratifiedKFold
+Validación cruzada que preserva la proporción de clases por pliegue. En este proyecto: ablación RGB con 5 pliegues estratificados (no espaciales: solo referencia, no canónica).
 
 ### XGBoost / LightGBM
 Potenciación por gradiente sobre árboles (implementaciones eficiente y ligera). En este proyecto: líneas de base comparadas; por debajo de RF en este conjunto (0,576 / 0,386 en grupo).
@@ -113,6 +179,9 @@ macro-F1: promedio no ponderado del F1 por clase (castiga clases raras). En este
 
 ### Matriz de confusión
 Tabla de aciertos y confusiones por clase. En este proyecto: grupo CV `[[14,9],[2,13]]`; hold-out `[[3,5],[0,4]]` (5 dominantes como subdominantes).
+
+### Precisión / exhaustividad (recall)
+Precisión: de lo predicho como clase X, cuánto acierta. Exhaustividad: de la clase X real, cuánto recupera. En este proyecto: hold-out grupo con precisión 1,00/0,44 y exhaustividad 0,375/1,00 (dominante/subdominante).
 
 ### Sobreajuste (train-38)
 Entrenar y evaluar sobre los mismos 38 da valores inflados. En este proyecto: 0,972 en grupo; solo referencia, nunca decisión.
