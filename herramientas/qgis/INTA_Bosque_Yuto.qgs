@@ -9,6 +9,12 @@
    <description>POSGAR 2007 / Argentina 4</description>
   </spatialrefsys>
  </projectCrs>
+ <layer-tree-group>
+  <custom-order enabled="0"/>
+  <layer-tree-layer id="species_predictions_5346" name="species_predictions (Dominante/Subdominante)" source="../../forest_lidar_pipeline/data/06_reporting/species_predictions.gpkg|layername=predictions" providerKey="ogr" checked="Qt::Checked" expanded="1" patch_size="-1,-1"/>
+  <layer-tree-layer id="trees_apices_5346" name="trees (apices)" source="../../forest_lidar_pipeline/data/06_reporting/trees.gpkg|layername=apices" providerKey="ogr" checked="Qt::Checked" expanded="1" patch_size="-1,-1"/>
+  <layer-tree-layer id="tiles_5346" name="tiles (54 teselas)" source="../../forest_lidar_pipeline/data/06_reporting/site_summary_tiles.geojson" providerKey="ogr" checked="Qt::Checked" expanded="1" patch_size="-1,-1"/>
+ </layer-tree-group>
  <projectlayers>
   <maplayer>
    <id>species_predictions_5346</id>
@@ -89,6 +95,11 @@
    </renderer-v2>
   </maplayer>
  </projectlayers>
+ <properties>
+  <Paths>
+   <Absolute type="bool">false</Absolute>
+  </Paths>
+ </properties>
  <mapcanvas>
   <units>meters</units>
   <extent>
