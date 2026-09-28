@@ -395,3 +395,37 @@ def test_defaults_resolve_from_another_cwd(tmp_path):
     r = run("site_summary.py", "--level", "grupo", cwd=tmp_path)
     assert r.returncode == 0, r.stderr
     assert "arboles" in r.stdout
+
+
+# --- el README no se desincroniza de los CLI -------------------------------
+
+def test_readme_flags_exist_in_the_scripts():
+    """Todo flag que el README documenta tiene que existir en el script.
+
+    Regresion: el README documento --level como si aceptara una lista separada
+    por pipes, y casi se le agrega --add-columns a site_summary.py, que nunca
+    lo tuvo.
+    """
+    readme = (ROOT / "herramientas" / "README.md").read_text()
+    for flag in ("--list-tiles", "--overwrite", "--feat-dir", "--no-features"):
+        assert flag in readme, f"{flag} no esta documentado"
+        assert any(flag in (SCRIPTS / s).read_text() for s in CLI), \
+            f"{flag} se documenta pero no existe en ningun script"
+
+
+def test_readme_mentions_every_cli():
+    """Los seis scripts aparecen en el README."""
+    readme = (ROOT / "herramientas" / "README.md").read_text()
+    for script in CLI:
+        assert script in readme, f"{script} no esta en el README"
+
+
+def test_docs_do_not_contradict_epsg_5346():
+    """EPSG:5346 es POSGAR 2007 faja 4, no faja 5.
+
+    Regresion: el README raiz y el quickstart lo describian como Argentina 5.
+    """
+    for path in (ROOT / "README.md", ROOT / "docs" / "quickstart.md"):
+        texto = path.read_text()
+        assert "5346" in texto
+        assert "faja 5" not in texto and "Argentina 5" not in texto

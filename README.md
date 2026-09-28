@@ -102,7 +102,7 @@ Depende de tu computadora. El dataset de referencia tiene **131 millones de punt
 
 - **Vuelo**: IA_LIDAR_Data_001.las, ~4.5 GB, 131M puntos
 - **Etiquetas de campo**: 47 copas (Copa.shp) y 48 puntos (Arboles.shp)
-- **CRS**: EPSG:5346 (POSGAR 2007 / Argentina 5)
+- **CRS**: EPSG:5346 (POSGAR 2007 / Argentina 4, faja 4)
 - **Resultados**: 2.442 árboles detectados, 44,14 ind/ha, F1=0.81
 
 ---
