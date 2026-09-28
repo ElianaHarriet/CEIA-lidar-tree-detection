@@ -80,6 +80,9 @@ data/
 *.swo
 *~
 
+# QGIS 3.44: zip de adjuntos que se genera al abrir un proyecto
+*_attachments.zip
+
 # Agent instructions (local context, not for repo)
 AGENTS.md
 
