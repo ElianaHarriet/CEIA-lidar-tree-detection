@@ -355,12 +355,16 @@ def test_qgis_palette_matches_common():
 
     Regresion: el .qml usaba la paleta Material Design y render_productos.py
     otra oscura, asi que el mapa de QGIS y el PDF no coincidian.
+
+    Se busca el triplet RGBA a secas, sin el atributo que lo envuelve: el
+    .qml lo guarda como v="26,107,60,255" y el .qgs que escribe QGIS 3.44
+    como value="26,107,60,255", y el test tiene que aguantar ambos.
     """
     c = _common()
     qml = ROOT / "herramientas" / "qgis" / "estilos" / "dominante_subdominante.qml"
     qgs = ROOT / "herramientas" / "qgis" / "INTA_Bosque_Yuto.qgs"
-    esperado = sorted(f'v="{int(col[1:3], 16)},{int(col[3:5], 16)},'
-                      f'{int(col[5:7], 16)},255"'
+    esperado = sorted(f"{int(col[1:3], 16)},{int(col[3:5], 16)},"
+                      f"{int(col[5:7], 16)},255"
                       for col in c.GRUPO_COLORS.values())
     for path in (qml, qgs):
         texto = path.read_text()
@@ -376,6 +380,45 @@ def test_qgz_contains_the_current_qgs():
     with zipfile.ZipFile(qgz) as z:
         assert "INTA_Bosque_Yuto.qgs" in z.namelist()
         assert z.read("INTA_Bosque_Yuto.qgs") == qgs.read_bytes()
+
+
+def test_qgs_declares_every_layer_in_the_layer_tree():
+    """Cada capa del proyecto tiene que aparecer en el arbol de capas.
+
+    Regresion: el .qgs declaraba las tres capas en <projectlayers> pero no
+    tenia <layer-tree-group>, asi que QGIS abria el proyecto con el canvas
+    en blanco y sin capas en el panel. Como el archivo esta escrito a mano,
+    nada avisaba del olvido: solo se ve al abrirlo.
+    """
+    import xml.etree.ElementTree as ET
+    qgs = ROOT / "herramientas" / "qgis" / "INTA_Bosque_Yuto.qgs"
+    root = ET.parse(qgs).getroot()
+    declaradas = [m.findtext("id") for m in root.findall("./projectlayers/maplayer")]
+    en_arbol = [l.get("id") for l in root.findall("./layer-tree-group/layer-tree-layer")]
+    assert en_arbol, "falta <layer-tree-group>: QGIS abre el proyecto en blanco"
+    assert sorted(en_arbol) == sorted(declaradas), (
+        f"el arbol y <projectlayers> no coinciden: {en_arbol} vs {declaradas}")
+
+
+def test_qgs_uses_relative_paths_to_the_data():
+    """Las datasources tienen que ser relativas, no absolutas.
+
+    Regresion: con la ruta absoluta (/Users/<quien>/...) el proyecto solo le
+    funciona a quien lo escribio, y en cualquier otra maquina QGIS complains
+    "Invalid Data Source" con la ruta vacia. El proyecto se distribuye con
+    el repo, asi que tiene que funcionar desde cualquier clon.
+    """
+    import xml.etree.ElementTree as ET
+    qgs = ROOT / "herramientas" / "qgis" / "INTA_Bosque_Yuto.qgs"
+    root = ET.parse(qgs).getroot()
+    assert root.findtext("./properties/Paths/Absolute") == "false", (
+        "el .qgs no declara <Paths><Absolute>false</Absolute>")
+    fuentes = [m.findtext("datasource") for m in root.findall("./projectlayers/maplayer")]
+    assert fuentes, "el proyecto no tiene capas"
+    for src in fuentes:
+        ruta = src.split("|")[0]
+        assert not ruta.startswith("/"), f"datasource absoluto: {ruta}"
+        assert ruta.startswith("../../"), f"no es relativo al repo: {ruta}"
 
 
 @pytest.mark.parametrize("script", CLI)
