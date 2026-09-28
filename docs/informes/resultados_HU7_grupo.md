@@ -17,7 +17,7 @@
 | RF default | 111 | `100/10/2` | 0,641 | 0,16 | 0,742 | 0,485 | `baseline_results_grupo` |
 | RF 10 feats nested | 10 | `200/25/2` rank solo train | 0,587 | - | - | 0,580 | honest, no supera 111 |
 | PointNet tuned 12x60 | - | `lr 0,00015, 1024 pts, 32 64 128, no RGB` | 0,593 | - | - | - | `pointnet_tuning_grupo` |
-| PointNet final | - | 60 epochs | **0,566** | 0,044 | 0,584 | 0,566 | `pointnet_results/metrics.json:1` folds 0,566/0,512/0,621 |
+| PointNet final | - | 60 épocas | **0,566** | 0,044 | 0,584 | 0,566 | `pointnet_results/metrics.json:1` folds 0,566/0,512/0,621 |
 
 **Canónico prolijo para tesis:** `0,705` (111, tuned, unbiased) - a 0,005 de `0,70` familia, defendible con `n=38`. `0,783` con 10 feats queda fuera por leakage (rank sobre todo `n=38`). `n=120` Charter no alcanzado; con `n=38` el techo honesto es `~0,70`.
 

@@ -47,7 +47,7 @@ El código se encuentra en `steps/09_pointnet/`:
 | `model.py` | `PointNetPlusPlus` con normalización por capas, dropout configurable y canales de entrada variables con tres sin RGB y seis con RGB |
 | `utils.py` | `compute_metrics` con *macro-F1*, exactitud, exactitud balanceada, *F1* por clase y matriz de confusión, y `EarlyStopping` |
 | `train.py` | interfaz de línea de comandos y bucle de entrenamiento con spatial cross-validation, Adam, early stopping y persistencia de checkpoints y métricas |
-| `tune_pointnet.py` | búsqueda de hiperparámetros con Optuna sobre tasa de aprendizaje, dropout, lote, cantidad de puntos, canales y uso de RGB |
+| `tune_pointnet.py` | búsqueda de hiperparámetros con Optuna sobre tasa de aprendizaje, dropout, batch size, cantidad de puntos, canales y uso de RGB |
 | `predict.py` | inferencia sobre árboles etiquetados en `tree_clouds_labeled/` con el modelo entrenado |
 | `load_tree_clouds.py` | extracción de nubes por árbol desde teselas segmentadas |
 
@@ -83,7 +83,7 @@ Tres franjas por banda contigua en Y según `steps/08_model/spatial_split.py` co
 ### Arquitectura
 
 ```
-Entrada con (B, N, C) con B lote, N puntos y C canales con tres o seis
+Entrada con (B, N, C) con B batch size, N puntos y C canales con tres o seis
   |
 Abstracción de conjunto con perceptrón multicapa 3 a 32 a 32 a 64
   |
@@ -118,7 +118,7 @@ Los canales ocultos son configurables vía `hidden_channels` con valor por defec
 ### Regularización y estrategia de tasa de aprendizaje
 
 * normalización por capas después de cada capa del perceptrón multicapa;
-* decaimiento de pesos con L2 (*weight_decay* configurable, por defecto 0,001);
+* Weight decay con L2 (*weight_decay* configurable, por defecto 0,001);
 * Early stopping con paciencia configurable sobre *macro-F1* (por defecto diez épocas);
 * dropout en el clasificador (configurable, por defecto 0,7).
 
@@ -130,7 +130,7 @@ Se utiliza **tasa de aprendizaje fija** (*learning rate* fijo en 0,001 por defec
 
 2. **Early stopping como regularización principal**: el criterio de early stopping con paciencia de diez épocas sobre *macro-F1* de validación actúa como mecanismo de regularización principal. Al detener el entrenamiento cuando la métrica deja de mejorar, se evita el sobreajuste sin necesidad de reducir la tasa de aprendizaje.
 
-3. **Estabilidad con tasa fija**: la tasa de aprendizaje fija de 0,001 (configurable en `params.yaml` bajo `train.learning_rate`) combinada con decaimiento de pesos L2 (*weight_decay* = 0,001) y *dropout* 0,7 en el clasificador proporciona estabilidad suficiente para la convergencia en el número de épocas efectivas (típicamente 20-40 antes del early stopping).
+3. **Estabilidad con tasa fija**: la tasa de aprendizaje fija de 0,001 (configurable en `params.yaml` bajo `train.learning_rate`) combinada con weight decay L2 (*weight_decay* = 0,001) y *dropout* 0,7 en el clasificador proporciona estabilidad suficiente para la convergencia en el número de épocas efectivas (típicamente 20-40 antes del early stopping).
 
 3. **Simplicidad y reproducibilidad**: una tasa fija elimina hiperparámetros adicionales del scheduler (factor de reducción, paciencia del scheduler, umbral, longitud de ciclo, etc.), simplifica la reproducción y reduce el espacio de búsqueda en la optimización de hiperparámetros con Optuna.
 

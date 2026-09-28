@@ -18,7 +18,7 @@
 | XGB tuned `175/11/0,32` | `175/11/0,32` | 0,523 | - |  |
 | LGBM | `-1` | 0,226 | - |  |
 | PointNet tuned 12x60 `1024 pts` | `lr 0,00023` | 0,185 | - | `pointnet_tuning_especie` |
-| PointNet final 60 epochs | `32 64 128` | **0,137** (folds 0,13/0,15/0,13) | - | `pointnet_results_especie/metrics.json` |
+| PointNet final 60 épocas | `32 64 128` | **0,137** (folds 0,13/0,15/0,13) | - | `pointnet_results_especie/metrics.json` |
 
 **Per-fold CV RF tuned:** 0: 0,42 [0,0, 0,3, 0,65, 0,0, 0,86] (HAIM en train), 1: 0,54 [0,0, 0,4, 0,5, 0,0, 0,93] (ANCO en val), 2: 0,61 [0,0, 0,4, 0,5, 0,0, 0,93] hold-out. **Per-class CV:** SCLO 0,86, CAPA 0,65, ASQU 0,3, HAIM 0,0, ANCO 0,0 - `confusion [[0,1,0,0,0],[0,2,2,0,1],[0,0,7,0,2],[0,0,1,0,0],[0,1,2,0,19]]` - **SCLO↔CAPA** es la confusión principal (2 CAPA→SCLO, 1 SCLO→CAPA/ASQU) por `height_m, h_p90` similares.
 

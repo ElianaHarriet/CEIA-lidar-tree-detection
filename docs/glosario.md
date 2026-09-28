@@ -252,6 +252,39 @@ Pliegues contiguos en el espacio en vez de aleatorios, para no filtrar vecindad.
 
 En profundidad: con validación cruzada común, un árbol de prueba puede estar a 5 metros de uno de entrenamiento: misma loma, mismo suelo, casi el mismo bosque. El modelo "acierta" porque reconoce el lugar, no la especie. Los pliegues contiguos obligan a generalizar a otra zona del sitio, y la dispersión entre pliegues (0,690 / 0,845 / 0,580) ya avisa que el norte es distinto del resto. Esa varianza entre pliegues es información, no ruido: anticipa cuánto puede caer el modelo en bosque nuevo.
 
+### Spatial split
+La partición del sitio en franjas geográficas que define los pliegues. En este proyecto: tres franjas contiguas en el eje Y, generadas por `steps/08_model/spatial_split.py` y repartidas con `assign_fold`.
+
+Es lo que produce la spatial cross-validation: el corte es geográfico y no aleatorio, y por eso las franjas quedan desbalanceadas por dirección (la franja norte tiene 0,58 de *macro-F1*). La diferencia importa al comparar contra HU6, que usa `StratifiedKFold` aleatorio y por eso no suffers fuga espacial.
+
+### Early stopping
+Corte del entrenamiento cuando la métrica de validación deja de mejorar durante un número fijo de épocas (la *paciencia*). En este proyecto: `EarlyStopping` en `steps/09_pointnet/utils.py`, con paciencia de diez épocas sobre *macro-F1*.
+
+Es el mecanismo de regularización principal del PointNet++, más que el *dropout*: con 38 árboles no hay datos para sostener otras penalizaciones. Se combina con la tasa de aprendizaje fija de 0,001, sin *scheduler*.
+
+### Scheduler
+Ajuste automático de la tasa de aprendizaje durante el entrenamiento. En este proyecto: **no se usa**, decisión deliberada y documentada.
+
+Un *scheduler* como `ReduceLROnPlateau` necesita varias épocas sin mejora para activarse, y con ~25 árboles por franja de entrenamiento la paciencia de diez épocas del *early stopping* se activa antes de que el *scheduler* tenga efecto. Se preferió una tasa fija, con menos hiperparámetros que optimizar y menos superficie de sobreajuste.
+
+### Checkpoint
+Copia del modelo entrenado en un momento dado, para poder seguir o inferir sin retrainar. En este proyecto: un `fold_{id}_best.pt` por franja, más un `pointnet_results/metrics.json` por corrida.
+
+Cuando `train.gpu_available` está en `false` el pipeline escribe un *checkpoint* transitorio y vacío: es un marcador de posición para que las etapas siguientes puedan reproducirse en CPU sin GPU, y no un modelo entrenado. Los *checkpoints* de cinco clases de julio de 2026 no son compatibles con el modelo final de dos clases y requieren reentrenamiento.
+
+### Weight decay
+Penalización L2 sobre los pesos, que penaliza los valores grandes y reduce el sobreajuste. En este proyecto: `weight_decay` = 0,001 en `params.yaml`.
+
+Se suma al *dropout* de 0,7 en el clasificador. La normalización por capas interactúa con L2 de forma distinta a la red de Radford, así que su efecto real acá es modesto y no se aisló.
+
+### Dropout
+Apagado aleatorio de neuronas durante el entrenamiento, como regularización. En este proyecto: 0,7 en el clasificador, configurable en `params.yaml`.
+
+Con 38 árboles etiquetados el modelo memoriza rápido; el *dropout* alto es la respuesta. En inferencia todas las neuronas están activas y se promedian, que es por eso que el *early stopping* sigue siendo necesario: el *dropout* no evita que el entrenamiento se pase de largo.
+
+### Batch size
+Cantidad de árboles por paso de optimización. Configurable en `params.yaml` y ajustada por *tune_pointnet.py*.
+
 ### Varianza por semillas
 Estabilidad ante distintas semillas aleatorias. En este proyecto: `seed_variance_report.json` (grupo 0,682 ±0,037 con semillas 42/1/7/123); HU7 es limítrofe según semilla.
 
