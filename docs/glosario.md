@@ -252,6 +252,8 @@ Pliegues contiguos en el espacio en vez de aleatorios, para no filtrar vecindad.
 
 En profundidad: con validación cruzada común, un árbol de prueba puede estar a 5 metros de uno de entrenamiento: misma loma, mismo suelo, casi el mismo bosque. El modelo "acierta" porque reconoce el lugar, no la especie. Los pliegues contiguos obligan a generalizar a otra zona del sitio, y la dispersión entre pliegues (0,690 / 0,845 / 0,580) ya avisa que el norte es distinto del resto. Esa varianza entre pliegues es información, no ruido: anticipa cuánto puede caer el modelo en bosque nuevo.
 
+> **No confundir con "validación espacial".** Son dos cosas distintas y el español las separa: la *spatial cross-validation* es el esquema de partición de los datos para evaluar el modelo, y "validación espacial" es comprobar que un resultado geográfico sea correcto contra una referencia. Así se usa en `04_segmentation/metodologia.md`, al cruzar los ápices detectados contra `Arboles.shp`, y en `01_ingestion/metodologia.md`, al corregir el CRS antes de validar. Las dos se escriben en español a propósito: no son calcos.
+
 ### Spatial split
 La partición del sitio en franjas geográficas que define los pliegues. En este proyecto: tres franjas contiguas en el eje Y, generadas por `steps/08_model/spatial_split.py` y repartidas con `assign_fold`.
 

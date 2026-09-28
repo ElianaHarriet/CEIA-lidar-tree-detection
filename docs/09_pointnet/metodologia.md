@@ -6,7 +6,7 @@
 
 Este bloque documenta la clasificación de árboles a partir de nubes de puntos tridimensionales con *PointNet++* y spatial cross-validation. El propósito del proyecto, con base en la planificación acordada en octubre de 2025, es dotar al equipo técnico de una herramienta automatizada que permita clasificar especies arbóreas e identificar la cantidad de individuos por especie en bosques nativos, a partir de nubes de puntos *LiDAR*, que corresponde a *Light Detection and Ranging*, y datos de campo.
 
-El caso de estudio se concentra en un sitio de 200 a 300 hectáreas en Yungas, Jujuy, con un conjunto inicial de 120 árboles georreferenciados, de los que 38 se vincularon de forma confiable con la nube *LiDAR*. El alcance se limita a árboles de gran porte organizados en hasta seis categorías y a datos de una única campaña *LiDAR*, sin análisis multitemporal. La evaluación se realiza con validación espacial dentro del sitio y con métricas como *macro-F1*, que corresponde al promedio no ponderado de la medida *F1* por clase, y con explicabilidad mediante *SHAP*, que corresponde a *SHapley Additive exPlanations*.
+El caso de estudio se concentra en un sitio de 200 a 300 hectáreas en Yungas, Jujuy, con un conjunto inicial de 120 árboles georreferenciados, de los que 38 se vincularon de forma confiable con la nube *LiDAR*. El alcance se limita a árboles de gran porte organizados en hasta seis categorías y a datos de una única campaña *LiDAR*, sin análisis multitemporal. La evaluación se realiza con spatial cross-validation dentro del sitio y con métricas como *macro-F1*, que corresponde al promedio no ponderado de la medida *F1* por clase, y con explicabilidad mediante *SHAP*, que corresponde a *SHapley Additive exPlanations*.
 
 Para facilitar la lectura no técnica: *PointNet++* es una red neuronal que aprende directamente sobre nubes de puntos sin rasterizar; spatial cross-validation divide el predio en franjas geográficas para probar generalización a zonas no vistas; y el nivel taxonómico permite elegir entre grupo ecológico, familia o especie según la cantidad de muestras disponibles.
 
@@ -25,7 +25,7 @@ Para facilitar la lectura no técnica: *PointNet++* es una red neuronal que apre
 
 * HU7 opera sobre grupos ecológicos con dos clases y 38 muestras con 23 y 15 por grupo;
 * HU8 por especie con cinco clases se mantiene como borrador aspiracional con 22, nueve, cinco, uno y uno por clase;
-* la comparación usa *macro-F1* como métrica primaria y validación espacial sin fuga entre franjas.
+* la comparación usa *macro-F1* como métrica primaria y spatial cross-validation sin fuga entre franjas.
 
 ## Definición taxonómica
 
@@ -165,7 +165,7 @@ Métricas agregadas con `mean_macro_f1` y `std_macro_f1`, exactitud balanceada y
 
 Con 38 árboles etiquetados tras el barrido con 7,0 metros, el rendimiento queda acotado por cantidad de muestras pero mejora la señal del agrupamiento a dos clases frente a cinco especies.
 
-### Líneas de base tabulares de referencia con validación espacial en tres franjas contiguas en Y
+### Líneas de base tabulares de referencia con spatial cross-validation en tres franjas contiguas en Y
 
 Las líneas de base usan `Grupo` con 23 y 15 y `max_distance` en 7,0 según `consolidated_report.json` de septiembre de 2026:
 

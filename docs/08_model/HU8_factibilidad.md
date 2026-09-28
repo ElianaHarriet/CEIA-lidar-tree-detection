@@ -49,7 +49,7 @@ El acta HU8 exige un mínimo de muestras por especie prioritaria dentro de seis 
 ## 3. Análisis de errores
 
 * **Matriz `baseline_results_especie/rf_metrics.json`:** SCLO contra CAPA es la confusión principal (CAPA con nueve se confunde con SCLO con 22 por altura y volumen similar; ver `feature_importances` con `height_m` y `h_p90`); ASQU se separa mejor (*Apocynaceae* con `intensity_cv`).
-* **Espacial:** partición uno (centro, cuatro SCLO, cuatro CAPA, dos ASQU y un ANCO) es la más difícil (*macro* 0,40 contra 0,54), indica heterogeneidad norte y sur; la validación espacial resulta clave frente a aleatoria.
+* **Espacial:** partición uno (centro, cuatro SCLO, cuatro CAPA, dos ASQU y un ANCO) es la más difícil (*macro* 0,40 contra 0,54), indica heterogeneidad norte y sur; la spatial cross-validation resulta clave frente a aleatoria.
 * ***PointNet++*:** 0,137 con cinco clases confirma que con n de 38 y una muestra por clase rara, el modelo tridimensional no aporta sobre tabular.
 
 ## 4. Plan de muestreo y curación para INTA (para alcanzar n mayor o igual que diez por especie prioritaria)

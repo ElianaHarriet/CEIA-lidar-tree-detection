@@ -24,7 +24,7 @@ Para facilitar la lectura no técnica: la *macro-F1* es el promedio no ponderado
 ### Criterios de aceptación
 
 * HU6: la información RGB se integra al pipeline final solo si mejora la *macro-F1* en al menos dos puntos porcentuales;
-* HU7: se reporta desempeño por grupo ecológico con validación espacial y matrices de confusión, con umbral de referencia de 0,70 para familia y 0,50 para especie en el plan;
+* HU7: se reporta desempeño por grupo ecológico con spatial cross-validation y matrices de confusión, con umbral de referencia de 0,70 para familia y 0,50 para especie en el plan;
 * HU8: al no contar con un mínimo de muestras por especie, se entrega como borrador con análisis de factibilidad y plan de muestreo.
 
 ## Definición taxonómica
@@ -87,7 +87,7 @@ El código se encuentra en `steps/08_model/` y se organiza del siguiente modo:
 | `ablation.py` | orquestación del estudio entre solo estructural y estructural más RGB |
 | `train.py` | pipeline de punta a punta desde carga de datos hasta reporte en JSON |
 | `train_baselines.py` | líneas de base con spatial cross-validation para grupo y especie mediante `--taxonomy-level` |
-| `tune_baselines.py` | búsqueda de hiperparámetros con Optuna y validación espacial |
+| `tune_baselines.py` | búsqueda de hiperparámetros con Optuna y spatial cross-validation |
 | `select_features.py` | análisis de dimensionalidad y selección de características |
 
 ### Flujo de datos
@@ -225,7 +225,7 @@ La métrica primaria es *macro-F1* y las secundarias son exactitud y exactitud b
 
 ### Ajuste con Optuna
 
-La búsqueda con Optuna usa muestreo TPE sobre Random Forest, *XGBoost* y *LightGBM* y reutiliza la misma validación espacial con particiones fijas y *macro-F1* como objetivo. Hereda `taxonomy_level` de `params.yaml`.
+La búsqueda con Optuna usa muestreo TPE sobre Random Forest, *XGBoost* y *LightGBM* y reutiliza la misma spatial cross-validation con particiones fijas y *macro-F1* como objetivo. Hereda `taxonomy_level` de `params.yaml`.
 
 Ejemplo de ejecución:
 
@@ -239,7 +239,7 @@ La configuración de búsqueda en `params.yaml` dentro de `train.tune` define ca
 
 ### Análisis de dimensionalidad
 
-Con solo 38 muestras etiquetadas frente a 111 características, el sobreajuste por alta dimensionalidad es la principal limitación, por encima del ajuste fino. El script `select_features.py` ordena características por importancia de Random Forest, poda alta correlación por encima de 0,9 y evalúa subconjuntos crecientes con validación espacial. El subconjunto decorrelacionado de diez características supera a las 111 con 0,78 contra 0,71, pero con fuga si el ranking se calcula sobre las 38 muestras completas. No está cableado en `dvc.yaml` (experimental): los valores canónicos son los de 111 características en `consolidated_report.json`.
+Con solo 38 muestras etiquetadas frente a 111 características, el sobreajuste por alta dimensionalidad es la principal limitación, por encima del ajuste fino. El script `select_features.py` ordena características por importancia de Random Forest, poda alta correlación por encima de 0,9 y evalúa subconjuntos crecientes con spatial cross-validation. El subconjunto decorrelacionado de diez características supera a las 111 con 0,78 contra 0,71, pero con fuga si el ranking se calcula sobre las 38 muestras completas. No está cableado en `dvc.yaml` (experimental): los valores canónicos son los de 111 características en `consolidated_report.json`.
 
 ### Resultados
 
@@ -278,7 +278,7 @@ Nota: *LightGBM* obtiene *macro-F1* muy inferior con pocas muestras y `max_depth
 
 ### Predicción sobre el bosque completo
 
-La etapa `predict_species` usa el mejor modelo según *macro-F1* en validación espacial, que para HU7 corresponde a Random Forest, para inferir grupo sobre los 2442 árboles. La salida es `predictions.csv` con columnas `treeID` y `predicted_species`, que contiene dominante o subdominante cuando el nivel es grupo, y probabilidades `prob_Dominante` y `prob_Subdominante`.
+La etapa `predict_species` usa el mejor modelo según *macro-F1* en spatial cross-validation, que para HU7 corresponde a Random Forest, para inferir grupo sobre los 2442 árboles. La salida es `predictions.csv` con columnas `treeID` y `predicted_species`, que contiene dominante o subdominante cuando el nivel es grupo, y probabilidades `prob_Dominante` y `prob_Subdominante`.
 
 Para especie como borrador:
 

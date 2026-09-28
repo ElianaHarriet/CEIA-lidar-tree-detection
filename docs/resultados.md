@@ -1,7 +1,7 @@
 
 # Resultados
 
-> Esta página resume el desempeño alcanzado en la primera versión del pipeline, evaluada en septiembre de 2026. La evaluación sigue el criterio de validación espacial intra sitio acordado en la planificación, con métricas por pliegue, conjunto de prueba independiente y análisis de errores.
+> Esta página resume el desempeño alcanzado en la primera versión del pipeline, evaluada en septiembre de 2026. La evaluación sigue el criterio de spatial cross-validation dentro del sitio acordado en la planificación, con métricas por pliegue, conjunto de prueba independiente y análisis de errores.
 
 Esta guía está escrita para un público no técnico. Cada métrica se explica con una comparación intuitiva y se deriva el detalle estadístico a la bitácora.
 

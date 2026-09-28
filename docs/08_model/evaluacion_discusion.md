@@ -22,7 +22,7 @@ El mejor resultado para HU7 corresponde a *Random Forest* con 111 característic
 * prueba externa con 26 y 12 al norte: 0,580 con precisión 1,0 para dominante y 0,444 para subdominante, exhaustividad 0,375 para dominante y 1,0 para subdominante, y matriz `[[3, 5], [0, 4]]`;
 * entrenamiento sobre 38 muestras como referencia de sobreajuste: 0,972 con matriz `[[23, 0], [1, 14]]`.
 
-La validación espacial contigua en Y resulta clave porque la partición norte es más difícil, con ocho dominantes y cuatro subdominantes, frente a la partición centro con 0,845. La variabilidad con desvío 0,109 se reporta de forma explícita y refleja heterogeneidad norte y sur, no inestabilidad del *pipeline*.
+La spatial cross-validation contigua en Y resulta clave porque la partición norte es más difícil, con ocho dominantes y cuatro subdominantes, frente a la partición centro con 0,845. La variabilidad con desvío 0,109 se reporta de forma explícita y refleja heterogeneidad norte y sur, no inestabilidad del *pipeline*.
 
 ### 1.2 HU8 por especie con cinco clases
 

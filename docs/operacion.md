@@ -77,7 +77,7 @@ La siguiente tabla resume incidencias frecuentes y su tratamiento. La columna de
 La identidad del sitio la dan los datos; el pipeline se reusa por configuración, sin código nuevo:
 
 * **Nuevas etiquetas** (ej. 20 árboles más): actualizar `data/02_external/Arboles/` y `Copa/`, luego `uv run dvc repro spatial_join spatial_split train_baselines train_baselines_especie predict_species` para re-vincular, re-partir y reentrenar.
-* **Sitio nuevo** (ej. otro INTA): reemplazar el LAS en `data/01_raw/` y las etiquetas en `data/02_external/`, ajustar `ingest.crs_target` si la faja POSGAR difiere, reescribir `config/taxonomy.yaml` con las especies locales, recalibrar `train.spatial_join.max_distance_m` con barrido 5–15 m y correr `uv run dvc repro` completo con nueva validación espacial.
+* **Sitio nuevo** (ej. otro INTA): reemplazar el LAS en `data/01_raw/` y las etiquetas en `data/02_external/`, ajustar `ingest.crs_target` si la faja POSGAR difiere, reescribir `config/taxonomy.yaml` con las especies locales, recalibrar `train.spatial_join.max_distance_m` con barrido 5–15 m y correr `uv run dvc repro` completo con nueva spatial cross-validation.
 * Para previsualizar la wiki en local, ejecutar `./serve_docs.sh` o consultar la guía en GitHub Pages.
 * Utilizar ramas por historia de usuario con prefijos `feat/`, `fix/`, `docs/` y `chore/` y mensajes con el formato Conventional Commits.
 * Las carpetas `data/` y `lab/` en la raíz se conservan por historial y no se modifican. La ruta canónica de datos es `forest_lidar_pipeline/data/`.
