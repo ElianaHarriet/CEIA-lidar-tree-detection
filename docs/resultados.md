@@ -9,7 +9,7 @@ Esta guía está escrita para un público no técnico. Cada métrica se explica 
 
 El sistema clasifica cada árbol en dos grupos ecológicos. El grupo dominante reúne quebracho colorado y lapacho, que sobresalen del dosel. El subdominante reúne las tres especies restantes. Esta división responde a la necesidad de contar con clases balanceadas cuando el número de árboles etiquetados es reducido.
 
-Con los 38 árboles etiquetados disponibles, el modelo principal acierta en siete de cada diez casos cuando se promedia la validación cruzada espacial y en seis de cada diez cuando se evalúa en una zona desconocida para el modelo, apartada exclusivamente para prueba al norte del predio. La versión que intenta distinguir las cinco especies por separado aún necesita más ejemplos; la estimación indica un mínimo de 58 árboles bien distribuidos para alcanzar un desempeño estable.
+Con los 38 árboles etiquetados disponibles, el modelo principal acierta en siete de cada diez casos cuando se promedia la spatial cross-validation y en seis de cada diez cuando se evalúa en una zona desconocida para el modelo, apartada exclusivamente para prueba al norte del predio. La versión que intenta distinguir las cinco especies por separado aún necesita más ejemplos; la estimación indica un mínimo de 58 árboles bien distribuidos para alcanzar un desempeño estable.
 
 ## Grupo ecológico con 38 árboles
 

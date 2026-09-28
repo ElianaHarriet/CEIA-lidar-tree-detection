@@ -60,7 +60,7 @@ La validación contra las 47 copas medidas a campo (una muestra acotada, por lo 
 
 El 98,6 % de los puntos clasificados como vegetación fueron asignados exitosamente a algún árbol.
 
-> **Nota histórica:** métricas preliminares de junio de 2026, conservadas por historial. El consolidado vigente de septiembre mantiene recall 85,1 % / precisión 78,4 % / F1 81,6 % para segmentación, pero la clasificación por grupo se evalúa con n=38 a 7,0 m (macro-F1 0,71 en validación cruzada espacial, 0,58 en prueba norte).
+> **Nota histórica:** métricas preliminares de junio de 2026, conservadas por historial. El consolidado vigente de septiembre mantiene recall 85,1 % / precisión 78,4 % / F1 81,6 % para segmentación, pero la clasificación por grupo se evalúa con n=38 a 7,0 m (macro-F1 0,71 en spatial cross-validation, 0,58 en prueba norte).
 
 **¿Por qué la precisión no es más alta?** La muestra de validación es pequeña (47 árboles). Es probable que varias de las detecciones marcadas como "no coincidentes" sean árboles reales que simplemente no estaban incluidos en el relevamiento de campo, algo esperable en un bosque nativo denso donde no se midieron todos los individuos. Con una muestra de validación más grande estas métricas se volverían más estables y representativas.
 

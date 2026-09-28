@@ -464,7 +464,7 @@ Tabla plana (38 filas × 7 columnas) generada por `spatial_split` (tres particio
 
 ### `baseline_results_grupo/` frente a `baseline_results_especie/`
 
-- `baseline_results_grupo/` (HU7, `Grupo`, dos clases): `summary.json` con *Random Forest* 0,705 con desvío 0,109 tuneado con 275, 16 y 6 con `balanced_subsample` y matriz `[[14, 9], [2, 13]]`, *XGBoost* 0,576 y *LightGBM* 0,386 (validación cruzada espacial con tres particiones, `train.taxonomy.level` en grupo) y `holdout_grupo_111_tuned.json` con 0,580 y matriz `[[3, 5], [0, 4]]` con 26 para entrenamiento y 12 para prueba sin fuga
+- `baseline_results_grupo/` (HU7, `Grupo`, dos clases): `summary.json` con *Random Forest* 0,705 con desvío 0,109 tuneado con 275, 16 y 6 con `balanced_subsample` y matriz `[[14, 9], [2, 13]]`, *XGBoost* 0,576 y *LightGBM* 0,386 (spatial cross-validation con tres particiones, `train.taxonomy.level` en grupo) y `holdout_grupo_111_tuned.json` con 0,580 y matriz `[[3, 5], [0, 4]]` con 26 para entrenamiento y 12 para prueba sin fuga
 - `baseline_results_especie/` (HU8 borrador, `Especie`, cinco clases con 22, nueve, cinco, uno y uno): `summary.json` con *Random Forest* 0,543 con desvío 0,059, *XGBoost* 0,452 y *LightGBM* 0,086 y `holdout_especie` con 0,611 con preservado para INTA, reproducible con `--taxonomy-level especie`
 
 ### `consolidated_report.json` / `consolidated_report.md` (23)

@@ -4,11 +4,11 @@
 
 ## Introducción
 
-Este bloque documenta la clasificación de árboles a partir de nubes de puntos tridimensionales con *PointNet++* y validación cruzada espacial. El propósito del proyecto, con base en la planificación acordada en octubre de 2025, es dotar al equipo técnico de una herramienta automatizada que permita clasificar especies arbóreas e identificar la cantidad de individuos por especie en bosques nativos, a partir de nubes de puntos *LiDAR*, que corresponde a *Light Detection and Ranging*, y datos de campo.
+Este bloque documenta la clasificación de árboles a partir de nubes de puntos tridimensionales con *PointNet++* y spatial cross-validation. El propósito del proyecto, con base en la planificación acordada en octubre de 2025, es dotar al equipo técnico de una herramienta automatizada que permita clasificar especies arbóreas e identificar la cantidad de individuos por especie en bosques nativos, a partir de nubes de puntos *LiDAR*, que corresponde a *Light Detection and Ranging*, y datos de campo.
 
 El caso de estudio se concentra en un sitio de 200 a 300 hectáreas en Yungas, Jujuy, con un conjunto inicial de 120 árboles georreferenciados, de los que 38 se vincularon de forma confiable con la nube *LiDAR*. El alcance se limita a árboles de gran porte organizados en hasta seis categorías y a datos de una única campaña *LiDAR*, sin análisis multitemporal. La evaluación se realiza con validación espacial dentro del sitio y con métricas como *macro-F1*, que corresponde al promedio no ponderado de la medida *F1* por clase, y con explicabilidad mediante *SHAP*, que corresponde a *SHapley Additive exPlanations*.
 
-Para facilitar la lectura no técnica: *PointNet++* es una red neuronal que aprende directamente sobre nubes de puntos sin rasterizar; la validación cruzada espacial divide el predio en franjas geográficas para probar generalización a zonas no vistas; y el nivel taxonómico permite elegir entre grupo ecológico, familia o especie según la cantidad de muestras disponibles.
+Para facilitar la lectura no técnica: *PointNet++* es una red neuronal que aprende directamente sobre nubes de puntos sin rasterizar; spatial cross-validation divide el predio en franjas geográficas para probar generalización a zonas no vistas; y el nivel taxonómico permite elegir entre grupo ecológico, familia o especie según la cantidad de muestras disponibles.
 
 ![Matriz de confusión normalizada por grupo ecológico](../assets/confusion_grupo.png)
 *Matriz de confusión normalizada para los dos grupos ecológicos. Las filas corresponden al grupo real y las columnas al grupo predicho. Los valores se expresan en proporción por fila.*
@@ -17,7 +17,7 @@ Para facilitar la lectura no técnica: *PointNet++* es una red neuronal que apre
 
 ### Objetivos
 
-* entrenar clasificación directa sobre nubes por árbol con *PointNet++* con validación cruzada espacial en tres franjas contiguas en Y;
+* entrenar clasificación directa sobre nubes por árbol con *PointNet++* con spatial cross-validation en tres franjas contiguas en Y;
 * comparar contra líneas de base tabulares y reportar desempeño por grupo ecológico con matriz de confusión y por especie como borrador;
 * dejar trazabilidad completa de taxonomía, particiones y métricas con reproducibilidad entre CPU y GPU.
 
@@ -43,10 +43,10 @@ El código se encuentra en `steps/09_pointnet/`:
 
 | Archivo | Responsabilidad |
 |---|---|
-| `dataset.py` | `TreePointCloudDataset` para carga de LAZ por árbol, muestreo, normalización, niveles `grupo`, `familia` o `especie` y partición espacial |
+| `dataset.py` | `TreePointCloudDataset` para carga de LAZ por árbol, muestreo, normalización, niveles `grupo`, `familia` o `especie` y spatial split |
 | `model.py` | `PointNetPlusPlus` con normalización por capas, dropout configurable y canales de entrada variables con tres sin RGB y seis con RGB |
 | `utils.py` | `compute_metrics` con *macro-F1*, exactitud, exactitud balanceada, *F1* por clase y matriz de confusión, y `EarlyStopping` |
-| `train.py` | interfaz de línea de comandos y bucle de entrenamiento con validación cruzada espacial, Adam, frenado temprano y persistencia de puntos de control y métricas |
+| `train.py` | interfaz de línea de comandos y bucle de entrenamiento con spatial cross-validation, Adam, early stopping y persistencia de checkpoints y métricas |
 | `tune_pointnet.py` | búsqueda de hiperparámetros con Optuna sobre tasa de aprendizaje, dropout, lote, cantidad de puntos, canales y uso de RGB |
 | `predict.py` | inferencia sobre árboles etiquetados en `tree_clouds_labeled/` con el modelo entrenado |
 | `load_tree_clouds.py` | extracción de nubes por árbol desde teselas segmentadas |
@@ -74,7 +74,7 @@ ds = TreePointCloudDataset(..., fold_path=".../fold_assignments.csv", taxonomy_l
 ds = TreePointCloudDataset(..., taxonomy_level="especie")  # cinco clases: SCLO, CAPA, ASQU, HAIM y ANCO
 ```
 
-### Partición espacial con tres franjas contiguas en Y
+### Spatial split con tres franjas contiguas en Y
 
 Tres franjas por banda contigua en Y según `steps/08_model/spatial_split.py` con asignación en `assign_fold`. Este diseño evita fuga espacial y deja franjas con distribuciones desbalanceadas por geografía, con franja cero con diez dominantes y dos subdominantes, franja uno con cuatro y siete y franja dos con siete y cuatro para grupos.
 
@@ -119,24 +119,24 @@ Los canales ocultos son configurables vía `hidden_channels` con valor por defec
 
 * normalización por capas después de cada capa del perceptrón multicapa;
 * decaimiento de pesos con L2 (*weight_decay* configurable, por defecto 0,001);
-* frenado temprano con paciencia configurable sobre *macro-F1* (por defecto diez épocas);
+* Early stopping con paciencia configurable sobre *macro-F1* (por defecto diez épocas);
 * dropout en el clasificador (configurable, por defecto 0,7).
 
 #### Estrategia de tasa de aprendizaje
 
-Se utiliza **tasa de aprendizaje fija** (*learning rate* fijo en 0,001 por defecto, configurable en `params.yaml` bajo `train.learning_rate`) **sin programador de tasa de aprendizaje** (*learning rate scheduler*). La decisión técnica se fundamenta en:
+Se utiliza **tasa de aprendizaje fija** (*learning rate* fijo en 0,001 por defecto, configurable en `params.yaml` bajo `train.learning_rate`) **sin scheduler**. La decisión técnica se fundamenta en:
 
-1. **Tamaño de muestra por franja**: con validación cruzada espacial en tres franjas, cada franja de entrenamiento contiene aproximadamente 25 árboles (25-23 muestras). Un programador de tasa de aprendizaje típico (p. ej., *ReduceLROnPlateau*, *CosineAnnealing*, *OneCycleLR*) requiere múltiples épocas sin mejora para activarse o ciclos completos de oscilación; con ~25 muestras por franja y validación cada época, el número de épocas efectivas antes del frenado temprano (paciencia de diez) es insuficiente para que un programador actúe de manera significativa.
+1. **Tamaño de muestra por franja**: con spatial cross-validation en tres franjas, cada franja de entrenamiento contiene aproximadamente 25 árboles (25-23 muestras). Un scheduler típico (p. ej., *ReduceLROnPlateau*, *CosineAnnealing*, *OneCycleLR*) requiere múltiples épocas sin mejora para activarse o ciclos completos de oscilación; con ~25 muestras por franja y validación cada época, el número de épocas efectivas antes del early stopping (paciencia de diez) es insuficiente para que un scheduler actúe de manera significativa.
 
-2. **Frenado temprano como regularización principal**: el criterio de parada temprana con paciencia de diez épocas sobre *macro-F1* de validación actúa como mecanismo de regularización principal. Al detener el entrenamiento cuando la métrica deja de mejorar, se evita el sobreajuste sin necesidad de reducir la tasa de aprendizaje.
+2. **Early stopping como regularización principal**: el criterio de early stopping con paciencia de diez épocas sobre *macro-F1* de validación actúa como mecanismo de regularización principal. Al detener el entrenamiento cuando la métrica deja de mejorar, se evita el sobreajuste sin necesidad de reducir la tasa de aprendizaje.
 
-3. **Estabilidad con tasa fija**: la tasa de aprendizaje fija de 0,001 (configurable en `params.yaml` bajo `train.learning_rate`) combinada con decaimiento de pesos L2 (*weight_decay* = 0,001) y *dropout* 0,7 en el clasificador proporciona estabilidad suficiente para la convergencia en el número de épocas efectivas (típicamente 20-40 antes del frenado temprano).
+3. **Estabilidad con tasa fija**: la tasa de aprendizaje fija de 0,001 (configurable en `params.yaml` bajo `train.learning_rate`) combinada con decaimiento de pesos L2 (*weight_decay* = 0,001) y *dropout* 0,7 en el clasificador proporciona estabilidad suficiente para la convergencia en el número de épocas efectivas (típicamente 20-40 antes del early stopping).
 
-3. **Simplicidad y reproducibilidad**: una tasa fija elimina hiperparámetros adicionales del programador (factor de reducción, paciencia del programador, umbral, longitud de ciclo, etc.), simplifica la reproducción y reduce el espacio de búsqueda en la optimización de hiperparámetros con Optuna.
+3. **Simplicidad y reproducibilidad**: una tasa fija elimina hiperparámetros adicionales del scheduler (factor de reducción, paciencia del scheduler, umbral, longitud de ciclo, etc.), simplifica la reproducción y reduce el espacio de búsqueda en la optimización de hiperparámetros con Optuna.
 
-> **Nota de redacción**: esta justificación se incluye como decisión de redacción técnica, no como historia del proyecto. La ausencia de *scheduler* es una decisión de diseño deliberada dados los tamaños de muestra por franja (~25 árboles/ franja) y el uso de frenado temprano como mecanismo principal de regularización. No se evaluaron programadores alternativos durante el proyecto; la decisión se documenta aquí por transparencia metodológica.
+> **Nota de redacción**: esta justificación se incluye como decisión de redacción técnica, no como historia del proyecto. La ausencia de *scheduler* es una decisión de diseño deliberada dados los tamaños de muestra por franja (~25 árboles/ franja) y el uso de early stopping como mecanismo principal de regularización. No se evaluaron schedulers alternativos durante el proyecto; la decisión se documenta aquí por transparencia metodológica.
 
-## Entrenamiento con validación cruzada espacial
+## Entrenamiento con spatial cross-validation
 
 ### Validación cruzada con k en tres
 
@@ -153,13 +153,13 @@ Para cada franja f en [0, 1, 2]:
     Guardar el mejor modelo por macro-F1 de validación
 ```
 
-La métrica de frenado temprano es *macro-F1* en el conjunto de validación, binaria para grupo con Dominante y Subdominante y de cinco clases para especie.
+La métrica de early stopping es *macro-F1* en el conjunto de validación, binaria para grupo con Dominante y Subdominante y de cinco clases para especie.
 
 ### Métricas por franja y agregadas
 
 Por cada franja se reportan *macro-F1*, exactitud, exactitud balanceada, pérdida con entropía cruzada, matriz de confusión y *F1* por clase.
 
-Métricas agregadas con `mean_macro_f1` y `std_macro_f1`, exactitud balanceada y puntos de control por franja con `fold_{id}_best.pt`.
+Métricas agregadas con `mean_macro_f1` y `std_macro_f1`, exactitud balanceada y checkpoints por franja con `fold_{id}_best.pt`.
 
 ## Resultados
 
@@ -187,7 +187,7 @@ A nivel de especie con cinco clases y 22, nueve, cinco, uno y uno, HU8 borrador:
 | ejecución local | `train.gpu_available` en falso genera salida transitoria con `placeholder` en `data/06_reporting/pointnet_results/metrics.json` para permitir `dvc repro` en CPU; el despliegue real en GPU se realiza con `unc/deploy_pointnet.sh` |
 | conjunto local | `TreePointCloudDataset` verifica 38 LAZ con dos clases para grupo con 23 y 15 y cinco para especie con 22, nueve, cinco, uno y uno, con `n_points` en 2.048 y `hidden_channels` en `32 64 128 256` |
 
-Los puntos de control previos del 25 de julio de 2026 con cinco clases son incompatibles con el modelo de dos clases y requieren reentrenamiento con `unc/deploy_pointnet.sh` que propaga `train.taxonomy.level`.
+Los checkpoints previos del 25 de julio de 2026 con cinco clases son incompatibles con el modelo de dos clases y requieren reentrenamiento con `unc/deploy_pointnet.sh` que propaga `train.taxonomy.level`.
 
 Los resultados agregados quedan en `data/06_reporting/model_results/comparison.json` tras `dvc repro`.
 

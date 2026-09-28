@@ -6,7 +6,7 @@
 
 Esta bitácora concentra la memoria técnica del proyecto desarrollado con INTA Yuto para la detección y la clasificación de árboles individuales en bosque nativo mediante *LiDAR*, que corresponde a *Light Detection and Ranging*, e inteligencia artificial (IA). El propósito, con base en la planificación acordada en octubre de 2025, es dotar al equipo técnico de una herramienta automatizada que permita clasificar especies arbóreas e identificar la cantidad de individuos por especie a partir de nubes de puntos *LiDAR* y datos de campo.
 
-El proyecto se concentra en un caso de estudio de 200 a 300 hectáreas en Yungas, con un conjunto inicial de 120 árboles georreferenciados en campo. De ese conjunto, 38 árboles pudieron vincularse de forma confiable con la nube *LiDAR* mediante un umbral de 7,0 metros, y el pipeline segmentó 2442 árboles individuales en la zona de vuelo. La clasificación operativa por grupos ecológicos alcanzó un desempeño de referencia de 0,705 en *macro-F1* con validación cruzada espacial, que corresponde al promedio no ponderado de la medida *F1* por clase, y de 0,580 en una zona de prueba no vista.
+El proyecto se concentra en un caso de estudio de 200 a 300 hectáreas en Yungas, con un conjunto inicial de 120 árboles georreferenciados en campo. De ese conjunto, 38 árboles pudieron vincularse de forma confiable con la nube *LiDAR* mediante un umbral de 7,0 metros, y el pipeline segmentó 2442 árboles individuales en la zona de vuelo. La clasificación operativa por grupos ecológicos alcanzó un desempeño de referencia de 0,705 en *macro-F1* con spatial cross-validation, que corresponde al promedio no ponderado de la medida *F1* por clase, y de 0,580 en una zona de prueba no vista.
 
 Esta carpeta documenta el contexto, la metodología y las decisiones relevantes de cada bloque de trabajo sin depender del historial de tickets. Sirve como base de redacción para la tesis y como referencia técnica del estado actual de la rama principal.
 
@@ -41,7 +41,7 @@ El alcance de esta primera versión incluye desde la carga y la validación de l
 | [05_rasterization/metodologia.md](05_rasterization/metodologia.md) | generación de modelo digital del terreno y de superficie: algoritmos TIN y *max-Z binning*, reportes por tesela | completo |
 | [06_site_summary/site_summary.md](06_site_summary/site_summary.md) | resumen por sitio: conteo, densidad, cobertura de copas y exportación a GeoJSON | completo |
 | [07_features/metodologia.md](07_features/metodologia.md) | extracción de características estructurales, HU5, y espectrales RGB, HU6, por árbol | completo |
-| [08_model/metodologia.md](08_model/metodologia.md) | ablación de Random Forest estructural contra estructural más RGB, HU6, y líneas de base tabulares con validación cruzada espacial, HU7 grupos y HU8 especie borrador con `config/taxonomy.yaml` | completo |
+| [08_model/metodologia.md](08_model/metodologia.md) | ablación de Random Forest estructural contra estructural más RGB, HU6, y líneas de base tabulares con spatial cross-validation, HU7 grupos y HU8 especie borrador con `config/taxonomy.yaml` | completo |
 | [09_pointnet/metodologia.md](09_pointnet/metodologia.md) | clasificación con *PointNet++*, HU7 grupos y HU8 borrador, e infraestructura del cluster UNC | completo |
 
 ## Correspondencia entre carpetas
@@ -73,7 +73,7 @@ Para una lectura ordenada se sugiere el siguiente recorrido:
 * continuar con [03_preprocessing/metodologia.md](03_preprocessing/metodologia.md) para ver la normalización de altura sobre el suelo, HU3, y la generación de modelo digital del terreno y de superficie, HU4;
 * continuar con [04_segmentation/metodologia.md](04_segmentation/metodologia.md) para ver la segmentación individual de árboles, HU5, y la validación contra etiquetas de campo;
 * usar los README del pipeline solo como apoyo operativo;
-* continuar con [08_model/metodologia.md](08_model/metodologia.md) para ver la ablación de características RGB, HU6, y las líneas de base tabulares con validación cruzada espacial, HU7 grupos y HU8 especie borrador con `config/taxonomy.yaml`;
+* continuar con [08_model/metodologia.md](08_model/metodologia.md) para ver la ablación de características RGB, HU6, y las líneas de base tabulares con spatial cross-validation, HU7 grupos y HU8 especie borrador con `config/taxonomy.yaml`;
 * continuar con [09_pointnet/metodologia.md](09_pointnet/metodologia.md) para ver la clasificación tridimensional con *PointNet++*, HU7 grupos con `taxonomy_level`, y el uso del cluster UNC.
 
 ## Documentación de apoyo
@@ -130,8 +130,8 @@ La documentación consolidada cubre:
 * 05_rasterization: modelo digital del terreno con interpolación TIN y modelo digital de superficie con *max-Z binning*, resolución de dos metros;
 * 06_site_summary: tabla por sitio, densidad y cobertura de copas, exportación a GeoJSON;
 * 07_features: 27 características estructurales como volumen, altura y forma, y 84 características espectrales RGB como media, desvío, percentiles e índices de vegetación, con control de calidad sin faltantes, diccionario publicado y matriz de correlación;
-* 08_model: ablación de Random Forest estructural contra estructural más RGB, HU6 con RGB rechazado (caída de 16,63 puntos, umbral +2,0) y líneas de base tabulares con Random Forest, *XGBoost* y *LightGBM* con validación cruzada espacial en tres particiones y 38 muestras a 7,0 metros con 23 del grupo dominante y 15 del subdominante; HU7 grupo con Random Forest en 0,705 ajustado y prueba externa 26/12 sin fuga en 0,580; HU8 especie borrador con cinco clases en 0,544 ajustado y prueba externa en 0,611;
-* 09_pointnet: *PointNet++* con validación cruzada espacial y parámetro `taxonomy_level`, HU7 con dos clases en 0,567 en validación cruzada, 0,400 en prueba externa y 0,696 en entrenamiento con 38, y HU8 con cinco clases en 0,137 (0,160 en prueba externa, 0,530 en entrenamiento); `config/taxonomy.yaml` centraliza el mapeo de especie a grupo; el ajuste y el entrenamiento de *PointNet* en Mendieta insumen menos de una hora en cola corta con prioridad.
+* 08_model: ablación de Random Forest estructural contra estructural más RGB, HU6 con RGB rechazado (caída de 16,63 puntos, umbral +2,0) y líneas de base tabulares con Random Forest, *XGBoost* y *LightGBM* con spatial cross-validation en tres particiones y 38 muestras a 7,0 metros con 23 del grupo dominante y 15 del subdominante; HU7 grupo con Random Forest en 0,705 ajustado y prueba externa 26/12 sin fuga en 0,580; HU8 especie borrador con cinco clases en 0,544 ajustado y prueba externa en 0,611;
+* 09_pointnet: *PointNet++* con spatial cross-validation y parámetro `taxonomy_level`, HU7 con dos clases en 0,567 en validación cruzada, 0,400 en prueba externa y 0,696 en entrenamiento con 38, y HU8 con cinco clases en 0,137 (0,160 en prueba externa, 0,530 en entrenamiento); `config/taxonomy.yaml` centraliza el mapeo de especie a grupo; el ajuste y el entrenamiento de *PointNet* en Mendieta insumen menos de una hora en cola corta con prioridad.
 
 Estado general: el pipeline DVC se encuentra limpio salvo la etapa `tune` que se marca como siempre modificada por diseño; la rama `hu8-especie` cuenta con informe de factibilidad y prueba externa como evaluación externa.
 

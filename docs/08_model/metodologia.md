@@ -4,11 +4,11 @@
 
 ## Introducción
 
-Este bloque documenta la clasificación supervisada de árboles del Bosque Los Monges a partir de características estructurales y espectrales. El propósito es medir el aporte de la información RGB, HU6, y establecer líneas de base tabulares con validación cruzada espacial, HU7, para la clasificación taxonómica por grupos ecológicos, con la clasificación a nivel de especie como borrador aspiracional, HU8.
+Este bloque documenta la clasificación supervisada de árboles del Bosque Los Monges a partir de características estructurales y espectrales. El propósito es medir el aporte de la información RGB, HU6, y establecer líneas de base tabulares con spatial cross-validation, HU7, para la clasificación taxonómica por grupos ecológicos, con la clasificación a nivel de especie como borrador aspiracional, HU8.
 
 El proyecto se basa en un vuelo *LiDAR*, que corresponde a *Light Detection and Ranging*, de 200 a 300 hectáreas con 120 árboles georreferenciados, de los que 38 se vincularon con la nube segmentada mediante un umbral de 7,0 metros. El pipeline segmentó 2442 árboles individuales. La taxonomía se organiza con `config/taxonomy.yaml`, que mapea cada código de especie a su familia y a su grupo ecológico.
 
-Para facilitar la lectura no técnica: la *macro-F1* es el promedio no ponderado de la medida *F1* por clase y resume el equilibrio entre precisión y exhaustividad; la validación cruzada espacial divide el predio en franjas geográficas para probar la generalización a zonas no vistas; y *SHAP*, que corresponde a *SHapley Additive exPlanations*, explica la importancia de cada variable en el modelo.
+Para facilitar la lectura no técnica: la *macro-F1* es el promedio no ponderado de la medida *F1* por clase y resume el equilibrio entre precisión y exhaustividad; la spatial cross-validation divide el predio en franjas geográficas para probar la generalización a zonas no vistas; y *SHAP*, que corresponde a *SHapley Additive exPlanations*, explica la importancia de cada variable en el modelo.
 
 ![Matriz de confusión normalizada por grupo ecológico](../assets/confusion_grupo.png)
 *Matriz de confusión normalizada para los dos grupos ecológicos. Las filas corresponden al grupo real y las columnas al grupo predicho. Los valores se expresan en proporción por fila.*
@@ -18,8 +18,8 @@ Para facilitar la lectura no técnica: la *macro-F1* es el promedio no ponderado
 ### Objetivos
 
 * determinar la contribución incremental de las características espectrales RGB frente a las características estructurales, HU5, en la clasificación supervisada;
-* entrenar líneas de base tabulares con validación cruzada espacial para HU7 por grupos ecológicos y HU8 por especie como borrador;
-* dejar trazabilidad completa de taxonomía, particiones espaciales y métricas para la reproducibilidad.
+* entrenar líneas de base tabulares con spatial cross-validation para HU7 por grupos ecológicos y HU8 por especie como borrador;
+* dejar trazabilidad completa de taxonomía, spatial splits y métricas para la reproducibilidad.
 
 ### Criterios de aceptación
 
@@ -56,9 +56,9 @@ Parámetros: `max_distance_m` con valor 7,0, que surge de un barrido entre 5 y 1
 
 Resolución de conflictos: si dos etiquetas de especie distinta se asignan al mismo árbol detectado, el árbol se excluye por ambigüedad. Si comparten la misma especie, se conserva la más cercana. Este criterio afectó al árbol 1932, con SCLO y CAPA a 2,53 y 4,95 metros del mismo ápice, que se descartó. Tras la corrección, 38 de 48 etiquetas resultaron vinculadas y sin ambigüedades, con un caso no recuperable por geometría nula.
 
-### Partición espacial y enriquecimiento taxonómico
+### Spatial split y enriquecimiento taxonómico
 
-La etapa `spatial_split` asigna particiones espaciales contiguas en el eje Y con tres particiones y enriquece con taxonomía mediante `steps/08_model/spatial_split.py` y `steps/08_model/taxonomy.py` a partir de `config/taxonomy.yaml`.
+La etapa `spatial_split` asigna spatial splits contiguos en el eje Y con tres particiones y enriquece con taxonomía mediante `steps/08_model/spatial_split.py` y `steps/08_model/taxonomy.py` a partir de `config/taxonomy.yaml`.
 
 Entradas: `spatial_join.csv`, `trees.gpkg` con ápices, `IA_LIDAR_Data_001.las` para el origen de teselas y `config/taxonomy.yaml`.
 
@@ -82,11 +82,11 @@ El código se encuentra en `steps/08_model/` y se organiza del siguiente modo:
 |---|---|
 | `taxonomy.py` | mapeos de especie a familia y grupo, con funciones como `load_species_to_group` y `add_group_column`, y validación de cobertura |
 | `spatial_join.py` | unión espacial entre etiquetas y árboles, con resolución de ambigüedades |
-| `spatial_split.py` | partición espacial y enriquecimiento taxonómico con familia y grupo |
-| `train_model.py` | Random Forest, *XGBoost* y *LightGBM* con validación cruzada espacial e importancia de variables |
+| `spatial_split.py` | spatial split y enriquecimiento taxonómico con familia y grupo |
+| `train_model.py` | Random Forest, *XGBoost* y *LightGBM* con spatial cross-validation e importancia de variables |
 | `ablation.py` | orquestación del estudio entre solo estructural y estructural más RGB |
 | `train.py` | pipeline de punta a punta desde carga de datos hasta reporte en JSON |
-| `train_baselines.py` | líneas de base con validación cruzada espacial para grupo y especie mediante `--taxonomy-level` |
+| `train_baselines.py` | líneas de base con spatial cross-validation para grupo y especie mediante `--taxonomy-level` |
 | `tune_baselines.py` | búsqueda de hiperparámetros con Optuna y validación espacial |
 | `select_features.py` | análisis de dimensionalidad y selección de características |
 
@@ -137,7 +137,7 @@ La ponderación `balanced` compensa el desbalance entre clases y resulta crític
 ### Validación cruzada
 
 * ablación HU6: validación estratificada con cinco particiones, mezcla con semilla 42, con filtrado de clases con menos de cinco muestras;
-* líneas de base HU7 y HU8: validación cruzada espacial con tres particiones contiguas en Y, definida en `steps/08_model/spatial_split.py` en `assign_fold`, que evita fuga espacial;
+* líneas de base HU7 y HU8: spatial cross-validation con tres particiones contiguas en Y, definida en `steps/08_model/spatial_split.py` en `assign_fold`, que evita fuga espacial;
 * métrica primaria: *macro-F1*;
 * métricas secundarias: exactitud y exactitud balanceada.
 
@@ -207,13 +207,13 @@ HU7 implementa *PointNet++* sobre nubes por árbol extraídas con `load_tree_clo
 
 ## Líneas de base tabulares para HU7 por grupos ecológicos
 
-### Partición espacial
+### Spatial split
 
-La partición espacial contigua en Y con tres particiones asigna grupos de forma geográfica para evitar fuga espacial, a diferencia de la validación estratificada de HU6. La distribución actual por grupo es: partición cero con diez dominantes y dos subdominantes, partición uno con cuatro dominantes y siete subdominantes, y partición dos con siete dominantes y cuatro subdominantes, según `data/06_reporting/fold_assignments.csv`.
+El spatial split contiguo en Y con tres particiones asigna grupos de forma geográfica para evitar fuga espacial, a diferencia de la validación estratificada de HU6. La distribución actual por grupo es: partición cero con diez dominantes y dos subdominantes, partición uno con cuatro dominantes y siete subdominantes, y partición dos con siete dominantes y cuatro subdominantes, según `data/06_reporting/fold_assignments.csv`.
 
 ### Entrenamiento de líneas de base
 
-La etapa `train_baselines` entrena tres modelos con validación cruzada espacial en tres particiones contiguas, por defecto sobre grupos con `--taxonomy-level grupo` y sobre especie con `--taxonomy-level especie` para el borrador.
+La etapa `train_baselines` entrena tres modelos con spatial cross-validation en tres particiones contiguas, por defecto sobre grupos con `--taxonomy-level grupo` y sobre especie con `--taxonomy-level especie` para el borrador.
 
 | Modelo | Librería | Hiperparámetros clave |
 |---|---|---|
@@ -243,7 +243,7 @@ Con solo 38 muestras etiquetadas frente a 111 características, el sobreajuste p
 
 ### Resultados
 
-HU7 por grupos ecológicos con dos clases y validación cruzada espacial en tres particiones, con 38 muestras a 7,0 metros y 23 dominantes y 15 subdominantes, según `consolidated_report.json` de septiembre de 2026 con `train.taxonomy.level` en grupo:
+HU7 por grupos ecológicos con dos clases y spatial cross-validation en tres particiones, con 38 muestras a 7,0 metros y 23 dominantes y 15 subdominantes, según `consolidated_report.json` de septiembre de 2026 con `train.taxonomy.level` en grupo:
 
 | Modelo | *macro-F1* | Desvío | Exactitud balanceada | Cantidad de características | Nota |
 |---|---|---|---|---|---|
@@ -274,7 +274,7 @@ HU8 borrador por especie con cinco clases y ese mismo corte de 38 muestras con 2
 
 Las cinco especies colapsan en cinco familias con correspondencia uno a uno, por lo que familia no se reporta de forma separada. HAIM y ANCO con una muestra obtienen *F1* de cero en dos particiones, por lo que la *macro-F1* permanece baja y el resultado se mantiene como borrador para INTA Yuto.
 
-Nota: *LightGBM* obtiene *macro-F1* muy inferior con pocas muestras y `max_depth` en -1 sobreajusta a las particiones espaciales.
+Nota: *LightGBM* obtiene *macro-F1* muy inferior con pocas muestras y `max_depth` en -1 sobreajusta a los spatial splits.
 
 ### Predicción sobre el bosque completo
 

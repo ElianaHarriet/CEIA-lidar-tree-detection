@@ -17,7 +17,7 @@ La siguiente tabla resume los riesgos principales para el conjunto de 38 árbole
 |---|---|---|---|
 | Datos insuficientes con menos de 50 muestras | alta | alta con macro F1 de 0,705 en validación cruzada y 0,580 en prueba externa | partición externa con 26 para entrenamiento y 12 para prueba, análisis SHAP sobre 38 por 111 y análisis de factibilidad con mínimo de 58 |
 | Desbalance con HAIM y ANCO con un ejemplar | alta | alta con F1 igual a 0 | agrupamiento en grupo con 23 y 15, ponderación balanced subsample, nivel grupo en lugar de familia con proporción uno a uno |
-| Varianza entre pliegues con 0,109 | media | media | partición espacial contigua en Y con 13, 13 y 12, pliegue dos norte con 0,58 documentado |
+| Varianza entre pliegues con 0,109 | media | media | Spatial split contiguo en Y con 13, 13 y 12, pliegue dos norte con 0,58 documentado |
 | F1 baja en clases minoritarias | alta | media | métricas por clase con precisión y exhaustividad, matriz de confusión y mapa de errores por tesela (4, 3) con 67 por ciento |
 | Segmentación con sobresegmentación o subsegmentación | media | media | VWF combinado con divisoria de aguas con F1 de 0,816 y validación en validate segmentation |
 | Disponibilidad de GPU en Mendieta | media | baja | indicador gpu available en falso genera resultado transitorio, despliegue con deploy pointnet sh en modo watch y reintento con retry fetch |

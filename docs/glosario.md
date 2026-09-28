@@ -247,7 +247,7 @@ Dos niveles: grupo ecológico binario (Dominante/Subdominante) y 5 especies. En 
 
 En profundidad: el Charter pedía clasificar por familia (hasta 6 categorías), pero en este bosque cada familia tiene una sola especie muestreada: predecir familia o especie es exactamente el mismo problema. La salida fue agrupar por rol ecológico (emergentes del dosel vs estrato intermedio), que además de dar un problema binario aprendible con 38 casos, responde una pregunta de gestión directa: dónde están los grandes. El costo es honestidad taxonómica: el modelo no distingue quebracho colorado de lapacho, y eso debe quedar claro antes de usarlo en un inventario oficial.
 
-### Validación cruzada espacial
+### Spatial cross-validation
 Pliegues contiguos en el espacio en vez de aleatorios, para no filtrar vecindad. En este proyecto: 3 pliegues contiguos en Y (13/13/12 árboles).
 
 En profundidad: con validación cruzada común, un árbol de prueba puede estar a 5 metros de uno de entrenamiento: misma loma, mismo suelo, casi el mismo bosque. El modelo "acierta" porque reconoce el lugar, no la especie. Los pliegues contiguos obligan a generalizar a otra zona del sitio, y la dispersión entre pliegues (0,690 / 0,845 / 0,580) ya avisa que el norte es distinto del resto. Esa varianza entre pliegues es información, no ruido: anticipa cuánto puede caer el modelo en bosque nuevo.

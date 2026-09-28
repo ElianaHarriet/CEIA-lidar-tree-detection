@@ -5,7 +5,7 @@
 ## Mantenimiento
 
 - Re-ejecutar con `uv run dvc repro` desde `forest_lidar_pipeline/`; el pipeline termina con `Everything up to date` cuando no hay cambios.
-- El entrenamiento de PointNet++ requiere GPU (Mendieta, `unc/deploy_pointnet.sh`); en CPU las etapas `*_pointnet` y `predict_pointnet*` no regeneran el punto de control (ver [operación](operacion.md)).
+- El entrenamiento de PointNet++ requiere GPU (Mendieta, `unc/deploy_pointnet.sh`); en CPU las etapas `*_pointnet` y `predict_pointnet*` no regeneran el checkpoint (ver [operación](operacion.md)).
 - Los hiperparámetros ejecutados viven en `params.yaml` (`train.final_eval` para hold-out y train-all, `train.baselines` para el resto); no hay valores ocultos en `dvc.yaml`.
 - Versionar datos y modelos con DVC antes de publicar; los datos crudos son propiedad de INTA Yuto.
 
