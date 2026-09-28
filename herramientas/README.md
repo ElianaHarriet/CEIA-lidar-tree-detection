@@ -90,7 +90,7 @@ comando informa cuántas son renderizables y muestra las que faltan.
 
 ## QGIS
 
-Abrir `herramientas/qgis/INTA_Bosque_Yuto.qgz` en QGIS 3.28+. Capas: `species_predictions` (Dominante verde / Subdominante naranja), `trees` (ápices), `tiles` (54 teselas).
+Abrir `herramientas/qgis/INTA_Bosque_Yuto.qgz` en QGIS 3.44+. Capas: `species_predictions` (Dominante verde / Subdominante naranja), `trees` (ápices), `tiles` (54 teselas).
 
 ## Licencia y cesión
 

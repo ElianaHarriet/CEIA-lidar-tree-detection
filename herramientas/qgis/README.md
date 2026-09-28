@@ -1,6 +1,6 @@
 # QGIS — Bosque Yuto (sin datos, lee del pipeline)
 
-Abrir `INTA_Bosque_Yuto.qgz` en QGIS 3.28+. Las 3 capas apuntan por ruta relativa a
+Abrir `INTA_Bosque_Yuto.qgz` en QGIS 3.44+. Las 3 capas apuntan por ruta relativa a
 `forest_lidar_pipeline/data/06_reporting/` (se generan al correr el pipeline, no se copian aquí).
 
 ## Capas
