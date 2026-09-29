@@ -24,7 +24,8 @@ REPORTING = ROOT / "forest_lidar_pipeline" / "data" / "06_reporting"
 FEATURES = ROOT / "forest_lidar_pipeline" / "data" / "04_features"
 
 CLI = ["inspect_tree.py", "filter_trees.py", "site_summary.py",
-       "compare_models.py", "export_subset.py", "render_productos.py"]
+       "compare_models.py", "export_subset.py", "render_productos.py",
+       "build_orthophoto.py"]
 
 needs_data = pytest.mark.skipif(
     not (REPORTING / "species_predictions.gpkg").exists(),
@@ -387,8 +388,8 @@ def test_qgs_declares_every_layer_in_the_layer_tree():
 
     Regresion: el .qgs declaraba las tres capas en <projectlayers> pero no
     tenia <layer-tree-group>, asi que QGIS abria el proyecto con el canvas
-    en blanco y sin capas en el panel. Como el archivo esta escrito a mano,
-    nada avisaba del olvido: solo se ve al abrirlo.
+    en blanco y sin capas en el panel. Como el archivo se generaba a mano
+    en un script suelto, nada avisaba del olvido: solo se ve al abrirlo.
     """
     import xml.etree.ElementTree as ET
     qgs = ROOT / "herramientas" / "qgis" / "INTA_Bosque_Yuto.qgs"
@@ -418,7 +419,10 @@ def test_qgs_uses_relative_paths_to_the_data():
     for src in fuentes:
         ruta = src.split("|")[0]
         assert not ruta.startswith("/"), f"datasource absoluto: {ruta}"
-        assert ruta.startswith("../../"), f"no es relativo al repo: {ruta}"
+        # "../../" son los datos del pipeline; "./" la orthoimage, que vive
+        # en el mismo directorio que el .qgs. Las dos son relativas, que es
+        # lo que importa para que el proyecto funcione en cualquier clon.
+        assert ruta.startswith(("../", "./")), f"no es una ruta relativa: {ruta}"
 
 
 @pytest.mark.parametrize("script", CLI)
@@ -472,3 +476,181 @@ def test_docs_do_not_contradict_epsg_5346():
         texto = path.read_text()
         assert "5346" in texto
         assert "faja 5" not in texto and "Argentina 5" not in texto
+
+
+# --- orthoimage desde la nube con color (build_orthophoto.py) ---------------
+
+needs_numpy = pytest.mark.skipif(
+    importlib.util.find_spec("numpy") is None,
+    reason="sin numpy",
+)
+needs_ortho = pytest.mark.skipif(
+    not (ROOT / "herramientas" / "qgis" / "INTA_Bosque_Yuto_ortho.tif").exists(),
+    reason="sin la orthoimage (correr build_orthophoto.py)",
+)
+
+ORTHO = ROOT / "herramientas" / "qgis" / "INTA_Bosque_Yuto_ortho.tif"
+QGS = ROOT / "herramientas" / "qgis" / "INTA_Bosque_Yuto.qgs"
+
+
+@needs_numpy
+def _ortho_mod():
+    import importlib
+    return importlib.import_module("build_orthophoto")
+
+
+@needs_numpy
+def test_grid_shape_stays_inside_the_bbox():
+    """width/height con floor, para no pasarse del extent de las capas."""
+    m = _ortho_mod()
+    assert m.grid_shape(0, 100, 812, 0, 1.0) == (812, 100)
+    assert m.grid_shape(0, 100, 812, 0, 0.5) == (1624, 200)
+    # 10.9 m de ancho a 1 m entran en 10 celdas, no en 11
+    assert m.grid_shape(0, 10.9, 10.9, 0, 1.0) == (10, 10)
+
+
+@needs_numpy
+def test_cell_indices_discards_points_outside_the_grid():
+    """Los puntos fuera del grid se descartan, no se envuelven ni rompen."""
+    m = _ortho_mod()
+    ix, iy, dentro = m.cell_indices([0, 5, 900], [100, 95, 50], 0, 100, 1.0, 10, 10)
+    assert list(ix) == [0, 5, 900]
+    assert list(iy) == [0, 5, 50]
+    assert list(dentro) == [True, True, False]
+
+
+@needs_numpy
+def test_topmost_point_wins_the_cell():
+    """Gana el punto de mayor Z: es el que veria una camara cenital."""
+    import numpy as np
+    m = _ortho_mod()
+    ix = np.array([5, 5, 5])
+    iy = np.array([2, 2, 2])
+    z = np.array([1.0, 9.0, 5.0])
+    assert list(m.topmost_per_cell(ix, iy, z, 10)) == [1]
+
+
+@needs_numpy
+def test_builder_keeps_the_highest_z_across_chunks():
+    """Un chunk posterior solo pisa si su punto esta mas alto.
+
+    Regresion de la logica de acumulacion: la nube tiene 131M puntos y se lee
+    por partes, asi que el ganador de una celda puede llegar en cualquier
+    chunk. Sin esto, el ultimo chunk en leerse definia el color.
+    """
+    import numpy as np
+    m = _ortho_mod()
+    b = m.OrthoBuilder(0, 100, 1.0, 10, 10)
+    b.add(x=[5], y=[95], z=[9.0], r=[0], g=[65535], b=[0])
+    assert tuple(b.to_array()[5, 5]) == (0, 255, 0)
+    b.add(x=[5], y=[95], z=[2.0], r=[65535], g=[0], b=[0])
+    assert tuple(b.to_array()[5, 5]) == (0, 255, 0), "un punto mas bajo piso al ganador"
+    b.add(x=[5], y=[95], z=[50.0], r=[65535], g=[0], b=[0])
+    assert tuple(b.to_array()[5, 5]) == (255, 0, 0), "un punto mas alto no piso al ganador"
+
+
+@needs_numpy
+def test_builder_scales_16bit_rgb_down_to_8bit():
+    """La nube viene en 16 bits; el GeoTIFF es de 8."""
+    import numpy as np
+    m = _ortho_mod()
+    b = m.OrthoBuilder(0, 100, 1.0, 10, 10)
+    b.add(x=[1], y=[99], z=[1.0], r=[257], g=[514], b=[771])
+    assert tuple(b.to_array()[1, 1]) == (1, 2, 3)
+
+
+@needs_ortho
+@needs_numpy
+def test_ortho_is_a_valid_three_band_geotiff():
+    """RGB de 3 bandas, uint8, EPSG:5346, con overviews para el wiki."""
+    import importlib.util as iu
+    if iu.find_spec("rasterio") is None:
+        pytest.skip("sin rasterio")
+    import rasterio
+    with rasterio.open(ORTHO) as ds:
+        assert ds.count == 3, f"esperaba 3 bandas RGB, hay {ds.count}"
+        assert ds.dtypes[0] == "uint8"
+        assert ds.crs.to_epsg() == 5346, f"CRS {ds.crs}, esperaba EPSG:5346"
+        assert ds.overviews(1), "sin overviews: el wiki no va a poder mostrarlo al zoom out"
+        # El extent viene del header del LAS, que no cae exacto en un entero.
+        assert abs(ds.bounds.left - 4444223) < 1, ds.bounds
+        assert abs(ds.bounds.bottom - 7514360) < 1, ds.bounds
+
+
+@needs_ortho
+@needs_numpy
+def test_ortho_covers_the_same_extent_as_the_qgis_layers():
+    """El raster tiene que alinear con el extent del proyecto QGIS.
+
+    Si el raster se va del extent de las capas, el basemap no tapa los puntos
+    y se ve un borde vacio en el mapa.
+    """
+    import importlib.util as iu
+    if iu.find_spec("rasterio") is None:
+        pytest.skip("sin rasterio")
+    import rasterio
+    import xml.etree.ElementTree as ET
+    root = ET.parse(QGS).getroot()
+    ext = root.find("./mapcanvas/extent")
+    xmin, ymin = float(ext.findtext("xmin")), float(ext.findtext("ymin"))
+    xmax, ymax = float(ext.findtext("xmax")), float(ext.findtext("ymax"))
+    with rasterio.open(ORTHO) as ds:
+        b = ds.bounds
+    assert b.left <= xmin + 1 and b.bottom <= ymin + 1
+    assert b.right >= xmax - 1 and b.top >= ymax - 1
+
+
+@needs_ortho
+def test_qgs_orthoimage_is_the_bottom_layer():
+    """La orthoimage tiene que quedar al fondo, no arriba.
+
+    Regresion: `addMapLayer` deja la ultima agregada ARRIBA en el panel, asi
+    que la orthoimage tapaba los 2442 puntos y el mapa se veia como la imagen
+    pelada. Este test falla si alguien cambia el orden de `capas` en
+    make_qgis_project.py sin tener en cuenta como los agrega.
+    """
+    import xml.etree.ElementTree as ET
+    root = ET.parse(QGS).getroot()
+    orden = [l.get("name") for l in root.findall("./layer-tree-group/layer-tree-layer")]
+    assert orden, "el proyecto no tiene capas en el arbol"
+    assert "orthoimage" in orden[-1], (
+        f"la orthoimage deberia ir al fondo, el orden es {orden}")
+    assert orden[0].startswith("species_predictions"), (
+        f"las predicciones deberian ir arriba, el orden es {orden}")
+    assert len(orden) == len(set(orden)), f"hay capas duplicadas: {orden}"
+
+
+@needs_ortho
+def test_qgs_saves_a_mapcanvas_extent():
+    """El .qgs tiene que llevar <mapcanvas> con extent.
+
+    Regresion del lienzo en blanco: PyQGIS no escribe <mapcanvas> porque no
+    tiene lienzo, y QGIS abre el proyecto sin extent guardado. Con las capas
+    y el CRS correctos igual se veia blanco, y nada en los tests lo detectaba
+    porque solo se rompe al abrirlo en el QGIS.
+    """
+    import xml.etree.ElementTree as ET
+    root = ET.parse(QGS).getroot()
+    ext = root.find("./mapcanvas/extent")
+    assert ext is not None, "falta <mapcanvas><extent>: QGIS abre en blanco"
+    vals = {k: float(ext.findtext(k)) for k in ("xmin", "ymin", "xmax", "ymax")}
+    assert vals["xmin"] < vals["xmax"] and vals["ymin"] < vals["ymax"], vals
+    # tiene que caer en el sitio, no en cualquier lado
+    assert 4_000_000 < vals["xmin"] < 5_000_000, vals
+    assert 7_000_000 < vals["ymin"] < 8_000_000, vals
+
+
+def test_make_qgis_project_is_versioned():
+    """El proyecto tiene que ser regenerable, no un .qgs escrito a mano.
+
+    Regresion: el .qgs se armaba con un script suelto en /tmp que ya se perdio
+    dos veces, sin versionar. Quedaba un .qgs de origen desconocido que nadie
+    podia reconstruir ni modificar de forma segura.
+    """
+    script = SCRIPTS / "make_qgis_project.py"
+    assert script.exists(), "falta make_qgis_project.py: el .qgs no es regenerable"
+    texto = script.read_text()
+    # las dos piezas que se olvidaron a mano y_costaron el lienzo en blanco
+    assert "mapcanvas" in texto, "el generador no escribe <mapcanvas>"
+    assert "reversed(capas)" in texto, "el generador no fija el orden de las capas"
+    assert "empaquetar" in texto, "el generador no regenera el .qgz"
