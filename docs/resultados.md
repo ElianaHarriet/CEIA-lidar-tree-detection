@@ -9,7 +9,11 @@ Esta guía está escrita para un público no técnico. Cada métrica se explica 
 
 El sistema clasifica cada árbol en dos grupos ecológicos. El grupo dominante reúne quebracho colorado y lapacho, que sobresalen del dosel. El subdominante reúne las tres especies restantes. Esta división responde a la necesidad de contar con clases balanceadas cuando el número de árboles etiquetados es reducido.
 
-Con los 38 árboles etiquetados disponibles, el modelo principal acierta en siete de cada diez casos cuando se promedia la spatial cross-validation y en seis de cada diez cuando se evalúa en una zona desconocida para el modelo, apartada exclusivamente para prueba al norte del predio. La versión que intenta distinguir las cinco especies por separado aún necesita más ejemplos; la estimación indica un mínimo de 58 árboles bien distribuidos para alcanzar un desempeño estable.
+Con los 38 árboles etiquetados disponibles, el modelo principal acierta en siete de cada diez casos cuando se promedia la spatial cross-validation y en seis de cada diez cuando se evalúa en una zona desconocida para el modelo, apartada exclusivamente para prueba al norte del predio. Ese segundo seis de cada diez equivale a acertar 7 de 12 árboles: con una muestra tan chica, un solo árbol cambia el resultado ocho puntos y el margen de error es amplio. Sirve para confirmar que el modelo generaliza a una zona que no vio, no para afirmar una precisión exacta. La versión que intenta distinguir las cinco especies por separado aún necesita más ejemplos; la estimación indica un mínimo de 58 árboles bien distribuidos para alcanzar un desempeño estable.
+
+### Qué queda fuera de la evaluación
+
+El inventario de campo registra 48 árboles, pero solo 38 pudieron evaluarse. Ochos quedaron sin pareja en la segmentación y dos (el 25 y el 34) no llegaron al archivo de cruce. Los diez excluidos no son un recorte arbitrario: son los más bajos y finos del predio, con un perímetro medio de 1,2 a 1,3 m contra 1,7 m de los evaluados, y una altura media de 3,0 a 3,8 m contra 5,0 m. La segmentación tiene más dificultad con los árboles pequeños, y la evaluación se hizo sobre los que encontró. El desempeño reportado es entonces una cota favorable: no incluye los casos en los que el segmentador no logró aislar el árbol.
 
 ## Grupo ecológico con 38 árboles
 
