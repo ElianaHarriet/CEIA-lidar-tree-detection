@@ -15,6 +15,20 @@ Con los 38 árboles etiquetados disponibles, el modelo principal acierta en siet
 
 El inventario de campo registra 48 árboles, pero solo 38 pudieron evaluarse. Ochos quedaron sin pareja en la segmentación y dos (el 25 y el 34) no llegaron al archivo de cruce. Los diez excluidos no son un recorte arbitrario: son los más bajos y finos del predio, con un perímetro medio de 1,2 a 1,3 m contra 1,7 m de los evaluados, y una altura media de 3,0 a 3,8 m contra 5,0 m. La segmentación tiene más dificultad con los árboles pequeños, y la evaluación se hizo sobre los que encontró. El desempeño reportado es entonces una cota favorable: no incluye los casos en los que el segmentador no logró aislar el árbol.
 
+### Por qué la segmentación deja afuera a los árboles pequeños
+
+No es un fallo occasional sino una consecuencia foreseeable de los umbrales que usa el segmentador. Hay tres que actúan en contra de los árboles chicos:
+
+| Umbral | Valor | Efecto sobre los árboles pequeños |
+|---|---|---|
+| `hmin` | 3,0 m | Un árbol más bajo no se considera para ser segmentado. Los excluidos miden entre 3,0 y 3,8 m, justo sobre el umbral. |
+| `min_crown_area_m2` | 10,0 m² | La copa debe superar los 10 m². Un árbol de 1,2 a 1,3 m de perímetro tiene una copa de unos pocos m², muy por debajo. |
+| `dedup_apex_dist_m` | 10,0 m | Dos candidatos a árbol a menos de 10 m se funden en uno. Un renoval que crece bajo la copa de un árbol grande se descarta como duplicado. |
+
+Los tres umbrales son razonables para el objetivo principal del proyecto, que es contar árboles maduros del dosel. El efecto secundario es que el renoval y los arbolitos del sotobosque quedan fuera, y con ellos la parte de la población que más se aparta de los 38 evaluados.
+
+Esta limitación **no se corrige en esta versión**. No se cuenta con la información de campo necesaria para dimensionarla con precisión: haría falta etiquetar en campo los diez árboles excluidos y sus vecinos inmediatos para saber a qué grupo pertenecen y si el segmentador podría incorporarlos con los umbrales ajustados. Lo que sí puede sostenerse sin esa información es la dirección del efecto: si los diez se incluyeran con su grupo real, el denominador pasaría de 38 a 48 y el desempeño reportado dejaría de ser una cota favorable para volverse una medición representativa del predio completo. Queda registrada como limitación conocida y trabajo pendiente para una versión futura.
+
 ## Grupo ecológico con 38 árboles
 
 ### Configuración evaluada
