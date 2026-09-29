@@ -91,6 +91,7 @@ def test_no_traceback_on_missing_input(script, tmp_path):
 
 
 @needs_geo
+@needs_data
 def test_filter_trees_output_extension_decides_format(tmp_path):
     """La extension de --output manda, no --format.
 
@@ -108,6 +109,7 @@ def test_filter_trees_output_extension_decides_format(tmp_path):
 
 
 @needs_geo
+@needs_data
 def test_filter_trees_rejects_unknown_extension(tmp_path):
     r = run("filter_trees.py", "--grupo", "Dominante",
             "--output", str(tmp_path / "salida.bogus"))
@@ -117,6 +119,7 @@ def test_filter_trees_rejects_unknown_extension(tmp_path):
 
 
 @needs_geo
+@needs_data
 def test_filter_trees_refuses_overwrite_without_flag(tmp_path):
     out = tmp_path / "ya.gpkg"
     out.write_bytes(b"no soy un geopackage")
@@ -127,6 +130,7 @@ def test_filter_trees_refuses_overwrite_without_flag(tmp_path):
 
 
 @needs_geo
+@needs_data
 def test_filter_trees_reports_missing_columns(tmp_path):
     r = run("filter_trees.py", "--input",
             str(REPORTING / "error_analysis" / "cv_errors.gpkg"),
@@ -281,6 +285,7 @@ def test_render_productos_no_dir_on_invalid_tile(tmp_path):
 
 
 @needs_render
+@has_tiles
 def test_render_productos_list_tiles_runs():
     r = run("render_productos.py", "--list-tiles")
     assert r.returncode == 0, r.stderr
