@@ -437,8 +437,14 @@ def test_scripts_run_from_any_cwd(script, tmp_path):
 
 
 @needs_data
+@needs_geo
 def test_defaults_resolve_from_another_cwd(tmp_path):
-    """Un script que lee datos por default los encuentra desde otro CWD."""
+    """Un script que lee datos por default los encuentra desde otro CWD.
+
+    Necesita geopandas porque corre site_summary.py de verdad. En el carril fast
+    pasaba segun que interprete resolviera uv run --no-project; con el marcador
+    el salto queda explicito en vez de depender del entorno.
+    """
     r = run("site_summary.py", "--level", "grupo", cwd=tmp_path)
     assert r.returncode == 0, r.stderr
     assert "arboles" in r.stdout
@@ -756,6 +762,7 @@ def test_metricas_honestas_separa_cv_de_holdout():
 
 
 @needs_data
+@needs_geo
 def test_corrida_grupo_reporta_cobertura_y_no_promete_accuracy():
     """La salida tiene que avisar que el 100% no es un accuracy."""
     r = subprocess.run(
@@ -771,6 +778,7 @@ def test_corrida_grupo_reporta_cobertura_y_no_promete_accuracy():
 
 
 @needs_data
+@needs_geo
 def test_corrida_especie_une_las_das_lecturas_de_coincidencia():
     """A nivel especie se reportan especie y grupo; a nivel grupo, solo grupo.
 
@@ -794,6 +802,7 @@ def test_corrida_especie_une_las_das_lecturas_de_coincidencia():
     assert "coincide a nivel ESPECIE:" not in r2.stdout
 
 
+@needs_geo
 def test_write_output_incluye_las_columnas_de_coincidencia(tmp_path):
     """El csv tiene que decir cuales fallaron, no solo devolver las 38 filas."""
     m = _disagree_mod()
@@ -816,7 +825,7 @@ def test_write_output_incluye_las_columnas_de_coincidencia(tmp_path):
     assert leido["coincide_especie"].tolist() == [True, False]
 
 
-@needs_data
+@needs_geo
 def test_write_output_shp_avisa_del_truncado_y_guarda_el_booleano(tmp_path, capsys):
     """El shapefile trunca a 10 caracteres y no tiene booleano: avisar y castear."""
     m = _disagree_mod()
@@ -836,6 +845,7 @@ def test_write_output_shp_avisa_del_truncado_y_guarda_el_booleano(tmp_path, caps
 
 
 @needs_data
+@needs_geo
 def test_el_crs_sale_de_las_predicciones_no_de_un_valor_fijo(tmp_path):
     """Con --input de otra zona, la salida tiene que conservar su CRS."""
     import geopandas as gpd
@@ -861,6 +871,7 @@ def test_el_crs_sale_de_las_predicciones_no_de_un_valor_fijo(tmp_path):
 
 
 @needs_data
+@needs_geo
 def test_la_confusion_usa_el_mismo_nivel_que_la_comparacion():
     """A nivel especie la confusion es especie x especie, no grupo x especie."""
     r = subprocess.run(
@@ -874,6 +885,7 @@ def test_la_confusion_usa_el_mismo_nivel_que_la_comparacion():
 
 
 @needs_data
+@needs_geo
 def test_filter_trees_avisa_del_truncado_en_shp(tmp_path, capsys):
     """filter_trees.py escribe predicted_species y prob_*, que no entran en 10 chars.
 
