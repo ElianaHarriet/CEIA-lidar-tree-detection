@@ -8,8 +8,8 @@ argumentos de ruta explícitos se interpretan desde donde se los tipea.
 
 | Carpeta | Contenido |
 |---|---|
-| `scripts/` | 6 CLI: `inspect_tree.py`, `filter_trees.py`, `site_summary.py`, `compare_models.py`, `export_subset.py`, `render_productos.py` |
-| `qgis/` | `INTA_Bosque_Yuto.qgz` (lee `forest_lidar_pipeline/data/06_reporting/`, sin copias de datos), `estilos/` |
+| `scripts/` | 7 CLI que corren con el venv del proyecto (`inspect_tree.py`, `filter_trees.py`, `site_summary.py`, `compare_models.py`, `export_subset.py`, `render_productos.py`, `build_orthophoto.py`) más `make_qgis_project.py`, que necesita PyQGIS |
+| `qgis/` | `INTA_Bosque_Yuto.qgs` (5 capas: 3 de `forest_lidar_pipeline/data/06_reporting/` y 2 propias), `INTA_Bosque_Yuto_ortho.tif`, `estilos/` |
 
 ## Scripts — línea de comandos (ejecutar desde la raíz del repo)
 
@@ -91,6 +91,19 @@ python herramientas/scripts/render_productos.py --list-tiles
 No alcanza con listar `04_features/dsm/`: hay más DSM que DTM, y una tesela
 sin DTM no se puede renderizar porque el CHM es la resta de los dos. El
 comando informa cuántas son renderizables y muestra las que faltan.
+
+## Tests
+
+Las dependencias viven en `herramientas/pyproject.toml`, así que no hace falta un
+`--with` por librería:
+
+```bash
+uv run --project herramientas pytest herramientas -q
+```
+
+Hay que pasarle `herramientas` explícitamente: sin ese argumento pytest también
+collecta los tests del pipeline, que necesitan un entorno distinto. La mayoría
+se saltean si no corriste `dvc repro` antes.
 
 ## QGIS
 
