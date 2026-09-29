@@ -24,7 +24,7 @@
 
 ## Entregado
 
-Pipeline DVC de 59 etapas reproducible por script (`forest_lidar_pipeline/`), predicciones por árbol en CSV/Parquet más GeoPackage (2.442) y LAZ por árbol, reporte consolidado, SHAP, análisis de errores, 6 CLI en `herramientas/scripts/` más proyecto QGIS, y esta wiki.
+Pipeline DVC de 59 etapas reproducible por script (`forest_lidar_pipeline/`), predicciones por árbol en CSV/Parquet más GeoPackage (2.442) y LAZ por árbol, reporte consolidado, SHAP, análisis de errores, 7 CLI más un regenerador de proyecto QGIS en `herramientas/scripts/` y el proyecto QGIS de 5 capas, y esta wiki.
 
 ## Continuidad
 

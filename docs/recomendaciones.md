@@ -30,7 +30,7 @@ uv run python herramientas/scripts/compare_models.py --level grupo --metric macr
 uv run --with geopandas python herramientas/scripts/export_subset.py --bbox "4444228,7514370,4445029,7515033" --output subset.gpkg
 ```
 
-El proyecto `herramientas/qgis/INTA_Bosque_Yuto.qgz` abre en QGIS 3.44+ y lee los resultados por ruta relativa (primero correr el pipeline).
+El proyecto `herramientas/qgis/INTA_Bosque_Yuto.qgs` abre en QGIS 3.44+ y lee los resultados por ruta relativa (primero correr el pipeline). Arrancá haciendo Zoom to Layer: el fondo orthoimage y los 2442 puntos de clasificación se superponen.
 
 ## Cómo darle provecho
 
