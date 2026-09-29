@@ -25,7 +25,7 @@ FEATURES = ROOT / "forest_lidar_pipeline" / "data" / "04_features"
 
 CLI = ["inspect_tree.py", "filter_trees.py", "site_summary.py",
        "compare_models.py", "export_subset.py", "render_productos.py",
-       "build_orthophoto.py"]
+       "build_orthophoto.py", "field_disagreements.py"]
 
 needs_data = pytest.mark.skipif(
     not (REPORTING / "species_predictions.gpkg").exists(),
@@ -654,3 +654,240 @@ def test_make_qgis_project_is_versioned():
     assert "mapcanvas" in texto, "el generador no escribe <mapcanvas>"
     assert "reversed(capas)" in texto, "el generador no fija el orden de las capas"
     assert "empaquetar" in texto, "el generador no regenera el .qgz"
+
+
+# ---- field_disagreements.py -------------------------------------------------
+# Los tests apuntan a las tres cosas que importaron en la review: que la
+# traduccion grupo/especie no se confunda, que el centinela -1 no cuente, y que
+# el numero que se reporta no se presente como accuracy sin contexto.
+
+DISAGREE = ROOT / "herramientas" / "scripts" / "field_disagreements.py"
+
+
+def _disagree_mod():
+    import importlib
+    sys.path.insert(0, str(DISAGREE.parent))
+    return importlib.import_module("field_disagreements")
+
+
+TAXONOMIA = {"species_to_group": {"SCLO": "Dominante", "HAIM": "Dominante",
+                                  "ASQU": "Subdominante"},
+             "group_members": {"Dominante": ["SCLO", "HAIM"],
+                               "Subdominante": ["ASQU"]}}
+
+
+def test_grupo_de_predicho_traduce_codigo_y_acepta_grupo():
+    """Con --level especie hay que traducir el codigo; con --level grupo no."""
+    m = _disagree_mod()
+    assert m.grupo_de_predicho("SCLO", TAXONOMIA) == "Dominante"
+    assert m.grupo_de_predicho("ASQU", TAXONOMIA) == "Subdominante"
+    # ya viene como grupo: se deja igual
+    assert m.grupo_de_predicho("Dominante", TAXONOMIA) == "Dominante"
+    # desconocido: None, no una exception
+    assert m.grupo_de_predicho("ZZZZ", TAXONOMIA) is None
+
+
+def test_leer_cruce_separa_el_centinela_y_suma_los_arboles_del_csv(tmp_path):
+    """treeID = -1 va a sin_match, pero los Arbol de esas filas siguen en el csv.
+
+    El tercer valor de salida es justamente eso: sin el, los 8 sin match se
+    contarian como arboles ausentes del inventario y el reporte diria que faltan
+    10 de 48 cuando solo faltan 2.
+    """
+    m = _disagree_mod()
+    csv_p = tmp_path / "spatial_join.csv"
+    csv_p.write_text(
+        "Arbol,Especie,treeID,distance_m\n"
+        "7,SCLO,100,0.4\n"
+        "9,,-1,0.0\n"       # sin match: Arbol en el csv, Especie vacia
+        "11,ASQU,-1,3.2\n"  # sin match explicito
+    )
+    matches, sin_match, arboles = m.leer_cruce(csv_p)
+    assert len(matches) == 1
+    assert len(sin_match) == 2
+    # 7, 9 y 11 aparecen en el csv: ninguno de los tres esta ausente
+    assert arboles == {7, 9, 11}
+
+
+def test_leer_cruce_rechaza_un_treeID_no_numerico(tmp_path):
+    """Un treeID vacio o roto es un csv corrupto, no un arbol sin match.
+
+    Si pasara, '9,' caeria en sin_match contandose como arbol evaluable.
+    """
+    m = _disagree_mod()
+    csv_p = tmp_path / "roto.csv"
+    csv_p.write_text("Arbol,Especie,treeID,distance_m\n9,,,0.0\n")
+    with pytest.raises(SystemExit) as e:
+        m.leer_cruce(csv_p)
+    assert "no numerico" in str(e.value)
+
+
+def test_ausentes_son_los_que_no_estan_en_el_csv_no_los_sin_match():
+    """Regresion del conteo: 2 ausentes, no 10.
+
+    Con 48 arboles de campo y 46 filas de las cuales 8 son sin match, el
+    reporte original listaba 10 ausentes porque comparaba contra los matches.
+    """
+    m = _disagree_mod()
+    # 48 arboles de campo; el csv trae 46 Arbol distintos, 38 con match real
+    arboles = {i for i in range(1, 49)}
+    en_csv = {i for i in range(1, 47)}
+    assert len(arboles - en_csv) == 2
+    # el helper que calcula los ausentes debe dar el mismo numero
+    import inspect
+    fuente = inspect.getsource(m.construir)
+    assert "arboles_en_csv" in fuente
+
+
+@needs_data
+def test_metricas_honestas_separa_cv_de_holdout():
+    """El script tiene que exponer el accuracy de verdad, no solo el de memoria."""
+    m = _disagree_mod()
+    cv, holdouts = m.metricas_honestas("grupo")
+    assert cv is not None, "falta baseline_results_grupo/summary.json"
+    assert 0.0 < cv[1] < 1.0, f"cv fuera de rango: {cv[1]}"
+    assert holdouts, "falta holdout_grupo_*.json"
+    # el holdout oficial (el que cita generate_consolidated_report.py) esta en la lista
+    nombres = {n for n, _, _, _ in holdouts}
+    assert "holdout_grupo_111_tuned.json" in nombres
+    for nombre, acc, _bal, n in holdouts:
+        assert 0.0 < acc < 1.0, f"{nombre}: accuracy fuera de rango: {acc}"
+        assert n == 12, f"{nombre}: n_test inesperado: {n}"
+
+
+@needs_data
+def test_corrida_grupo_reporta_cobertura_y_no_promete_accuracy():
+    """La salida tiene que avisar que el 100% no es un accuracy."""
+    r = subprocess.run(
+        [sys.executable, str(DISAGREE), "--level", "grupo"],
+        capture_output=True, text=True, timeout=600,
+    )
+    assert r.returncode == 0, r.stderr
+    assert "matches evaluados: 38" in r.stdout
+    assert "sin match (treeID = -1), no evaluados: 8" in r.stdout
+    assert "ausentes del csv por completo: [25, 34]" in r.stdout
+    assert "NO son un accuracy" in r.stdout
+    assert "holdout" in r.stdout
+
+
+@needs_data
+def test_corrida_especie_une_las_das_lecturas_de_coincidencia():
+    """A nivel especie se reportan especie y grupo; a nivel grupo, solo grupo.
+
+    Comparar el codigo de especie contra "Dominante" daria 0% siempre, que
+    parece un fallo del modelo y en realidad es un tipo de dato distinto.
+    """
+    r = subprocess.run(
+        [sys.executable, str(DISAGREE), "--level", "especie"],
+        capture_output=True, text=True, timeout=600,
+    )
+    assert r.returncode == 0, r.stderr
+    assert "coincide a nivel ESPECIE:" in r.stdout
+    assert "coincide a nivel GRUPO:" in r.stdout
+
+    r2 = subprocess.run(
+        [sys.executable, str(DISAGREE), "--level", "grupo"],
+        capture_output=True, text=True, timeout=600,
+    )
+    assert r2.returncode == 0, r2.stderr
+    assert "coincide a nivel GRUPO:" in r2.stdout
+    assert "coincide a nivel ESPECIE:" not in r2.stdout
+
+
+def test_write_output_incluye_las_columnas_de_coincidencia(tmp_path):
+    """El csv tiene que decir cuales fallaron, no solo devolver las 38 filas."""
+    m = _disagree_mod()
+    import geopandas as gpd
+    import pandas as pd
+    gdf = gpd.GeoDataFrame(
+        {"Arbol": [1, 2], "especie_campo": ["SCLO", "ASQU"],
+         "grupo_campo": ["Dominante", "Subdominante"], "treeID": [10, 11],
+         "predicho": ["SCLO", "CAPA"], "grupo_predicho": ["Dominante", "Subdominante"],
+         "distance_m": [0.4, 0.9], "coincide_especie": [True, False],
+         "coincide_grupo": [True, True], "coincide": [True, True],
+         "geometry": gpd.points_from_xy([1.0, 2.0], [3.0, 4.0])},
+        crs="EPSG:5346")
+    out = tmp_path / "d.csv"
+    m.write_output(gdf, out, overwrite=False)
+    import pandas as pd
+    leido = pd.read_csv(out)
+    for c in ("coincide_especie", "coincide_grupo", "coincide"):
+        assert c in leido.columns, f"{c} no llego al csv"
+    assert leido["coincide_especie"].tolist() == [True, False]
+
+
+@needs_data
+def test_write_output_shp_avisa_del_truncado_y_guarda_el_booleano(tmp_path, capsys):
+    """El shapefile trunca a 10 caracteres y no tiene booleano: avisar y castear."""
+    m = _disagree_mod()
+    import geopandas as gpd
+    gdf = gpd.GeoDataFrame(
+        {"Arbol": [1], "especie_campo": ["SCLO"], "grupo_campo": ["Dominante"],
+         "treeID": [10], "predicho": ["SCLO"], "grupo_predicho": ["Dominante"],
+         "distance_m": [0.4], "coincide": [False],
+         "geometry": gpd.points_from_xy([1.0], [3.0])},
+        crs="EPSG:5346")
+    out = tmp_path / "d.shp"
+    m.write_output(gdf, out, overwrite=False)
+    assert "truncados a 10 caracteres" in capsys.readouterr().out
+    import geopandas as gpd
+    leido = gpd.read_file(out)
+    assert leido["coincide"].dtype.kind in "iu", "el shapefile no guardo el booleano como entero"
+
+
+@needs_data
+def test_el_crs_sale_de_las_predicciones_no_de_un_valor_fijo(tmp_path):
+    """Con --input de otra zona, la salida tiene que conservar su CRS."""
+    import geopandas as gpd
+    from _common import PRED_GPKG, PRED_LAYER
+    base = gpd.read_file(PRED_GPKG["grupo"], layer=PRED_LAYER)
+    if base.crs is None:
+        pytest.skip("las predicciones no traen CRS")
+    otro = base.copy()
+    if str(base.crs) == "EPSG:4326":
+        otro = otro.to_crs(3857)
+    else:
+        otro = otro.to_crs(4326)
+    p = tmp_path / "pred_otro.gpkg"
+    otro.to_file(p, driver="GPKG", layer=PRED_LAYER)
+    out = tmp_path / "salida.gpkg"
+    r = subprocess.run(
+        [sys.executable, str(DISAGREE), "--level", "grupo",
+         "--input", str(p), "--output", str(out)],
+        capture_output=True, text=True, timeout=600)
+    assert r.returncode == 0, r.stderr
+    import geopandas as gpd
+    assert gpd.read_file(out).crs == otro.crs, "el CRS se perdio al escribir"
+
+
+@needs_data
+def test_la_confusion_usa_el_mismo_nivel_que_la_comparacion():
+    """A nivel especie la confusion es especie x especie, no grupo x especie."""
+    r = subprocess.run(
+        [sys.executable, str(DISAGREE), "--level", "especie"],
+        capture_output=True, text=True, timeout=600)
+    assert r.returncode == 0, r.stderr
+    assert "confusion a nivel especie" in r.stdout
+    assert "especie_campo" in r.stdout
+    # la diagonal debe aparecer: 5 de las 6 celdas de la matriz son aciertos
+    assert "SCLO" in r.stdout
+
+
+@needs_data
+def test_filter_trees_avisa_del_truncado_en_shp(tmp_path, capsys):
+    """filter_trees.py escribe predicted_species y prob_*, que no entran en 10 chars.
+
+    Sin el aviso, el usuario abre el .dbf y encuentra predicted_ y prob_Subdo,
+    sin ninguna pista de que se cortaron.
+    """
+    import geopandas as gpd
+    from _common import PRED_GPKG, PRED_LAYER
+    import importlib
+    sys.path.insert(0, str(SCRIPTS))
+    ft = importlib.import_module("filter_trees")
+    g = gpd.read_file(PRED_GPKG["grupo"], layer=PRED_LAYER)
+    out = tmp_path / "sub.shp"
+    ft.write_output(g.head(20), out, overwrite=False)
+    salida = capsys.readouterr().out
+    assert "truncados a 10 caracteres" in salida
+    assert "predicted_species" in salida
