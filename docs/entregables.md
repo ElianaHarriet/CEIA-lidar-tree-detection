@@ -66,7 +66,7 @@ treeID,predicted_species,prob_ANCO,prob_ASQU,prob_CAPA,prob_HAIM,prob_SCLO
 
 ## Productos visuales
 
-Existen: render del CHM (`docs/assets/chm_yuto.png` y ejemplo con copas `docs/assets/render_ejemplo_chm_copas.png`), proyecto QGIS `herramientas/qgis/INTA_Bosque_Yuto.qgs` con las tres capas estilizadas, matrices de confusión, mapa de errores y gráficos SHAP en `docs/assets/`. No hay ortomosaico fotogramétrico: el pipeline no lo genera; el mosaico más cercano es el DSM con RGB por punto. La herramienta `herramientas/scripts/render_productos.py` regenera estos visuales desde los resultados (`--tile`, `--level grupo` o `--level especie`, `--products chm_map dsm_hillshade`, `--list-tiles`).
+Existen: render del CHM (`docs/assets/chm_yuto.png` y ejemplo con copas `docs/assets/render_ejemplo_chm_copas.png`), proyecto QGIS `herramientas/qgis/INTA_Bosque_Yuto.qgs` con las 5 capas estilizadas (predicciones, ápices, teselas, copas y una orthoimage RGB de fondo), matrices de confusión, mapa de errores y gráficos SHAP en `docs/assets/`. No hay ortomosaico fotogramétrico: el pipeline no lo genera. Como fondo del mapa se usa una pseudo-orthoimage construida con `herramientas/scripts/build_orthophoto.py` a partir del RGB de la nube de puntos (gana el punto de mayor Z por celda de 1 m); no corrige geometría de cámara y deja como transparentes las celdas sin retorno. La herramienta `herramientas/scripts/render_productos.py` regenera estos visuales desde los resultados (`--tile`, `--level grupo` o `--level especie`, `--products chm_map dsm_hillshade`, `--list-tiles`).
 
 ```bash
 uv run python steps/08_model/export_predicted_las.py --tile-dir data/04_features/segmented_tiles_dedup --predictions-path data/06_reporting/species_predictions/predictions.csv --output-dir data/06_reporting/predicted_las
@@ -89,12 +89,15 @@ uv run dvc repro generate_consolidated_report analyze_errors explain_shap_grupo
 
 ## Herramientas listas para usar
 
-La carpeta `herramientas/` reúne scripts de línea de comandos y un proyecto QGIS que trabajan sobre los resultados del pipeline (sin copias de datos: primero se corre el pipeline):
+La carpeta `herramientas/` reúne 7 scripts de línea de comandos y el proyecto
+QGIS, que trabajan sobre los resultados del pipeline (primero correr el
+pipeline). El detalle completo de cada script — con su comando de uso, las
+dependencias y cómo regenerar el mapa — está en la
+[página de herramientas](herramientas), que se genera desde el
+README de la carpeta `herramientas/`, para que las dos copias no se desincronicen.
 
-* **Para no técnico:** `herramientas/qgis/INTA_Bosque_Yuto.qgz`, cuyas capas leen por ruta relativa `forest_lidar_pipeline/data/06_reporting/`.
-* **Para técnico:** `herramientas/scripts/` con `inspect_tree.py`, `filter_trees.py`, `site_summary.py`, `compare_models.py`, `export_subset.py` y `render_productos.py`. Los tests de la carpeta corren con `uv run --with pytest python -m pytest herramientas -q`.
-
-Ver `herramientas/README.md` para el detalle de cada script.
+Para llegar rápido: `INTA_Bosque_Yuto.qgs` en QGIS 3.44+ para ver el mapa
+(5 capas), y `inspect_tree.py --tree-id 3` para consultar un árbol puntual.
 
 ## Cesión a terceros
 
