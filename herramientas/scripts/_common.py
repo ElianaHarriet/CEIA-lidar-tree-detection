@@ -41,6 +41,16 @@ PRED_LAYER = "predictions"
 
 TREE_FEATURES = FEAT / "tree_features.parquet"
 
+# Cruce entre el inventario de campo (Arboles.shp) y los arboles segmentados.
+# Lo produce la etapa de site_summary y lo consumen field_disagreements.py.
+SPATIAL_JOIN = RPT / "spatial_join.csv"
+CAMPO_SHAPE = DATA_ROOT / "02_external" / "Arboles" / "Arboles.shp"
+
+# Asignacion train/test de los 38 arboles etiquetados. Necesaria para no confundir
+# accuracy de entrenamiento con accuracy real: las predicciones desplegadas salen
+# de un modelo entrenado sobre esos mismos 38 arboles.
+HOLDOUT_ASSIGN = RPT / "holdout_assignments.csv"
+
 # Paleta canonica de grupos. Antes vivia duplicada: render_productos.py tenia
 # una version oscura pensada para impresion y el .qml de QGIS otra (Material
 # Design). Ahora la de impresion es la unica definicion y el .qml se genero
