@@ -1,0 +1,36 @@
+# Entorno de desarrollo de las herramientas sueltas.
+#
+# Los scripts de esta carpeta no son un paquete instalable: se corren por ruta
+# (python herramientas/scripts/inspect_tree.py). Este archivo existe solo para
+# declarar las dependencias y que `uv run --project herramientas pytest` corra
+# con el entorno completo, sin un --with por libreria.
+#
+# PyQGIS no se declara aca: no se distribuye por pip y solo lo trae QGIS. El
+# unico script que lo necesita es make_qgis_project.py, y falla con un mensaje
+# claro si no encuentra el modulo.
+
+[project]
+name = "herramientas-lidar"
+version = "0.1.0"
+requires-python = ">=3.11"
+
+# Lo que necesitan los scripts para funcionar.
+dependencies = [
+    "geopandas",            # vectores (GeoPackage, shapefile)
+    "laspy",                # lectura de .las/.laz para la orthoimage
+    "mapclassify",          # clasificacion de whiskers y mapas de altura
+    "matplotlib",           # render de visuales
+    "matplotlib-map-utils", # flecha norte en render_productos.py
+    "matplotlib-scalebar",  # barra de escala en render_productos.py
+    "numpy",                # calculo numerico
+    "pandas",               # tablas de features
+    "pyarrow",              # parquet (04_features) — sin esto, geopandas no trae el motor
+    "pyyaml",               # config de taxonomia
+    "rasterio",             # escritura del GeoTIFF de la orthoimage
+]
+
+[dependency-groups]
+dev = ["pytest"]
+
+[tool.uv]
+package = false

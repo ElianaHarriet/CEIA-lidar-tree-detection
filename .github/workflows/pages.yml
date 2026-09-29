@@ -5,6 +5,9 @@ on:
     branches: [main]
     paths:
       - "docs/**"
+      # docs/herramientas.md es un symlink a herramientas/README.md: si ese README
+      # cambia, hay que reconstruir la wiki o la pagina queda vieja en silencio.
+      - "herramientas/README.md"
       - "serve_docs.sh"
       - ".github/workflows/pages.yml"
   workflow_dispatch:

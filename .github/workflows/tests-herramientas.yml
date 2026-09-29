@@ -1,0 +1,61 @@
+name: Tests herramientas CLI
+
+# Los tests de herramientas/scripts/ no los colectaba ningun comando del repo:
+# forest_lidar_pipeline/pytest.ini declara testpaths = tests, y el unico
+# workflow que corria era el de Sphinx. Sin este job, ningun test de las
+# herramientas se ejecutaba en CI.
+on:
+  push:
+    branches: [main, "feat/**", "fix/**", "docs/**"]
+    paths:
+      - "herramientas/**"
+      - ".github/workflows/tests-herramientas.yml"
+  pull_request:
+    paths:
+      - "herramientas/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: "tests-herramientas-${{ github.ref }}"
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # fast: solo argumentos, formato de salida y errores de usuario.
+        # full: agrega los renders y las escrituras geoespaciales reales.
+        level: [fast, full]
+    name: tests (${{ matrix.level }})
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - uses: astral-sh/setup-uv@v5
+
+      - name: Instalar dependencias
+        run: |
+          if [ "${{ matrix.level }}" = "full" ]; then
+            uv pip install --system pytest geopandas pyarrow rasterio matplotlib mapclassify
+          else
+            uv pip install --system pytest
+          fi
+
+      - name: Coleccion de tests
+        run: uv run --no-project pytest herramientas --collect-only -q
+
+      - name: Tests
+        if: matrix.level == 'fast'
+        run: uv run --no-project pytest herramientas -q -m "not slow"
+
+      - name: Tests (incluye renders)
+        if: matrix.level == 'full'
+        run: uv run --no-project pytest herramientas -q

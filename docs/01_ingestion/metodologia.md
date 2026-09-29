@@ -6,7 +6,7 @@
 
 Este bloque documenta la ingesta y la validación de los datos de entrada que sustentan todo el pipeline posterior. El propósito del proyecto, con base en la planificación acordada en octubre de 2025, es dotar al equipo técnico de una herramienta automatizada que permita clasificar especies arbóreas e identificar la cantidad de individuos por especie en bosques nativos, a partir de nubes de puntos *LiDAR*, que corresponde a *Light Detection and Ranging*, y datos de campo.
 
-El caso de estudio se concentra en un sitio de 200 a 300 hectáreas en Yungas, Jujuy, con un conjunto inicial de 120 árboles georreferenciados, de los que 38 se vincularon de forma confiable con la nube *LiDAR*. El alcance se limita a árboles de gran porte organizados en hasta seis categorías y a datos de una única campaña *LiDAR*, sin análisis multitemporal. La evaluación se realiza con validación espacial dentro del sitio y con métricas como *macro-F1*, que corresponde al promedio no ponderado de la medida *F1* por clase.
+El caso de estudio se concentra en un sitio de 200 a 300 hectáreas en Yungas, Jujuy, con un conjunto inicial de 120 árboles georreferenciados, de los que 38 se vincularon de forma confiable con la nube *LiDAR*. El alcance se limita a árboles de gran porte organizados en hasta seis categorías y a datos de una única campaña *LiDAR*, sin análisis multitemporal. La evaluación se realiza con spatial cross-validation dentro del sitio y con métricas como *macro-F1*, que corresponde al promedio no ponderado de la medida *F1* por clase.
 
 Antes de cualquier procesamiento, el pipeline debe garantizar que la nube de puntos y las etiquetas de campo compartan sistema de referencia, cobertura espacial y calidad mínima por copa. Ese contrato se establece en este bloque.
 
@@ -40,6 +40,10 @@ La planificación de datos futuros informada al inicio del bloque contempló:
 | `dtm.tif` | ráster | modelo digital de terreno |
 
 Sistema de referencia: EPSG:5346, que corresponde a POSGAR 2007 / Argentina Zona 4.
+
+### Precorte por polígonos: estado real
+
+Los shapefiles (`Copa.shp` con polígonos, `Arboles.shp` con puntos) se aceptan solo para validación y métricas (`ingest_labels`, `consistency_check` con punto en polígono): no existe precorte de la nube por polígonos ni categoría previa de distinción. El parámetro `ingest.crop_buffer: 2.0` figura en `params.yaml` pero sin implementación. Mini-guía para un técnico que lo tome: crear `steps/01_ingestion/clip_by_polygon.py` que lea `mask_path` (shapefile), aplique `clip_buffer` en metros y opcionalmente `category_col` como primera etiqueta, cablearlo como stage DVC antes de `tiling` con sus parámetros en `params.yaml`, y cubrirlo con tests de recorte dentro/fuera del polígono.
 
 ### Distribución de especies en `Arboles.shp`
 

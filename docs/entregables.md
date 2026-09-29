@@ -13,7 +13,7 @@ Esta guía está pensada para que el equipo pueda usar los resultados sin depend
 | `predicted_las/` | 2.443 archivos (2.442 LAZ, uno por árbol, más `species_mapping.json`) con 1,6 gigabytes en total | Un archivo por árbol con puntos etiquetados por identificador. Cada archivo conserva la altura sobre el suelo y el color. | CloudCompare con `laspy` |
 | `predicted_las_especie/` | 2.443 archivos (2.442 LAZ más `species_mapping.json`) | Variante por especie. | Idem |
 | `trees.gpkg` | 1,7 megabytes | Detección sin especie con capas de ápices y copas. | QGIS |
-| `consolidated_report.json` con `20` kilobytes y `consolidated_report.md` con `4,7` kilobytes y cuatro imágenes de matrices | - | Resumen con validación cruzada `0,71`, prueba en zona desconocida `0,58`, precisión y exhaustividad por clase y entrenamiento con `38` en `0,97`. | Visor de texto o navegador |
+| `consolidated_report.json` con `20` kilobytes y `consolidated_report.md` con `4,7` kilobytes y cuatro imágenes de matrices | - | Resumen con validación cruzada `0,705`, prueba en zona desconocida `0,580`, precisión y exhaustividad por clase y entrenamiento con `38` en `0,972`. | Visor de texto o navegador |
 | `error_analysis/errors.gpkg` con `96` kilobytes y `error_map.png` con `48` kilobytes | 12 árboles | Prueba con doce árboles con tipo de error por árbol. | QGIS |
 | `shap_grupo/shap_values.parquet` con `80` kilobytes y `shap_bar.png` con `51` kilobytes | 38 por 111 | Relevancia de cada característica para el modelo. | Python |
 
@@ -33,6 +33,40 @@ lasinfo forest_lidar_pipeline/data/06_reporting/predicted_las/10.laz | head -n 2
 ## Archivos por árbol
 
 La herramienta `export_predicted_las` genera un LAZ por árbol (2.442 archivos, con identificadores no contiguos entre 3 y 2.443) más `species_mapping.json`. Cada archivo conserva los puntos con los campos de identificador de árbol, altura sobre el suelo y color. Resulta útil para auditar copas entre `15` y `20` metros, que concentran el `62` por ciento de los errores.
+
+## Schema de predicciones con ejemplos
+
+El producto final de HU7 es una categoría por árbol en una tabla: `species_predictions/predictions.csv` con columnas `treeID`, `predicted_species`, `prob_Dominante` y `prob_Subdominante` (2.442 filas). Ejemplo real:
+
+```text
+treeID,predicted_species,prob_Dominante,prob_Subdominante
+3,Subdominante,0.14,0.86
+4,Subdominante,0.15,0.79
+6,Dominante,0.50,0.50
+7,Subdominante,0.23,0.77
+8,Subdominante,0.27,0.73
+```
+
+Se genera con:
+
+```bash
+uv run python steps/08_model/predict_species.py --feature-path data/04_features/tree_features_with_rgb.parquet --model-dir data/06_reporting/baseline_results_grupo --output-dir data/06_reporting/species_predictions
+```
+
+HU8 replica la estructura con cinco especies como borrador (`species_predictions_especie/predictions.csv` con `treeID`, `predicted_species`, `prob_ANCO`, `prob_ASQU`, `prob_CAPA`, `prob_HAIM` y `prob_SCLO`):
+
+```text
+treeID,predicted_species,prob_ANCO,prob_ASQU,prob_CAPA,prob_HAIM,prob_SCLO
+3,ASQU,0.24,0.28,0.25,0.11,0.12
+4,ASQU,0.23,0.28,0.26,0.11,0.12
+6,ANCO,0.26,0.25,0.17,0.09,0.23
+7,ASQU,0.25,0.32,0.20,0.08,0.15
+8,ASQU,0.23,0.25,0.24,0.13,0.14
+```
+
+## Productos visuales
+
+Existen: render del CHM (`docs/assets/chm_yuto.png` y ejemplo con copas `docs/assets/render_ejemplo_chm_copas.png`), proyecto QGIS `herramientas/qgis/INTA_Bosque_Yuto.qgs` con las 5 capas estilizadas (predicciones, ápices, teselas, copas y una orthoimage RGB de fondo), matrices de confusión, mapa de errores y gráficos SHAP en `docs/assets/`. No hay ortomosaico fotogramétrico: el pipeline no lo genera. Como fondo del mapa se usa una pseudo-orthoimage construida con `herramientas/scripts/build_orthophoto.py` a partir del RGB de la nube de puntos (gana el punto de mayor Z por celda de 1 m); no corrige geometría de cámara y deja como transparentes las celdas sin retorno. La herramienta `herramientas/scripts/render_productos.py` regenera estos visuales desde los resultados (`--tile`, `--level grupo` o `--level especie`, `--products chm_map dsm_hillshade`, `--list-tiles`).
 
 ```bash
 uv run python steps/08_model/export_predicted_las.py --tile-dir data/04_features/segmented_tiles_dedup --predictions-path data/06_reporting/species_predictions/predictions.csv --output-dir data/06_reporting/predicted_las
@@ -55,12 +89,15 @@ uv run dvc repro generate_consolidated_report analyze_errors explain_shap_grupo
 
 ## Herramientas listas para usar
 
-La carpeta `herramientas/` reúne scripts de línea de comandos y un proyecto QGIS que trabajan sobre los resultados del pipeline (sin copias de datos: primero se corre el pipeline):
+La carpeta `herramientas/` reúne 7 scripts de línea de comandos y el proyecto
+QGIS, que trabajan sobre los resultados del pipeline (primero correr el
+pipeline). El detalle completo de cada script — con su comando de uso, las
+dependencias y cómo regenerar el mapa — está en la
+[página de herramientas](herramientas), que se genera desde el
+README de la carpeta `herramientas/`, para que las dos copias no se desincronicen.
 
-* **Para no técnico:** `herramientas/qgis/INTA_Bosque_Yuto.qgz`, cuyas capas leen por ruta relativa `forest_lidar_pipeline/data/06_reporting/`.
-* **Para técnico:** `herramientas/scripts/` con `inspect_tree.py`, `filter_trees.py`, `site_summary.py`, `compare_models.py` y `export_subset.py`.
-
-Ver `herramientas/README.md` para el detalle de cada script.
+Para llegar rápido: `INTA_Bosque_Yuto.qgs` en QGIS 3.44+ para ver el mapa
+(5 capas), y `inspect_tree.py --tree-id 3` para consultar un árbol puntual.
 
 ## Cesión a terceros
 

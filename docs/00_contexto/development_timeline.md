@@ -6,7 +6,7 @@
 
 Este documento registra la evolución del proyecto desde el acta de constitución hasta el *pipeline* productivo con clasificación por grupos ecológicos. El propósito del proyecto, con base en la planificación acordada en octubre de 2025, es dotar al equipo técnico de una herramienta automatizada que permita clasificar especies arbóreas e identificar la cantidad de individuos por especie en bosques nativos, a partir de nubes de puntos *LiDAR*, que corresponde a *Light Detection and Ranging*, y datos de campo.
 
-El caso de estudio se concentra en un sitio de 200 a 300 hectáreas en Yungas, Jujuy, con un conjunto inicial de 120 árboles georreferenciados, de los que 38 se vincularon de forma confiable con la nube *LiDAR* mediante un umbral de 7,0 metros. El alcance se limita a árboles de gran porte organizados en hasta seis categorías y a datos de una única campaña *LiDAR*, sin análisis multitemporal. Tras segmentar 2442 árboles individuales, el proyecto cierra en septiembre de 2026 con validación cruzada espacial, prueba externa y explicabilidad con *SHAP*.
+El caso de estudio se concentra en un sitio de 200 a 300 hectáreas en Yungas, Jujuy, con un conjunto inicial de 120 árboles georreferenciados, de los que 38 se vincularon de forma confiable con la nube *LiDAR* mediante un umbral de 7,0 metros. El alcance se limita a árboles de gran porte organizados en hasta seis categorías y a datos de una única campaña *LiDAR*, sin análisis multitemporal. Tras segmentar 2442 árboles individuales, el proyecto cierra en septiembre de 2026 con spatial cross-validation, prueba externa y explicabilidad con *SHAP*.
 
 ## Objetivos y alcance de este documento
 
@@ -175,7 +175,7 @@ Variación de menos 16,63 puntos, por debajo del umbral de 2 puntos, por lo que 
 
 ### Resultados
 
-- HU7 por grupo con dos clases y validación cruzada espacial en tres particiones: *Random Forest* tuneado con 275, 16 y 6 con 0,705 y desvío 0,109 y prueba externa con 0,580 y matriz `[[3, 5], [0, 4]]`.
+- HU7 por grupo con dos clases y spatial cross-validation en tres particiones: *Random Forest* tuneado con 275, 16 y 6 con 0,705 y desvío 0,109 y prueba externa con 0,580 y matriz `[[3, 5], [0, 4]]`.
 - *PointNet++* por grupo con 0,567 y desvío 0,044, por debajo del tabular con 38 muestras.
 - Taxonomía con `config/taxonomy.yaml` con 23 dominantes y 15 subdominantes.
 
@@ -231,7 +231,7 @@ Variación de menos 16,63 puntos, por debajo del umbral de 2 puntos, por lo que 
 2. Las decisiones de estado (`OK`, `WARNING` y `ERROR`) impactan tanto como el algoritmo.
 3. La deduplicación entre teselas debe tratarse como parte del núcleo del *pipeline*.
 4. Documentar decisiones en paralelo al código acelera la escritura de tesis.
-5. La validación cruzada espacial y la prueba externa sin fuga resultan imprescindibles con pocas muestras.
+5. La spatial cross-validation y la prueba externa sin fuga resultan imprescindibles con pocas muestras.
 
 ---
 

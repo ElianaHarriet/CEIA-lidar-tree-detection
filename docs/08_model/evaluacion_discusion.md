@@ -7,7 +7,7 @@
 
 Este documento sintetiza la evaluación del sprint 11, que consolida métricas, analiza errores y explica el modelo con *SHAP*, que corresponde a *SHapley Additive exPlanations*. El propósito es responder si HU7 por grupos ecológicos alcanza un nivel operativo para INTA Yuto y por qué HU8 por especie permanece como borrador. Para facilitar la lectura no técnica: *macro-F1* es el promedio no ponderado de la medida *F1* por clase; precisión indica aciertos entre los predichos como una clase; exhaustividad indica aciertos entre los casos reales; y la matriz de confusión muestra aciertos en la diagonal y confusiones fuera de ella.
 
-El caso de estudio comprende 38 árboles vinculados a 7,0 metros, con 23 del grupo dominante y 15 del subdominante, y 2442 árboles segmentados para predicción. La evaluación combina validación cruzada espacial con tres particiones contiguas en Y y una prueba externa de 26 casos para entrenamiento y 12 para prueba en una zona desconocida para el modelo, apartada exclusivamente para prueba al norte del predio, sin fuga de hiperparámetros. Las dependencias se concentran en `forest_lidar_pipeline/pyproject.toml` con `scikit-learn`, `xgboost`, `lightgbm`, `shap` y `pyarrow` en el grupo principal, y `sphinx` con `myst-parser` para esta wiki.
+El caso de estudio comprende 38 árboles vinculados a 7,0 metros, con 23 del grupo dominante y 15 del subdominante, y 2442 árboles segmentados para predicción. La evaluación combina spatial cross-validation con tres particiones contiguas en Y y una prueba externa de 26 casos para entrenamiento y 12 para prueba en una zona desconocida para el modelo, apartada exclusivamente para prueba al norte del predio, sin fuga de hiperparámetros. Las dependencias se concentran en `forest_lidar_pipeline/pyproject.toml` con `scikit-learn`, `xgboost`, `lightgbm`, `shap` y `pyarrow` en el grupo principal, y `sphinx` con `myst-parser` para esta wiki.
 
 ![Mapa de errores en la prueba externa](../assets/error_map.png)
 *Mapa de errores en la prueba externa con doce casos. Cada punto es un árbol de prueba; el color indica acierto o error. La partición norte concentra la mayoría de los errores.*
@@ -18,17 +18,17 @@ El caso de estudio comprende 38 árboles vinculados a 7,0 metros, con 23 del gru
 
 El mejor resultado para HU7 corresponde a *Random Forest* con 111 características y parámetros 275, 16 y 6 con `balanced_subsample`:
 
-* validación cruzada espacial con tres particiones: *macro-F1* 0,705 con desvío 0,109, *micro-F1* 0,711, precisión 0,875 para dominante y 0,591 para subdominante, exhaustividad 0,609 para dominante y 0,867 para subdominante, y matriz `[[14, 9], [2, 13]]`;
+* Spatial cross-validation con tres particiones: *macro-F1* 0,705 con desvío 0,109, *micro-F1* 0,711, precisión 0,875 para dominante y 0,591 para subdominante, exhaustividad 0,609 para dominante y 0,867 para subdominante, y matriz `[[14, 9], [2, 13]]`;
 * prueba externa con 26 y 12 al norte: 0,580 con precisión 1,0 para dominante y 0,444 para subdominante, exhaustividad 0,375 para dominante y 1,0 para subdominante, y matriz `[[3, 5], [0, 4]]`;
 * entrenamiento sobre 38 muestras como referencia de sobreajuste: 0,972 con matriz `[[23, 0], [1, 14]]`.
 
-La validación espacial contigua en Y resulta clave porque la partición norte es más difícil, con ocho dominantes y cuatro subdominantes, frente a la partición centro con 0,845. La variabilidad con desvío 0,109 se reporta de forma explícita y refleja heterogeneidad norte y sur, no inestabilidad del *pipeline*.
+La spatial cross-validation contigua en Y resulta clave porque la partición norte es más difícil, con ocho dominantes y cuatro subdominantes, frente a la partición centro con 0,845. La variabilidad con desvío 0,109 se reporta de forma explícita y refleja heterogeneidad norte y sur, no inestabilidad del *pipeline*.
 
 ### 1.2 HU8 por especie con cinco clases
 
 HU8 por especie cuenta con 22 SCLO, 9 CAPA, 5 ASQU, 1 HAIM y 1 ANCO:
 
-* validación cruzada espacial con tres particiones: *macro-F1* 0,54 con desvío 0,06, *micro-F1* 0,71, precisión 0,0 para ANCO, 0,50 para ASQU, 0,58 para CAPA, 0,0 para HAIM y 0,86 para SCLO;
+* Spatial cross-validation con tres particiones: *macro-F1* 0,54 con desvío 0,06, *micro-F1* 0,71, precisión 0,0 para ANCO, 0,50 para ASQU, 0,58 para CAPA, 0,0 para HAIM y 0,86 para SCLO;
 * prueba externa con 26 y 12: 0,61 con ocho SCLO, tres ASQU y un CAPA en prueba y cero casos de HAIM y ANCO, por lo que el valor no resulta representativo.
 
 Con una muestra para HAIM y ANCO, la *macro-F1* incluye dos ceros no aprendibles y el resultado se mantiene como borrador con `HU8_factibilidad` y requisito de al menos 58 muestras totales para estabilidad.

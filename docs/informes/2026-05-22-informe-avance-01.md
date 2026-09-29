@@ -2,7 +2,7 @@
 
 > **Documento archivado - informe de avance de mayo de 2026. Conservado por historial, no se actualiza.**
 >
-> **Aviso sobre métricas históricas:** los valores de este informe son preliminares y han sido superados por el consolidado de septiembre de 2026 (`forest_lidar_pipeline/data/06_reporting/consolidated_report/consolidated_report.json`, n=38 a 7,0 m, 2442 árboles). La segmentación aquí es previa a la incorporación de RGB (esquema vigente: 27 estructurales + 84 RGB = 111 características) y a la validación espacial de 3 pliegues. Se conservan los números originales por fidelidad histórica; para el estado actual ver `docs/resultados.md`, `docs/08_model/analisis_HU7_HU8.md` y `consolidated_report.md`.
+> **Aviso sobre métricas históricas:** los valores de este informe son preliminares y han sido superados por el consolidado de septiembre de 2026 (`forest_lidar_pipeline/data/06_reporting/consolidated_report/consolidated_report.json`, n=38 a 7,0 m, 2442 árboles). La segmentación aquí es previa a la incorporación de RGB (esquema vigente: 27 estructurales + 84 RGB = 111 características) y a la spatial cross-validation de 3 pliegues. Se conservan los números originales por fidelidad histórica; para el estado actual ver `docs/resultados.md`, `docs/08_model/analisis_HU7_HU8.md` y `consolidated_report.md`.
 
 **Fecha:** 22 de mayo de 2026
 **Ref.:** Procesamiento del vuelo LiDAR Yungas, Jujuy
@@ -89,7 +89,7 @@ Una vez detectados todos los árboles, se corrigió un problema inherente al pro
 | Precisión | 78,4 % | De cada 100 detecciones del sistema, ~78 corresponden a un árbol real |
 | F1 (balance exhaustividad/precisión) | 81,6 % | Métrica combinada de rendimiento general |
 
-> **Nota histórica:** métricas de segmentación preliminares de mayo de 2026; conservadas por historial. El consolidado vigente de septiembre reporta la misma segmentación (2442 árboles) pero la evaluación de clasificación usa n=38 a 7,0 m y validación espacial (`consolidated_report.json`).
+> **Nota histórica:** métricas de segmentación preliminares de mayo de 2026; conservadas por historial. El consolidado vigente de septiembre reporta la misma segmentación (2442 árboles) pero la evaluación de clasificación usa n=38 a 7,0 m y spatial cross-validation (`consolidated_report.json`).
 
 ---
 

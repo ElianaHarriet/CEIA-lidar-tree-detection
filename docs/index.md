@@ -49,6 +49,8 @@ Los objetivos específicos son:
 
 El proyecto se concentra en un caso de estudio de 200 a 300 hectáreas en bosque nativo del noroeste argentino, con un conjunto de 120 árboles georreferenciados en campo como referencia inicial. De ese conjunto, 38 árboles pudieron vincularse de forma confiable con la nube LiDAR para el entrenamiento y la validación de los modelos. El alcance se limita a árboles de gran porte organizados en hasta seis categorías. El sitio procesado en esta primera versión (`IA_LIDAR_Data_001`) cubre 55,32 hectáreas con 2.442 árboles segmentados (44,14 ind/ha); las 200 a 300 hectáreas corresponden a la campaña completa disponible.
 
+El contexto es la gestión de bosque nativo del INTA: el sitio de estudio está en Yungas (Salta/Jujuy) y la línea afín es el manejo de bosque con ganadería integrada (MBGI) del Chaco Semiárido, destino natural de una futura transferencia de este pipeline.
+
 El pipeline incluye desde la carga y validación de los datos hasta la generación de predicciones por árbol y de los reportes de desempeño. Quedan fuera del alcance de esta primera versión: la adquisición de nuevos vuelos, la recolección de nuevas etiquetas en campo, el desarrollo de una interfaz gráfica y el despliegue en infraestructura de producción. Esas instancias se abordan mediante la documentación técnica que permite al equipo desplegar la solución cuando lo considere oportuno.
 
 ## Qué hace el pipeline
@@ -79,27 +81,22 @@ El pipeline toma la nube de puntos y la transforma, en siete etapas, en un mapa 
 
 ## Herramientas para aprovechar los resultados
 
-La carpeta `herramientas/` reúne scripts de línea de comandos y un proyecto QGIS que trabajan sobre los resultados del pipeline (sin copias de datos: primero se corre el pipeline):
+La carpeta `herramientas/` reúne 7 scripts de línea de comandos y el proyecto
+QGIS, que trabajan sobre los resultados del pipeline (primero correr el
+pipeline). La [página de herramientas](herramientas) tiene el detalle de cada
+script y cómo regenerar el mapa; esa página se genera desde
+`herramientas/README.md`, así que las dos copias no pueden desincronizarse.
 
-* **Para no técnico:** `herramientas/qgis/INTA_Bosque_Yuto.qgz`, cuyas capas leen por ruta relativa `forest_lidar_pipeline/data/06_reporting/` (predicciones por grupo, ápices, 54 teselas).
-* **Para técnico:** `herramientas/scripts/` con 5 CLI: `inspect_tree.py` (árbol por ID), `filter_trees.py` (filtrar por grupo/probabilidad/altura), `site_summary.py` (resumen por tesela), `compare_models.py` (`consolidated_report.json`), `export_subset.py` (recorte por `bbox`).
+| Carpeta | Para quién | Qué incluye |
+|---|---|---|
+| `herramientas/qgis/` | No técnico | Proyecto QGIS (`INTA_Bosque_Yuto.qgs`, QGIS 3.44+) con 5 capas: predicciones, ápices, 54 teselas, copas del relevamiento aéreo y orthoimage RGB de fondo. |
+| `herramientas/scripts/` | Técnico | 7 CLI con el venv del proyecto, más `make_qgis_project.py` que regenera el proyecto QGIS (necesita PyQGIS). |
 
 ## Resultados principales en lenguaje accesible
 
 El sistema clasifica cada árbol en dos grupos ecológicos definidos por su especie y por su posición en el bosque. El grupo dominante agrupa quebracho colorado y lapacho, que emergen del dosel superior. El grupo subdominante agrupa las tres especies restantes, que ocupan estratos más bajos.
 
-Con los 38 árboles etiquetados disponibles, el modelo principal acierta en siete de cada diez casos cuando se evalúa con validación cruzada espacial y en seis de cada diez cuando se evalúa en una zona desconocida para el modelo, apartada exclusivamente para prueba al norte del predio. Ese equilibrio entre precisión en zonas conocidas y capacidad de generalización a zonas no vistas durante el entrenamiento es el mejor compromiso alcanzado en esta primera versión. La clasificación que intenta distinguir las cinco especies por separado aún necesita más ejemplos con mejor balance entre especies; se estima un mínimo de 58 árboles bien distribuidos para alcanzar un desempeño estable. El detalle completo se presenta en la página de [resultados](resultados.md).
-
-## Herramientas listas para usar
-
-La carpeta `herramientas/` en la raíz del repositorio reúne scripts de línea de comandos y un proyecto QGIS que trabajan sobre los resultados del pipeline (sin copias de datos).
-
-| Carpeta | Para quién | Qué incluye |
-|---------|------------|-------------|
-| `herramientas/qgis/` | No técnico | Proyecto QGIS (`INTA_Bosque_Yuto.qgz`) cuyas capas leen `forest_lidar_pipeline/data/06_reporting/` (predicciones, ápices, 54 teselas). |
-| `herramientas/scripts/` | Técnico | `inspect_tree.py` (árbol por ID), `filter_trees.py` (filtro grupo/prob/altura), `site_summary.py` (resumen por tesela), `compare_models.py` (métricas), `export_subset.py` (recorte por bbox). |
-
-Ver `herramientas/README.md` para el detalle completo.
+Con los 38 árboles etiquetados disponibles, el modelo principal acierta en siete de cada diez casos cuando se evalúa con spatial cross-validation y en seis de cada diez cuando se evalúa en una zona desconocida para el modelo, apartada exclusivamente para prueba al norte del predio. El primer número se apoya en 38 árboles repartidos en tres folds; el segundo sale de solo 12, donde un árbol equivocado mueve el resultado ocho puntos y el margen de error es amplio. Conviene leer el segundo como indicativo —el modelo generaliza a una zona no vista, que es lo que se quería comprobar— y no como una medición firme. La clasificación que intenta distinguir las cinco especies por separado aún necesita más ejemplos con mejor balance entre especies; se estima un mínimo de 58 árboles bien distribuidos para alcanzar un desempeño estable. El detalle completo se presenta en la página de [resultados](resultados.md).
 
 ## Cómo seguir
 
@@ -119,10 +116,12 @@ pipeline
 config
 resultados
 entregables
+herramientas
 operacion
 gobernanza
 cierre
 recomendaciones
+glosario
 ```
 
 ```{toctree}

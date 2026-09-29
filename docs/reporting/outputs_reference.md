@@ -6,7 +6,7 @@
 
 Esta guía consolida los reportes en formato JSON y los archivos de datos que produce `forest_lidar_pipeline/data/06_reporting/` como salidas operativas del flujo. El propósito del proyecto, con base en la planificación acordada en octubre de 2025, es dotar al equipo técnico de una herramienta automatizada que permita clasificar especies arbóreas e identificar la cantidad de individuos por especie en bosques nativos, a partir de nubes de puntos *LiDAR*, que corresponde a *Light Detection and Ranging*, y datos de campo.
 
-El caso de estudio se concentra en un sitio de 200 a 300 hectáreas en Yungas, Jujuy, con un conjunto inicial de 120 árboles georreferenciados, de los que 38 se vincularon de forma confiable con la nube *LiDAR*. El alcance se limita a árboles de gran porte organizados en hasta seis categorías y a datos de una única campaña *LiDAR*, sin análisis multitemporal. La evaluación se realiza con validación espacial dentro del sitio y con métricas como *macro-F1*, que corresponde al promedio no ponderado de la medida *F1* por clase, y con explicabilidad mediante *SHAP*, que corresponde a *SHapley Additive exPlanations*.
+El caso de estudio se concentra en un sitio de 200 a 300 hectáreas en Yungas, Jujuy, con un conjunto inicial de 120 árboles georreferenciados, de los que 38 se vincularon de forma confiable con la nube *LiDAR*. El alcance se limita a árboles de gran porte organizados en hasta seis categorías y a datos de una única campaña *LiDAR*, sin análisis multitemporal. La evaluación se realiza con spatial cross-validation dentro del sitio y con métricas como *macro-F1*, que corresponde al promedio no ponderado de la medida *F1* por clase, y con explicabilidad mediante *SHAP*, que corresponde a *SHapley Additive exPlanations*.
 
 Esta guía documenta 23 reportes en formato JSON y ocho archivos de datos usados como salidas operativas del pipeline, con HU7 por grupo con 0,71 en validación cruzada, 0,58 en prueba externa y análisis con *SHAP* por grupo.
 
@@ -464,7 +464,7 @@ Tabla plana (38 filas × 7 columnas) generada por `spatial_split` (tres particio
 
 ### `baseline_results_grupo/` frente a `baseline_results_especie/`
 
-- `baseline_results_grupo/` (HU7, `Grupo`, dos clases): `summary.json` con *Random Forest* 0,705 con desvío 0,109 tuneado con 275, 16 y 6 con `balanced_subsample` y matriz `[[14, 9], [2, 13]]`, *XGBoost* 0,576 y *LightGBM* 0,386 (validación cruzada espacial con tres particiones, `train.taxonomy.level` en grupo) y `holdout_grupo_111_tuned.json` con 0,580 y matriz `[[3, 5], [0, 4]]` con 26 para entrenamiento y 12 para prueba sin fuga
+- `baseline_results_grupo/` (HU7, `Grupo`, dos clases): `summary.json` con *Random Forest* 0,705 con desvío 0,109 tuneado con 275, 16 y 6 con `balanced_subsample` y matriz `[[14, 9], [2, 13]]`, *XGBoost* 0,576 y *LightGBM* 0,386 (spatial cross-validation con tres particiones, `train.taxonomy.level` en grupo) y `holdout_grupo_111_tuned.json` con 0,580 y matriz `[[3, 5], [0, 4]]` con 26 para entrenamiento y 12 para prueba sin fuga
 - `baseline_results_especie/` (HU8 borrador, `Especie`, cinco clases con 22, nueve, cinco, uno y uno): `summary.json` con *Random Forest* 0,543 con desvío 0,059, *XGBoost* 0,452 y *LightGBM* 0,086 y `holdout_especie` con 0,611 con preservado para INTA, reproducible con `--taxonomy-level especie`
 
 ### `consolidated_report.json` / `consolidated_report.md` (23)

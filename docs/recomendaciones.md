@@ -5,7 +5,7 @@
 ## Mantenimiento
 
 - Re-ejecutar con `uv run dvc repro` desde `forest_lidar_pipeline/`; el pipeline termina con `Everything up to date` cuando no hay cambios.
-- El entrenamiento de PointNet++ requiere GPU (Mendieta, `unc/deploy_pointnet.sh`); en CPU las etapas `*_pointnet` y `predict_pointnet*` no regeneran el punto de control (ver [operación](operacion.md)).
+- El entrenamiento de PointNet++ requiere GPU (Mendieta, `unc/deploy_pointnet.sh`); en CPU las etapas `*_pointnet` y `predict_pointnet*` no regeneran el checkpoint (ver [operación](operacion.md)).
 - Los hiperparámetros ejecutados viven en `params.yaml` (`train.final_eval` para hold-out y train-all, `train.baselines` para el resto); no hay valores ocultos en `dvc.yaml`.
 - Versionar datos y modelos con DVC antes de publicar; los datos crudos son propiedad de INTA Yuto.
 
@@ -30,7 +30,7 @@ uv run python herramientas/scripts/compare_models.py --level grupo --metric macr
 uv run --with geopandas python herramientas/scripts/export_subset.py --bbox "4444228,7514370,4445029,7515033" --output subset.gpkg
 ```
 
-El proyecto `herramientas/qgis/INTA_Bosque_Yuto.qgz` abre en QGIS 3.28+ y lee los resultados por ruta relativa (primero correr el pipeline).
+El proyecto `herramientas/qgis/INTA_Bosque_Yuto.qgs` abre en QGIS 3.44+ y lee los resultados por ruta relativa (primero correr el pipeline). Arrancá haciendo Zoom to Layer: el fondo orthoimage y los 2442 puntos de clasificación se superponen.
 
 ## Cómo darle provecho
 

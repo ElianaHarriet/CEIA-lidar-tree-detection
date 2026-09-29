@@ -5,7 +5,10 @@ import json
 import sys
 from pathlib import Path
 
-DEFAULT = Path("forest_lidar_pipeline/data/06_reporting/consolidated_report/consolidated_report.json")
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from _common import RPT  # noqa: E402
+
+DEFAULT = RPT / "consolidated_report" / "consolidated_report.json"
 
 
 def main():

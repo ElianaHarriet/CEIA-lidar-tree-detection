@@ -57,7 +57,7 @@ Salida: `tree_features.parquet` y `tree_features_with_rgb.parquet`.
 
 ### 08 y 09 Modelado
 
-Entrena modelos de clasificación para asignar cada árbol a un grupo ecológico y, de forma experimental, a una especie. La validación se realiza con partición espacial para medir la generalización a zonas no vistas. La explicabilidad se aborda con importancia de variables y valores SHAP.
+Entrena modelos de clasificación para asignar cada árbol a un grupo ecológico y, de forma experimental, a una especie. La validación se realiza con spatial split para medir la generalización a zonas no vistas. La explicabilidad se aborda con importancia de variables y valores SHAP.
 
 ## Datos de entrada
 

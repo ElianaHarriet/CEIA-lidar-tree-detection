@@ -11,7 +11,7 @@ Este documento evalúa la factibilidad de la clasificación a nivel de especie c
 ## Objetivos y criterios
 
 * verificar si HU8 por especie alcanza los umbrales del acta con 38 muestras;
-* reportar métricas con validación cruzada espacial sin fuga y prueba externa;
+* reportar métricas con spatial cross-validation sin fuga y prueba externa;
 * dejar plan de muestreo con criterio de parada reproducible.
 
 ## 1. Condición de datos frente al acta HU8
@@ -26,11 +26,11 @@ El acta HU8 exige un mínimo de muestras por especie prioritaria dentro de seis 
 | HAIM (lapacho, *Bignoniaceae*) | 1 | insuficiente | Un solo ejemplar en partición cero, F1 en 0 en dos particiones |
 | ANCO (cebil, *Fabaceae*) | 1 | insuficiente | Idéntico a HAIM, F1 en 0 |
 
-**Conclusión de factibilidad:** con n en 1, HAIM y ANCO no son aprendibles con validación cruzada espacial (`train_model.py` línea 76 filtra menos que tres particiones en `evaluate_cv` pero `evaluate_spatial_cv` las mantiene y dan F1 en 0). El acta se cumple entregando este informe y plan, sin exigir *macro-F1* mayor o igual que 0,60 en estas dos clases.
+**Conclusión de factibilidad:** con n en 1, HAIM y ANCO no son aprendibles con spatial cross-validation (`train_model.py` línea 76 filtra menos que tres particiones en `evaluate_cv` pero `evaluate_spatial_cv` las mantiene y dan F1 en 0). El acta se cumple entregando este informe y plan, sin exigir *macro-F1* mayor o igual que 0,60 en estas dos clases.
 
 ## 2. Métricas HU8 (mismos modelos y evaluación que HU7, solo `taxonomy_level`)
 
-**Validación cruzada espacial con tres particiones contiguas en Y** (`train_baselines_especie` y `pointnet_results_especie`, mismos `params.yaml` con `train.spatial_split` que HU7):
+**Spatial cross-validation con tres particiones contiguas en Y** (`train_baselines_especie` y `pointnet_results_especie`, mismos `params.yaml` con `train.spatial_split` que HU7):
 
 | Modelo | *macro-F1* | Desvío | Exactitud balanceada | Cantidad de clases | Fuente |
 |---|---|---|---|---|---|
@@ -49,7 +49,7 @@ El acta HU8 exige un mínimo de muestras por especie prioritaria dentro de seis 
 ## 3. Análisis de errores
 
 * **Matriz `baseline_results_especie/rf_metrics.json`:** SCLO contra CAPA es la confusión principal (CAPA con nueve se confunde con SCLO con 22 por altura y volumen similar; ver `feature_importances` con `height_m` y `h_p90`); ASQU se separa mejor (*Apocynaceae* con `intensity_cv`).
-* **Espacial:** partición uno (centro, cuatro SCLO, cuatro CAPA, dos ASQU y un ANCO) es la más difícil (*macro* 0,40 contra 0,54), indica heterogeneidad norte y sur; la validación espacial resulta clave frente a aleatoria.
+* **Espacial:** partición uno (centro, cuatro SCLO, cuatro CAPA, dos ASQU y un ANCO) es la más difícil (*macro* 0,40 contra 0,54), indica heterogeneidad norte y sur; la spatial cross-validation resulta clave frente a aleatoria.
 * ***PointNet++*:** 0,137 con cinco clases confirma que con n de 38 y una muestra por clase rara, el modelo tridimensional no aporta sobre tabular.
 
 ## 4. Plan de muestreo y curación para INTA (para alcanzar n mayor o igual que diez por especie prioritaria)
@@ -83,6 +83,6 @@ uv run python steps/08_model/evaluate_holdout.py --taxonomy-level especie --outp
 
 * Con n en 1, HAIM y ANCO no son evaluables; el informe cumple el acta con análisis de factibilidad y plan.
 * *PointNet++* con cinco clases no supera tabular con n menor que 50; mantener como borrador hasta n mayor o igual que diez por clase.
-* `tune` y `holdout` ya son `always_changed` y validación cruzada espacial honesta para grupo y especie con mismo código y distinto `target_col`.
+* `tune` y `holdout` ya son `always_changed` y spatial cross-validation honesta para grupo y especie con mismo código y distinto `target_col`.
 
 *Documento actualizado en septiembre de 2026 con los resultados de la primera versión del proyecto.*

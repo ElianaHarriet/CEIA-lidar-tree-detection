@@ -28,7 +28,7 @@ La configuración en `params.yaml` se propaga de forma automática al ejecutar `
 El entrenamiento de PointNet++ requiere placa gráfica. En CPU local el pipeline genera un resultado transitorio cuando `train.gpu_available` es falso.
 
 ```bash
-# CPU local con train.gpu_available en falso genera punto de control transitorio en pointnet_results
+# CPU local con train.gpu_available en falso genera checkpoint transitorio en pointnet_results
 uv run dvc repro train_baselines predict_species
 
 # GPU en Mendieta
@@ -62,7 +62,7 @@ La siguiente tabla resume incidencias frecuentes y su tratamiento. La columna de
 | `tiling_report.json` aparece como eliminado | Archivo de bloqueo `dvc.lock` desactualizado tras una interrupción | Ejecutar `uv run dvc checkout tiling` para restaurar el archivo |
 | `comparison.json` con valor desactualizado distinto de 0,705 | El archivo de comparación no se regeneró tras `organize_results`, el valor vigente en `consolidated_report` es 0,705 | Ejecutar `uv run python steps/08_model/compare_models.py` o `uv run dvc repro organize_results` |
 | `CUDA not found` | La placa gráfica no está disponible porque `train.gpu_available` es falso en `params.yaml` | Cambiar a verdadero y desplegar con `unc/deploy_pointnet.sh` |
-| `FileNotFoundError: fold_*_best.pt` en `predict_pointnet*` o `evaluate_*_pointnet_*` en CPU | Con `train.gpu_available: false`, `train_pointnet` genera un transitorio (`metrics.json` con `macro_f1: 0.0`, sin punto de control); las etapas PointNet posteriores exigen el `.pt` real | Limitación por diseño: entrenar en GPU (Mendieta, `unc/deploy_pointnet.sh`) o reutilizar los artefactos existentes sin re-ejecutar esas etapas |
+| `FileNotFoundError: fold_*_best.pt` en `predict_pointnet*` o `evaluate_*_pointnet_*` en CPU | Con `train.gpu_available: false`, `train_pointnet` genera un transitorio (`metrics.json` con `macro_f1: 0.0`, sin checkpoint); las etapas PointNet posteriores exigen el `.pt` real | Limitación por diseño: entrenar en GPU (Mendieta, `unc/deploy_pointnet.sh`) o reutilizar los artefactos existentes sin re-ejecutar esas etapas |
 | Cobertura neta por tesela superior a 100 % en `site_summary` | `generate_site_summary` lee `segmented_tiles/` previo a deduplicación, de modo que copas de borde cuentan doble; no afecta la clasificación (features usan `segmented_tiles_dedup/`) | Limitación conocida documentada; no requiere acción salvo revalidación de HU4 si se unifica la fuente |
 | Archivos `.DS_Store` o `__pycache__` | Archivos generados por macOS o Python | Eliminar con `find . -name .DS_Store -delete`, ya ignorados por `.gitignore` |
 | `non-fast-forward` al publicar | Rama desactualizada respecto del remoto tras un rebase en `feat/shap-grupo-reportes` | Ejecutar `git pull --rebase` o `git push --force-with-lease` |
@@ -71,6 +71,13 @@ La siguiente tabla resume incidencias frecuentes y su tratamiento. La columna de
 
 * Para modificar `config/taxonomy.yaml` en el nivel grupo y regenerar resultados, ejecutar `uv run dvc repro train_baselines`.
 * Para cambiar `max_distance_m` de 7,0 a 10,0 y regenerar el vínculo espacial, ejecutar `uv run dvc repro spatial_join spatial_split train_baselines`.
+
+## Nuevos datos con el mismo pipeline
+
+La identidad del sitio la dan los datos; el pipeline se reusa por configuración, sin código nuevo:
+
+* **Nuevas etiquetas** (ej. 20 árboles más): actualizar `data/02_external/Arboles/` y `Copa/`, luego `uv run dvc repro spatial_join spatial_split train_baselines train_baselines_especie predict_species` para re-vincular, re-partir y reentrenar.
+* **Sitio nuevo** (ej. otro INTA): reemplazar el LAS en `data/01_raw/` y las etiquetas en `data/02_external/`, ajustar `ingest.crs_target` si la faja POSGAR difiere, reescribir `config/taxonomy.yaml` con las especies locales, recalibrar `train.spatial_join.max_distance_m` con barrido 5–15 m y correr `uv run dvc repro` completo con nueva spatial cross-validation.
 * Para previsualizar la wiki en local, ejecutar `./serve_docs.sh` o consultar la guía en GitHub Pages.
 * Utilizar ramas por historia de usuario con prefijos `feat/`, `fix/`, `docs/` y `chore/` y mensajes con el formato Conventional Commits.
 * Las carpetas `data/` y `lab/` en la raíz se conservan por historial y no se modifican. La ruta canónica de datos es `forest_lidar_pipeline/data/`.
