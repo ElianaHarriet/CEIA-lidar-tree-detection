@@ -65,6 +65,18 @@ def write_output(gdf, out_arg, overwrite):
     kwargs = {"driver": DRIVERS[ext]}
     if ext == ".gpkg":
         kwargs["layer"] = PRED_LAYER
+    if ext == ".shp":
+        # El shapefile limita los nombres de campo a 10 caracteres y no tiene
+        # booleano. predicted_species y prob_* se cortan igual, asi que se avisa
+        # en vez de dejar que el usuario descubra el recorte al abrir el .dbf.
+        cols = [c for c in gdf.columns if c != "geometry"]
+        for c in cols:
+            if gdf[c].dtype == bool:
+                gdf[c] = gdf[c].astype(int)
+        largos = [c for c in cols if len(c) > 10]
+        if largos:
+            print(f"  aviso: shapefile, nombres de campo truncados a 10 caracteres; "
+                  f"quedarian {', '.join(sorted(largos))}")
     gdf.to_file(out, **kwargs)
     extra = f", capa '{PRED_LAYER}'" if ext == ".gpkg" else ""
     return f"escrito: {out} ({ext[1:]}{extra}, {len(gdf)} features)"
