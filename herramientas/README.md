@@ -21,6 +21,8 @@ argumentos de ruta explícitos se interpretan desde donde se los tipea.
 | `compare_models.py` | `uv run python herramientas/scripts/compare_models.py --level grupo --metric macro_f1\|balanced_accuracy\|accuracy\|micro_f1 [--report P]` |
 | `export_subset.py` | `uv run --with geopandas python herramientas/scripts/export_subset.py --bbox "xmin,ymin,xmax,ymax" [--input P] --output subset.gpkg [--overwrite]` |
 | `render_productos.py` | `uv run --with rasterio --with geopandas --with matplotlib python herramientas/scripts/render_productos.py --tile IA_LIDAR_Data_001_tile_001_003 --level grupo --products chm_map dsm_hillshade --output-dir visuales`, o `--list-tiles` para ver las teselas renderizables |
+| `build_orthophoto.py` | `uv run --project forest_lidar_pipeline python herramientas/scripts/build_orthophoto.py [--input nube.las] [--output orto.tif] [--resolution 1.0] [--chunk-size N]` |
+| `make_qgis_project.py` | PyQGIS: `herramientas/scripts/make_qgis_project.py [--output proyecto.qgs] [--ortho tif] [--copas shp] [--sin-copas]`. Tiene que correr con el intérprete de QGIS, no con el venv del proyecto |
 
 Entradas por defecto: `forest_lidar_pipeline/data/06_reporting/` (requisito: correr el pipeline antes).
 El formato de salida de `filter_trees.py` lo decide la extensión de `--output` (`.gpkg`,
@@ -30,6 +32,8 @@ GeoPackage siempre se llama `predictions`. Ningún script sobreescribe una salid
 `export_subset.py` usa ogr2ogr si funciona, si no cae a geopandas (`intersects`, reproyecta a EPSG:5346 si hace falta).
 `compare_models.py` marca el PointNet transitorio de CPU (`macro_f1 0.0`) y lo excluye del ranking.
 `inspect_tree.py` es el CLI mantenido; los `inspect_*.py` de `forest_lidar_pipeline/scripts/python/` son exploraciones de desarrollo sin cablear a DVC.
+`build_orthophoto.py` es el único que no lee `data/06_reporting/`: lee la nube cruda de `data/01_raw/`, por eso
+conviene invocarlo con `--project forest_lidar_pipeline` para que resuelva las dependencias de `laspy` y `rasterio`.
 
 ## Uso (desde la raíz del repo)
 
@@ -90,7 +94,124 @@ comando informa cuántas son renderizables y muestra las que faltan.
 
 ## QGIS
 
-Abrir `herramientas/qgis/INTA_Bosque_Yuto.qgz` en QGIS 3.44+. Capas: `species_predictions` (Dominante verde / Subdominante naranja), `trees` (ápices), `tiles` (54 teselas).
+Mapa del bosque de Yuto con los 2442 árboles clasificados por grupo ecológico.
+Son 5 capas: tres de datos del pipeline y dos que viajan en el repo.
+
+### Paso a paso
+
+1. **QGIS 3.44 o superior.** Con 3.28 abre igual, pero avisa que el archivo es
+   más nuevo y ofrece convertirlo, que no hay que aceptar.
+2. **Correr el pipeline** (solo si nunca lo corriste en este clon). Las 3 capas
+   de clasificación salen de ahí:
+
+   ```bash
+   cd forest_lidar_pipeline && uv run dvc repro && cd ..
+   ```
+
+3. **Abrir el mapa** con el `.qgs`, no con el `.qgz`:
+
+   ```bash
+   open -a QGIS herramientas/qgis/INTA_Bosque_Yuto.qgs
+   ```
+
+El `.qgz` es el mismo proyecto comprimido, pero tiene rutas relativas: si lo
+movés de carpeta, QGIS muestra "Invalid Data Source". El proyecto tiene que
+quedarse en `herramientas/qgis/`.
+
+Si el lienzo aparece blanco o muy alejado, hacé clic derecho sobre una capa →
+**Zoom to Layer**. El proyecto ya guarda su extent, pero depende de que QGIS lo
+aplique como corresponde.
+
+### Capas, de arriba hacia abajo
+
+| # | Capa | Qué es | De dónde sale |
+|---|---|---|---|
+| 1 | `species_predictions` | 2442 árboles, Dominante verde / Subdominante naranja | `data/06_reporting/` |
+| 2 | `trees` | ápices, puntos tenues de referencia | `data/06_reporting/` |
+| 3 | `tiles` | 54 teselas, contorno gris | `data/06_reporting/` |
+| 4 | `copas` | 47 polígonos de copa, contorno amarillo | `data/02_external/Copa/` |
+| 5 | `orthoimage` | fondo RGB desde la nube de puntos | `herramientas/qgis/` |
+
+El orden importa: la orthoimage va al fondo porque si queda arriba tapa los
+puntos. El orden queda fijo en `make_qgis_project.py`.
+
+`orthoimage` y `copas` se leen del propio repo, así que funcionan en un clon
+limpio. Las otras tres necesitan el pipeline corrido; sin eso QGIS abre las 5
+capas pero avisa que 3 no se pueden cargar y el mapa sale sin los puntos de
+clasificación.
+
+### Archivos del proyecto
+
+* `INTA_Bosque_Yuto.qgs` es el canónico (texto, versionado, se regenera).
+* `INTA_Bosque_Yuto.qgz` es el comprimido. **No hay que generarlo a mano**:
+  `make_qgis_project.py` lo escribe junto al `.qgs` en cada corrida, así que no
+  pueden desincronizarse. Un test compara el `.qgs` dentro del `.qgz` con el del
+  repositorio.
+* `INTA_Bosque_Yuto_ortho.tif` es la orthoimage (1,5 MB). Está versionada a
+  propósito: sale de un `.las` de 4,4 GB que no está en el repo, así que sin el
+  `.tif` el proyecto no abriría en un clon nuevo.
+* `estilos/dominante_subdominante.qml` es la misma simbología en formato de
+  estilo, para reaplicarla a otra capa. Los colores salen de
+  `herramientas/scripts/_common.py` (`GRUPO_COLORS`) y son los mismos que usa el
+  mapa impreso de `render_productos.py`.
+
+### El fondo: orthoimage desde la nube
+
+El proyecto no tiene ortomosaico fotogramétrico, así que el fondo se arma con
+`INTA_Bosque_Yuto_ortho.tif`, generado desde los canales RGB de la nube cruda
+(`data/01_raw/IA_LIDAR_Data_001.las`, point format 3).
+
+```bash
+uv run --project forest_lidar_pipeline python herramientas/scripts/build_orthophoto.py
+```
+
+Tarda ~40 s (131M puntos) y escribe un GeoTIFF RGB de 3 bandas, uint8, EPSG:5346,
+811×681 px a 1 m, con overviews. Es una **pseudo-orthoimage, no un ortomosaico**:
+no corrige geometría de cámara y no rellena huecos. Gana por celda el punto de
+mayor Z, que es aproximadamente lo que vería una cámara cenital. Las celdas sin
+retornos quedan como `nodata` (26% del raster) y se ven transparentes: son
+claros de dosel reales, no datos faltantes.
+
+No hace falta correrlo para ver el mapa: el TIFF está versionado (~1,5 MB) y el
+proyecto lo referencia con ruta relativa. Solo si cambiás `--resolution` o
+querés regenerarla.
+
+### Regenerar el proyecto
+
+`make_qgis_project.py` reconstruye el `.qgs` y el `.qgz` desde cero, con las 5
+capas, su orden, el extent y el bloque `<mapcanvas>`. Necesita PyQGIS, que no
+viene con el venv del proyecto, así que corre con el intérprete de QGIS:
+
+```bash
+A=/Applications/QGIS.app
+PYTHONHOME=$A/Contents/Frameworks \
+PYTHONPATH=$A/Contents/Resources/python3.11/site-packages \
+DYLD_LIBRARY_PATH=$A/Contents/Frameworks \
+DYLD_FRAMEWORK_PATH=$A/Contents/Frameworks \
+QGIS_PREFIX_PATH=$A \
+PROJ_LIB=$A/Contents/Frameworks/proj \
+GDAL_DATA=$A/Contents/Frameworks/gdal \
+QT_PLUGIN_PATH=$A/Contents/PlugIns \
+$A/Contents/MacOS/python3.12 herramientas/scripts/make_qgis_project.py
+```
+
+La línea es larga por las variables del intérprete. Sin ellas el script avisa
+"falta PyQGIS" y sale limpio, sin traceback. En Linux los paths y `Contents/` no
+aplican: suele bastar `python3 herramientas/scripts/make_qgis_project.py`.
+
+Si solo querés cambiar el extent o las capas, editá el script y volvé a
+correrlo. No edites el `.qgs` a mano: la próxima regeneración lo pisa.
+
+### Si algo se rompe
+
+* **Lienzo blanco**: abrí el `.qgs` desde su directorio, no el `.qgz`, y hacé
+  Zoom to Layer. Si el aviso dice que el archivo es de QGIS 3.28, estás
+  abriendo una copia vieja.
+* **"Invalid Data Source"**: el proyecto se movió de carpeta, o el pipeline no
+  se corrió (solo afecta a las 3 capas de `data/06_reporting/`).
+* **La orthoimage se ve en escala de grises**: el renderer del proyecto no está
+  en multiband color. Lo define `rgb_sin_ajustar()` en el generador.
+* **"falta PyQGIS"**: estás corriendo el generador con el intérprete equivocado.
 
 ## Licencia y cesión
 
