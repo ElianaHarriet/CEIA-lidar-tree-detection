@@ -90,7 +90,7 @@ script y cómo regenerar el mapa; esa página se genera desde
 | Carpeta | Para quién | Qué incluye |
 |---|---|---|
 | `herramientas/qgis/` | No técnico | Proyecto QGIS (`INTA_Bosque_Yuto.qgs`, QGIS 3.44+) con 5 capas: predicciones, ápices, 54 teselas, copas del relevamiento aéreo y orthoimage RGB de fondo. |
-| `herramientas/scripts/` | Técnico | 7 CLI con el venv del proyecto, más `make_qgis_project.py` que regenera el proyecto QGIS (necesita PyQGIS). |
+| `herramientas/scripts/` | Técnico | 8 CLI con el venv del proyecto, más `make_qgis_project.py` que regenera el proyecto QGIS (necesita PyQGIS). |
 
 ## Resultados principales en lenguaje accesible
 
