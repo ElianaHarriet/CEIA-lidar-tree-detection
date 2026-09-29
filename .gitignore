@@ -115,3 +115,6 @@ marca.gpkg
 subset.gpkg
 resumen.csv
 visuales/
+
+# sidecar de estadisticas que GDAL escribe al leer un raster, y regenera solo
+*.aux.xml
