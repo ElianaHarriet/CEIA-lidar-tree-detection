@@ -8,7 +8,7 @@ argumentos de ruta explícitos se interpretan desde donde se los tipea.
 
 | Carpeta | Contenido |
 |---|---|
-| `scripts/` | 7 CLI que corren con el venv del proyecto (`inspect_tree.py`, `filter_trees.py`, `site_summary.py`, `compare_models.py`, `export_subset.py`, `render_productos.py`, `build_orthophoto.py`) más `make_qgis_project.py`, que necesita PyQGIS |
+| `scripts/` | 8 CLI que corren con el venv del proyecto (`inspect_tree.py`, `filter_trees.py`, `site_summary.py`, `compare_models.py`, `export_subset.py`, `render_productos.py`, `build_orthophoto.py`, `field_disagreements.py`) más `make_qgis_project.py`, que necesita PyQGIS |
 | `qgis/` | `INTA_Bosque_Yuto.qgs` (5 capas: 3 de `forest_lidar_pipeline/data/06_reporting/` y 2 propias), `INTA_Bosque_Yuto_ortho.tif`, `estilos/` |
 
 ## Scripts — línea de comandos (ejecutar desde la raíz del repo)
@@ -22,6 +22,7 @@ argumentos de ruta explícitos se interpretan desde donde se los tipea.
 | `export_subset.py` | `uv run --with geopandas python herramientas/scripts/export_subset.py --bbox "xmin,ymin,xmax,ymax" [--input P] --output subset.gpkg [--overwrite]` |
 | `render_productos.py` | `uv run --with rasterio --with geopandas --with matplotlib python herramientas/scripts/render_productos.py --tile IA_LIDAR_Data_001_tile_001_003 --level grupo --products chm_map dsm_hillshade --output-dir visuales`, o `--list-tiles` para ver las teselas renderizables |
 | `build_orthophoto.py` | `uv run --project forest_lidar_pipeline python herramientas/scripts/build_orthophoto.py [--input nube.las] [--output orto.tif] [--resolution 1.0] [--chunk-size N]` |
+| `field_disagreements.py` | `uv run --project herramientas python herramientas/scripts/field_disagreements.py [--level grupo\|especie] [--max-distance M] [--only-disagreements] [--output P] [--overwrite] [--format table\|csv]`. Cruza el inventario de campo (`Arboles.shp`, 48 árboles) contra la predicción del modelo y reporta **dónde y en qué se equivocó**, para ir a revisarlo |
 | `make_qgis_project.py` | PyQGIS: `herramientas/scripts/make_qgis_project.py [--output proyecto.qgs] [--ortho tif] [--copas shp] [--sin-copas]`. Tiene que correr con el intérprete de QGIS, no con el venv del proyecto |
 
 Entradas por defecto: `forest_lidar_pipeline/data/06_reporting/` (requisito: correr el pipeline antes).
@@ -35,9 +36,49 @@ GeoPackage siempre se llama `predictions`. Ningún script sobreescribe una salid
 `build_orthophoto.py` es el único que no lee `data/06_reporting/`: lee la nube cruda de `data/01_raw/`, por eso
 conviene invocarlo con `--project forest_lidar_pipeline` para que resuelva las dependencias de `laspy` y `rasterio`.
 
+### `field_disagreements.py`: la coincidencia no es un accuracy
+
+Este es el único script cuyo número se puede leer mal sin darse cuenta. Las predicciones que compara
+salen de un modelo que `train_baselines` entrena *"on all labeled data for persistence"*: ya vio los 38
+árboles etiquetados. Por eso la coincidencia con la etiqueta de campo da **~100%**, y ese 100% mide
+memorización, no generalización. El script imprime la advertencia al lado del número y las métricas que
+sí valen:
+
+| número | valor (grupo) | qué es |
+|---|---|---|
+| coincidencia del script | 38/38 = 100% | memoria: el modelo entrenó con esos mismos árboles |
+| cross-validation espacial | 0.705 | promedio de 3 folds, el «7 de cada 10» de la wiki |
+| holdout geográfico | 0.583 | 12 árboles de una zona que el modelo nunca vio, el «6 de cada 10» |
+
+El denominador también es fácil de malinterpretar: de los 48 árboles del inventario solo **38** son
+evaluables. 8 quedaron sin match (`treeID = -1`) y 2 (el 25 y el 34) ni siquiera aparecen en
+`spatial_join.csv`.
+
+`--max-distance M` tighten el emparejamiento, pero el porcentaje que sale deja de ser comparable con el
+que reporta el pipeline, y no mejora de forma monotone:
+
+| `--max-distance` | árboles evaluados | coincide a nivel especie |
+|---|---|---|
+| sin filtro | 38 | 37/38 = 97% |
+| 5 m | 34 | 33/34 = 97% |
+| 3 m | 27 | 26/27 = 96% |
+| 2 m | 20 | 19/20 = 95% |
+| 1 m | 6 | 6/6 = 100% |
+| 0,5 m | 3 | 3/3 = 100% |
+
+El 100% a 1 m no es un modelo mejor: son 6 árboles, y a 0,5 m son 3. Por eso el script no filtra por
+distancia salvo que se lo pidan, y avisa en el `--help` de que el resultado deja de ser comparable.
+
 ## Uso (desde la raíz del repo)
 
 ```bash
+# Dónde se equivocó el modelo con lo que anotó INTA en el campo
+uv run --project herramientas python herramientas/scripts/field_disagreements.py --level grupo
+
+# Solo las discrepancias, a nivel especie, como GeoPackage para abrir en QGIS
+uv run --project herramientas python herramientas/scripts/field_disagreements.py \
+  --level especie --only-disagreements --output discrepancias.gpkg
+
 # Un árbol puntual
 uv run --with pandas --with geopandas --with pyarrow python herramientas/scripts/inspect_tree.py --tree-id 3
 
