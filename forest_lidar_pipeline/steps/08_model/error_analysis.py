@@ -306,11 +306,11 @@ def build_error_analysis(
     plt.close()
     logger.info("Saved %s", p1)
 
-    # Species error bar (HU8 draft, 5 clases) — SCLO↔CAPA
+    # Species error bar (HU8 draft, 5 clases)
     if by_especie is not None and not by_especie.empty:
         plt.figure(figsize=(6, 3.5))
         sns.barplot(data=by_especie, x="error_type", y="n", palette="Reds_d")
-        plt.title("Especie holdout — top errores (SCLO↔CAPA)")
+        plt.title("Especie holdout — errores por par de clases")
         plt.xlabel("error_type")
         plt.ylabel("n")
         plt.xticks(rotation=15, ha="right")
@@ -363,7 +363,7 @@ def build_error_analysis(
             for _, row in by_density.iterrows():
                 f.write(f"| {row['density_bin']} | {row['n']} | {row['err']:.0%} |\n")
         if report.get("by_especie_top"):
-            f.write("\n### Especie holdout 12 (5 clases) — SCLO↔CAPA\n\n| error_type | n |\n|---|---|\n")
+            f.write("\n### Especie holdout 12 (5 clases) — errores por par de clases\n\n| error_type | n |\n|---|---|\n")
             for row in report["by_especie_top"]:
                 f.write(f"| {row['error_type']} | {row['n']} |\n")
             f.write(f"\n*Top especie error {report['holdout_especie'].get('top_error')} — `HAIM/ANCO n=1 F1 0` no aprendible.*\n")
