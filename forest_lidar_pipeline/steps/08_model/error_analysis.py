@@ -166,7 +166,7 @@ def build_error_analysis(
                 gdf2["x"] = gdf2.geometry.centroid.x
                 gdf2["y"] = gdf2.geometry.centroid.y
                 holdout_especie = holdout_especie.merge(gdf2[["treeID", "x", "y"]], on="treeID", how="left")
-            # especie confusion 5x5 top error SCLO→CAPA / ASQU→SCLO
+            # confusion de especies: conteo por par de error (y_true→y_pred)
             especie_fp_fn = holdout_especie["error_type"].value_counts().to_dict()
             # save separate csv for especie
             holdout_especie.to_csv(out / "errors_especie.csv", index=False)
@@ -366,7 +366,13 @@ def build_error_analysis(
             f.write("\n### Especie holdout 12 (5 clases) — errores por par de clases\n\n| error_type | n |\n|---|---|\n")
             for row in report["by_especie_top"]:
                 f.write(f"| {row['error_type']} | {row['n']} |\n")
-            f.write(f"\n*Top especie error {report['holdout_especie'].get('top_error')} — `HAIM/ANCO n=1 F1 0` no aprendible.*\n")
+            singletons = [c for c, n in holdout_df["Especie"].value_counts().items() if n == 1]
+            especie_note = ""
+            if singletons:
+                test_classes = set(holdout_especie["y_true"].unique())
+                sin_evaluar = [c for c in singletons if c not in test_classes] or singletons
+                especie_note = " — " + "/".join(sin_evaluar) + " con n=1 en los 38 quedan sin evaluar en el holdout"
+            f.write(f"\n*Top especie error {report['holdout_especie'].get('top_error')}{especie_note}.*\n")
         if report.get("cv_errors_n"):
             f.write(f"\n### CV 38 — per-tree (3 folds Y-contiguous, sin leakage)\n\n`cv_errors.csv {report['cv_errors_n']}` `cv_errors.gpkg` `cv_scatter_height_area.png` — `5` errores mismos `Dominante→Subdominante` que `holdout` + `fold2 Norte` concentra `3/5`.\n")
         f.write("\n### Umbrales\n\n`RF argmax 0.5` sin ajuste post-hoc; no calibración (Platt/Isotonic) con `n=38` insuficiente — justificado Charter 8.5:961.\n")
