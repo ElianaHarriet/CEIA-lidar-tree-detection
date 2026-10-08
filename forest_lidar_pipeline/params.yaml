@@ -67,7 +67,7 @@ site_summary:
   expected_min_coverage_pct: 70.0
   export_geojson: true
 train:
-  gpu_available: false
+  gpu_available: false  # PointNet++ se entrena en GPU (Mendieta, unc/deploy_pointnet.sh). false permite dvc repro local en CPU; los outputs committeados son reales (integrados con unc/integrate_pointnet.sh). Solo si re-ejecutas train_pointnet local se sobrescriben con un placeholder (macro_f1 0.0)
   n_points: 2048
   use_rgb: true
   hidden_channels: "32 64 128 256"

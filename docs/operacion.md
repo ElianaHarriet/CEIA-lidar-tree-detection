@@ -25,7 +25,7 @@ La configuración en `params.yaml` se propaga de forma automática al ejecutar `
 
 ## Cómputo con placa gráfica en Mendieta
 
-El entrenamiento de PointNet++ requiere placa gráfica. En CPU local el pipeline genera un resultado transitorio cuando `train.gpu_available` es falso.
+El entrenamiento de PointNet++ requiere placa gráfica. Los resultados vigentes en `pointnet_results/` son reales: provienen de la corrida GPU en Mendieta e integrados con `unc/integrate_pointnet.sh`. Con `train.gpu_available` en falso, `dvc repro` corre completo en CPU local; solo si se re-ejecuta la etapa `train_pointnet` local, los outputs se sobrescriben con un transitorio (`macro_f1: 0.0`, sin checkpoint).
 
 ```bash
 # CPU local con train.gpu_available en falso genera checkpoint transitorio en pointnet_results
