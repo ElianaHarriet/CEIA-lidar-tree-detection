@@ -217,13 +217,13 @@ En una frase: **la herramienta cuenta árboles grandes y los separa en dos grupo
 
 ### Primero: elegí qué necesitás
 
-Hay tres caminos y no son exchangeables. Elegí el más chico que te sirva.
+Hay tres caminos y no son intercambiables. Elegí el más chico que te sirva.
 
 | Camino | Para qué | Qué te hace falta | Cuánto tarda |
 |---|---|---|---|
 | **A. Solo mirar** | Ver el mapa, consultar un árbol | El zip de entregables | 5 minutos |
-| **B. Trabajar con los resultados** | Filtrar, exportar, hacer tus propios análisis | El proyecto clonado + las credenciales del remoto | 30 a 60 minutos |
-| **C. Reproducir desde el vuelo crudo** | Regenerar los resultados, cambiar parámetros, adaptar la herramienta a otro sitio | Camino B + el archivo LiDAR de 4,2 GB | 30 a 90 minutos de corrida |
+| **B. Regenerar en tu máquina** | Recalcular los resultados, cambiar parámetros, llevarlo a otro sitio | El proyecto clonado + el vuelo LiDAR de 4,2 GB | 30 a 90 minutos |
+| **C. Compartir resultados** | Que varias máquinas de tu institución usen los mismos resultados | Lo del camino B + **tu propio** almacenamiento | 30 a 90 minutos + configuración |
 
 ### Camino A — Solo mirar los resultados
 
@@ -241,9 +241,9 @@ El camino más simple, y el recomendado si lo que querés es consultar el bosque
 
 El zip trae un `LEEME.txt` con todo esto escrito para quien no es técnico. No hace falta cuenta de GitHub, ni credenciales, ni internet.
 
-### Camino B — Traer los resultados a tu máquina
+### Camino B — Regenerar los resultados en tu máquina
 
-Si vas a filtrar árboles, exportar zonas o cruzar los datos con otra cosa, necesitás el proyecto entero.
+Este camino recalcula todo desde el vuelo crudo, en tu equipo. **No hace falta ningún servidor ni ninguna credencial**: el pipeline escribe todo en tu disco.
 
 ```bash
 # 1. Copiar la carpeta del proyecto desde GitHub
@@ -257,29 +257,7 @@ curl -LsSf https://astral.sh/uv/install.sh | sh
 uv sync --all-groups
 ```
 
-**Ahora el paso que casi nadie tiene:** el remoto donde están los resultados **pide credenciales**. Sin ellas el comando siguiente responde `401 Unauthorized` y no baja nada.
-
-```bash
-# 4. Pedile a quien mantiene el repo las credenciales y ponelas en
-#    forest_lidar_pipeline/.dvc/config.local
-#    (el archivo existe ya, con dos líneas vacías)
-
-# 5. Traer los resultados
-uv run dvc pull
-```
-
-Dos avisos sobre el paso 5:
-
-- **Trae alrededor de 30 GB**, porque el remoto guarda también los archivos intermedios del proceso, no solo el resultado final. Si lo que querés es el mapa y los entregables, el camino A es mucho más liviano.
-- Si solo querés algunos archivos, pidilos por nombre: `uv run dvc pull data/06_reporting/species_predictions.gpkg`.
-
-Después, `uv run dvc status` tiene que mostrar todo en verde, y el mapa abre como en la [Etapa 3](#etapa-3--abrir-el-mapa-del-bosque-20-min).
-
-### Camino C — Reproducir los resultados desde el vuelo crudo
-
-Este camino regenera todo desde los datos originales. Solo tiene sentido si vas a cambiar algo del pipeline o a llevarlo a otro sitio.
-
-**Te falta un archivo que no viene con el proyecto:** el vuelo LiDAR.
+**Ahora el paso que sí falta: el vuelo LiDAR.** No viene con el proyecto, porque son 4,2 GB de datos crudos que son de la institución.
 
 | Qué | Cómo se llama | Tamaño |
 |---|---|---|
@@ -290,12 +268,12 @@ Este camino regenera todo desde los datos originales. Solo tiene sentido si vas 
 **Verificá que sea el correcto antes de correr 90 minutos:**
 
 ```bash
-ls -lh forest_lidar_pipeline/data/01_raw/IA_LIDAR_Data_001.las
+ls -lh data/01_raw/IA_LIDAR_Data_001.las
 # tiene que decir 4.2G
 
 uv run --with "laspy[lazrs]" python -c "
 import laspy
-print(laspy.read('forest_lidar_pipeline/data/01_raw/IA_LIDAR_Data_001.las').header.point_count)
+print(laspy.read('data/01_raw/IA_LIDAR_Data_001.las').header.point_count)
 "
 # tiene que decir 131301786
 ```
@@ -305,7 +283,6 @@ print(laspy.read('forest_lidar_pipeline/data/01_raw/IA_LIDAR_Data_001.las').head
 Con el vuelo en su sitio:
 
 ```bash
-cd forest_lidar_pipeline
 uv run dvc repro
 ```
 
@@ -324,6 +301,41 @@ El comando ejecuta las 59 etapas en orden y solo rehace lo que falta o cambió. 
 - `data/06_reporting/species_predictions.gpkg` tiene 2.442 filas.
 - `consolidated_report.json` da 0,705 en validación cruzada y 0,580 en la zona de prueba. Si los números no coinciden, algo cambió en los datos o en los parámetros.
 
+### Camino C — Compartir resultados entre máquinas
+
+DVC (el sistema que versiona los datos y los resultados) usa un **almacenamiento remoto** para que varias máquinas usen los mismos archivos. Ese almacenamiento es **de cada institución**: el que viene configurado en el repositorio pertenece al equipo que lo desarrolló y no va a funcionar para ustedes.
+
+Si vas a compartir resultados entre las máquinas de tu institución, configurá **tu propio** remoto. Es un paso, y solo se hace una vez por máquina.
+
+```bash
+cd forest_lidar_pipeline
+
+# 1. Ver qué remoto viene en el repositorio (no es el tuyo)
+uv run dvc remote list
+
+# 2. Poner el tuyo, solo en esta maquina.
+#    Con --local no se toca el archivo del repositorio: queda en tu equipo.
+uv run dvc remote add --local -d storage s3://mi-bucket/mi-ruta
+#    ...o un disco compartido de la institucion:
+uv run dvc remote add --local -d storage /mnt/nas/insta/lidar
+
+# 3. Si es S3, las credenciales (una linea por clave)
+uv run dvc remote modify --local storage access_key_id <TU_ACCESS_KEY>
+uv run dvc remote modify --local storage secret_access_key <TU_SECRET_KEY>
+
+# 4. Subir y bajar los resultados
+uv run dvc push      # subir lo que tenés
+uv run dvc pull      # bajar lo que tienen las otras maquinas
+```
+
+Tres cosas que conviene tener claras:
+
+- **Con `--local` no tocás el repositorio.** Todo queda en `forest_lidar_pipeline/.dvc/config.local`, que es un archivo personal de tu máquina y no se versiona. Así el remoto del equipo original queda intacto y el tuyo manda.
+- **`dvc repro` nunca necesita el remoto.** El pipeline calcula y guarda todo en tu disco; el remoto solo interviene en `push` y `pull`. Por eso el camino B funciona entero sin configurar nada.
+- **Un remoto en un disco compartido** (un NAS, por ejemplo) es más simple que S3 y no necesita credenciales. Sirve igual.
+
+Si después querés cambiar de almacenamiento, `uv run dvc remote list` te muestra el que está activo.
+
 Los detalles de mantenimiento y las incidencias frecuentes están en [Operación](operacion.md). La instalación paso a paso, con la explicación de cada comando, está en la [Guía rápida](quickstart.md).
 
 ## Etapa 8 — Cuándo pedir ayuda
@@ -337,10 +349,13 @@ Los detalles de mantenimiento y las incidencias frecuentes están en [Operación
 | El pipeline se corta a la mitad | Cortina de luz, cierre de sesión o un archivo faltante | Relanzá `uv run dvc repro`. Si insiste, `uv run dvc checkout tiling` |
 | `uv: command not found` | El instalador no quedó en el PATH | `export PATH="$HOME/.local/bin:$PATH"` |
 | `CUDA not available` | No hay placa gráfica. No es un error | Dejalo así; la etapa PointNet es experimental y opcional |
+| `dvc push` o `dvc pull` falla con `401` o `AccessDenied` | El remoto activo es el del proyecto original, no el tuyo | Configurá el tuyo con `dvc remote add --local`, ver el [Camino C](#etapa-7--correr-el-pipeline-en-tu-máquina) |
+| `dvc push` no sube nada | Estás en un remoto que no es el que creías | `uv run dvc remote list` muestra el activo |
 
 **A quién escribirle** y qué adjuntar:
 
 - **Computadora, instalación, comandos**: a quien mantiene el repositorio. Adjuntá el mensaje de error completo y el comando que ejecutaste.
+- **Acceso al vuelo LiDAR o al almacenamiento de la institución**: a quien administre los datos de INTA Yuto. Es un tema de la institución, no del proyecto.
 - **Resultados que no cierran, árboles que faltan, dudas de campo**: a alguien del equipo de INTA Yuto. Adjuntá el `treeID` y la coordenada del árbol en cuestión.
 - **Dudas conceptuales** (qué es una predicción, qué significa un F1): la [bitácora técnica](README.md) y el [glosario](glosario.md). Casi todo está ahí.
 
@@ -379,7 +394,8 @@ Los detalles de mantenimiento y las incidencias frecuentes están en [Operación
 | **GeoPackage (.gpkg)** | Tabla de datos con mapa, la forma más cómoda de mirar los resultados | Una planilla de Excel donde cada fila tiene coordenadas |
 | **LAZ** | Archivo con la forma 3D de cada árbol | Una maqueta de cada árbol, para verla girando en 3D |
 | **EPSG:5346** | El sistema de coordenadas del predio | El huso horario: si no decís cuál, el reloj queda mal |
-| **DVC** | El cuaderno que anota qué pasos ya están hechos | La lista del post-it de una receta, para no repetir lo ya cocinado |
+| **DVC** | El cuaderno que anota qué pasos ya están hechos, y los archivos de cada paso | La lista del post-it de una receta, para no repetir lo ya cocinado |
+| **Remoto DVC** | El almacén donde DVC guarda los archivos grandes para compartirlos | La despensa del laboratorio: cada institución tiene la suya |
 | **`uv`** | El gestor que instala las librerías aisladas del sistema | El mozo que trae los ingredientes y los guarda aparte |
 
 El detalle completo de cada término está en el [glosario técnico](glosario.md).
