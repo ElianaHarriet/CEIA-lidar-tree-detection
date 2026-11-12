@@ -297,6 +297,39 @@ def test_la_capacitacion_dice_el_zip_que_armar_el_script_real():
     assert "empaquetar_entregables.py" in _texto(CAPACITACION)
 
 
+def test_la_guia_cita_los_mismos_numeros_que_la_referencia():
+    """La guia y el archivo de referencia no pueden contradecirse.
+
+    La referencia es el contrato de reproducibilidad: es contra ese archivo
+    que se compara una corrida hecha en otra maquina. Si la guia y la
+    referencia dijeran numeros distintos, uno de los dos estaria mintiendo.
+    """
+    ref = json.loads((ROOT / "herramientas" / "referencia_metricas.json").read_text())
+    texto = _texto(ONBOARDING)
+    esperado = {
+        "grupo_cv_macro_f1": "0,705",
+        "grupo_holdout_macro_f1": "0,580",
+        "grupo_entrenamiento_macro_f1": "0,972",
+        "especie_cv_macro_f1": "0,544",
+    }
+    for clave, numero in esperado.items():
+        valor = ref["metricas"][clave]["valor"]
+        assert f"{valor:.3f}".replace(".", ",") == numero, (
+            f"la referencia dice {valor:.3f} para {clave}, la guia dice {numero}")
+        assert numero in texto, f"la guia no menciona {numero}"
+    # los arboles tambien tienen que coincidir
+    arboles = ref["metricas"]["arboles_detectados"]["valor"]
+    assert f"{arboles:,}".replace(",", ".") in texto
+
+
+def test_la_guia_explica_la_tolerancia():
+    """Si la guia dice que los numeros pueden moverse, tiene que decir cuanto."""
+    texto = _texto(ONBOARDING)
+    assert "tolerancia" in texto.lower()
+    assert "referencia_metricas.json" in texto
+    assert "verificar_reproducibilidad.py" in texto
+
+
 def test_el_leeme_del_paquete_no_pide_cosas_que_no_existen():
     """El LEEME va dentro del zip: sus links tienen que resolver."""
     leeme = (ROOT / "herramientas" / "LEEME_entregables.md").read_text()
