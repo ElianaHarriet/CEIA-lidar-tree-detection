@@ -93,6 +93,7 @@ Depende de tu computadora. El dataset de referencia tiene **131 millones de punt
 
 ## Documentación técnica detallada
 
+- **Onboarding (sin conocimientos técnicos)**: [`docs/onboarding.md`](docs/onboarding.md) — guía paso a paso de 8 etapas para usar la herramienta por primera vez: abrir el mapa, leer un árbol, sacar material para campo y qué significa cada número.
 - **Operativa del pipeline**: [`forest_lidar_pipeline/README.md`](forest_lidar_pipeline/README.md) — instalación, configuración, troubleshooting
 - **Memoria técnica del proyecto**: [`docs/README.md`](docs/README.md) — metodología, decisiones de diseño, resultados por etapa (base para la tesis)
 

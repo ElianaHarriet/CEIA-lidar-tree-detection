@@ -15,6 +15,8 @@ El código canónico está en `forest_lidar_pipeline/`. Esa carpeta concentra el
 **Cómo recorrer la wiki:**
 
 * Si es la primera visita, empezar por esta página y luego por la [guía rápida](quickstart.md).
+* Si es tu **primer día usando la herramienta** y venís sin conocimientos técnicos, seguí el [onboarding](onboarding.md): son 8 etapas, de la más básica a la operativa.
+* Si tenés que **dar la inducción** a alguien del equipo, la [guía de capacitación](capacitacion.md) tiene la agenda, los errores típicos y cómo evaluar la sesión.
 * Para entender el flujo técnico, ver [pipeline en siete etapas](pipeline.md).
 * Para ajustar parámetros, ver [configuración](config.md).
 * Para interpretar los resultados sin entrar en detalles estadísticos, ver [resultados](resultados.md).
@@ -102,9 +104,10 @@ Hay una limitación conocida que conviene tener presente al leer estas cifras. E
 
 ## Cómo seguir
 
-1. Leer la [guía rápida](quickstart.md) para instalar y ejecutar el pipeline paso a paso.
-2. Revisar el [pipeline en siete etapas](pipeline.md) para comprender el flujo completo.
-3. Consultar los [entregables](entregables.md) para ver los archivos listos para abrir en QGIS.
+1. Leer el [onboarding](onboarding.md) si es tu primer día con la herramienta y no venís de la parte técnica.
+2. Leer la [guía rápida](quickstart.md) para instalar y ejecutar el pipeline paso a paso.
+3. Revisar el [pipeline en siete etapas](pipeline.md) para comprender el flujo completo.
+4. Consultar los [entregables](entregables.md) para ver los archivos listos para abrir en QGIS.
 
 *Nota de versión: esta wiki documenta la primera versión del pipeline. El diseño modular permite incorporar mejoras, como nuevas especies, más datos de campo o modelos adicionales, sin reescribir el flujo principal.*
 
@@ -113,6 +116,7 @@ Hay una limitación conocida que conviene tener presente al leer estas cifras. E
 :caption: Contenido
 :hidden:
 
+onboarding
 quickstart
 pipeline
 config
@@ -124,6 +128,7 @@ gobernanza
 cierre
 recomendaciones
 glosario
+capacitacion
 ```
 
 ```{toctree}
