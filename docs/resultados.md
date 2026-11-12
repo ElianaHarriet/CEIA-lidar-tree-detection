@@ -5,6 +5,8 @@
 
 Esta guía está escrita para un público no técnico. Cada métrica se explica con una comparación intuitiva y se deriva el detalle estadístico a la bitácora.
 
+Si todavía no abriste la herramienta, la [guía de onboarding](onboarding.md) te lleva de cero a ver el mapa y leer un árbol.
+
 ## Resumen en lenguaje accesible
 
 El sistema clasifica cada árbol en dos grupos ecológicos. El grupo dominante reúne quebracho colorado y lapacho, que sobresalen del dosel. El subdominante reúne las tres especies restantes. Esta división responde a la necesidad de contar con clases balanceadas cuando el número de árboles etiquetados es reducido.

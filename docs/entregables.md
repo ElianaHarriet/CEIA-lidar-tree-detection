@@ -99,6 +99,10 @@ README de la carpeta `herramientas/`, para que las dos copias no se desincronice
 Para llegar rápido: `INTA_Bosque_Yuto.qgs` en QGIS 3.44+ para ver el mapa
 (5 capas), y `inspect_tree.py --tree-id 3` para consultar un árbol puntual.
 
+Si es tu primera vez con la herramienta, la [guía de onboarding](onboarding.md)
+te lleva desde cero: qué abrir, cómo leer un árbol y cómo preparar el
+material para campo.
+
 ## Cesión a terceros
 
 Los resultados se ceden en un zip autocontenido que se arma con un comando:

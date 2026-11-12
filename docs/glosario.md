@@ -1,5 +1,7 @@
 # Glosario técnico intermedio
 
+> Este glosario define los términos con su aception técnica. Si una palabra te resulta nueva o no entendés para qué sirve en el trabajo diario, la [guía de onboarding](onboarding.md) explica 20 de los más comunes con una analogía de la vida real, sin jerga.
+
 ## Datos LiDAR
 
 ### Clase ASPRS

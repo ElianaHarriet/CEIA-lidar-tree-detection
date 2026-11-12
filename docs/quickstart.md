@@ -5,6 +5,8 @@
 
 Esta página permite poner en marcha el pipeline sin experiencia previa en inteligencia artificial. Cada paso indica el comando exacto y el resultado esperado.
 
+> **¿Es tu primer día con la herramienta y no venís de la parte técnica?** Empezá por el [onboarding](onboarding.md): son 8 etapas, desde qué hace la herramienta hasta cómo correr el pipeline, sin jerga. Esta página assumes que ya sabés lo que estás instalando.
+
 ## Antes de empezar
 
 ### Requisitos

@@ -178,6 +178,10 @@ El `.qgz` es el mismo proyecto comprimido, pero tiene rutas relativas: si lo
 movés de carpeta, QGIS muestra "Invalid Data Source". El proyecto tiene que
 quedarse en `herramientas/qgis/`.
 
+Si es tu primera vez con la herramienta y venís de la parte de campo, la
+[guía de onboarding](../docs/onboarding.md) tiene el paso a paso desde cero,
+con capturas de lo que vas a ver en pantalla.
+
 Si el lienzo aparece blanco o muy alejado, hacé clic derecho sobre una capa →
 **Zoom to Layer**. El proyecto ya guarda su extent, pero depende de que QGIS lo
 aplique como corresponde.
