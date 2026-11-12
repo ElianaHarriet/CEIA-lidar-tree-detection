@@ -8,8 +8,9 @@ argumentos de ruta explícitos se interpretan desde donde se los tipea.
 
 | Carpeta | Contenido |
 |---|---|
-| `scripts/` | 8 CLI que corren con el venv del proyecto (`inspect_tree.py`, `filter_trees.py`, `site_summary.py`, `compare_models.py`, `export_subset.py`, `render_productos.py`, `build_orthophoto.py`, `field_disagreements.py`) más `make_qgis_project.py`, que necesita PyQGIS |
+| `scripts/` | 9 CLI que corren con el venv del proyecto (`inspect_tree.py`, `filter_trees.py`, `site_summary.py`, `compare_models.py`, `export_subset.py`, `render_productos.py`, `build_orthophoto.py`, `field_disagreements.py`, `empaquetar_entregables.py`) más `make_qgis_project.py` y `render_qgis_snapshots.py`, que necesitan PyQGIS |
 | `qgis/` | `INTA_Bosque_Yuto.qgs` (5 capas: 3 de `forest_lidar_pipeline/data/06_reporting/` y 2 propias), `INTA_Bosque_Yuto_ortho.tif`, `estilos/` |
+| `LEEME_entregables.md` | El texto que se mete como `LEEME.txt` en el zip de cesión. Se edita acá, no dentro del script |
 
 ## Scripts — línea de comandos (ejecutar desde la raíz del repo)
 
@@ -24,6 +25,8 @@ argumentos de ruta explícitos se interpretan desde donde se los tipea.
 | `build_orthophoto.py` | `uv run --project forest_lidar_pipeline python herramientas/scripts/build_orthophoto.py [--input nube.las] [--output orto.tif] [--resolution 1.0] [--chunk-size N]` |
 | `field_disagreements.py` | `uv run --project herramientas python herramientas/scripts/field_disagreements.py [--level grupo\|especie] [--max-distance M] [--only-disagreements] [--output P] [--overwrite] [--format table\|csv]`. Cruza el inventario de campo (`Arboles.shp`, 48 árboles) contra la predicción del modelo y reporta **dónde y en qué se equivocó**, para ir a revisarlo |
 | `make_qgis_project.py` | PyQGIS: `herramientas/scripts/make_qgis_project.py [--output proyecto.qgs] [--ortho tif] [--copas shp] [--sin-copas]`. Tiene que correr con el intérprete de QGIS, no con el venv del proyecto |
+| `render_qgis_snapshots.py` | PyQGIS: regenera las capturas del mapa que usa la wiki (`docs/assets/mapa_qgis_general.jpg`, `mapa_qgis_detalle.jpg`, `ficha_arbol_esquema.png`). También necesita el intérprete de QGIS |
+| `empaquetar_entregables.py` | `uv run python herramientas/scripts/empaquetar_entregables.py [--output P] [--include-especie] [--overwrite]`. Arma el zip de cesión: reproduce la estructura de carpetas del repo para que el `.qgs` encuentre sus capas, e incluye un `LEEME.txt` para quien no es técnico. Solo usa la biblioteca estándar |
 
 Entradas por defecto: `forest_lidar_pipeline/data/06_reporting/` (requisito: correr el pipeline antes).
 El formato de salida de `filter_trees.py` lo decide la extensión de `--output` (`.gpkg`,
@@ -93,6 +96,9 @@ uv run python herramientas/scripts/compare_models.py --level grupo --metric macr
 
 # Recorte espacial para campo
 uv run --with geopandas python herramientas/scripts/export_subset.py --bbox "4444228,7514370,4445029,7515033" --output subset.gpkg
+
+# Paquete de cesión: un zip autocontenido con el mapa y un LEEME para quien no es técnico
+uv run python herramientas/scripts/empaquetar_entregables.py
 ```
 
 ### Generar productos visuales (CHM con copas, relieve DSM)
@@ -255,6 +261,37 @@ aplican: suele bastar `python3 herramientas/scripts/make_qgis_project.py`.
 
 Si solo querés cambiar el extent o las capas, editá el script y volvé a
 correrlo. No edites el `.qgs` a mano: la próxima regeneración lo pisa.
+
+### Las capturas de la wiki
+
+La guía de onboarding (`docs/onboarding.md`) muestra dos imágenes del mapa y
+una de la ficha de un árbol, para que quien abre el proyecto por primera vez
+sepa lo que tiene que ver en pantalla. Se regeneran con:
+
+```bash
+A=/Applications/QGIS.app
+PYTHONHOME=$A/Contents/Frameworks \
+PYTHONPATH=$A/Contents/Resources/python3.12/site-packages \
+DYLD_LIBRARY_PATH=$A/Contents/Frameworks \
+DYLD_FRAMEWORK_PATH=$A/Contents/Frameworks \
+QGIS_PREFIX_PATH=$A \
+PROJ_LIB=$A/Contents/Frameworks/proj \
+GDAL_DATA=$A/Contents/Frameworks/gdal \
+QT_PLUGIN_PATH=$A/Contents/PlugIns \
+$A/Contents/MacOS/python3.12 herramientas/scripts/render_qgis_snapshots.py
+```
+
+Sale `docs/assets/mapa_qgis_general.jpg`, `mapa_qgis_detalle.jpg` y
+`ficha_arbol_esquema.png`. En Linux suele bastar con
+`python3 herramientas/scripts/render_qgis_snapshots.py`.
+
+Dos detalles que no son obvios:
+
+- El render usa el **orden del árbol de capas** del proyecto, no el de
+  `mapLayers()`. Con el orden del diccionario la orthoimage queda arriba y
+  tapa los 2442 puntos de clasificación: la imagen sale sin árboles.
+- Los dos mapas se guardan en **JPEG**, no en PNG. El fondo es una ortofoto:
+  en PNG el mismo archivo pesa 1,5 MB y en JPEG 375 KB, sin diferencia visible.
 
 ### Si algo se rompe
 

@@ -25,7 +25,8 @@ FEATURES = ROOT / "forest_lidar_pipeline" / "data" / "04_features"
 
 CLI = ["inspect_tree.py", "filter_trees.py", "site_summary.py",
        "compare_models.py", "export_subset.py", "render_productos.py",
-       "build_orthophoto.py", "field_disagreements.py"]
+       "build_orthophoto.py", "field_disagreements.py",
+       "empaquetar_entregables.py"]
 
 needs_data = pytest.mark.skipif(
     not (REPORTING / "species_predictions.gpkg").exists(),
@@ -908,3 +909,127 @@ def test_filter_trees_avisa_del_truncado_en_shp(tmp_path, capsys):
     salida = capsys.readouterr().out
     assert "truncados a 10 caracteres" in salida
     assert "predicted_species" in salida
+
+
+# --- empaquetar_entregables.py ----------------------------------------------
+# El zip tiene que reproducir la estructura de carpetas del repo, porque el
+# .qgs busca sus capas por ruta relativa. Si el zip cambia esa estructura, el
+# mapa abre sin capas y del lado del receptor no hay ningun aviso.
+
+EMPAQUETAR = SCRIPTS / "empaquetar_entregables.py"
+
+
+def test_empaquetar_no_usa_dependencias_de_terceros():
+    """El script tiene que correr con un interprete pelado.
+
+    empaquetar_entregables.py solo usa zipfile y shutil: el punto es que
+    quien recibe el paquete no tenga que instalar geopandas ni el venv del
+    proyecto para poder armar o regenerar el paquete.
+    """
+    codigo = ("import runpy,sys;sys.argv=['empaquetar_entregables.py','--help'];"
+              f"runpy.run_path({str(EMPAQUETAR)!r}, run_name='__main__')")
+    r = subprocess.run([sys.executable, "-S", "-c", codigo],
+                       capture_output=True, text=True, cwd=str(ROOT))
+    assert r.returncode == 0, r.stderr
+    assert "usage:" in r.stdout.lower()
+
+
+@needs_data
+def test_empaquetar_arma_un_zip_autocontenido(tmp_path):
+    """El zip tiene que traer el .qgs, la orthoimage y las capas del mapa."""
+    import zipfile
+    out = tmp_path / "entregables.zip"
+    r = run("empaquetar_entregables.py", "--output", str(out))
+    assert r.returncode == 0, r.stderr
+    assert out.exists() and out.stat().st_size > 0
+    with zipfile.ZipFile(out) as z:
+        nombres = set(z.namelist())
+        assert "LEEME.txt" in nombres
+        assert "herramientas/qgis/INTA_Bosque_Yuto.qgs" in nombres
+        assert "herramientas/qgis/INTA_Bosque_Yuto_ortho.tif" in nombres
+        assert ("forest_lidar_pipeline/data/06_reporting/"
+                "species_predictions.gpkg") in nombres
+        assert "forest_lidar_pipeline/data/06_reporting/trees.gpkg" in nombres
+        # Las rutas del .qgs son relativas al repo: el zip tiene que repetirlas.
+        assert "forest_lidar_pipeline/data/02_external/Copa/Copa.shp" in nombres
+
+
+@needs_data
+def test_empaquetar_respeta_las_rutas_relativas_del_qgs(tmp_path):
+    """Cada capa del .qgs tiene que existir dentro del zip, en su ruta."""
+    import xml.etree.ElementTree as ET
+    import zipfile
+    out = tmp_path / "entregables.zip"
+    r = run("empaquetar_entregables.py", "--output", str(out))
+    assert r.returncode == 0, r.stderr
+    with zipfile.ZipFile(out) as z:
+        nombres = set(z.namelist())
+    root = ET.parse(QGS).getroot()
+    for m in root.findall("./projectlayers/maplayer"):
+        ruta = m.findtext("datasource").split("|")[0]
+        # "./x" es relativo a la carpeta del .qgs; "../.." sube al repo.
+        resuelto = str((QGS.parent / ruta).resolve().relative_to(ROOT))
+        assert resuelto in nombres, (
+            f"el .qgs apunta a {resuelto} y el zip no lo tiene")
+
+
+@needs_data
+def test_empaquetar_no_pisa_sin_overwrite(tmp_path):
+    out = tmp_path / "entregables.zip"
+    r = run("empaquetar_entregables.py", "--output", str(out))
+    assert r.returncode == 0, r.stderr
+    antes = out.stat().st_size
+    r2 = run("empaquetar_entregables.py", "--output", str(out))
+    assert r2.returncode != 0
+    assert "Traceback" not in r2.stderr
+    assert "ya existe" in (r2.stdout + r2.stderr)
+    assert out.stat().st_size == antes
+
+
+@needs_data
+def test_empaquetar_con_overwrite_reemplaza(tmp_path):
+    out = tmp_path / "entregables.zip"
+    assert run("empaquetar_entregables.py", "--output", str(out)).returncode == 0
+    r = run("empaquetar_entregables.py", "--output", str(out), "--overwrite")
+    assert r.returncode == 0, r.stderr
+
+
+@needs_data
+def test_empaquetar_avisa_si_falta_un_archivo_del_pipeline(tmp_path, monkeypatch):
+    """Si falta un archivo del pipeline, tiene que avisar y no hacer traceback."""
+    import importlib
+    sys.path.insert(0, str(SCRIPTS))
+    emp = importlib.import_module("empaquetar_entregables")
+    monkeypatch.setattr(emp, "CONTENIDO", [
+        ("forest_lidar_pipeline/data/06_reporting/no_existe.gpkg",
+         ROOT / "forest_lidar_pipeline" / "data" / "06_reporting" / "no_existe.gpkg"),
+    ])
+    with pytest.raises(SystemExit) as e:
+        emp.empaquetar(tmp_path / "entregables.zip")
+    salida = str(e.value)
+    assert "Traceback" not in salida
+    assert "no_existe.gpkg" in salida
+
+
+@needs_data
+def test_empaquetar_especie_es_opcional_y_avisa_que_es_borrador(tmp_path):
+    """La version por especie no va por defecto, y el LEEME lo dice."""
+    import zipfile
+    out = tmp_path / "entregables.zip"
+    assert run("empaquetar_entregables.py", "--output", str(out)).returncode == 0
+    with zipfile.ZipFile(out) as z:
+        assert not any("especie" in n for n in z.namelist())
+        leeme = z.read("LEEME.txt").decode()
+    out2 = tmp_path / "con_especie.zip"
+    r = run("empaquetar_entregables.py", "--output", str(out2),
+            "--include-especie")
+    assert r.returncode == 0, r.stderr
+    with zipfile.ZipFile(out2) as z:
+        assert any("especie" in n for n in z.namelist())
+        leeme_especie = z.read("LEEME.txt").decode()
+    assert "BORRADOR" in leeme_especie
+    # El LEEME es lo primero que lee quien recibe el paquete: tiene que decir
+    # como abrir el mapa y que significan los colores.
+    assert "INTA_Bosque_Yuto.qgs" in leeme
+    assert "Zoom to Layer" in leeme
+    assert "dominante" in leeme.lower()

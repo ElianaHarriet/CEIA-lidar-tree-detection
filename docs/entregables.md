@@ -101,7 +101,22 @@ Para llegar rápido: `INTA_Bosque_Yuto.qgs` en QGIS 3.44+ para ver el mapa
 
 ## Cesión a terceros
 
-Para ceder los resultados de forma ordenada se sugiere comprimir en un único archivo el GeoPackage de predicciones, el reporte consolidado en markdown, el mapa de errores, el gráfico de importancia y el README de entrega. La propiedad de los datos corresponde a la institución y la publicación requiere permiso previo, con licencia `CC BY` cuando corresponda.
+Los resultados se ceden en un zip autocontenido que se arma con un comando:
+
+```bash
+uv run python herramientas/scripts/empaquetar_entregables.py
+# entregables_INTA_Yuto.zip  (4,1 MB, 18 archivos)
+```
+
+El zip reproduce la estructura de carpetas del repositorio, porque el proyecto QGIS busca sus capas por ruta relativa: al descomprimirlo y abrir `herramientas/qgis/INTA_Bosque_Yuto.qgs`, las cinco capas resuelven sin tocar nada. Incluye un `LEEME.txt` con las instrucciones para quien no es técnico y un inventario de los archivos con su tamaño.
+
+La versión por especie, que es un borrador, queda afuera por defecto. Si hace falta, se agrega con `--include-especie`, y el LEEME avisa que no es confiable.
+
+```bash
+uv run python herramientas/scripts/empaquetar_entregables.py --include-especie --overwrite
+```
+
+La propiedad de los datos corresponde a la institución y la publicación requiere permiso previo, con licencia `CC BY` cuando corresponda. Los datos crudos y la totalidad de los resultados no se incluyen en el paquete: se distribuyen por otro canal.
 
 Ver la página de [Operación](operacion.md) para el flujo con `dvc repro`.
 
