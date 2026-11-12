@@ -194,6 +194,17 @@ Cuando alguien te diga "el modelo acierta el 70 %" o "el 97 %", fijate cuál de 
 
 **Y sobre la especie:** la versión que intenta distinguir las 5 especies por separado todavía no es confiable (0,544 con dos especies de un solo ejemplar). Necesita un mínimo estimado de 58 árboles bien repartidos. Para trabajo de campo, usá el nivel de **grupo ecológico**.
 
+**Estos números son valores de referencia, no marcas sacredas.** Son los de la corrida con la que se construyó esta versión, sobre un entorno con las versiones de librerías fijadas. Si vos corrés el pipeline en tu máquina, el número puede moverse un poco. Por eso hay tolerancias:
+
+| Métrica | Tolerancia | Por qué es distinta de la de los otros |
+|---|---|---|
+| Cantidad de árboles | Exacta (0) | La segmentación es determinista: con las mismas librerías da el mismo número |
+| Grupo ecológico | ±0,01 | El modelo usa semillas fijas; con el entorno fijado sale idéntico |
+| Especie (borrador) | ±0,02 | El ajuste de hiperparámetros es más sensible al azar |
+| Modelo 3D (PointNet++) | ±0,02 | Entrena sobre GPU y depende del hardware |
+
+Un desvío chico es normal. Uno grande significa otra cosa: revisar la versión de las librerías, el archivo LiDAR o las semillas. El comando que hace esa cuenta está en la [Etapa 7](#etapa-7--correr-el-pipeline-en-tu-máquina).
+
 Detalle completo en la página de [Resultados](resultados.md).
 
 ## Qué NO hace esta herramienta
@@ -295,11 +306,36 @@ El comando ejecuta las 59 etapas en orden y solo rehace lo que falta o cambió. 
 - Si se interrumpe, relanzá el mismo comando: continúa desde donde se cortó.
 - Necesitás unos 8 GB de memoria libre y 10 GB de disco.
 
-**Cómo saber que salió bien:**
+**Cómo saber que salió bien:** hay un comando que lo dice.
 
-- `uv run dvc status` no muestra nada pendiente.
-- `data/06_reporting/species_predictions.gpkg` tiene 2.442 filas.
-- `consolidated_report.json` da 0,705 en validación cruzada y 0,580 en la zona de prueba. Si los números no coinciden, algo cambió en los datos o en los parámetros.
+```bash
+# desde la raíz del repositorio (el comando anterior quedó en forest_lidar_pipeline/)
+cd ..
+uv run python herramientas/scripts/verificar_reproducibilidad.py
+```
+
+Compara los resultados de tu corrida contra los valores de referencia del proyecto y te dice, métrica por métrica, si coincide:
+
+```text
+Metrica                          Referencia   Tu corrida   Diferencia  Estado
+arboles_detectados                 2442.000     2442.000       0.0000  OK
+grupo_cv_macro_f1                     0.705        0.705       0.0004  OK
+grupo_holdout_macro_f1                0.580        0.580       0.0004  OK
+```
+
+Si algo se sale de la tolerancia, el comando sale con código 1 y te lista las tres cosas que hay que revisar: que la instalación se haya hecho con `uv sync --all-groups` (las versiones tienen que ser las del `uv.lock`), que el vuelo LiDAR sea el mismo, y que las semillas sigan en 42.
+
+**Un detalle que explica casi todos los desvíos:** las librerías se instalan en las versiones exactas que fija `uv.lock`. Si las instalás con `pip install` o actualizás alguna, el resultado puede moverse. `uv sync --all-groups` es lo que garantiza que tu corrida sea comparable.
+
+Los valores de referencia, con su tolerancia y el motivo de cada tolerancia, están en `herramientas/referencia_metricas.json`.
+
+**Un aviso sobre macOS:** la etapa que filtra el ruido necesita PDAL, y el PDAL que se usa es el del sistema (Homebrew), no uno dentro del proyecto. Si en algún momento actualizás Homebrew, se puede romper la cadena de librerías nativas y el pipeline se detiene con un `ImportError` que habla de `libx265` o `libheif`. No es un problema del proyecto ni de los datos: se arregla con
+
+```bash
+brew reinstall libheif
+```
+
+Homebrew reinstala también las librerías que dependen de esa (PDAL y GDAL). Después, `uv run dvc repro` sigue donde se había cortado. En Linux el problema es el mismo pero la reparación se hace con el gestor de paquetes de la distribución.
 
 ### Camino C — Compartir resultados entre máquinas
 
@@ -351,6 +387,7 @@ Los detalles de mantenimiento y las incidencias frecuentes están en [Operación
 | `CUDA not available` | No hay placa gráfica. No es un error | Dejalo así; la etapa PointNet es experimental y opcional |
 | `dvc push` o `dvc pull` falla con `401` o `AccessDenied` | El remoto activo es el del proyecto original, no el tuyo | Configurá el tuyo con `dvc remote add --local`, ver el [Camino C](#etapa-7--correr-el-pipeline-en-tu-máquina) |
 | `dvc push` no sube nada | Estás en un remoto que no es el que creías | `uv run dvc remote list` muestra el activo |
+| `ImportError: dlopen(...libpdalpython...): Library not loaded: .../libx265...dylib` | Se rompió la cadena de librerías nativas de PDAL, que en macOS viene de Homebrew | `brew reinstall libheif`. Ver la nota de abajo |
 
 **A quién escribirle** y qué adjuntar:
 

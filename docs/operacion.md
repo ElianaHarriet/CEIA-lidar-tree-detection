@@ -10,6 +10,14 @@ El alcance comprende el pipeline definido en `dvc.yaml` con 59 etapas, desde la 
 
 El comando `uv run dvc repro` es idempotente y responde con el mensaje `Everything up to date` cuando no hay cambios pendientes.
 
+Después de una corrida, el comando de verificación compara los resultados contra los valores de referencia del proyecto y avisa si alguna métrica se sale de la tolerancia:
+
+```bash
+uv run python herramientas/scripts/verificar_reproducibilidad.py
+```
+
+Las referencias y sus tolerancias viven en `herramientas/referencia_metricas.json`, versionado en el repositorio. El comando sale con código 1 si hay diferencias, para que pueda usarse como control. Las diferencias esperables y qué revisar cuando aparecen están en la propia salida.
+
 ## Uso diario con DVC
 
 ```bash
@@ -62,6 +70,7 @@ La siguiente tabla resume incidencias frecuentes y su tratamiento. La columna de
 | `tiling_report.json` aparece como eliminado | Archivo de bloqueo `dvc.lock` desactualizado tras una interrupción | Ejecutar `uv run dvc checkout tiling` para restaurar el archivo |
 | `comparison.json` con valor desactualizado distinto de 0,705 | El archivo de comparación no se regeneró tras `organize_results`, el valor vigente en `consolidated_report` es 0,705 | Ejecutar `uv run python steps/08_model/compare_models.py` o `uv run dvc repro organize_results` |
 | `CUDA not found` | La placa gráfica no está disponible porque `train.gpu_available` es falso en `params.yaml` | Cambiar a verdadero y desplegar con `unc/deploy_pointnet.sh` |
+| `ImportError: dlopen(...libpdalpython...): Library not loaded: .../libx265...dylib` | La cadena de librerías nativas de PDAL se rompió al actualizar Homebrew. El wheel de `pdal` enlaza contra el PDAL del sistema, y `libheif` quedó apuntando a una versión de `libx265` que ya no existe | `brew reinstall libheif` (reinstala PDAL y GDAL también). Después `uv run dvc repro` sigue donde se cortó |
 | `FileNotFoundError: fold_*_best.pt` en `predict_pointnet*` o `evaluate_*_pointnet_*` en CPU | Con `train.gpu_available: false`, `train_pointnet` genera un transitorio (`metrics.json` con `macro_f1: 0.0`, sin checkpoint); las etapas PointNet posteriores exigen el `.pt` real | Limitación por diseño: entrenar en GPU (Mendieta, `unc/deploy_pointnet.sh`) o reutilizar los artefactos existentes sin re-ejecutar esas etapas |
 | Cobertura neta por tesela superior a 100 % en `site_summary` | `generate_site_summary` lee `segmented_tiles/` previo a deduplicación, de modo que copas de borde cuentan doble; no afecta la clasificación (features usan `segmented_tiles_dedup/`) | Limitación conocida documentada; no requiere acción salvo revalidación de HU4 si se unifica la fuente |
 | Archivos `.DS_Store` o `__pycache__` | Archivos generados por macOS o Python | Eliminar con `find . -name .DS_Store -delete`, ya ignorados por `.gitignore` |
