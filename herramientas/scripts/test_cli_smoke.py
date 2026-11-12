@@ -12,6 +12,7 @@ argumentos, de formato de salida y de errores de usuario corren siempre: no
 necesitan datos ni geopandas.
 """
 import importlib.util
+import json
 import subprocess
 import sys
 from pathlib import Path
@@ -26,7 +27,7 @@ FEATURES = ROOT / "forest_lidar_pipeline" / "data" / "04_features"
 CLI = ["inspect_tree.py", "filter_trees.py", "site_summary.py",
        "compare_models.py", "export_subset.py", "render_productos.py",
        "build_orthophoto.py", "field_disagreements.py",
-       "empaquetar_entregables.py"]
+       "empaquetar_entregables.py", "verificar_reproducibilidad.py"]
 
 needs_data = pytest.mark.skipif(
     not (REPORTING / "species_predictions.gpkg").exists(),
@@ -1033,3 +1034,87 @@ def test_empaquetar_especie_es_opcional_y_avisa_que_es_borrador(tmp_path):
     assert "INTA_Bosque_Yuto.qgs" in leeme
     assert "Zoom to Layer" in leeme
     assert "dominante" in leeme.lower()
+
+
+# --- verificar_reproducibilidad.py -------------------------------------------
+# El script compara una corrida contra los valores de referencia. Lo que
+# importa es que distinga "difiere un poco" de "difiere mucho", y que salga
+# con codigo distinto en cada caso.
+
+VERIFICAR = SCRIPTS / "verificar_reproducibilidad.py"
+REFERENCIA = ROOT / "herramientas" / "referencia_metricas.json"
+
+
+def test_verificar_reproducibilidad_no_usa_dependencias_de_terceros():
+    """Solo biblioteca estandar: se puede correr en cualquier Python."""
+    codigo = ("import runpy,sys;sys.argv=['verificar_reproducibilidad.py','--help'];"
+              f"runpy.run_path({str(VERIFICAR)!r}, run_name='__main__')")
+    r = subprocess.run([sys.executable, "-S", "-c", codigo],
+                       capture_output=True, text=True, cwd=str(ROOT))
+    assert r.returncode == 0, r.stderr
+    assert "usage:" in r.stdout.lower()
+
+
+def test_la_referencia_cubre_las_metricas_que_publica_la_guia():
+    """La referencia tiene que incluir todo lo que la guia cita como numero."""
+    ref = json.loads(REFERENCIA.read_text())
+    claves = set(ref["metricas"])
+    for clave in ("arboles_detectados", "grupo_cv_macro_f1",
+                  "grupo_holdout_macro_f1", "grupo_entrenamiento_macro_f1",
+                  "especie_cv_macro_f1"):
+        assert clave in claves, f"la referencia no cubre {clave}"
+    for nombre, spec in ref["metricas"].items():
+        assert "valor" in spec, f"{nombre} no tiene valor"
+        assert "tolerancia" in spec, f"{nombre} no tiene tolerancia"
+        assert spec["tolerancia"] >= 0
+
+
+@needs_data
+def test_verificar_reproducibilidad_da_ok_con_los_datos_del_repo():
+    """Con los datos del repo, la comparacion tiene que dar OK."""
+    r = run("verificar_reproducibilidad.py")
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert "arboles_detectados" in r.stdout
+    assert "grupo_cv_macro_f1" in r.stdout
+    assert "FUERA DE TOLERANCIA" not in r.stdout
+
+
+@needs_data
+def test_verificar_reproducibilidad_falla_cuando_la_corrida_se_aparta(tmp_path):
+    """Si la corrida se aparta de la referencia, tiene que salir con codigo 1."""
+    import json as _json
+    ref = _json.loads(REFERENCIA.read_text())
+    ref["metricas"]["grupo_cv_macro_f1"]["valor"] = 0.9
+    ref["metricas"]["arboles_detectados"]["valor"] = 999
+    ref_path = tmp_path / "ref.json"
+    ref_path.write_text(_json.dumps(ref))
+    r = run("verificar_reproducibilidad.py", "--referencia", str(ref_path))
+    assert r.returncode != 0
+    assert "Traceback" not in r.stderr
+    assert "FUERA DE TOLERANCIA" in r.stdout
+    # y tiene que decir qué revisar
+    assert "uv sync --all-groups" in r.stdout
+
+
+@needs_data
+def test_verificar_reproducibilidad_sale_en_csv(tmp_path):
+    out = tmp_path / "verif.csv"
+    r = run("verificar_reproducibilidad.py", "--format", "csv", "--output", str(out))
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert out.exists()
+    lineas = out.read_text().splitlines()
+    assert lineas[0].startswith("metrica")
+    assert any("grupo_cv_macro_f1" in l for l in lineas)
+
+
+@needs_data
+def test_verificar_reproducibilidad_no_pisa_sin_overwrite(tmp_path):
+    out = tmp_path / "verif.txt"
+    assert run("verificar_reproducibilidad.py", "--output", str(out)).returncode == 0
+    antes = out.read_text()
+    r = run("verificar_reproducibilidad.py", "--output", str(out))
+    assert r.returncode != 0
+    assert "ya existe" in (r.stdout + r.stderr)
+    assert out.read_text() == antes
+    r2 = run("verificar_reproducibilidad.py", "--output", str(out), "--overwrite")
+    assert r2.returncode == 0, r2.stdout + r2.stderr

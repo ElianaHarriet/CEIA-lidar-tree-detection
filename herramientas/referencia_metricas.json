@@ -1,0 +1,68 @@
+{
+  "_descripcion": "Valores de referencia del pipeline, contra los que se compara una corrida en otra maquina. Versionado a proposito: es el contrato de reproducibilidad. La guia de onboarding (docs/onboarding.md) cita estos numeros.",
+  "site": "IA_LIDAR_Data_001",
+  "generado": "2026-11-12",
+  "fuente": "forest_lidar_pipeline/data/06_reporting/consolidated_report/consolidated_report.json",
+  "entorno": {
+    "python": "3.11",
+    "instalacion": "uv sync --all-groups (toma las versiones exactas de uv.lock)",
+    "semillas": "train.seed 42, train.spatial_split.random_state 42, train.baselines.random_state 42, train.tune.random_state 42"
+  },
+  "metricas": {
+    "arboles_detectados": {
+      "que_mide": "arboles segmentados, en total",
+      "valor": 2442,
+      "tolerancia": 0,
+      "fuente": "species_predictions.gpkg"
+    },
+    "grupo_cv_macro_f1": {
+      "que_mide": "validacion cruzada espacial, 3 zonas, grupo ecologico",
+      "valor": 0.705,
+      "tolerancia": 0.01,
+      "fuente": "summary_grupo.best_macro_f1"
+    },
+    "grupo_holdout_macro_f1": {
+      "que_mide": "prueba en la zona norte, que el modelo no vio (12 arboles)",
+      "valor": 0.580,
+      "tolerancia": 0.01,
+      "fuente": "holdout.grupo.macro_f1"
+    },
+    "grupo_entrenamiento_macro_f1": {
+      "que_mide": "modelo aplicado a los mismos 38 arboles con los que se entreno (memoria, no desempeno)",
+      "valor": 0.972,
+      "tolerancia": 0.01,
+      "fuente": "train.macro_f1"
+    },
+    "especie_cv_macro_f1": {
+      "que_mide": "validacion cruzada espacial, 5 especies (borrador)",
+      "valor": 0.544,
+      "tolerancia": 0.02,
+      "fuente": "summary_especie.best_macro_f1"
+    },
+    "especie_holdout_macro_f1": {
+      "que_mide": "prueba en la zona norte, 5 especies (borrador, no representativa)",
+      "valor": 0.611,
+      "tolerancia": 0.02,
+      "fuente": "holdout.especie.macro_f1"
+    },
+    "pointnet_grupo_macro_f1": {
+      "que_mide": "modelo tridimensional, grupo ecologico (experimental, no se usa)",
+      "valor": 0.567,
+      "tolerancia": 0.02,
+      "fuente": "models_grupo.pointnet.macro_f1"
+    }
+  },
+  "fuentes_de_variacion": [
+    "La segmentacion depende de las versiones de PDAL, laspy y scikit-image: con el entorno fijado por uv.lock sale exacta, pero si se cambian esas librerias puede moverse el conteo de arboles.",
+    "El modelo 3D (PointNet++) entrena sobre GPU y su resultado depende del hardware: por eso tiene la tolerancia mas amplia y no se usa para decidir.",
+    "LightGBM puede dar variaciones minimas segun la cantidad de processors de la maquina. No afecta los numeros de grupo, que salen del Random Forest.",
+    "Los numeros de la prueba en zona norte salen de 12 arboles: un solo arbol equivocado mueve el resultado 8 puntos. Es la razon por la que la tolerancia de esa metrica es de 0,01 y no mas."
+  ],
+  "si_difiere": [
+    "Verificar que la instalacion se hizo con `uv sync --all-groups` y no con `pip install`: las versiones tienen que ser las de uv.lock.",
+    "Verificar que el vuelo LiDAR es el mismo (4,2 GB, 131.301.786 puntos).",
+    "Verificar que las semillas siguen en 42 en params.yaml.",
+    "Revisar si se modifico algun umbral de params.yaml o config/taxonomy.yaml.",
+    "Un arbol de diferencia en la prueba norte es esperable. Una diferencia grande en la validacion cruzada, no."
+  ]
+}
