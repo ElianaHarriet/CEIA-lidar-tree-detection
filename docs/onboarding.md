@@ -205,6 +205,8 @@ Cuando alguien te diga "el modelo acierta el 70 %" o "el 97 %", fijate cuál de 
 
 Un desvío chico es normal. Uno grande significa otra cosa: revisar la versión de las librerías, el archivo LiDAR o las semillas. El comando que hace esa cuenta está en la [Etapa 7](#etapa-7--correr-el-pipeline-en-tu-máquina).
 
+**Un caso que conviene conocer.** Los números de grupo y de especie que se publican (0,705 y 0,544) son los del modelo **ajustado** por Optuna. La búsqueda de hiperparámetros está congelada en el pipeline y sus resultados no están en el repositorio, así que una corrida limpia puede dar un número distinto (0,641 y 0,452) si ejecuta el ajuste con los parámetros por defecto. El comando de verificación te va a avisar del desfasaje y te dice cuál de los dos casos es. El detalle está en `herramientas/referencia_metricas.json`.
+
 Detalle completo en la página de [Resultados](resultados.md).
 
 ## Qué NO hace esta herramienta
@@ -298,6 +300,22 @@ uv run dvc repro
 ```
 
 El comando ejecuta las 59 etapas en orden y solo rehace lo que falta o cambió. Si ya está todo calculado, responde `Everything is up to date` y no toca nada.
+
+**Una etapa puede frenarte.** Dos etapas del pipeline (el ajuste de hiperparámetros) están **congeladas** a propósito, para que la corrida de todos los días no repita una búsqueda de 50 ensayos que tarda horas. El problema es que sus resultados no están en el repositorio: están en el almacenamiento de quien lo desarrolló. En una máquina limpia, la corrida se frena con este error:
+
+```text
+ERROR: failed to reproduce 'tune_baselines': missing data 'source': data/06_reporting/tuning_results
+```
+
+**La solución es descongelarlas**, quitando la línea `frozen: true` de esas dos etapas en `forest_lidar_pipeline/dvc.yaml`:
+
+```bash
+# editar forest_lidar_pipeline/dvc.yaml y sacar "frozen: true"
+# de las etapas tune_baselines y tune_baselines_especie
+uv run dvc repro
+```
+
+El ajuste es determinista (Optuna con semilla fija y un ensayo a la vez), así que vuelve a encontrar los mismos hiperparámetros. La alternativa es pedirle a quien mantiene el proyecto los resultados del ajuste, y dejarlos en `data/06_reporting/tuning_results/`.
 
 **Qué esperar:**
 
