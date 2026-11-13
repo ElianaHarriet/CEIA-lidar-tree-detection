@@ -159,6 +159,7 @@ def test_los_numeros_de_la_guia_coinciden_con_los_datos():
     texto = _texto(ONBOARDING)
     reporte = json.loads(
         (REPORTING / "consolidated_report" / "consolidated_report.json").read_text())
+    ref = json.loads((ROOT / "herramientas" / "referencia_metricas.json").read_text())
 
     # arboles detectados
     import sqlite3
@@ -210,9 +211,21 @@ def test_los_numeros_de_la_guia_coinciden_con_los_datos():
             f"el dato de {numero} ahora es {valor:.3f}")
     # El borde evita que un numero dentro de coordenadas se lea como un
     # desempeño: en "7514370,4445029" hay un "0,444" que no es una metrica.
+    # Los valores admitidos salen del archivo de referencias: el principal y,
+    # cuando existe, el que da la corrida con los parametros por defecto.
+    admitidos = set()
+    for spec in ref["metricas"].values():
+        # solo los scores: el conteo de arboles no es un F1
+        if spec["valor"] >= 1:
+            continue
+        admitidos.add(f"{spec['valor']:.3f}".replace(".", ","))
+        if "valor_si_parametros_por_defecto" in spec:
+            admitidos.add(
+                f"{spec['valor_si_parametros_por_defecto']:.3f}".replace(".", ","))
     for n in set(re.findall(r"(?<![\d,])0,(\d{3})(?![\d])", texto)):
-        assert f"0,{n}" in esperados, (
-            f"la guia cita 0,{n}, que no es un numero de desempeño conocido")
+        assert f"0,{n}" in admitidos, (
+            f"la guia cita 0,{n}, que no es un numero de desempeño conocido. "
+            f"Admitidos: {sorted(admitidos)}")
 
 
 def test_la_guia_no_contradice_el_epsg():
