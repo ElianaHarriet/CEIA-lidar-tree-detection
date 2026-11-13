@@ -104,19 +104,21 @@ def _leer_referencia(ruta):
         return json.load(fh)
 
 
-def _leer_reporte():
-    if not REPORTE.exists():
-        sys.exit(f"error: no existe {REPORTE}\n"
+def _leer_reporte(directorio):
+    ruta = Path(directorio) / "consolidated_report" / "consolidated_report.json"
+    if not ruta.exists():
+        sys.exit(f"error: no existe {ruta}\n"
                  "  (correr el pipeline: dvc repro)")
-    with open(REPORTE) as fh:
+    with open(ruta) as fh:
         return json.load(fh)
 
 
-def _leer_arboles():
-    if not PRED_GPKG.exists():
-        sys.exit(f"error: no existe {PRED_GPKG}\n"
+def _leer_arboles(directorio):
+    ruta = Path(directorio) / "species_predictions.gpkg"
+    if not ruta.exists():
+        sys.exit(f"error: no existe {ruta}\n"
                  "  (correr el pipeline: dvc repro)")
-    con = sqlite3.connect(PRED_GPKG)
+    con = sqlite3.connect(ruta)
     try:
         return con.execute("select count(*) from predictions").fetchone()[0]
     finally:
@@ -132,6 +134,7 @@ def _extraer(reporte, clave):
         "especie_cv_macro_f1": ("summary_especie", "best_macro_f1"),
         "especie_holdout_macro_f1": ("holdout", "especie", "macro_f1"),
         "pointnet_grupo_macro_f1": ("models_grupo", "pointnet", "macro_f1"),
+        "pointnet_especie_macro_f1": ("models_especie", "pointnet_especie", "macro_f1"),
     }
     if clave not in rutas:
         return None
@@ -143,13 +146,13 @@ def _extraer(reporte, clave):
     return valor
 
 
-def comparar(referencia):
+def comparar(referencia, directorio):
     """Devuelve la lista de filas comparadas: (clave, valor, dif, estado)."""
-    reporte = _leer_reporte()
+    reporte = _leer_reporte(directorio)
     filas = []
     for clave, spec in referencia["metricas"].items():
         if clave == "arboles_detectados":
-            actual = _leer_arboles()
+            actual = _leer_arboles(directorio)
         else:
             actual = _extraer(reporte, clave)
         if actual is None:
@@ -254,10 +257,12 @@ def main():
                     help="un dvc.lock para comparar bit a bit contra el de referencia")
     ap.add_argument("--lock-referencia", default=str(LOCK_REFERENCIA),
                     help="el dvc.lock de referencia (el del repositorio)")
+    ap.add_argument("--data-dir", default=str(RPT),
+                    help="carpeta 06_reporting de la corrida que se quiere verificar")
     args = ap.parse_args()
 
     referencia = _leer_referencia(args.referencia)
-    filas = comparar(referencia)
+    filas = comparar(referencia, args.data_dir)
 
     if args.format == "csv":
         texto = _csv(filas, referencia)
