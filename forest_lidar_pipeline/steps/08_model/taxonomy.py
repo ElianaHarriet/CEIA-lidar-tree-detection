@@ -124,3 +124,21 @@ def validate_taxonomy_coverage(
         "missing": missing,
         "coverage_pct": round(100 * (len(species_list) - len(missing)) / len(species_list), 2) if species_list else 0,
     }
+
+
+# Orden canónico de los grupos ecológicos. El orden alfabético pondría
+# "Codominante" antes que "Dominante" (C < D) y desplazaría el índice de cada
+# clase en reportes, matrices y SHAP; este orden mantiene a Dominante primero.
+GRUPO_ORDEN = ("Dominante", "Codominante")
+
+
+def ordenar_clases(labels: Any) -> list[Any]:
+    """Ordena etiquetas dejando los grupos ecológicos en su orden canónico.
+
+    Conserva el tipo original de cada etiqueta (los tests y el nivel de especie
+    usan enteros y códigos de cuatro letras) y solo reordena.
+    """
+    valores = list(dict.fromkeys(labels))
+    conocidos = [v for g in GRUPO_ORDEN for v in valores if str(v) == g]
+    resto = sorted((v for v in valores if str(v) not in GRUPO_ORDEN), key=str)
+    return conocidos + resto

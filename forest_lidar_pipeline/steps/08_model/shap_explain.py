@@ -78,17 +78,17 @@ def build_shap_grupo(
     explainer = shap.TreeExplainer(model)
     shap_values = explainer.shap_values(X_all)
     # shap 0.51: for binary RF, shap_values is list[2] each (n, n_features) or (n, n_features, n_classes)
-    # Normalize to (n, n_features) for positive class (Subdominante)
+    # Normalize to (n, n_features) for positive class (Codominante).
+    # El índice se resuelve por nombre y no por posición: con el rename el
+    # orden alfabético cambió (Codominante < Dominante) y la clase 1 dejó de
+    # ser la minoritaria.
+    clases_modelo = [str(c) for c in getattr(model, "classes_", [])]
+    pos_idx = clases_modelo.index("Codominante") if "Codominante" in clases_modelo else 0
+    logger.info("SHAP clase positiva: %s (índice %d de %s)", "Codominante", pos_idx, clases_modelo)
     if isinstance(shap_values, list):
-        # list per class
-        # take class 1 (Subdominante) if 2 classes
-        if len(shap_values) == 2:
-            sv = shap_values[1]
-        else:
-            sv = shap_values[0]
+        sv = shap_values[pos_idx] if len(shap_values) > pos_idx else shap_values[0]
     elif isinstance(shap_values, np.ndarray) and shap_values.ndim == 3:
-        # (n, n_features, n_classes)
-        sv = shap_values[:, :, 1] if shap_values.shape[2] > 1 else shap_values[:, :, 0]
+        sv = shap_values[:, :, pos_idx] if shap_values.shape[2] > pos_idx else shap_values[:, :, 0]
     else:
         sv = shap_values
 
@@ -165,7 +165,7 @@ def build_shap_grupo(
     top15 = shap_rank.head(15).iloc[::-1]  # reverse for barh
     plt.figure(figsize=(6, 5))
     plt.barh(top15["feature"], top15["mean_abs_shap"], color="#1f77b4")
-    plt.xlabel("mean |SHAP| (Subdominante)")
+    plt.xlabel("mean |SHAP| (Codominante)")
     plt.title("Impacto medio por variable")
     plt.tight_layout()
     p_bar = out / "shap_bar.png"
@@ -173,7 +173,7 @@ def build_shap_grupo(
     plt.close()
     logger.info("Saved %s", p_bar)
 
-    # Beeswarm summary — shap.summary_plot with show=False (per-class Subdominante + Dominante Charter 8.5)
+    # Beeswarm summary — shap.summary_plot with show=False (per-class Codominante + Dominante Charter 8.5)
     plt.figure(figsize=(7, 5))
     try:
         shap.summary_plot(sv, X_all, feature_names=feature_cols, max_display=15, show=False)
@@ -220,9 +220,9 @@ def build_shap_grupo(
         if feat in feature_cols and feat not in top2:
             idx = feature_cols.index(feat)
             plt.figure(figsize=(5, 3.5))
-            plt.scatter(X_all[feat], sv[:, idx], alpha=0.6, s=18, c=(y_all == "Subdominante").map({True: "#d62728", False: "#1f77b4"}))
+            plt.scatter(X_all[feat], sv[:, idx], alpha=0.6, s=18, c=(y_all == "Codominante").map({True: "#d62728", False: "#1f77b4"}))
             plt.xlabel(feat)
-            plt.ylabel("SHAP (Subdominante)")
+            plt.ylabel("SHAP (Codominante)")
             plt.title(f"SHAP vs {feat}")
             p = out / f"shap_dependence_{feat}.png"
             plt.tight_layout()
@@ -243,9 +243,9 @@ def build_shap_grupo(
     # Markdown — Charter 8.5 per-class
     md = out / "shap_report.md"
     with open(md, "w") as f:
-        f.write("# SHAP grupo — Dominante/Subdominante (RF 275/16/6, n=38)\n\n")
+        f.write("# SHAP grupo — Dominante/Codominante (RF 275/16/6, n=38)\n\n")
         f.write(f"*TreeSHAP RF `baseline_results_grupo/rf_model.joblib` (all 38) + Permutation 50× holdout 12 sin leakage + XGB Gini Charter 8.5*\n\n")
-        f.write("## Top5 SHAP (mean |SHAP| Subdominante — Dominante es opuesto)\n\n| rank | feature | mean|SHAP| | Gini RF | XGB gain | perm mean±std |\n|---|---|---|---:|---:|---:|---:|\n")
+        f.write("## Top5 SHAP (mean |SHAP| Codominante — Dominante es opuesto)\n\n| rank | feature | mean|SHAP| | Gini RF | XGB gain | perm mean±std |\n|---|---|---|---:|---:|---:|---:|\n")
         comp_path = out / "importance_comparison.csv"
         if comp_path.exists():
             comp_df = pd.read_csv(comp_path)
@@ -260,7 +260,7 @@ def build_shap_grupo(
         f.write(f"\n*Gini RF sesga continuas; SHAP corrige; XGB gain Charter 8.5 — comparar `shap_bar.png` `shap_beeswarm.png` `shap_beeswarm_Dominante.png` vs `permutation_importance.csv`.*\n")
         f.write("\n## Holdout permutation F1\n\n")
         f.write(f"`macro-F1 {report['holdout_perm_f1']:.3f}` en test 12 (re-train 26) — honesto sin ver test durante SHAP.\n")
-        f.write("\n*Per-class: Subdominante SHAP mostrado; Dominante es `-SHAP` (binary) — ver `shap_beeswarm_Dominante.png`.*\n")
+        f.write("\n*Per-class: Codominante SHAP mostrado; Dominante es `-SHAP` (binary) — ver `shap_beeswarm_Dominante.png`.*\n")
     logger.info("Wrote %s", md)
     return report
 

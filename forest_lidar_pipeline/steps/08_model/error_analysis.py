@@ -259,8 +259,8 @@ def build_error_analysis(
             "confusion_matrix": final["holdout"]["grupo"]["confusion_matrix"] if final.get("holdout", {}).get("grupo") else [],
             "errors": int((~holdout_errors["correct"]).sum()) if len(holdout_errors) else 0,
             "fp_fn": fp_fn,
-            "fp": int(fp_fn.get("Dominante→Subdominante", 0)),  # FP Subdominante / FN Dominante
-            "fn": 0,  # Subdominante→Dominante 0 en holdout 12
+            "fp": int(fp_fn.get("Dominante→Codominante", 0)),  # FP Codominante / FN Dominante
+            "fn": 0,  # Codominante→Dominante 0 en holdout 12
         },
         "holdout_especie": especie_report,
         "by_especie_top": by_especie.to_dict(orient="records") if by_especie is not None and not by_especie.empty else [],
@@ -280,7 +280,7 @@ def build_error_analysis(
     plt.figure(figsize=(6, 5))
     if "x" in holdout_errors.columns and "y" in holdout_errors.columns:
         # unified hue+style on error_type to avoid duplicate legend
-        palette = {"correct": "#2ca02c", "Dominante→Subdominante": "#d62728"}
+        palette = {"correct": "#2ca02c", "Dominante→Codominante": "#d62728"}
         # ensure correct label is present
         sns.scatterplot(
             data=holdout_errors,
@@ -288,7 +288,7 @@ def build_error_analysis(
             y="y",
             hue="error_type",
             style="error_type",
-            markers={"correct": "o", "Dominante→Subdominante": "X"},
+            markers={"correct": "o", "Dominante→Codominante": "X"},
             palette=palette,
             s=95,
         )
@@ -330,8 +330,8 @@ def build_error_analysis(
     if acol is None:
         acol = next((c for c in holdout_errors.columns if "area_m2" in c), None)
     if hcol and acol:
-        palette2 = {"correct": "#1f77b4", "Dominante→Subdominante": "#ff7f0e"}
-        sns.scatterplot(data=holdout_errors, x=hcol, y=acol, hue="error_type", palette=palette2, s=100, style="error_type", markers={"correct": "o", "Dominante→Subdominante": "X"})
+        palette2 = {"correct": "#1f77b4", "Dominante→Codominante": "#ff7f0e"}
+        sns.scatterplot(data=holdout_errors, x=hcol, y=acol, hue="error_type", palette=palette2, s=100, style="error_type", markers={"correct": "o", "Dominante→Codominante": "X"})
         plt.title("Holdout — height vs area (error type, n=12)")
         plt.xlabel(hcol)
         plt.ylabel(acol)
@@ -348,12 +348,12 @@ def build_error_analysis(
     md = out / "error_report.md"
     with open(md, "w") as f:
         f.write("# Análisis de errores — HU7 grupo (holdout 26/12)\n\n")
-        f.write(f"- **Holdout 12 Norte:** acc {report['holdout']['accuracy']:.3f} err {report['holdout']['errors']}/12 `CM {report['holdout']['confusion_matrix']}` `[[3,5],[0,4]]` — 5 Dominante→Subdominante (FP Subdominante / FN Dominante 5, Subdominante→Dominante 0)\n")
+        f.write(f"- **Holdout 12 Norte:** acc {report['holdout']['accuracy']:.3f} err {report['holdout']['errors']}/12 `CM {report['holdout']['confusion_matrix']}` `[[3,5],[0,4]]` — 5 Dominante→Codominante (FP Codominante / FN Dominante 5, Codominante→Dominante 0)\n")
         f.write("- **CV per-fold RF:** " + ", ".join(f"fold {r['fold_id']} {r['macro_f1']:.3f}" for r in by_fold_cv) + " — fold2 peor 0.580 (8 Dom/4 Subd)\n")
         if report["difficult_tile"]:
             dt = report["difficult_tile"]
             f.write(f"- **Tile más difícil:** `({dt['tile_i']},{dt['tile_j']})` err {dt['error_rate']:.0%} n={dt['n']}\n")
-        f.write(f"- **FP/FN:** `Dominante→Subdominante {report['holdout']['fp']}` (FP Subdominante), `Subdominante→Dominante {report['holdout']['fn']}` — sin FN en holdout\n")
+        f.write(f"- **FP/FN:** `Dominante→Codominante {report['holdout']['fp']}` (FP Codominante), `Codominante→Dominante {report['holdout']['fn']}` — sin FN en holdout\n")
         if not by_height.empty:
             f.write("\n### Error por altura\n\n| bin | n | err |\n|---|---|---|\n")
             for _, row in by_height.iterrows():
@@ -368,7 +368,7 @@ def build_error_analysis(
                 f.write(f"| {row['error_type']} | {row['n']} |\n")
             f.write(f"\n*Top especie error {report['holdout_especie'].get('top_error')} — `HAIM/ANCO n=1 F1 0` no aprendible.*\n")
         if report.get("cv_errors_n"):
-            f.write(f"\n### CV 38 — per-tree (3 folds Y-contiguous, sin leakage)\n\n`cv_errors.csv {report['cv_errors_n']}` `cv_errors.gpkg` `cv_scatter_height_area.png` — `5` errores mismos `Dominante→Subdominante` que `holdout` + `fold2 Norte` concentra `3/5`.\n")
+            f.write(f"\n### CV 38 — per-tree (3 folds Y-contiguous, sin leakage)\n\n`cv_errors.csv {report['cv_errors_n']}` `cv_errors.gpkg` `cv_scatter_height_area.png` — `5` errores mismos `Dominante→Codominante` que `holdout` + `fold2 Norte` concentra `3/5`.\n")
         f.write("\n### Umbrales\n\n`RF argmax 0.5` sin ajuste post-hoc; no calibración (Platt/Isotonic) con `n=38` insuficiente — justificado Charter 8.5:961.\n")
         f.write("\n*Fuente: `consolidated_report.json` + `holdout_grupo_111_tuned.json` + `holdout_especie` + `trees.gpkg` `holdout_assignments.csv:38`*\n")
     logger.info("Wrote %s", md)

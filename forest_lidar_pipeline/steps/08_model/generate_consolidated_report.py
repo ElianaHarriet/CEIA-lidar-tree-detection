@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import logging
+import sys
 from datetime import date
 from pathlib import Path
 from typing import Any
@@ -9,6 +10,9 @@ from typing import Any
 import matplotlib.pyplot as plt
 import numpy as np
 import seaborn as sns
+
+sys.path.insert(0, str(Path(__file__).parent))
+from taxonomy import ordenar_clases  # noqa: E402
 
 logger = logging.getLogger(__name__)
 
@@ -162,7 +166,7 @@ def build_consolidated_report(
             "macro_f1_std": pointnet_m.get("std_macro_f1", 0),
             "balanced_accuracy": pointnet_m.get("balanced_accuracy"),
             "balanced_accuracy_std": pointnet_m.get("balanced_accuracy_std", 0),
-            "classes": ["Dominante", "Subdominante"],
+            "classes": ["Dominante", "Codominante"],
             "fold_results": pointnet_m.get("fold_results", []),
             "placeholder": is_placeholder,
             "note": "PointNet++ spatial 3-fold CV (placeholder if 0.0)",
@@ -208,14 +212,14 @@ def build_consolidated_report(
     if rf_m and rf_m.get("confusion_matrix"):
         plot_confusion(
             rf_m["confusion_matrix"],
-            rf_m.get("classes", ["Dominante", "Subdominante"]),
+            rf_m.get("classes", ["Dominante", "Codominante"]),
             "RF grupo — CM (recall)",
             figures_dir / "confusion_rf_grupo_norm.png",
             normalize=True,
         )
         plot_confusion(
             rf_m["confusion_matrix"],
-            rf_m.get("classes", ["Dominante", "Subdominante"]),
+            rf_m.get("classes", ["Dominante", "Codominante"]),
             "RF grupo — CM (counts)",
             figures_dir / "confusion_rf_grupo_counts.png",
             normalize=False,
@@ -223,7 +227,7 @@ def build_consolidated_report(
     if holdout_grupo and holdout_grupo.get("confusion_matrix"):
         plot_confusion(
             holdout_grupo["confusion_matrix"],
-            holdout_grupo.get("classes", ["Dominante", "Subdominante"]),
+            holdout_grupo.get("classes", ["Dominante", "Codominante"]),
             "Holdout RF grupo 26/12 — CM (recall)",
             figures_dir / "confusion_holdout_grupo_norm.png",
             normalize=True,
@@ -258,7 +262,7 @@ def build_consolidated_report(
             y = merged[tgt].astype(str)
             mdl = joblib.load(model_path)
             y_pred = mdl.predict(X)
-            cm = confusion_matrix(y, y_pred, labels=sorted(y.unique())).tolist()
+            cm = confusion_matrix(y, y_pred, labels=ordenar_clases(y.unique())).tolist()
             prec, rec = _per_class_pr(cm)
             train_metrics = {
                 "n": len(y),
@@ -266,10 +270,10 @@ def build_consolidated_report(
                 "balanced_accuracy": float(balanced_accuracy_score(y, y_pred)),
                 "macro_f1": float(f1_score(y, y_pred, average="macro", zero_division=0)),
                 "micro_f1": float(f1_score(y, y_pred, average="micro", zero_division=0)),
-                "per_class_f1": f1_score(y, y_pred, labels=sorted(y.unique()), average=None, zero_division=0).tolist(),
+                "per_class_f1": f1_score(y, y_pred, labels=ordenar_clases(y.unique()), average=None, zero_division=0).tolist(),
                 "per_class_precision": prec,
                 "per_class_recall": rec,
-                "classes": sorted(y.unique().tolist()),
+                "classes": ordenar_clases(y.unique().tolist()),
                 "confusion_matrix": cm,
                 "note": "Train all 38 (mismo set que SOTA) — referencia, no selección; CV/holdout son métricas de generalización",
             }
@@ -282,7 +286,7 @@ def build_consolidated_report(
         "taxonomy": {
             "level": "grupo",
             "mapping": "config/taxonomy.yaml",
-            "expected_groups": ["Dominante", "Subdominante"],
+            "expected_groups": ["Dominante", "Codominante"],
         },
         "models_grupo": models,
         "models_especie": especie_models,
@@ -310,7 +314,7 @@ def build_consolidated_report(
     with open(md_path, "w") as f:
         f.write("# Reporte consolidado de métricas — HU7 grupo / HU8 especie\n\n")
         f.write(f"*Generado {report['created']} — n=38, 111 feats, spatial 3-fold Y-contiguous, holdout 26/12 fold2 Norte*\n\n")
-        f.write("## 1. Resumen HU7 grupo (Dominante/Subdominante)\n\n")
+        f.write("## 1. Resumen HU7 grupo (Dominante/Codominante)\n\n")
         f.write("| Modelo | CV macro-F1 mean±std | micro-F1 | BA mean±std | Acc mean±std | P per-class | R per-class | F1 per-class | Nota |\n")
         f.write("|---|---:|---:|---:|---:|---|---|---|---|\n")
         for mid in ["baseline_rf", "baseline_xgb", "baseline_lgbm", "pointnet"]:
@@ -338,7 +342,7 @@ def build_consolidated_report(
             for fr in rf_m.get("fold_results", []):
                 per = ", ".join(f"{v:.3f}" for v in fr.get("per_class_f1", []))
                 f.write(f"| {fr.get('fold_id')} | {fr.get('macro_f1',0):.3f} | {fr.get('balanced_accuracy',0):.3f} | {fr.get('accuracy',0):.3f} | {per} |\n")
-            f.write(f"\n*Fold2 Norte 8 Dom/4 Subdominante más difícil 0.580 — ver `docs/08_model/analisis_HU7_HU8.md:27`.*\n\n")
+            f.write(f"\n*Fold2 Norte 8 Dom/4 Codominante más difícil 0.580 — ver `docs/08_model/analisis_HU7_HU8.md:27`.*\n\n")
 
         f.write("### Holdout 26/12 sin leakage (fold2 Norte test)\n\n")
         # compute holdout P/R for display

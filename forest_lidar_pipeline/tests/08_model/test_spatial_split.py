@@ -92,7 +92,7 @@ class TestBuildFoldAssignments:
         assert len(result) == 3
         assert result["fold_id"].nunique() == 3
         assert result["fold_id"].min() >= 0
-        assert set(result["Grupo"].unique()).issubset({"Dominante", "Subdominante"})
+        assert set(result["Grupo"].unique()).issubset({"Dominante", "Codominante"})
 
 
 class TestAssignFold:

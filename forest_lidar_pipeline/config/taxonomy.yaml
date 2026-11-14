@@ -1,35 +1,34 @@
 # Taxonomía y agrupación ecológica
-# HU7 usa grupos (ecológico) porque familia es 1:1 con especie en este dataset (5 especies -> 5 familias, sin ganancia)
+# HU7 usa grupos (ecológico) porque familia casi duplica a especie: 5 especies -> 4 familias (ANCO y CAPA comparten Fabaceae)
 # HU8 mantiene especie como draft para futuro uso INTA
 species_to_family:
   ASQU: Apocynaceae  # Aspidosperma quebracho-blanco
   ANCO: Fabaceae  # Anadenanthera colubrina (cebil)
   SCLO: Anacardiaceae  # Schinopsis lorentzii (quebracho colorado)
   HAIM: Bignoniaceae  # Handroanthus impetiginosus (lapacho rosado)
-  CAPA: Rubiaceae  # Calycophyllum multiflorum (palo blanco)
+  CAPA: Fabaceae  # Caesalpinia paraguariensis (guayacán)
 
 expected_families:
   - Apocynaceae
   - Fabaceae
   - Anacardiaceae
   - Bignoniaceae
-  - Rubiaceae
 
 # HU7 - Agrupación por Hábito/Rol en el Bosque (ecológica)
 # Grupo 1: Dominantes/Emergentes del Dosel (gran porte, estrato alto)
-# Grupo 2: Subdominantes/Sotobosque-Estrato intermedio
+# Grupo 2: Codominantes (dosel general, no emergentes)
 species_to_group:
   HAIM: Dominante  # Lapacho - emergente
   SCLO: Dominante  # Quebracho colorado - emergente
-  ASQU: Subdominante  # Quebracho blanco - intermedio
-  ANCO: Subdominante  # Cebil - intermedio
-  CAPA: Subdominante  # Palo blanco - intermedio
+  ASQU: Codominante  # Quebracho blanco - dosel general
+  ANCO: Codominante  # Cebil - dosel general
+  CAPA: Codominante  # Guayacán - dosel general
 
 expected_groups:
   - Dominante
-  - Subdominante
+  - Codominante
 
 # Mapeo inverso para documentación
 group_members:
   Dominante: [HAIM, SCLO]
-  Subdominante: [ASQU, ANCO, CAPA]
+  Codominante: [ASQU, ANCO, CAPA]

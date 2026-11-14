@@ -12,6 +12,7 @@ import yaml
 
 sys.path.insert(0, str(Path(__file__).parent))
 from train_model import _XGBWrapper  # noqa: F401, F402
+from taxonomy import ordenar_clases
 
 logger = logging.getLogger(__name__)
 
@@ -58,7 +59,9 @@ def predict_species(
     X_pred = X[feature_cols]
     preds = model.predict(X_pred)
 
-    classes = list(model.classes_) if hasattr(model, "classes_") else sorted(set(preds))
+    model_classes = list(model.classes_) if hasattr(model, "classes_") else ordenar_clases(set(preds))
+    # El orden de las columnas prob_* sigue el orden canónico y no el alfabético
+    classes = ordenar_clases(model_classes)
 
     try:
         probas = model.predict_proba(X_pred)
@@ -67,8 +70,8 @@ def predict_species(
 
     result = pd.DataFrame({"treeID": tree_ids, "predicted_species": preds})
     if probas is not None:
-        for i, cls in enumerate(classes):
-            result[f"prob_{cls}"] = probas[:, i]
+        for cls in classes:
+            result[f"prob_{cls}"] = probas[:, model_classes.index(cls)]
 
     pred_path = output_dir / "predictions.csv"
     result.to_csv(pred_path, index=False)
