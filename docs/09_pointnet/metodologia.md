@@ -31,8 +31,8 @@ Para facilitar la lectura no técnica: *PointNet++* es una red neuronal que apre
 
 El archivo `config/taxonomy.yaml`, compartido con el bloque 08, mapea cada código de especie a su familia y a su grupo ecológico.
 
-* `species_to_family` con cinco mapeos en Apocynaceae, Fabaceae, Anacardiaceae, Bignoniaceae y Rubiaceae, con correspondencia uno a uno con especie y sin ganancia de balance;
-* `species_to_group` con HAIM y SCLO en dominante con 23 casos y ASQU, ANCO y CAPA en subdominante con 15 casos, usado como objetivo de HU7;
+* `species_to_family` con cuatro familias (Apocynaceae, Fabaceae, Anacardiaceae y Bignoniaceae), porque ANCO y CAPA comparten Fabaceae, así que familia apenas reduce una clase y no gana balance;
+* `species_to_group` con HAIM y SCLO en dominante con 23 casos y ASQU, ANCO y CAPA en codominante con 15 casos, usado como objetivo de HU7;
 * el parámetro `train.taxonomy.level` en `params.yaml` controla el valor por defecto y la opción `--taxonomy-level` en la línea de comandos lo sobreescribe para HU8.
 
 Por qué grupos y no familia: familia replica especie en este conjunto y no mejora balance, mientras que el agrupamiento ecológico reduce a dos clases más balanceadas y mantiene relevancia para el manejo forestal de INTA Yuto.
@@ -68,7 +68,7 @@ El archivo `forest_lidar_pipeline/pyproject.toml` organiza las dependencias en d
 
 ```python
 # HU7 con grupo y valor por defecto
-ds = TreePointCloudDataset(..., fold_path=".../fold_assignments.csv", taxonomy_level="grupo")  # dos clases: Dominante y Subdominante con 23 y 15
+ds = TreePointCloudDataset(..., fold_path=".../fold_assignments.csv", taxonomy_level="grupo")  # dos clases: Dominante y Codominante con 23 y 15
 
 # HU8 borrador con especie
 ds = TreePointCloudDataset(..., taxonomy_level="especie")  # cinco clases: SCLO, CAPA, ASQU, HAIM y ANCO
@@ -76,7 +76,7 @@ ds = TreePointCloudDataset(..., taxonomy_level="especie")  # cinco clases: SCLO,
 
 ### Spatial split con tres franjas contiguas en Y
 
-Tres franjas por banda contigua en Y según `steps/08_model/spatial_split.py` con asignación en `assign_fold`. Este diseño evita fuga espacial y deja franjas con distribuciones desbalanceadas por geografía, con franja cero con diez dominantes y dos subdominantes, franja uno con cuatro y siete y franja dos con siete y cuatro para grupos.
+Tres franjas por banda contigua en Y según `steps/08_model/spatial_split.py` con asignación en `assign_fold`. Este diseño evita fuga espacial y deja franjas con distribuciones desbalanceadas por geografía, con franja cero con diez dominantes y dos codominantes, franja uno con cuatro y siete y franja dos con siete y cuatro para grupos.
 
 ## Modelo con PointNet++
 
@@ -153,7 +153,7 @@ Para cada franja f en [0, 1, 2]:
     Guardar el mejor modelo por macro-F1 de validación
 ```
 
-La métrica de early stopping es *macro-F1* en el conjunto de validación, binaria para grupo con Dominante y Subdominante y de cinco clases para especie.
+La métrica de early stopping es *macro-F1* en el conjunto de validación, binaria para grupo con Dominante y Codominante y de cinco clases para especie.
 
 ### Métricas por franja y agregadas
 

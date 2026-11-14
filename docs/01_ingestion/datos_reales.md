@@ -8,7 +8,7 @@
 |---|---|---|---|
 | Sitio | 200 a 300 hectáreas en Yungas | 200 a 300 hectáreas | un sitio, una campaña LiDAR |
 | Árboles georreferenciados | 120 | 120 | 48 en Arboles.shp y 47 en Copa.shp |
-| Árboles vinculados | 38 esperado | 38 con 23 dominante y 15 subdominante | con 7,0 metros se recuperan 4 respecto de 5,0 metros con 34, árbol 48 con geometría nula no recuperable |
+| Árboles vinculados | 38 esperado | 38 con 23 dominante y 15 codominante | con 7,0 metros se recuperan 4 respecto de 5,0 metros con 34, árbol 48 con geometría nula no recuperable |
 | Tamaño de vuelo | 2 a 9 gigabytes por 30 hectáreas | 4,5 gigabytes para 131 millones de puntos | archivo IA_LIDAR_Data_001.las de 4,2 gigabytes |
 
 ## Verificación

@@ -94,7 +94,7 @@ script y cómo regenerar el mapa; esa página se genera desde
 
 ## Resultados principales en lenguaje accesible
 
-El sistema clasifica cada árbol en dos grupos ecológicos definidos por su especie y por su posición en el bosque. El grupo dominante agrupa quebracho colorado y lapacho, que emergen del dosel superior. El grupo subdominante agrupa las tres especies restantes, que ocupan estratos más bajos.
+El sistema clasifica cada árbol en dos grupos ecológicos definidos por su especie y por su posición en el bosque. El grupo dominante agrupa quebracho colorado y lapacho, que emergen del dosel superior. El grupo codominante agrupa las tres especies restantes, que ocupan estratos más bajos.
 
 Con los 38 árboles etiquetados disponibles, el modelo principal acierta en siete de cada diez casos cuando se evalúa con spatial cross-validation y en seis de cada diez cuando se evalúa en una zona desconocida para el modelo, apartada exclusivamente para prueba al norte del predio. El primer número se apoya en 38 árboles repartidos en tres folds; el segundo sale de solo 12, donde un árbol equivocado mueve el resultado ocho puntos y el margen de error es amplio. Conviene leer el segundo como indicativo —el modelo generaliza a una zona no vista, que es lo que se quería comprobar— y no como una medición firme. La clasificación que intenta distinguir las cinco especies por separado aún necesita más ejemplos con mejor balance entre especies; se estima un mínimo de 58 árboles bien distribuidos para alcanzar un desempeño estable. El detalle completo se presenta en la página de [resultados](resultados.md).
 

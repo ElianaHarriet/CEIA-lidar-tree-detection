@@ -180,7 +180,7 @@ aplique como corresponde.
 
 | # | Capa | Qué es | De dónde sale |
 |---|---|---|---|
-| 1 | `species_predictions` | 2442 árboles, Dominante verde / Subdominante naranja | `data/06_reporting/` |
+| 1 | `species_predictions` | 2442 árboles, Dominante verde / Codominante naranja | `data/06_reporting/` |
 | 2 | `trees` | ápices, puntos tenues de referencia | `data/06_reporting/` |
 | 3 | `tiles` | 54 teselas, contorno gris | `data/06_reporting/` |
 | 4 | `copas` | 47 polígonos de copa, contorno amarillo | `data/02_external/Copa/` |
@@ -204,7 +204,7 @@ clasificación.
 * `INTA_Bosque_Yuto_ortho.tif` es la orthoimage (1,5 MB). Está versionada a
   propósito: sale de un `.las` de 4,4 GB que no está en el repo, así que sin el
   `.tif` el proyecto no abriría en un clon nuevo.
-* `estilos/dominante_subdominante.qml` es la misma simbología en formato de
+* `estilos/dominante_codominante.qml` es la misma simbología en formato de
   estilo, para reaplicarla a otra capa. Los colores salen de
   `herramientas/scripts/_common.py` (`GRUPO_COLORS`) y son los mismos que usa el
   mapa impreso de `render_productos.py`.

@@ -63,7 +63,7 @@ Entrena modelos de clasificación para asignar cada árbol a un grupo ecológico
 
 * **Vuelo:** archivo `IA_LIDAR_Data_001.las` de 4,2 gigabytes con 131 millones de puntos, sistema EPSG:5346. Al procesar por 54 teselas con solape, el conteo acumulado es 217,3 millones (214,2 tras limpieza): la diferencia es doble conteo de bordes entre teselas, no puntos nuevos.
 * **Etiquetas:** de 120 árboles georreferenciados en campo, 48 llegaron a `Arboles.shp` con 47 polígonos en `Copa.shp`. Luego del vínculo espacial con tolerancia de 7,0 metros, 38 árboles quedan asociados de forma confiable y se organizan en tres pliegues espaciales de 13, 13 y 12 árboles, con un conjunto de prueba de 26 para entrenamiento y 12 para evaluación en una zona desconocida para el modelo, apartada exclusivamente para prueba al norte del predio.
-* **Taxonomía:** archivo `config/taxonomy.yaml` que define el mapeo de especies a grupos. Quebracho colorado y lapacho forman el grupo dominante con 23 individuos; las tres especies restantes forman el subdominante con 15.
+* **Taxonomía:** archivo `config/taxonomy.yaml` que define el mapeo de especies a grupos. Quebracho colorado y lapacho forman el grupo dominante con 23 individuos; las tres especies restantes forman el codominante con 15.
 
 ## Parámetros principales
 
