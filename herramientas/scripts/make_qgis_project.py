@@ -180,11 +180,11 @@ def main():
     # Orden de alta = de arriba hacia abajo en el panel de capas. La orthoimage
     # se agrega ultima, asi queda al fondo y no tapa los puntos.
     preds = vector(f"{RPT}/species_predictions.gpkg|layername=predictions",
-                   "species_predictions (Dominante/Subdominante)")
-    dom, sub = _hex_a_rgb(GRUPO_COLORS["Dominante"]), _hex_a_rgb(GRUPO_COLORS["Subdominante"])
+                   "species_predictions (Dominante/Codominante)")
+    dom, sub = _hex_a_rgb(GRUPO_COLORS["Dominante"]), _hex_a_rgb(GRUPO_COLORS["Codominante"])
     preds.setRenderer(QgsCategorizedSymbolRenderer("predicted_species", [
         QgsRendererCategory("Dominante", punto(dom, (0, 0, 0), 0.2, 2.0), "Dominante"),
-        QgsRendererCategory("Subdominante", punto(sub, (0, 0, 0), 0.2, 2.0), "Subdominante"),
+        QgsRendererCategory("Codominante", punto(sub, (0, 0, 0), 0.2, 2.0), "Codominante"),
     ]))
 
     apices = vector(f"{RPT}/trees.gpkg|layername=apices", "trees (apices)")
