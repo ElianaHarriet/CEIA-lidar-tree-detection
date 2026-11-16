@@ -149,7 +149,7 @@ Volumen 3D ocupado por la copa. En este proyecto: `crown_volume_m3`, séptima va
 ## Modelos
 
 ### Ablación
-Comparar con y sin un componente para medir su aporte. En este proyecto: estructural (0,724) vs estructural+RGB (0,558): RGB rechazado (−16,63 pp, umbral +2,0).
+Comparar con y sin un componente para medir su aporte. En este proyecto: estructural (0,694) vs estructural+RGB (0,679): RGB rechazado (−1,48 pp, umbral +2,0).
 
 En profundidad: la ablación responde si algo "aporta de verdad" o solo decora. Aquí el resultado fue contraintuitivo: agregar 84 variables de color empeoró 16 puntos. Con 38 muestras y 111 variables, el modelo no aprende color, aprende ruido: cada variable extra es una oportunidad más de memorizar los 38 casos. La lección es que "más información" no es "más señal" cuando los datos son pocos. El color queda guardado y versionado para cuando haya más etiquetas, y la decisión de hoy es no usarlo.
 
@@ -209,7 +209,7 @@ Softmax convierte puntajes en probabilidades; entropía cruzada es la pérdida a
 Validación cruzada que preserva la proporción de clases por pliegue. En este proyecto: ablación RGB con 5 pliegues estratificados (no espaciales: solo referencia, no canónica).
 
 ### XGBoost / LightGBM
-Potenciación por gradiente sobre árboles (implementaciones eficiente y ligera). En este proyecto: líneas de base comparadas; por debajo de RF en este conjunto (0,576 / 0,386 en grupo).
+Potenciación por gradiente sobre árboles (implementaciones eficiente y ligera). En este proyecto: líneas de base comparadas; por debajo de RF en este conjunto (0,636 / 0,328 en grupo).
 
 ## Validación
 

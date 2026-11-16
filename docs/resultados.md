@@ -42,9 +42,9 @@ Se evaluó un Random Forest con 111 variables por árbol y ajuste de hiperparám
 | Modelo | Validación cruzada | Prueba en zona desconocida para el modelo | Entrenamiento con 38 árboles |
 |---|---|---|---|
 | Random Forest ajustado | 0,705 en macro F1 con variación de 0,109 | 0,580 con precisión por clase de 1,00 para dominante y 0,44 para codominante | 0,972 |
-| XGBoost | 0,576 con variación de 0,188 | 0,486 | 1,000 |
-| LightGBM | 0,386 con variación de 0,026 | 0,400 | 0,283 |
-| PointNet para grupo | 0,567 con variación de 0,044 | 0,400 | 0,696 |
+| XGBoost | 0,636 con variación de 0,178 | 0,667 | 1,000 |
+| LightGBM | 0,328 con variación de 0,069 | 0,400 | 0,283 |
+| PointNet para grupo | 0,567 con variación de 0,044 | 0,621 | 0,696 |
 
 > Con la rama `feat/holdout-all-models` del 10 al 11 de septiembre de 2026 la prueba en zona desconocida y el entrenamiento con 38 se ejecutan de forma automática para todos los modelos. La zona reservada es la misma para cada modelo con 26 para entrenamiento y 12 para prueba.
 
@@ -62,15 +62,15 @@ La clasificación en cinco especies parte de una distribución de 22, 9, 5, 1 y 
 | Modelo | Validación cruzada | Prueba en zona desconocida para el modelo | Entrenamiento con 38 |
 |---|---|---|---|
 | Random Forest con 425 árboles y profundidad 14 | 0,544 con variación de 0,059 | 0,611 sin las dos especies con un ejemplar | 0,985 |
-| XGBoost (0,452 por defecto; 0,524 tuneado) | 0,452 con variación de 0,152 | 0,647 sin las dos especies con un ejemplar | 0,733 |
-| LightGBM | 0,086 con variación de 0,122 | 0,267 sin las dos especies con un ejemplar | 0,077 |
+| XGBoost | 0,524 con variación de 0,090 | 0,647 sin las dos especies con un ejemplar | 0,733 |
+| LightGBM | 0,226 con variación de 0,049 | 0,267 sin las dos especies con un ejemplar | 0,077 |
 | PointNet para especie | 0,137 con variación de 0,014 | 0,160 | 0,530 |
 
 El análisis de factibilidad indica que se requieren al menos 58 árboles, con un mínimo de diez por especie prioritaria, para aspirar a un desempeño estable por encima de 0,60 en macro F1, que es el umbral acordado en la planificación. La página de [factibilidad HU8](08_model/HU8_factibilidad.md) detalla el plan de muestreo.
 
 ## Aporte de la información RGB
 
-La integración de información de color se evaluó con un esquema de ablación simple, con y sin variables RGB, sobre cinco pliegues estratificados. El resultado directo mostró 0,72 sin RGB y 0,56 con RGB. El análisis posterior con explicabilidad mostró señal local del color (dos puntos por saturación media, primera en SHAP), pero sin ganancia neta en validación cruzada (−16,63 puntos con 38 muestras y 111 características, por sobreajuste). Decisión registrada: RGB rechazado.
+La integración de información de color se evaluó con un esquema de ablación simple, con y sin variables RGB, sobre cinco pliegues estratificados. El resultado directo mostró 0,69 sin RGB y 0,68 con RGB. El análisis posterior con explicabilidad mostró señal local del color (dos puntos por saturación media, primera en SHAP), pero sin ganancia neta en validación cruzada (−1,48 puntos con 38 muestras y 111 características). Decisión registrada: RGB rechazado, porque no llega al umbral de +2,0 puntos que la planificación exigía para incorporarlo.
 
 ## Errores y patrones espaciales
 

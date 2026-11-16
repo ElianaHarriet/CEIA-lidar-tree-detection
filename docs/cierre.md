@@ -11,7 +11,7 @@
 | HU3 Segmentación | Parcial | 98,61 % asignado; validación recall 0,851, precisión 0,784 (< 0,80) |
 | HU4 Resumen por sitio | Cumple | 2.442 individuos, 44,14 ind/ha, cobertura neta 63,07 %, consistencia HU3–HU4 0,0 % |
 | HU5 Features y diccionario | Cumple | 2.442/2.442 sin faltantes; 27 estructurales + 84 RGB |
-| HU6 Decisión RGB | Cumple | Rechazado: −16,63 pp bajo el umbral +2,0 |
+| HU6 Decisión RGB | Cumple | Rechazado: −1,48 pp bajo el umbral +2,0 |
 | HU7 Grupo (2 clases) | Parcial | CV 0,705 ±0,109 (umbral 0,70); hold-out 26/12 en 0,580 |
 | HU8 Especie (5 clases) | Parcial | CV 0,544 (mínimo 0,50, aspirado 0,60); hold-out 0,611 no representativo; informe de factibilidad entregado |
 

@@ -20,7 +20,7 @@ La evaluación combina spatial cross-validation con tres particiones contiguas e
 |  |  | 38 | dos | *Random Forest* con diez características anidadas | 0,59 | 0,58 | exploratorio con fuga |
 |  |  | 38 | dos | *PointNet++* ajustado con 2.048 puntos y capas `32 64 128 256` | 0,567 con desvío 0,044 | 0,400 | por debajo de tabular |
 | HU8 | especie con cinco clases | 38 | cinco | *Random Forest* tuneado con 425, 14 y 8 | 0,544 con desvío 0,059 | 0,611 con ocho SCLO, tres ASQU y un CAPA en prueba, sin HAIM ni ANCO | cumple 0,50 de HU8, no alcanza 0,60 aspirado; se mantiene como borrador con plan de muestreo |
-|  |  | 38 | cinco | *XGBoost* | 0,452 con desvío 0,152 | 0,647 |  |
+|  |  | 38 | cinco | *XGBoost* | 0,524 con desvío 0,090 | 0,647 |  |
 |  |  | 38 | cinco | *PointNet++* | 0,137 con desvío 0,014 | 0,14 |  |
 
 Canónico para tesis en HU7: 0,705 con desvío 0,109 y 111 características con 50 ensayos queda como `consolidated_report.json` con `baseline_rf` 0,705. El valor de 0,78 con diez características queda fuera por fuga, ya que el *ranking* se calculó sobre las 38 muestras completas. El plan preveía 120 árboles, que no se alcanzó; con 38 muestras el techo honesto se ubica cerca de 0,70.
@@ -80,7 +80,7 @@ El plan en HU8 línea 678 exige un mínimo por especie prioritaria dentro de las
 
 * el orden con 38 muestras es tabular con *Random Forest*, luego *XGBoost*, luego *LightGBM* y luego *PointNet++* en ambos niveles; el tabular gana con pocas muestras y *PointNet++* requiere al menos cien muestras por clase;
 * el ajuste con 50 ensayos aporta 0,06, con grupo de 0,64 a 0,705 y especie de 0,424 a 0,544, con `balanced_subsample` como clave para el desbalance;
-* RGB ya se encuentra incluido en las 111 características y `saturation_mean` en el primer lugar confirma el aporte, validado en ablación con 0,7238 contra 0,5575, con variación de menos 16,63 puntos según `consolidated_report.json`.
+* RGB ya se encuentra incluido en las 111 características y `saturation_mean` en el primer lugar confirma el aporte, validado en ablación con 0,6941 contra 0,6793, con variación de menos 1,48 puntos según `consolidated_report.json`.
 
 ## 5. Reproducibilidad
 

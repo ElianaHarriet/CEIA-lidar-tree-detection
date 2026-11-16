@@ -3,7 +3,7 @@
 > **Documento vigente - resultados de HU7 a nivel grupo de septiembre de 2026. Sincronizado con `consolidated_report.json` (n=38 a 7,0 m, 2442 árboles, 111 características).**
 >
 > Capítulo 4.2-4.3 - Ensayos y Resultados - Estructura `Estructuras Memoria Tecnica.csv:4` (5.1 Logros, 4.2 Evaluación, 4.3 Análisis de errores) y `Plantilla-para-memoria/Chapters/Capitulo4.tex`.
-> **Datos:** `n=38` con `max_distance_m 7,0` (vs 34 con 5,0) - 23 Dominante (HAIM Bignoniaceae + SCLO Anacardiaceae) / 15 Codominante (ASQU Apocynaceae + ANCO Fabaceae + CAPA Rubiaceae), `fold_assignments.csv:38` 3 folds Y-contiguous 13/13/12.
+> **Datos:** `n=38` con `max_distance_m 7,0` (vs 34 con 5,0) - 23 Dominante (HAIM Bignoniaceae + SCLO Anacardiaceae) / 15 Codominante (ASQU Apocynaceae + ANCO Fabaceae + CAPA Fabaceae), `fold_assignments.csv:38` 3 folds Y-contiguous 13/13/12.
 
 ## Plan de Evaluación (4.1)
 

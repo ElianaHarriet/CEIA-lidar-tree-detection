@@ -24,7 +24,7 @@ Si la sala no tiene internet, la sesión se puede dar **completa** con el zip: e
 | 0–10 | **Qué hace la herramienta** | Recorrés la tabla de la [Etapa 1](onboarding.md#etapa-1--saber-qué-hace-la-herramienta-10-min) con las siete ideas: LiDAR, nube de puntos, teselas, segmentación, modelo, predicción. Sin comandos. | Que todos usen un vocabulario común |
 | 10–25 | **El mapa** | Abrís el proyecto QGIS desde el zip. Zoom to Layer. Mostrás las 5 capas y las dos capturas de la guía. | Que ven el predio y saben qué capa es cuál |
 | 25–40 | **Un árbol de punta a punta** | Hacés clic en un punto, mostrás la ficha, leés la confianza en voz alta. Decidí un árbol con confianza media (0,50 / 0,50) y usalo para mostrar qué hacer con las dudas. | Que saben qué mirar en un árbol y qué hacer cuando el modelo duda |
-| 40–55 | **Material para campo** | Armás un filtro en QGIS en vivo: subdominantes con confianza alta y más de 15 m. Guardás el resultado. | Que pueden sacar su propia lista de árboles |
+| 40–55 | **Material para campo** | Armás un filtro en QGIS en vivo: codominantes con confianza alta y más de 15 m. Guardás el resultado. | Que pueden sacar su propia lista de árboles |
 | 55–65 | **Qué significan los números** | La tabla de la [Etapa 6](onboarding.md#etapa-6--leer-los-números-sin-engañarte-15-min). Insistí en la diferencia entre 0,705, 0,580 y 0,972. | Que salen de la sala sabiendo cuál es el número de referencia |
 | 65–75 | **Cierre** | Qué NO hace la herramienta y, sobre todo, el plan de muestreo: los 20 árboles que faltan. Terminá con a quién le escriben. | Que salgan con una idea de para qué sirve su trabajo |
 
@@ -36,7 +36,7 @@ Prepará estas tres respuestas. Salen en casi todas las sesiones.
 
 **"¿Esto sirve para un inventario oficial?"**
 
-Todavía no, y es importante decirlo. El modelo clasifica en **grupo ecológico** (dominante o subdominante), no en familia botánica, que era lo que pedía el encargo original. Antes de usarlo en inventarios hay que validar con INTA que el grupo sirve para las decisiones que se toman. Es un paso pendiente, no un defecto.
+Todavía no, y es importante decirlo. El modelo clasifica en **grupo ecológico** (dominante o codominante), no en familia botánica, que era lo que pedía el encargo original. Antes de usarlo en inventarios hay que validar con INTA que el grupo sirve para las decisiones que se toman. Es un paso pendiente, no un defecto.
 
 **"¿Los 2.442 árboles son los que hay en el predio?"**
 
@@ -74,7 +74,7 @@ Una prueba corta, de 20 minutos, con **una persona que no estuvo en la sesión**
 |---|---|---|
 | 1 | Abrir el mapa y decir qué son las 5 capas | Conoce el mapa |
 | 2 | Encontrar un árbol dominante con confianza alta y dar su `treeID` y su altura | Lee un árbol |
-| 3 | Armar una lista de 10 árboles subdominantes de más de 15 m, apta para campo | Produce material de trabajo |
+| 3 | Armar una lista de 10 árboles codominantes de más de 15 m, apta para campo | Produce material de trabajo |
 | 4 | Decir qué número usar para tomar decisiones y por qué no el otro | Entiende los límites |
 
 **Regla de aprobación:**

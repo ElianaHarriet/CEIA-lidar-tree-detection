@@ -185,7 +185,7 @@ Resultados por clase con *F1*:
 | CAPA | 0,7667 | 0,4667 | menos 0,3000 |
 | ASQU | 0,5333 | 0,3333 | menos 0,2000 |
 
-Conclusión: RGB no supera el umbral de dos puntos, con una variación de menos 16,63 puntos, por lo que `rgb_accepted` resulta falso. Con 38 muestras el incremento de dimensionalidad de 27 a 111 características introduce sobreajuste y la *macro-F1* combinada cae respecto del solo estructural. Tres variables RGB como `gradient_b`, `corr_hag_b` y `saturation_mean` aparecen entre las diez más importantes del modelo combinado, lo que indica señal espectral pero insuficiente para compensar el sobreajuste con pocas muestras.
+Conclusión: RGB no supera el umbral de dos puntos, con una variación de menos 1,48 puntos, por lo que `rgb_accepted` resulta falso. Con 38 muestras el incremento de dimensionalidad de 27 a 111 características introduce sobreajuste y la *macro-F1* combinada cae respecto del solo estructural. Tres variables RGB como `gradient_b`, `corr_hag_b` y `saturation_mean` aparecen entre las diez más importantes del modelo combinado, lo que indica señal espectral pero insuficiente para compensar el sobreajuste con pocas muestras.
 
 Matices a considerar: el estudio usa 38 árboles etiquetados tras la unión espacial a 7,0 metros y tres clases tras filtrar rareza; el desbalance es marcado; la ponderación `balanced_subsample` resulta crítica; el estudio no incluye *PointNet++* ni modelos tridimensionales, que se abordan en HU7; y los resultados requieren validación con más datos.
 
@@ -199,7 +199,7 @@ Los siguientes productos de HU6 quedan listos para HU7:
 | `tree_features_with_rgb.parquet` | Parquet de 2442 por 113 | línea de base tabular para comparación con *Random Forest* y métodos tridimensionales |
 | `spatial_join.csv` | CSV de 48 por 4 con identificador en 64 bits | mapeo entre identificador y especie para 38 árboles vinculados a 7,0 metros |
 | `fold_assignments.csv` | CSV de 38 por 7 con familia y grupo | verdad de campo para HU7 por grupo y HU8 borrador por especie |
-| `ablation_report.json` | JSON | decisión documentada con RGB no aceptado y variación de menos 16,63 puntos según `consolidated_report.json` |
+| `ablation_report.json` | JSON | decisión documentada con RGB no aceptado y variación de menos 1,48 puntos según `consolidated_report.json` |
 | `params.yaml` | YAML | parámetros como `train.taxonomy.level`, `train.use_rgb` y `train.hidden_channels` con `32 64 128 256` |
 | `config/taxonomy.yaml` | YAML | mapeos de especie a familia y grupo |
 
@@ -249,8 +249,8 @@ HU7 por grupos ecológicos con dos clases y spatial cross-validation en tres par
 |---|---|---|---|---|---|
 | *Random Forest* tuneado con 275, 16 y 6 | 0,705 con desvío 0,109 | 0,109 | 0,774 | 111 | `baseline_results_grupo/` y `consolidated_report.json`, mejor HU7 |
 | *Random Forest* sin ajuste | 0,64 con desvío 0,16 | 0,16 | 0,74 | 111 | 111 características sin sesgo, referencia no canónica |
-| *XGBoost* | 0,576 con desvío 0,188 | 0,188 | 0,667 | 111 |  |
-| *LightGBM* | 0,386 con desvío 0,026 | 0,026 | 0,50 | 111 |  |
+| *XGBoost* | 0,636 con desvío 0,178 | 0,178 | 0,71 | 111 |  |
+| *LightGBM* | 0,328 con desvío 0,069 | 0,069 | 0,50 | 111 |  |
 | *PointNet++* tuneado con 12 por 60 | 0,567 con desvío 0,044 | 0,044 | 0,585 | no aplica | `pointnet_results/` con 2.048 puntos y capas `32 64 128 256`, final 60 épocas |
 | *PointNet++* final | 0,567 con desvío 0,044 | 0,044 | 0,585 | no aplica | tres particiones con 0,567, 0,513 y 0,621 |
 
@@ -270,7 +270,7 @@ HU8 borrador por especie con cinco clases y ese mismo corte de 38 muestras con 2
 | *XGBoost* tuneado | 0,524 |
 | *Random Forest* por defecto | 0,424 |
 | *XGBoost* por defecto | 0,452 contra 0,39 con 34 muestras |
-| *LightGBM* | 0,086 |
+| *LightGBM* | 0,226 |
 
 Las cinco especies se reparten en cuatro familias, con Fabaceae compartida por ANCO y CAPA, por lo que familia no se reporta de forma separada. HAIM y ANCO con una muestra obtienen *F1* de cero en dos particiones, por lo que la *macro-F1* permanece baja y el resultado se mantiene como borrador para INTA Yuto.
 

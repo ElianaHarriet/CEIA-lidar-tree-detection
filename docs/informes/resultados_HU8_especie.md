@@ -14,8 +14,8 @@
 |---|---|---|---|---|
 | **RF tuned** | `425/14/8 balanced` 50 trials | **0,543** | **0,611** `[[0,0,0,0,0],[0,1,2,0,0],[0,0,1,0,0],[0,0,0,0,0],[0,1,0,0,7]]` (8 SCLO/3 ASQU/1 CAPA) | `tuning_results_especie/summary.json:1` / `holdout_especie_111.json:1` |
 | RF default `100/10/2` | `100/10/2` | 0,424 | - | `baseline_results_especie/rf_metrics.json` |
-| XGB default | `100/6/0,1` | **0,452** | - | `baseline_results_especie/summary.json` |
-| XGB tuned `175/11/0,32` | `175/11/0,32` | 0,523 | - |  |
+| XGB del pipeline | `175/11/0,32` | **0,524** | - | `baseline_results_especie/summary.json` |
+| XGB default (histórico) | `100/6/0,1` | 0,452 | - |  |
 | LGBM | `-1` | 0,226 | - |  |
 | PointNet tuned 12x60 `1024 pts` | `lr 0,00023` | 0,185 | - | `pointnet_tuning_especie` |
 | PointNet final 60 épocas | `32 64 128` | **0,137** (folds 0,13/0,15/0,13) | - | `pointnet_results_especie/metrics.json` |

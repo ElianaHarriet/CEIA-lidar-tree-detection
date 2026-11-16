@@ -64,7 +64,7 @@ Principales hallazgos:
 
 ## 4. Discusión
 
-El mejor resultado de 0,705 queda a 0,005 del umbral de 0,70 previsto para familia y resulta defendible con 38 muestras frente a las 120 previstas en el plan. La prueba externa en 0,580 muestra menor generalización al norte respecto de la media de validación cruzada, lo que se explica por el desbalance geográfico en Y. *PointNet++* con 0,567 permanece por debajo del tabular con menos de 50 muestras, lo que confirma que el modelado tabular gana con pocos datos. RGB ya se encuentra integrado en las 111 características y `saturation_mean` en el primer lugar valida el criterio de HU6, aunque la ablación consolidada muestra variación de menos 16,63 puntos por sobreajuste con 38 muestras.
+El mejor resultado de 0,705 queda a 0,005 del umbral de 0,70 previsto para familia y resulta defendible con 38 muestras frente a las 120 previstas en el plan. La prueba externa en 0,580 muestra menor generalización al norte respecto de la media de validación cruzada, lo que se explica por el desbalance geográfico en Y. *PointNet++* con 0,567 permanece por debajo del tabular con menos de 50 muestras, lo que confirma que el modelado tabular gana con pocos datos. RGB ya se encuentra integrado en las 111 características y `saturation_mean` en el primer lugar valida el criterio de HU6, aunque la ablación consolidada muestra variación de menos 1,48 puntos por sobreajuste con 38 muestras.
 
 Para HU8, HAIM y ANCO con una muestra exigen un plan de muestreo hacia al menos 58 muestras totales, con diez casos adicionales de HAIM y ANCO con *GNSS* *RTK* por debajo de un metro en el pedemonte norte, para alcanzar 0,60 de forma estable según `HU8_factibilidad.md`.
 

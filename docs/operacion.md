@@ -18,6 +18,17 @@ uv run python herramientas/scripts/verificar_reproducibilidad.py
 
 Las referencias y sus tolerancias viven en `herramientas/referencia_metricas.json`, versionado en el repositorio. El comando sale con código 1 si hay diferencias, para que pueda usarse como control. Las diferencias esperables y qué revisar cuando aparecen están en la propia salida.
 
+### Etapas congeladas
+
+Tres etapas están `frozen: true`, y por qué:
+
+| Etapa | Por qué |
+|---|---|
+| `train_pointnet` y `train_pointnet_especie` | El modelo 3D se entrena con placa gráfica en el clúster Mendieta. Una corrida local sin GPU no puede reproducirlo, y si se re-ejecutara el resultado real se perdería y quedaría un marcador de posición. Los resultados vigentes son los de la corrida con GPU, integrados con `unc/integrate_pointnet.sh`. Para traerlos: `uv run dvc pull data/06_reporting/pointnet_results` |
+| `param_sweep` | Etapa manual, para recalibrar umbrales de HU5. Sus salidas no se versionan |
+
+Las etapas de ajuste de hiperparámetros (`tune_baselines`) **ya no son etapas del pipeline**: son la herramienta `make tune`, que propone valores para la tabla `train.baselines` de `params.yaml` y se copian a mano.
+
 ## Uso diario con DVC
 
 ```bash

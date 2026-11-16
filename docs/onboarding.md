@@ -41,7 +41,7 @@ Antes de tocar un archivo, conviene tener una idea de qué está mirando esta he
 | Separar cada copa una por una | **Segmentación** | El paso que le dibuja un círculo alrededor de cada árbol, como si lo marcaras con témpera en el campo. |
 | Separar el suelo de la vegetación | **Clasificación** | Distinguir "esto es suelo" de "esto es árbol". |
 | Un alumno que vio 38 árboles ya resueltos | **El modelo** | La IA no aprendió reglas: aprendió de 38 ejemplos. Por eso es honesta y por eso falla con lo que no se le mostró. |
-| La respuesta del alumno, con su margen de duda | **La predicción** | No dice "es quebracho", dice "70 % dominante / 30 % subdominante". |
+| La respuesta del alumno, con su margen de duda | **La predicción** | No dice "es quebracho", dice "70 % dominante / 30 % codominante". |
 
 Y una más, la que engloba a todas: el **pipeline** es una receta con 59 pasos. Si un paso falla, no se tira todo: se retoma desde ese paso.
 
@@ -79,7 +79,7 @@ Este es el resultado principal: los 2.442 árboles detectados, clasificados y co
 
 **Paso 3 — Esto es lo que tenés que ver.**
 
-Si todo salió bien, el lienzo se ve así: el bosque entero desde arriba, con un punto por árbol. Los verdes son del grupo dominante, los naranjas del subdominante, y el fondo es la imagen del vuelo.
+Si todo salió bien, el lienzo se ve así: el bosque entero desde arriba, con un punto por árbol. Los verdes son del grupo dominante, los naranjas del codominante, y el fondo es la imagen del vuelo.
 
 ![Mapa del bosque de Yuto con los 2.442 árboles clasificados por grupo ecológico](assets/mapa_qgis_general.jpg)
 *El predio de Yuto completo. Cada punto es un árbol detectado por el láser y clasificado por el modelo. Las líneas finas grises son las 54 teselas en que se procesó el vuelo; el fondo verde es el bosque visto desde el avión.*
@@ -98,7 +98,7 @@ El panel de la izquierda lista 5 capas, de arriba hacia abajo. El orden importa:
 
 | # | Capa | Qué vas a ver | ¿Viene con el proyecto? |
 |---|---|---|---|
-| 1 | `species_predictions` | Los 2.442 árboles: **verde** = dominante, **naranja** = subdominante | No: necesita el pipeline |
+| 1 | `species_predictions` | Los 2.442 árboles: **verde** = dominante, **naranja** = codominante | No: necesita el pipeline |
 | 2 | `trees` | Puntos tenues de referencia, uno por ápice | No: necesita el pipeline |
 | 3 | `tiles` | El bosque cuadriculado en 54 teselas, en gris | No: necesita el pipeline |
 | 4 | `copas` | Contorno amarillo de las 47 copas medidas en campo | Sí |
@@ -124,16 +124,16 @@ Con el zoom, el fondo se vuelve el detalle del dosel y los contornos amarillos s
 Tocá un punto del mapa con la herramienta de identificar. Se abre una ficha con estos campos:
 
 ![Ficha de atributos de un árbol con los valores del pipeline](assets/ficha_arbol_esquema.png)
-*Así se ve la ficha. Los valores son reales, del árbol número 3 del predio de Yuto: mide 9,51 m de altura, el láser lo tocó en 681 puntos y el modelo lo clasificó como subdominante con 83 % de confianza.*
+*Así se ve la ficha. Los valores son reales, del árbol número 3 del predio de Yuto: mide 9,51 m de altura, el láser lo tocó en 681 puntos y el modelo lo clasificó como codominante con 83 % de confianza.*
 
 | Campo | Qué significa | Cómo lo leés |
 |---|---|---|
 | `treeID` | El número que identifica al árbol. Es su nombre interno y no cambia entre corridas. | Anotalo si vas a ir a campo a buscarlo |
 | `height_m` | Altura sobre el suelo, en metros | Un árbol de 18 m es un árbol grande del dosel |
 | `n_points` | Cuántos puntos del láser lo tocaron | Un número bajo significa "copa chica o difícil de medir" |
-| `predicted_species` | El grupo que le asignó el modelo: **Dominante** o **Subdominante** | Dominante = quebracho colorado o lapacho (sobresalen del dosel). Subdominante = las otras tres especies |
+| `predicted_species` | El grupo que le asignó el modelo: **Dominante** o **Codominante** | Dominante = quebracho colorado o lapacho (sobresalen del dosel). Codominante = quebracho blanco, cebil y guayacán |
 | `prob_Dominante` | Confianza de que sea dominante, de 0 a 1 | Leelo como un termómetro |
-| `prob_Subdominante` | Confianza de que sea subdominante | Siempre suma 1 con el anterior |
+| `prob_Codominante` | Confianza de que sea codominante | Siempre suma 1 con el anterior |
 
 **Cómo leer la confianza.** No es un porcentaje de aciertos: es cuánto se la cree el modelo. La forma intuitiva es "de 100 árboles parecidos a este, el modelo habría puesto unos 70 como dominante". Ojo: el modelo se entrenó con 38 árboles, así que la confianza es orientativa, no una medida exacta. Si dice 0,50 / 0,50, el modelo no sabe.
 
@@ -160,15 +160,15 @@ La necesidad más común: "necesito una lista de N árboles con ciertas caracter
 2. Menú *Capa → Abrir la tabla de atributos*.
 3. Activá el ícono de filtrar (embudo) y escribí la condición. Ejemplos:
    - `"prob_Dominante" > 0.7` → solo los dominantes con confianza alta.
-   - `"height_m" > 15 AND "prob_Subdominante" > 0.7` → subdominantes altos y seguros.
+   - `"height_m" > 15 AND "prob_Codominante" > 0.7` → codominantes altos y seguros.
 4. Con los filtrados, botón derecho sobre la capa → *Guardar como → GeoPackage* para llevártelo.
 
 **Opción B — con los scripts** (si querés automatizar o repetirlo).
 
 ```bash
-# Lista de árboles subdominantes, confianza alta, de más de 10 m de alto
+# Lista de árboles codominantes, confianza alta, de más de 10 m de alto
 uv run --with geopandas python herramientas/scripts/filter_trees.py \
-  --grupo Subdominante --min-prob 0.7 --min-height 10 --output marca.gpkg
+  --grupo Codominante --min-prob 0.7 --min-height 10 --output marca.gpkg
 
 # Recorte de una zona, como una "ventana" sobre el mapa
 uv run --with geopandas python herramientas/scripts/export_subset.py \
@@ -215,7 +215,7 @@ Antes de usar los resultados, conviene saber dónde están los límites. Ninguno
 
 | Lo que **no** hace | Qué hace en su lugar | Por qué |
 |---|---|---|
-| **No clasifica por familia botánica** | Clasifica en **grupo ecológico**: dominante o subdominante | El proyecto pedía hasta 6 categorías, pero con 38 árboles esas clases quedan vacías. El grupo funciona; la familia todavía no. **Antes de usarlo en inventarios oficiales, hay que validar con INTA que el grupo cubre las decisiones que se toman.** |
+| **No clasifica por familia botánica** | Clasifica en **grupo ecológico**: dominante o codominante | El proyecto pedía hasta 6 categorías, pero con 38 árboles esas clases quedan vacías. El grupo funciona; la familia todavía no. **Antes de usarlo en inventarios oficiales, hay que validar con INTA que el grupo cubre las decisiones que se toman.** |
 | **No cuenta los árboles chicos** | Solo cuenta árboles de más de 3 m de altura y con más de 10 m² de copa | Los umbrales apuntan a árboles maduros del dosel. Los arbolitos y el renoval quedan afuera. |
 | **No distingue las 5 especies** | Hay una versión de especie, pero es un **borrador** | Dos de las cinco especies tienen un solo ejemplar etiquetado. No se puede evaluar con un ejemplo. |
 | **No tiene ortomosaico fotogramétrico** | El fondo del mapa es una imagen RGB construida desde el propio láser | El vuelo no tiene fotos georreferenciadas. La imagen no corrige la geometría de cámara y tiene 26 % de celdas transparentes, que son claros de dosel reales y no datos faltantes. |
@@ -299,9 +299,18 @@ Con el vuelo en su sitio:
 uv run dvc repro
 ```
 
-El comando ejecuta las etapas en orden y solo rehace lo que falta o cambió. Si ya está todo calculado, responde `Everything is up to date` y no toca nada.
+El comando ejecuta las 57 etapas del pipeline en orden y solo rehace lo que falta o cambió. Si ya está todo calculado, responde `Everything is up to date` y no toca nada.
 
-**No hay etapas escondidas.** Toda la configuración de los modelos está en un solo archivo (`forest_lidar_pipeline/params.yaml`) y todo lo que produce el pipeline se puede regenerar desde el vuelo crudo. No hay resultados "congelados" que viva en el almacenamiento de alguien más: eso antes frenaba la corrida en una máquina nueva.
+**No hay etapas escondidas.** Toda la configuración de los modelos está en un solo archivo (`forest_lidar_pipeline/params.yaml`) y todo lo que produce el pipeline se puede regenerar desde el vuelo crudo. Antes había etapas congeladas cuyos resultados vivían en el almacenamiento de otra persona, y eso frenaba la corrida en una máquina nueva: ya no.
+
+**La única excepción es el modelo 3D (PointNet++).** Esa etapa está congelada porque se entrena con placa gráfica, en el cluster de la universidad, y una corrida local sin GPU no puede reproducirla. Si el resultado no está en tu máquina, traelo con:
+
+```bash
+cd forest_lidar_pipeline
+uv run dvc pull data/06_reporting/pointnet_results data/06_reporting/pointnet_results_especie
+```
+
+Si no lo tenés y tampoco podés traerlo, el pipeline sigue igual: esas etapas quedan con un marcador de posición y el resto de los resultados es completo.
 
 **Qué esperar:**
 
@@ -441,7 +450,7 @@ Los detalles de mantenimiento y las incidencias frecuentes están en [Operación
 | **Predicción** | Lo que el modelo responde | La respuesta del alumno |
 | **Confianza / probabilidad** | Cuánto duda el modelo de su respuesta | Un termómetro: marca 0,70 cuando está bastante seguro |
 | **Validación cruzada** | Probar con modelos que no vieron cada zona | Ensayar con parciales que el alumno no vio |
-| **Grupo ecológico** | La clasificación en dos: dominante y subdominante | Ordenar canarios en "grandes" y "chicos" |
+| **Grupo ecológico** | La clasificación en dos: dominante y codominante | Ordenar canarios en "grandes" y "chicos" |
 | **GeoPackage (.gpkg)** | Tabla de datos con mapa, la forma más cómoda de mirar los resultados | Una planilla de Excel donde cada fila tiene coordenadas |
 | **LAZ** | Archivo con la forma 3D de cada árbol | Una maqueta de cada árbol, para verla girando en 3D |
 | **EPSG:5346** | El sistema de coordenadas del predio | El huso horario: si no decís cuál, el reloj queda mal |
@@ -460,7 +469,7 @@ Si llegaste hasta acá y tu rol es el de campo, hay una tarea concreta que está
 | Especie | Nombre común | Etiquetados hoy | Conviene llegar a |
 |---|---|---|---|
 | SCLO | Quebracho colorado | 22 | 22 (ya está) |
-| CAPA | Palo blanco | 9 | 14 |
+| CAPA | Guayacán | 9 | 14 |
 | ASQU | Quebracho blanco | 5 | 10 |
 | HAIM | Lapacho rosado | **1** | 11 |
 | ANCO | Cebil | **1** | 11 |
@@ -472,7 +481,7 @@ Con una especie que tiene un solo ejemplo no hay forma de saber si el modelo fun
 
 - **10 de lapacho rosado (HAIM)** — el grupo dominante, el que más falta.
 - **10 de cebil (ANCO)** — el otro que falta.
-- **5 de palo blanco (CAPA)** y **5 de quebracho blanco (ASQU)** — para completar los que están justos.
+- **5 de guayacán (CAPA)** y **5 de quebracho blanco (ASQU)** — para completar los que están justos.
 
 **Por qué 20 y por qué esas proporciones.** La evaluación divide el predio en 3 zonas contiguas. Con 5 especies, hace falta al menos 10 ejemplos de cada especie prioritaria para que en cada zona haya 3 o 4 casos y el resultado deje de depender del azar. Con 58 árboles en total se cumple, y además queda margen para una prueba en una zona aparte.
 
