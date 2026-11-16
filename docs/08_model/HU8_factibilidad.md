@@ -2,7 +2,7 @@
 
 > Documento actualizado en septiembre de 2026 con los resultados de la primera versión del proyecto.
 > Integrado en `main` tras la rama `hu8-especie`.
-> Datos: `fold_assignments.csv` con 38 filas (SCLO 22, CAPA 9, ASQU 5, HAIM 1 y ANCO 1) con `max_distance_m` en 7,0 metros (frente a 34 con 5,0 metros, con cuatro vínculos adicionales: dos CAPA y dos SCLO). Grupo con 23 dominantes y 15 subdominantes.
+> Datos: `fold_assignments.csv` con 38 filas (SCLO 22, CAPA 9, ASQU 5, HAIM 1 y ANCO 1) con `max_distance_m` en 7,0 metros (frente a 34 con 5,0 metros, con cuatro vínculos adicionales: dos CAPA y dos SCLO). Grupo con 23 dominantes y 15 codominantes.
 
 ## Introducción
 
@@ -21,7 +21,7 @@ El acta HU8 exige un mínimo de muestras por especie prioritaria dentro de seis 
 | Especie | n | Estado | Comentario |
 |---|---|---|---|
 | SCLO (quebracho colorado, *Anacardiaceae*) | 22 | suficiente | Suficiente para validación cruzada con tres particiones y prueba externa |
-| CAPA (palo blanco, *Rubiaceae*) | 9 | limitado | Tres particiones con tres por validación, justo |
+| CAPA (guayacán, *Fabaceae*) | 9 | limitado | Tres particiones con tres por validación, justo |
 | ASQU (quebracho blanco, *Apocynaceae*) | 5 | mínimo | Uno a dos por validación, alta varianza |
 | HAIM (lapacho, *Bignoniaceae*) | 1 | insuficiente | Un solo ejemplar en partición cero, F1 en 0 en dos particiones |
 | ANCO (cebil, *Fabaceae*) | 1 | insuficiente | Idéntico a HAIM, F1 en 0 |

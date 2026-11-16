@@ -5,7 +5,7 @@ El pipeline evaluo el modelo contra 38 arboles etiquetados a mano y reporto un
 accuracy. Este script responde la pregunta que queda: *cuales* son esos arboles y
 *donde* se equivoco, para poder ir a mirarlos.
 
-    field_disagreements.py --level grupo                 # grupo: Dominante/Subdominante
+    field_disagreements.py --level grupo                 # grupo: Dominante/Codominante
     field_disagreements.py --level especie --output discrepancias.gpkg
 
 Tres cosas que este script no esconde:
@@ -384,7 +384,7 @@ def main():
     # Confusion: filas y columnas tienen que ser del mismo nivel, o el
     # cruzamiento no es la matriz de la comparacion que se acaba de reportar.
     # Con --level especie, cruzar grupo_campo contra un predicho de especie
-    # mezcla Dominante/Subdominante con SCLO/CAPA y no se lee como un error.
+    # mezcla Dominante/Codominante con SCLO/CAPA y no se lee como un error.
     col_campo = "grupo_campo" if args.level == "grupo" else "especie_campo"
     print()
     print(f"confusion a nivel {args.level}, campo (fila) contra predicho (columna):")

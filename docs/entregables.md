@@ -8,7 +8,7 @@ Esta guía está pensada para que el equipo pueda usar los resultados sin depend
 
 | Archivo | Tamaño aproximado | Contenido | Apertura recomendada |
 |---|---|---|---|
-| `species_predictions.gpkg` | 492 kilobytes con 2442 filas | Grupo ecológico por árbol con probabilidad por clase y geometría del ápice. HU7 con dominante y subdominante. | QGIS |
+| `species_predictions.gpkg` | 492 kilobytes con 2442 filas | Grupo ecológico por árbol con probabilidad por clase y geometría del ápice. HU7 con dominante y codominante. | QGIS |
 | `species_predictions_especie.gpkg` | 492 kilobytes con 2442 filas | Misma estructura para HU8 con cinco especies como borrador. | QGIS |
 | `predicted_las/` | 2.443 archivos (2.442 LAZ, uno por árbol, más `species_mapping.json`) con 1,6 gigabytes en total | Un archivo por árbol con puntos etiquetados por identificador. Cada archivo conserva la altura sobre el suelo y el color. | CloudCompare con `laspy` |
 | `predicted_las_especie/` | 2.443 archivos (2.442 LAZ más `species_mapping.json`) | Variante por especie. | Idem |
@@ -20,7 +20,7 @@ Esta guía está pensada para que el equipo pueda usar los resultados sin depend
 ## Apertura en QGIS en tres pasos
 
 1. Abrir QGIS y elegir capa, añadir capa y vector, seleccionar `species_predictions.gpkg` y confirmar el sistema `EPSG:5346`.
-2. En propiedades y simbología elegir categorizado por `predicted_species` con verde para dominante y naranja para subdominante.
+2. En propiedades y simbología elegir categorizado por `predicted_species` con verde para dominante y naranja para codominante.
 3. En etiquetas elegir `prob_Dominante` con opacidad completa por encima de `0,7` y semitransparente entre `0,5` y `0,7`.
 
 Para verificar sin QGIS:
@@ -36,15 +36,15 @@ La herramienta `export_predicted_las` genera un LAZ por árbol (2.442 archivos, 
 
 ## Schema de predicciones con ejemplos
 
-El producto final de HU7 es una categoría por árbol en una tabla: `species_predictions/predictions.csv` con columnas `treeID`, `predicted_species`, `prob_Dominante` y `prob_Subdominante` (2.442 filas). Ejemplo real:
+El producto final de HU7 es una categoría por árbol en una tabla: `species_predictions/predictions.csv` con columnas `treeID`, `predicted_species`, `prob_Dominante` y `prob_Codominante` (2.442 filas). Ejemplo real:
 
 ```text
-treeID,predicted_species,prob_Dominante,prob_Subdominante
-3,Subdominante,0.14,0.86
-4,Subdominante,0.15,0.79
+treeID,predicted_species,prob_Dominante,prob_Codominante
+3,Codominante,0.14,0.86
+4,Codominante,0.15,0.79
 6,Dominante,0.50,0.50
-7,Subdominante,0.23,0.77
-8,Subdominante,0.27,0.73
+7,Codominante,0.23,0.77
+8,Codominante,0.27,0.73
 ```
 
 Se genera con:

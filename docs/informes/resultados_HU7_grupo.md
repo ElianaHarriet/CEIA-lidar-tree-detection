@@ -3,11 +3,11 @@
 > **Documento vigente - resultados de HU7 a nivel grupo de septiembre de 2026. Sincronizado con `consolidated_report.json` (n=38 a 7,0 m, 2442 árboles, 111 características).**
 >
 > Capítulo 4.2-4.3 - Ensayos y Resultados - Estructura `Estructuras Memoria Tecnica.csv:4` (5.1 Logros, 4.2 Evaluación, 4.3 Análisis de errores) y `Plantilla-para-memoria/Chapters/Capitulo4.tex`.
-> **Datos:** `n=38` con `max_distance_m 7,0` (vs 34 con 5,0) - 23 Dominante (HAIM Bignoniaceae + SCLO Anacardiaceae) / 15 Subdominante (ASQU Apocynaceae + ANCO Fabaceae + CAPA Rubiaceae), `fold_assignments.csv:38` 3 folds Y-contiguous 13/13/12.
+> **Datos:** `n=38` con `max_distance_m 7,0` (vs 34 con 5,0) - 23 Dominante (HAIM Bignoniaceae + SCLO Anacardiaceae) / 15 Codominante (ASQU Apocynaceae + ANCO Fabaceae + CAPA Rubiaceae), `fold_assignments.csv:38` 3 folds Y-contiguous 13/13/12.
 
 ## Plan de Evaluación (4.1)
 
-**Métrica primaria:** `macro-F1` (promedio no ponderado por clase, Charter `HU7:666` `≥0,70` aspirado familia, `≥0,50` HU7). **Secundaria:** `balanced_accuracy` (mean recall), `accuracy`, `per_class F1` y `confusion_matrix` 2x2. **Validación:** `spatial CV 3 folds Y-contiguous` (`spatial_split.py:99`) + `hold-out 26 train (folds 0+1 Sur/Centro) / 12 test (fold 2 Norte, `holdout_assignments.csv:38` 8 Dominante/4 Subdominante)` sin leakage (`evaluate_holdout.py:1` entrena solo en train). `seed 42`, `class_weight balanced_subsample`.
+**Métrica primaria:** `macro-F1` (promedio no ponderado por clase, Charter `HU7:666` `≥0,70` aspirado familia, `≥0,50` HU7). **Secundaria:** `balanced_accuracy` (mean recall), `accuracy`, `per_class F1` y `confusion_matrix` 2x2. **Validación:** `spatial CV 3 folds Y-contiguous` (`spatial_split.py:99`) + `hold-out 26 train (folds 0+1 Sur/Centro) / 12 test (fold 2 Norte, `holdout_assignments.csv:38` 8 Dominante/4 Codominante)` sin leakage (`evaluate_holdout.py:1` entrena solo en train). `seed 42`, `class_weight balanced_subsample`.
 
 ## Evaluación del Modelo (4.2)
 
@@ -21,17 +21,17 @@
 
 **Canónico prolijo para tesis:** `0,705` (111, tuned, unbiased) - a 0,005 de `0,70` familia, defendible con `n=38`. `0,783` con 10 feats queda fuera por leakage (rank sobre todo `n=38`). `n=120` Charter no alcanzado; con `n=38` el techo honesto es `~0,70`.
 
-**Per-fold HU7 (RF 275/16/6):** 0: 0,690 [0,714,0,666] (9/4), 1: **0,845** [0,857,0,833] (6/7, mejor balance), 2: 0,580 [0,545,0,615] (8/4, hold-out Norte, 5 Dominante→Subdominante). **Confusión total CV:** `[[14,9],[2,13]]` - 9 Dominante → Subdominante es el error principal.
+**Per-fold HU7 (RF 275/16/6):** 0: 0,690 [0,714,0,666] (9/4), 1: **0,845** [0,857,0,833] (6/7, mejor balance), 2: 0,580 [0,545,0,615] (8/4, hold-out Norte, 5 Dominante→Codominante). **Confusión total CV:** `[[14,9],[2,13]]` - 9 Dominante → Codominante es el error principal.
 
-**Hold-out 26/12** (`holdout_grupo_111_tuned.json:1`): `0,580` `[[3,5],[0,4]]` - 5 Dominante predichos como Subdominante, indica generalización Norte más baja que CV mean.
+**Hold-out 26/12** (`holdout_grupo_111_tuned.json:1`): `0,580` `[[3,5],[0,4]]` - 5 Dominante predichos como Codominante, indica generalización Norte más baja que CV mean.
 
 **PointNet grupo:** `tuning 0,593` → `final 0,566` (folds 0,566/0,512/0,621) por debajo de RF, confirma que con `n=38` 3D no supera tabular; `finetuned 0,527` con `freeze 2` no mejora.
 
 ## Análisis de Errores (4.3)
 
-- **Dominante → Subdominante (9 casos CV):** emergentes de altura media 12-15 m con `area_m2` pequeña y `saturation_mean` baja, confundidos con Subdominante intermedio. Ver `feature_importances` top `saturation_mean 0,12, intensity_cv 0,11, height_m 0,10`.
-- **Subdominante → Dominante (2 casos):** CAPA/ASQU altos con `height_m` y `area_m2` grandes.
-- **Patrón espacial:** fold 2 Norte concentra `Subdominante` (CAPA) → más errores `Dominante→Subdominante`. Fold 1 Centro más balanceado rinde 0,845.
+- **Dominante → Codominante (9 casos CV):** emergentes de altura media 12-15 m con `area_m2` pequeña y `saturation_mean` baja, confundidos con Codominante intermedio. Ver `feature_importances` top `saturation_mean 0,12, intensity_cv 0,11, height_m 0,10`.
+- **Codominante → Dominante (2 casos):** CAPA/ASQU altos con `height_m` y `area_m2` grandes.
+- **Patrón espacial:** fold 2 Norte concentra `Codominante` (CAPA) → más errores `Dominante→Codominante`. Fold 1 Centro más balanceado rinde 0,845.
 
 ## Reproducibilidad
 

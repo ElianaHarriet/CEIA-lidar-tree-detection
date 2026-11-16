@@ -6,7 +6,7 @@
 
 * **Propiedad:** los datos LiDAR y de campo pertenecen a la institución y se usan con permiso previo. La publicación de resultados requiere autorización.
 * **Privacidad:** los archivos con información de acceso al clúster se excluyen del repositorio mediante `.gitignore`.
-* **Sesgo:** con 38 árboles etiquetados, dos especies con un solo ejemplar no pueden evaluarse de forma confiable. La agrupación en dominante con 23 y subdominante con 15 mitiga el desbalance.
+* **Sesgo:** con 38 árboles etiquetados, dos especies con un solo ejemplar no pueden evaluarse de forma confiable. La agrupación en dominante con 23 y codominante con 15 mitiga el desbalance.
 * **Reproducibilidad:** el pipeline con 57 etapas definidas en `dvc.yaml`, los archivos `params.yaml`, `dvc.lock` y `uv.lock` y el plan de commits garantizan la trazabilidad.
 
 ## Gestión de riesgos

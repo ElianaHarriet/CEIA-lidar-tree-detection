@@ -34,9 +34,9 @@ Para facilitar la lectura no técnica: la *macro-F1* es el promedio no ponderado
 Las cinco especies colapsan en dos grupos según hábito y rol en el bosque, definidos en `config/taxonomy.yaml`:
 
 * dominante y emergente del dosel: HAIM, lapacho de la familia Bignoniaceae, y SCLO, quebracho colorado de la familia Anacardiaceae, con 23 individuos;
-* subdominante de sotobosque y estrato intermedio: ASQU, quebracho blanco de la familia Apocynaceae, ANCO, cebil de la familia Fabaceae, y CAPA, palo blanco de la familia Rubiaceae, con 15 individuos.
+* codominante, dosel general no emergente: ASQU, quebracho blanco de la familia Apocynaceae, ANCO, cebil de la familia Fabaceae, y CAPA, guayacán de la familia Fabaceae, con 15 individuos.
 
-Por qué grupos y no familia: en este conjunto, familia es uno a uno con especie, es decir cinco especies corresponden a cinco familias, sin ganancia frente al desbalance. El agrupamiento ecológico reduce a dos clases más balanceadas, mejora la potencia estadística y mantiene relevancia para el manejo forestal de INTA Yuto. La taxonomía completa de especie a familia se preserva en `config/taxonomy.yaml` y puede usarse con `--taxonomy-level familia` cuando haya más especies por familia.
+Por qué grupos y no familia: en este conjunto las cinco especies se reparten en cuatro familias, porque ANCO y CAPA comparten Fabaceae, así que familia apenas reduce una clase y no aporta frente al desbalance. El agrupamiento ecológico reduce a dos clases más balanceadas, mejora la potencia estadística y mantiene relevancia para el manejo forestal de INTA Yuto. La taxonomía completa de especie a familia se preserva en `config/taxonomy.yaml` y puede usarse con `--taxonomy-level familia` cuando haya más especies por familia.
 
 ### Especie como borrador para HU8
 
@@ -117,7 +117,7 @@ taxonomy:
 En `config/taxonomy.yaml`:
 
 * `species_to_family` con cinco mapeos validados con INTA Yuto;
-* `species_to_group` con HAIM y SCLO en dominante con 23 casos y ASQU, ANCO y CAPA en subdominante con 15 casos;
+* `species_to_group` con HAIM y SCLO en dominante con 23 casos y ASQU, ANCO y CAPA en codominante con 15 casos;
 * para reentrenar a especie: `uv run python steps/08_model/train_baselines.py --taxonomy-level especie ...`.
 
 ## Algoritmos y configuración de modelado
@@ -209,7 +209,7 @@ HU7 implementa *PointNet++* sobre nubes por árbol extraídas con `load_tree_clo
 
 ### Spatial split
 
-El spatial split contiguo en Y con tres particiones asigna grupos de forma geográfica para evitar fuga espacial, a diferencia de la validación estratificada de HU6. La distribución actual por grupo es: partición cero con diez dominantes y dos subdominantes, partición uno con cuatro dominantes y siete subdominantes, y partición dos con siete dominantes y cuatro subdominantes, según `data/06_reporting/fold_assignments.csv`.
+El spatial split contiguo en Y con tres particiones asigna grupos de forma geográfica para evitar fuga espacial, a diferencia de la validación estratificada de HU6. La distribución actual por grupo es: partición cero con diez dominantes y dos codominantes, partición uno con cuatro dominantes y siete codominantes, y partición dos con siete dominantes y cuatro codominantes, según `data/06_reporting/fold_assignments.csv`.
 
 ### Entrenamiento de líneas de base
 
@@ -243,7 +243,7 @@ Con solo 38 muestras etiquetadas frente a 111 características, el sobreajuste p
 
 ### Resultados
 
-HU7 por grupos ecológicos con dos clases y spatial cross-validation en tres particiones, con 38 muestras a 7,0 metros y 23 dominantes y 15 subdominantes, según `consolidated_report.json` de septiembre de 2026 con `train.taxonomy.level` en grupo:
+HU7 por grupos ecológicos con dos clases y spatial cross-validation en tres particiones, con 38 muestras a 7,0 metros y 23 dominantes y 15 codominantes, según `consolidated_report.json` de septiembre de 2026 con `train.taxonomy.level` en grupo:
 
 | Modelo | *macro-F1* | Desvío | Exactitud balanceada | Cantidad de características | Nota |
 |---|---|---|---|---|---|
@@ -254,7 +254,7 @@ HU7 por grupos ecológicos con dos clases y spatial cross-validation en tres par
 | *PointNet++* tuneado con 12 por 60 | 0,567 con desvío 0,044 | 0,044 | 0,585 | no aplica | `pointnet_results/` con 2.048 puntos y capas `32 64 128 256`, final 60 épocas |
 | *PointNet++* final | 0,567 con desvío 0,044 | 0,044 | 0,585 | no aplica | tres particiones con 0,567, 0,513 y 0,621 |
 
-Canónico para tesis: 0,705 con 111 características y 38 muestras queda como `baseline_results_grupo/` y `species_predictions` con 23 dominantes y 15 subdominantes en entrenamiento.
+Canónico para tesis: 0,705 con 111 características y 38 muestras queda como `baseline_results_grupo/` y `species_predictions` con 23 dominantes y 15 codominantes en entrenamiento.
 
 ```{warning}
 El valor de 0,78 con diez características queda fuera de tabla por fuga: el *ranking* se calculó sobre las 38 muestras completas. No es comparable con los valores canónicos de esta tabla.
@@ -272,13 +272,13 @@ HU8 borrador por especie con cinco clases y ese mismo corte de 38 muestras con 2
 | *XGBoost* por defecto | 0,452 contra 0,39 con 34 muestras |
 | *LightGBM* | 0,086 |
 
-Las cinco especies colapsan en cinco familias con correspondencia uno a uno, por lo que familia no se reporta de forma separada. HAIM y ANCO con una muestra obtienen *F1* de cero en dos particiones, por lo que la *macro-F1* permanece baja y el resultado se mantiene como borrador para INTA Yuto.
+Las cinco especies se reparten en cuatro familias, con Fabaceae compartida por ANCO y CAPA, por lo que familia no se reporta de forma separada. HAIM y ANCO con una muestra obtienen *F1* de cero en dos particiones, por lo que la *macro-F1* permanece baja y el resultado se mantiene como borrador para INTA Yuto.
 
 Nota: *LightGBM* obtiene *macro-F1* muy inferior con pocas muestras y `max_depth` en -1 sobreajusta a los spatial splits.
 
 ### Predicción sobre el bosque completo
 
-La etapa `predict_species` usa el mejor modelo según *macro-F1* en spatial cross-validation, que para HU7 corresponde a Random Forest, para inferir grupo sobre los 2442 árboles. La salida es `predictions.csv` con columnas `treeID` y `predicted_species`, que contiene dominante o subdominante cuando el nivel es grupo, y probabilidades `prob_Dominante` y `prob_Subdominante`.
+La etapa `predict_species` usa el mejor modelo según *macro-F1* en spatial cross-validation, que para HU7 corresponde a Random Forest, para inferir grupo sobre los 2442 árboles. La salida es `predictions.csv` con columnas `treeID` y `predicted_species`, que contiene dominante o codominante cuando el nivel es grupo, y probabilidades `prob_Dominante` y `prob_Codominante`.
 
 Para especie como borrador:
 

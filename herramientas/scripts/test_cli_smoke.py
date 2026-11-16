@@ -147,7 +147,7 @@ def test_filter_trees_reports_missing_columns(tmp_path):
 def test_site_summary_especie_has_no_zero_columns(tmp_path):
     """Con --level especie las columnas de clase no pueden quedar en cero.
 
-    Regresion: las columnas estavam fijas a Dominante/Subdominante, asi que
+    Regresion: las columnas estavam fijas a Dominante/Codominante, asi que
     con predicciones de especie la tabla por tesela salia entera en ceros.
     """
     out = tmp_path / "especie.csv"
@@ -156,7 +156,7 @@ def test_site_summary_especie_has_no_zero_columns(tmp_path):
     import pandas as pd
     df = pd.read_csv(out)
     assert "Dominante" not in df.columns
-    assert "Subdominante" not in df.columns
+    assert "Codominante" not in df.columns
     assert df["SCLO"].sum() > 0
     assert df["CAPA"].sum() > 0
 
@@ -169,7 +169,7 @@ def test_site_summary_grupo_still_has_group_columns(tmp_path):
     assert r.returncode == 0, r.stderr
     import pandas as pd
     df = pd.read_csv(out)
-    assert {"Dominante", "Subdominante"} <= set(df.columns)
+    assert {"Dominante", "Codominante"} <= set(df.columns)
     assert df["Dominante"].sum() > 0
 
 
@@ -332,7 +332,7 @@ def test_common_loads_taxonomy():
     c = _common()
     tax = c.load_taxonomy()
     assert tax["species_to_group"]["HAIM"] == "Dominante"
-    assert tax["species_to_group"]["ASQU"] == "Subdominante"
+    assert tax["species_to_group"]["ASQU"] == "Codominante"
     assert c.grupo_de_especie("SCLO", tax) == "Dominante"
     assert c.especies_de_grupo("Dominante", tax) == ["HAIM", "SCLO"]
 
@@ -369,7 +369,7 @@ def test_qgis_palette_matches_common():
     como value="26,107,60,255", y el test tiene que aguantar ambos.
     """
     c = _common()
-    qml = ROOT / "herramientas" / "qgis" / "estilos" / "dominante_subdominante.qml"
+    qml = ROOT / "herramientas" / "qgis" / "estilos" / "dominante_codominante.qml"
     qgs = ROOT / "herramientas" / "qgis" / "INTA_Bosque_Yuto.qgs"
     esperado = sorted(f"{int(col[1:3], 16)},{int(col[3:5], 16)},"
                       f"{int(col[5:7], 16)},255"
@@ -684,16 +684,16 @@ def _disagree_mod():
 
 
 TAXONOMIA = {"species_to_group": {"SCLO": "Dominante", "HAIM": "Dominante",
-                                  "ASQU": "Subdominante"},
+                                  "ASQU": "Codominante"},
              "group_members": {"Dominante": ["SCLO", "HAIM"],
-                               "Subdominante": ["ASQU"]}}
+                               "Codominante": ["ASQU"]}}
 
 
 def test_grupo_de_predicho_traduce_codigo_y_acepta_grupo():
     """Con --level especie hay que traducir el codigo; con --level grupo no."""
     m = _disagree_mod()
     assert m.grupo_de_predicho("SCLO", TAXONOMIA) == "Dominante"
-    assert m.grupo_de_predicho("ASQU", TAXONOMIA) == "Subdominante"
+    assert m.grupo_de_predicho("ASQU", TAXONOMIA) == "Codominante"
     # ya viene como grupo: se deja igual
     assert m.grupo_de_predicho("Dominante", TAXONOMIA) == "Dominante"
     # desconocido: None, no una exception
@@ -817,8 +817,8 @@ def test_write_output_incluye_las_columnas_de_coincidencia(tmp_path):
     import pandas as pd
     gdf = gpd.GeoDataFrame(
         {"Arbol": [1, 2], "especie_campo": ["SCLO", "ASQU"],
-         "grupo_campo": ["Dominante", "Subdominante"], "treeID": [10, 11],
-         "predicho": ["SCLO", "CAPA"], "grupo_predicho": ["Dominante", "Subdominante"],
+         "grupo_campo": ["Dominante", "Codominante"], "treeID": [10, 11],
+         "predicho": ["SCLO", "CAPA"], "grupo_predicho": ["Dominante", "Codominante"],
          "distance_m": [0.4, 0.9], "coincide_especie": [True, False],
          "coincide_grupo": [True, True], "coincide": [True, True],
          "geometry": gpd.points_from_xy([1.0, 2.0], [3.0, 4.0])},

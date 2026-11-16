@@ -109,7 +109,7 @@ species_predictions.gpkg  # 2442 árboles para abrir en QGIS
 predicted_las/  # 2443 archivos (2442 LAZ, uno por árbol, más species_mapping.json)
 ```
 
-Para abrir `species_predictions.gpkg` en QGIS: capa, añadir capa vectorial, seleccionar el archivo, elegir el sistema EPSG:5346 y simbolizar por `predicted_species` con las categorías dominante y subdominante.
+Para abrir `species_predictions.gpkg` en QGIS: capa, añadir capa vectorial, seleccionar el archivo, elegir el sistema EPSG:5346 y simbolizar por `predicted_species` con las categorías dominante y codominante.
 
 ## Consultar la wiki
 

@@ -9,7 +9,7 @@ Si todavía no abriste la herramienta, la [guía de onboarding](onboarding.md) t
 
 ## Resumen en lenguaje accesible
 
-El sistema clasifica cada árbol en dos grupos ecológicos. El grupo dominante reúne quebracho colorado y lapacho, que sobresalen del dosel. El subdominante reúne las tres especies restantes. Esta división responde a la necesidad de contar con clases balanceadas cuando el número de árboles etiquetados es reducido.
+El sistema clasifica cada árbol en dos grupos ecológicos. El grupo dominante reúne quebracho colorado y lapacho, que sobresalen del dosel. El codominante reúne las tres especies restantes. Esta división responde a la necesidad de contar con clases balanceadas cuando el número de árboles etiquetados es reducido.
 
 Con los 38 árboles etiquetados disponibles, el modelo principal acierta en siete de cada diez casos cuando se promedia la spatial cross-validation y en seis de cada diez cuando se evalúa en una zona desconocida para el modelo, apartada exclusivamente para prueba al norte del predio. Ese segundo seis de cada diez equivale a acertar 7 de 12 árboles: con una muestra tan chica, un solo árbol cambia el resultado ocho puntos y el margen de error es amplio. Sirve para confirmar que el modelo generaliza a una zona que no vio, no para afirmar una precisión exacta. La versión que intenta distinguir las cinco especies por separado aún necesita más ejemplos; la estimación indica un mínimo de 58 árboles bien distribuidos para alcanzar un desempeño estable.
 
@@ -41,19 +41,19 @@ Se evaluó un Random Forest con 111 variables por árbol y ajuste de hiperparám
 
 | Modelo | Validación cruzada | Prueba en zona desconocida para el modelo | Entrenamiento con 38 árboles |
 |---|---|---|---|
-| Random Forest ajustado | 0,705 en macro F1 con variación de 0,109 | 0,580 con precisión por clase de 1,00 para dominante y 0,44 para subdominante | 0,972 |
+| Random Forest ajustado | 0,705 en macro F1 con variación de 0,109 | 0,580 con precisión por clase de 1,00 para dominante y 0,44 para codominante | 0,972 |
 | XGBoost | 0,576 con variación de 0,188 | 0,486 | 1,000 |
 | LightGBM | 0,386 con variación de 0,026 | 0,400 | 0,283 |
 | PointNet para grupo | 0,567 con variación de 0,044 | 0,400 | 0,696 |
 
 > Con la rama `feat/holdout-all-models` del 10 al 11 de septiembre de 2026 la prueba en zona desconocida y el entrenamiento con 38 se ejecutan de forma automática para todos los modelos. La zona reservada es la misma para cada modelo con 26 para entrenamiento y 12 para prueba.
 
-La validación cruzada promedia los tres pliegues. Los valores por pliegue son 0,690, 0,845 y 0,580 para el pliegue norte, que concentra ocho árboles dominantes y cuatro subdominantes. Esa variabilidad explica la diferencia entre el promedio de 0,705 y el resultado de 0,580 en la zona norte, que es la más exigente.
+La validación cruzada promedia los tres pliegues. Los valores por pliegue son 0,690, 0,845 y 0,580 para el pliegue norte, que concentra ocho árboles dominantes y cuatro codominantes. Esa variabilidad explica la diferencia entre el promedio de 0,705 y el resultado de 0,580 en la zona norte, que es la más exigente.
 
 La prueba en zona norte utiliza 26 árboles para entrenar y 12 para evaluar, sin mezcla entre zonas. El entrenamiento con los 38 árboles alcanza 0,972, un valor alto que indica buen ajuste a los datos vistos, pero que no refleja la generalización a zonas nuevas. Por eso el valor de referencia para la toma de decisiones es el de la zona norte.
 
 ![Matriz de confusión para grupo ecológico](assets/confusion_grupo.png)
-*Matriz de confusión normalizada para grupo ecológico. Cada celda indica la proporción de árboles asignados a cada categoría. La diagonal muestra los aciertos. La matriz agregada de validación cruzada es 14 aciertos para dominante, 9 errores hacia subdominante, 2 errores hacia dominante y 13 aciertos para subdominante.*
+*Matriz de confusión normalizada para grupo ecológico. Cada celda indica la proporción de árboles asignados a cada categoría. La diagonal muestra los aciertos. La matriz agregada de validación cruzada es 14 aciertos para dominante, 9 errores hacia codominante, 2 errores hacia dominante y 13 aciertos para codominante.*
 
 ## Especie con cinco clases
 
@@ -76,12 +76,12 @@ La integración de información de color se evaluó con un esquema de ablación 
 
 El análisis de errores busca responder dónde se equivoca el modelo y por qué.
 
-* **Falsos positivos y falsos negativos:** cinco árboles dominantes se asignaron como subdominantes en la prueba de 12 casos. No hubo subdominantes asignados como dominantes. Ese patrón se repite en los cinco errores de la validación cruzada con 38 árboles.
+* **Falsos positivos y falsos negativos:** cinco árboles dominantes se asignaron como codominantes en la prueba de 12 casos. No hubo codominantes asignados como dominantes. Ese patrón se repite en los cinco errores de la validación cruzada con 38 árboles.
 * **Zona:** la tesela del bloque norte con coordenadas (4, 3) tuvo 67 por ciento de error con tres árboles.
 * **Altura:** los errores se concentraron entre 15 y 20 metros con 62 por ciento de casos, mientras que entre 12 y 15 y por encima de 20 metros no hubo errores.
 * **Densidad:** la densidad de 150 a 220 puntos por metro cuadrado concentró 44 por ciento de errores.
 
-A nivel de especie, lapacho y quebracho se confundieron con especies del subdominante en dos y un caso, respectivamente. El umbral de decisión se mantuvo en 0,5 sin calibración posterior, ya que el tamaño de muestra no permite ajustar umbrales de forma estable.
+A nivel de especie, lapacho y quebracho se confundieron con especies del codominante en dos y un caso, respectivamente. El umbral de decisión se mantuvo en 0,5 sin calibración posterior, ya que el tamaño de muestra no permite ajustar umbrales de forma estable.
 
 ![Mapa de errores en el predio](assets/error_map.png)
 *Mapa de errores en la zona de prueba. Cada punto es un árbol del conjunto de 12. Los colores distinguen aciertos y errores por tipo. La concentración en el bloque norte se observa en la agrupación superior.*

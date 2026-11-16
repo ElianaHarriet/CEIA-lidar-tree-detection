@@ -2,7 +2,7 @@
 
 > **Documento vigente - resultados de HU8 a nivel especie de septiembre de 2026 (5 clases, aspirational, n=38 a 7,0 m, 2442 árboles). Sincronizado con `consolidated_report.json`. Requiere ampliación a n≥58 para estabilidad.**
 >
-> Capítulo 4.2-4.3 - `Estructuras Memoria Tecnica.csv:4` y `Plantilla-para-memoria`. **Datos:** `n=38` (22 SCLO Anacardiaceae / 9 CAPA Rubiaceae / 5 ASQU Apocynaceae / 1 HAIM Bignoniaceae / 1 ANCO Fabaceae, `fold_assignments.csv:38` 13/13/12) con `max_distance_m 7,0`.
+> Capítulo 4.2-4.3 - `Estructuras Memoria Tecnica.csv:4` y `Plantilla-para-memoria`. **Datos:** `n=38` (22 SCLO Anacardiaceae / 9 CAPA Fabaceae / 5 ASQU Apocynaceae / 1 HAIM Bignoniaceae / 1 ANCO Fabaceae, `fold_assignments.csv:38` 13/13/12) con `max_distance_m 7,0`.
 
 ## Plan de Evaluación (4.1)
 
@@ -27,7 +27,7 @@
 ## Análisis de Errores (4.3)
 
 - **HAIM/ANCO (n=1):** F1 0 en 2 folds - no aprendibles, solo sirven para informe de factibilidad.
-- **ASQU (n=5):** F1 0,3, confundido con CAPA/SCLO por `intensity_cv` y `saturation_mean` intermedios (Apocynaceae vs Rubiaceae/Anacardiaceae).
+- **ASQU (n=5):** F1 0,3, confundido con CAPA/SCLO por `intensity_cv` y `saturation_mean` intermedios (Apocynaceae vs Fabaceae/Anacardiaceae).
 - **CAPA→SCLO (2) y SCLO→CAPA (1):** Fabaceae vs Anacardiaceae con `area_m2, height_m` solapados; fold 1 Centro es el más difícil (macro 0,40 vs 0,54).
 - **Espacial:** test Norte sin HAIM/ANCO infla hold-out a 0,611, no representativo.
 

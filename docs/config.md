@@ -70,21 +70,21 @@ El archivo `config/taxonomy.yaml` define cómo se agrupan las especies.
 ```yaml
 species_to_family:
   SCLO: Anacardiaceae
-  CAPA: Rubiaceae
+  CAPA: Fabaceae
   ASQU: Apocynaceae
   HAIM: Bignoniaceae
   ANCO: Fabaceae
 species_to_group:
   SCLO: Dominante
   HAIM: Dominante
-  ASQU: Subdominante
-  ANCO: Subdominante
-  CAPA: Subdominante
+  ASQU: Codominante
+  ANCO: Codominante
+  CAPA: Codominante
 expected_species: [SCLO, CAPA, ASQU, HAIM, ANCO]
-expected_groups: [Dominante, Subdominante]
+expected_groups: [Dominante, Codominante]
 ```
 
-El grupo dominante reúne 23 individuos que emergen del dosel superior. El subdominante reúne 15 individuos de estratos más bajos. Cambiar `level` de `grupo` a `especie` en `params.yaml` activa la clasificación en cinco clases. El archivo de taxonomía es el único lugar donde se edita la definición de grupos.
+El grupo dominante reúne 23 individuos que emergen del dosel superior. El codominante reúne 15 individuos de estratos más bajos. Cambiar `level` de `grupo` a `especie` en `params.yaml` activa la clasificación en cinco clases. El archivo de taxonomía es el único lugar donde se edita la definición de grupos.
 
 ## Qué tocar según el objetivo
 
@@ -164,7 +164,7 @@ La instalación con `uv sync --all-groups` descarga todas las dependencias. La p
 ## Consejos de uso
 
 * Antes de reejecutar etapas pesadas como `tiling` o `generate_dtm`, ejecutar `uv run dvc repro --dry` para ver qué se reejecutará.
-* La taxonomía en `grupo` es uno a uno con familia botánica en este conjunto, ya que cada familia aparece una sola vez. Se mantiene el nombre `grupo` para no confundir el alcance con una clasificación por familia en sentido taxonómico amplio.
+* La taxonomía en `grupo` no coincide con la familia botánica: cinco especies se reparten en cuatro familias, porque ANCO y CAPA comparten Fabaceae. Se mantiene el nombre `grupo` para no confundir el alcance con una clasificación por familia en sentido taxonómico amplio.
 * El ajuste de hiperparámetros ya no es una etapa del pipeline: es `make tune`, una herramienta que propone valores para la tabla y se copian a mano. Así el pipeline no depende de resultados congelados y se puede rehacer desde cero.
 * Ningún artefacto lleva marcas de tiempo. Los tiempos de ejecución van al log, no al archivo, porque si no el hash del artefacto cambiaría en cada corrida y el repositorio nunca quedaría al día.
 

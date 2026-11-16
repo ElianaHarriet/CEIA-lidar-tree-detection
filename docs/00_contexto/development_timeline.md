@@ -177,7 +177,7 @@ Variación de menos 16,63 puntos, por debajo del umbral de 2 puntos, por lo que 
 
 - HU7 por grupo con dos clases y spatial cross-validation en tres particiones: *Random Forest* tuneado con 275, 16 y 6 con 0,705 y desvío 0,109 y prueba externa con 0,580 y matriz `[[3, 5], [0, 4]]`.
 - *PointNet++* por grupo con 0,567 y desvío 0,044, por debajo del tabular con 38 muestras.
-- Taxonomía con `config/taxonomy.yaml` con 23 dominantes y 15 subdominantes.
+- Taxonomía con `config/taxonomy.yaml` con 23 dominantes y 15 codominantes.
 
 ---
 

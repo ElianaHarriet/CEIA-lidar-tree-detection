@@ -105,10 +105,9 @@ def evaluate_holdout(
     except Exception:
         pass
 
-    labels = sorted(y_test.unique().tolist() + y_train.unique().tolist())
-    labels = sorted(set(labels))
-    # Use sorted unique of combined
-    classes = sorted(set(y_train.unique()) | set(y_test.unique()))
+    labels = ordenar_clases(list(y_test.unique()) + list(y_train.unique()))
+    # Orden canónico: Dominante primero, para que el índice de clase no cambie
+    classes = ordenar_clases(set(y_train.unique()) | set(y_test.unique()))
 
     # Also compute 3-class metrics for especie (SCLO/CAPA/ASQU) without HAIM/ANCO for stable report
     extra = {}

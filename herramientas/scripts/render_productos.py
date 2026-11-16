@@ -27,7 +27,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from _common import FEAT, GRUPO_COLORS, RPT  # noqa: E402
 
-GRUPO_LABEL = {"Dominante": "Dominante", "Subdominante": "Subdominante"}
+GRUPO_LABEL = {"Dominante": "Dominante", "Codominante": "Codominante"}
 
 ESPECIE_COLORS = {
     "SCLO": "#2d6a4f", "HAIM": "#5a9367", "ASQU": "#8fbc8f",
@@ -38,7 +38,7 @@ ESPECIE_LABEL = {
     "HAIM": "Handroanthus impetiginosus (lapacho rosado)",
     "ASQU": "Aspidosperma quebracho-blanco",
     "ANCO": "Anadenanthera colubrina (cebil)",
-    "CAPA": "Calycophyllum multiflorum (palo blanco)",
+    "CAPA": "Caesalpinia paraguariensis (guayacán)",
 }
 
 CHM_RAMP = ["#f2efe6", "#e3dcc8", "#cfc4a5", "#b8a97f", "#9c8b5f", "#7d6c45", "#5c4e2f"]
