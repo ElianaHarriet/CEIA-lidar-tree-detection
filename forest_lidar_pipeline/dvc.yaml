@@ -554,7 +554,7 @@ stages:
 
   evaluate_holdout_pointnet_grupo:
     desc: 'Step 27b-pointnet (HU7/HU8): Hold-out PointNet++ 26/12 CPU - grupo'
-    cmd: uv run python steps/09_pointnet/evaluate_holdout.py --cloud-dir data/04_features/tree_clouds_labeled --holdout-path data/06_reporting/holdout_assignments.csv --output-path data/06_reporting/holdout_grupo_pointnet.json --taxonomy-level grupo --epochs ${train.pointnet_eval.epochs} --device ${train.pointnet_eval.device}
+    cmd: uv run python steps/09_pointnet/evaluate_holdout.py --cloud-dir data/04_features/tree_clouds_labeled --holdout-path data/06_reporting/holdout_assignments.csv --output-path data/06_reporting/holdout_grupo_pointnet.json --taxonomy-level grupo --epochs ${train.pointnet_eval.epochs} --device ${train.pointnet_eval.device} --seed ${project.seed}
     deps:
     - data/04_features/tree_clouds_labeled/
     - data/06_reporting/holdout_assignments.csv
@@ -570,7 +570,7 @@ stages:
 
   evaluate_holdout_pointnet_especie:
     desc: 'Step 27b-pointnet (HU7/HU8): Hold-out PointNet++ 26/12 CPU - especie'
-    cmd: uv run python steps/09_pointnet/evaluate_holdout.py --cloud-dir data/04_features/tree_clouds_labeled --holdout-path data/06_reporting/holdout_assignments.csv --output-path data/06_reporting/holdout_especie_pointnet.json --taxonomy-level especie --epochs ${train.pointnet_eval.epochs} --device ${train.pointnet_eval.device}
+    cmd: uv run python steps/09_pointnet/evaluate_holdout.py --cloud-dir data/04_features/tree_clouds_labeled --holdout-path data/06_reporting/holdout_assignments.csv --output-path data/06_reporting/holdout_especie_pointnet.json --taxonomy-level especie --epochs ${train.pointnet_eval.epochs} --device ${train.pointnet_eval.device} --seed ${project.seed}
     deps:
     - data/04_features/tree_clouds_labeled/
     - data/06_reporting/holdout_assignments.csv
@@ -670,7 +670,7 @@ stages:
 
   evaluate_train_all_pointnet_grupo:
     desc: 'Step 27c-pointnet: Train on all 38 PointNet++ CPU - grupo'
-    cmd: uv run python steps/09_pointnet/evaluate_train_all.py --cloud-dir data/04_features/tree_clouds_labeled --fold-path data/06_reporting/fold_assignments.csv --output-path data/06_reporting/train_grupo_pointnet.json --taxonomy-level grupo --epochs ${train.pointnet_eval.epochs} --device ${train.pointnet_eval.device}
+    cmd: uv run python steps/09_pointnet/evaluate_train_all.py --cloud-dir data/04_features/tree_clouds_labeled --fold-path data/06_reporting/fold_assignments.csv --output-path data/06_reporting/train_grupo_pointnet.json --taxonomy-level grupo --epochs ${train.pointnet_eval.epochs} --device ${train.pointnet_eval.device} --seed ${project.seed}
     deps:
     - data/04_features/tree_clouds_labeled/
     - data/06_reporting/fold_assignments.csv
@@ -686,7 +686,7 @@ stages:
 
   evaluate_train_all_pointnet_especie:
     desc: 'Step 27c-pointnet: Train on all 38 PointNet++ CPU - especie'
-    cmd: uv run python steps/09_pointnet/evaluate_train_all.py --cloud-dir data/04_features/tree_clouds_labeled --fold-path data/06_reporting/fold_assignments.csv --output-path data/06_reporting/train_especie_pointnet.json --taxonomy-level especie --epochs ${train.pointnet_eval.epochs} --device ${train.pointnet_eval.device}
+    cmd: uv run python steps/09_pointnet/evaluate_train_all.py --cloud-dir data/04_features/tree_clouds_labeled --fold-path data/06_reporting/fold_assignments.csv --output-path data/06_reporting/train_especie_pointnet.json --taxonomy-level especie --epochs ${train.pointnet_eval.epochs} --device ${train.pointnet_eval.device} --seed ${project.seed}
     deps:
     - data/04_features/tree_clouds_labeled/
     - data/06_reporting/fold_assignments.csv
