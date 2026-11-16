@@ -6,7 +6,7 @@
 
 El objetivo de esta guía es permitir que cualquier integrante del equipo ejecute, verifique y mantenga el flujo completo sin depender del equipo original. Presenta los comandos habituales, los requisitos de configuración y los procedimientos de recuperación ante incidencias.
 
-El alcance comprende el pipeline definido en `dvc.yaml` con 59 etapas, desde la ingestión hasta la exportación de predicciones, junto con los scripts de despliegue en el clúster Mendieta y las pruebas automatizadas. Quedan fuera del alcance la adquisición de nuevos vuelos y la recolección de etiquetas en campo, que se gestionan según la planificación en `gestion_de_proyectos/`.
+El alcance comprende el pipeline definido en `dvc.yaml` con 57 etapas, desde la ingestión hasta la exportación de predicciones, junto con los scripts de despliegue en el clúster Mendieta y las pruebas automatizadas. Quedan fuera del alcance la adquisición de nuevos vuelos y la recolección de etiquetas en campo, que se gestionan según la planificación en `gestion_de_proyectos/`.
 
 El comando `uv run dvc repro` es idempotente y responde con el mensaje `Everything up to date` cuando no hay cambios pendientes.
 
@@ -24,7 +24,7 @@ Las referencias y sus tolerancias viven en `herramientas/referencia_metricas.jso
 cd forest_lidar_pipeline
 uv run dvc status          # verifica que falta por ejecutar
 uv run dvc dag --dot | dot -Tpng > dag.png  # visualiza el grafo de dependencias
-uv run dvc repro           # ejecuta el flujo completo con 59 etapas
+uv run dvc repro           # ejecuta el flujo completo con 57 etapas
 uv run dvc repro -f generate_consolidated_report  # fuerza la ejecución de una etapa
 uv run dvc repro train_baselines predict_species organize_results export_predictions  # subconjunto habitual
 ```
@@ -66,7 +66,8 @@ La siguiente tabla resume incidencias frecuentes y su tratamiento. La columna de
 
 | Síntoma | Causa | Solución |
 |---|---|---|
-| `dvc status` muestra `tune_baselines` como `frozen` | Las etapas de ajuste están congeladas (`frozen: true`) para que `dvc repro` quede `up to date`; el ajuste Optuna de 50 ensayos es costoso y sus resultados ya están bloqueados | Para re-ajustar: `uv run dvc repro -f tune_baselines tune_baselines_especie` |
+| `dvc status` muestra etapas modificadas después de una corrida | Alguna salida lleva datos que cambian entre corridas (tiempos, fechas) o el código cambió | `uv run dvc status` muestra cuál. Si el cambio es de código, la etapa se re-ejecuta y se estabiliza. Si es de datos, el artefacto tiene que ser una función pura de sus entradas |
+| `dvc repro` se frena con `missing data 'source'` | Una etapa congelada tiene salidas que no están en el clon | Ya no debería pasar: las etapas de ajuste salieron del pipeline y su configuración vive en `params.yaml`. Si aparece, es una etapa nueva mal declarada |
 | `tiling_report.json` aparece como eliminado | Archivo de bloqueo `dvc.lock` desactualizado tras una interrupción | Ejecutar `uv run dvc checkout tiling` para restaurar el archivo |
 | `comparison.json` con valor desactualizado distinto de 0,705 | El archivo de comparación no se regeneró tras `organize_results`, el valor vigente en `consolidated_report` es 0,705 | Ejecutar `uv run python steps/08_model/compare_models.py` o `uv run dvc repro organize_results` |
 | `CUDA not found` | La placa gráfica no está disponible porque `train.gpu_available` es falso en `params.yaml` | Cambiar a verdadero y desplegar con `unc/deploy_pointnet.sh` |

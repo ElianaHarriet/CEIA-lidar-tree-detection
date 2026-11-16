@@ -22,13 +22,46 @@ train:
   spatial_join: {max_distance_m: 7.0}
   spatial_split: {n_folds: 3}
   ablation: threshold_pp en 2,0
-  baselines: n_estimators en 100
+  baselines:
+    random_state: 42
+    por_defecto: {n_estimators: 100, max_depth: 10, ...}
+    grupo:
+      rf:   {n_estimators: 275, max_depth: 16, ...}
+      xgb:  {n_estimators: 325, max_depth: 6, ...}
+      lgbm: {n_estimators: 175, max_depth: 15, ...}
+    especie:
+      rf:   {n_estimators: 425, max_depth: 14, ...}
   taxonomy:
     level: grupo
     mapping_path: config/taxonomy.yaml
 ```
 
 El valor `max_distance_m` pasó de 5,0 a 7,0 metros. Con esa tolerancia se recuperaron cuatro árboles adicionales, dos de quebracho colorado y dos de otra especie, lo que llevó el conjunto vinculado de 34 a 38 árboles. Los pliegues espaciales se organizan en tres grupos de 13, 13 y 12 árboles con corte por coordenada norte.
+
+## Configuración de los modelos
+
+La tabla `train.baselines` de `params.yaml` es **la única definición** de los hiperparámetros de los modelos base. La usan las tres etapas que entrenan o evalúan un modelo:
+
+| Etapa | Qué hace con la tabla |
+|---|---|
+| `train_baselines` | Entrena los tres modelos con validación cruzada espacial y guarda el modelo y las métricas |
+| `evaluate_holdout_*` | Evalúa en la zona norte que el modelo no vio |
+| `evaluate_train_all_*` | Evalúa sobre los 38 árboles etiquetados |
+
+Por eso el comando de una etapa y el artefacto que produce siempre coinciden: no hay números escondidos en el comando ni en etapas congeladas. Para cambiar el comportamiento de un modelo se edita la tabla y se vuelve a correr el pipeline:
+
+```bash
+# cambiar train.baselines.grupo.rf.n_estimators y reentrenar
+uv run dvc repro train_baselines
+```
+
+Los valores que hay hoy son los que encontró el ajuste de hiperparámetros (Optuna, 50 ensayos, semilla 42). El ajuste **no es una etapa del pipeline**: es una herramienta que propone valores y se copian a mano a la tabla.
+
+```bash
+make tune   # propone valores para train.baselines
+```
+
+La ablación tiene su propia configuración (`train.ablation`), a propósito: compara conjuntos de variables con un modelo constante, para que la diferencia sea por las variables y no por el ajuste de hiperparámetros.
 
 ## Taxonomía
 
@@ -59,10 +92,24 @@ El grupo dominante reúne 23 individuos que emergen del dosel superior. El subdo
 |---|---|---|
 | Cambiar la tolerancia de vínculo espacial | `train.spatial_join.max_distance_m` | `spatial_join` con 38 árboles a 7,0 metros |
 | Redefinir el grupo dominante | `config/taxonomy.yaml` en `species_to_group` | `train_baselines` |
-| Ajustar la profundidad del Random Forest | `train.baselines` y la etapa de ajuste | `tune_baselines` |
+| Ajustar la profundidad del Random Forest | `train.baselines.<nivel>.rf` | `train_baselines` |
+| Buscar mejores hiperparámetros | `make tune` propone valores | se copian a `train.baselines` y se corre `train_baselines` |
 | Usar información RGB en PointNet | `train.use_rgb` y `hidden_channels` | `train_pointnet` |
 | Habilitar placa gráfica | `train.gpu_available` y el script de cluster | `train_pointnet` |
-| Cambiar la partición norte y sur | `holdout_assignments.csv` y `train.final_eval` | `evaluate_holdout_grupo_rf`, `evaluate_holdout_especie_rf` (y el resto de `evaluate_holdout_*`) |
+| Cambiar la partición norte y sur | `holdout_assignments.csv` y `train.baselines` | `evaluate_holdout_grupo_rf`, `evaluate_holdout_especie_rf` (y el resto de `evaluate_holdout_*`) |
+
+## Empezar de cero
+
+Para borrar todo lo generado y reconstruir el pipeline desde el vuelo crudo:
+
+```bash
+make clean
+uv run dvc repro
+```
+
+`make clean` borra las carpetas de resultados y **conserva** las dos entradas: el vuelo LiDAR (`data/01_raw/`) y las etiquetas de campo (`data/02_external/`). Es la forma de comprobar que el pipeline se puede rehacer entero sin heredar nada de una corrida anterior.
+
+Después de una corrida, `uv run dvc status` tiene que salir vacío: si muestra etapas pendientes, algo no quedó al día.
 
 ## Integración con DVC
 
@@ -117,7 +164,8 @@ La instalación con `uv sync --all-groups` descarga todas las dependencias. La p
 ## Consejos de uso
 
 * Antes de reejecutar etapas pesadas como `tiling` o `generate_dtm`, ejecutar `uv run dvc repro --dry` para ver qué se reejecutará.
-* La etapa `tune` está marcada como `always_changed`, por lo que siempre ejecuta las 50 pruebas. Es un comportamiento esperado.
 * La taxonomía en `grupo` es uno a uno con familia botánica en este conjunto, ya que cada familia aparece una sola vez. Se mantiene el nombre `grupo` para no confundir el alcance con una clasificación por familia en sentido taxonómico amplio.
+* El ajuste de hiperparámetros ya no es una etapa del pipeline: es `make tune`, una herramienta que propone valores para la tabla y se copian a mano. Así el pipeline no depende de resultados congelados y se puede rehacer desde cero.
+* Ningún artefacto lleva marcas de tiempo. Los tiempos de ejecución van al log, no al archivo, porque si no el hash del artefacto cambiaría en cada corrida y el repositorio nunca quedaría al día.
 
 La página de [resultados](resultados.md) muestra cómo se evalúan los cambios de configuración en las métricas.

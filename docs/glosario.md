@@ -297,7 +297,7 @@ En profundidad: Random Forest tiene azar interno (qué muestras y variables prue
 ## Trazabilidad y reproducción
 
 ### DVC (stage / lock / outs / params / frozen)
-Gestor de pipeline: cada etapa declara comando, dependencias y salidas; el candado fija hashes. En este proyecto: 59 etapas; `frozen` congela ajuste y barridos; `dvc status` limpio salvo aviso de congeladas.
+Gestor de pipeline: cada etapa declara comando, dependencias y salidas; el candado fija hashes. En este proyecto: 57 etapas; `frozen` congela las etapas manuales; `dvc status` sale limpio.
 
 ### GPKG / GeoJSON / Parquet
 GeoPackage (vectorial con estilos), GeoJSON (vectorial texto) y Parquet (tabular columnar). En este proyecto: predicciones en los tres; `species_predictions.gpkg` (2.442), `predictions.csv/.parquet`, LAZ por árbol.

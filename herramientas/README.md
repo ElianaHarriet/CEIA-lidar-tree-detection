@@ -11,7 +11,7 @@ argumentos de ruta explícitos se interpretan desde donde se los tipea.
 | `scripts/` | 10 CLI que corren con el venv del proyecto (`inspect_tree.py`, `filter_trees.py`, `site_summary.py`, `compare_models.py`, `export_subset.py`, `render_productos.py`, `build_orthophoto.py`, `field_disagreements.py`, `empaquetar_entregables.py`, `verificar_reproducibilidad.py`) más `make_qgis_project.py` y `render_qgis_snapshots.py`, que necesitan PyQGIS |
 | `qgis/` | `INTA_Bosque_Yuto.qgs` (5 capas: 3 de `forest_lidar_pipeline/data/06_reporting/` y 2 propias), `INTA_Bosque_Yuto_ortho.tif`, `estilos/` |
 | `LEEME_entregables.md` | El texto que se mete como `LEEME.txt` en el zip de cesión. Se edita acá, no dentro del script |
-| `referencia_metricas.json` | Los valores de referencia del pipeline y su tolerancia. Es el contrato de reproducibilidad: `verificar_reproducibilidad.py` los usa y la guía los cita |
+| `referencia_metricas.json` | Los valores de referencia del pipeline y su tolerancia. Es el contrato de reproducibilidad: `verificar_reproducibilidad.py` los usa y la guía los cita. Se actualiza cuando cambia la configuración de `params.yaml` |
 
 ## Scripts — línea de comandos (ejecutar desde la raíz del repo)
 
@@ -102,6 +102,30 @@ uv run --with geopandas python herramientas/scripts/export_subset.py --bbox "444
 # Paquete de cesión: un zip autocontenido con el mapa y un LEEME para quien no es técnico
 uv run python herramientas/scripts/empaquetar_entregables.py
 ```
+
+## Verificar que una corrida reproduce los valores de referencia
+
+Desde la raíz del repositorio:
+
+```bash
+uv run python herramientas/scripts/verificar_reproducibilidad.py
+# o, desde forest_lidar_pipeline/
+make verify
+```
+
+Compara los resultados de la corrida contra `herramientas/referencia_metricas.json`
+y avisa, métrica por métrica, si alguna se sale de la tolerancia. Sale con código 1
+si hay diferencias, para poder usarlo como control en un script.
+
+Con `--data-dir` se puede verificar una corrida hecha en otra máquina:
+
+```bash
+uv run python herramientas/scripts/verificar_reproducibilidad.py \
+  --data-dir /ruta/otra/forest_lidar_pipeline/data/06_reporting
+```
+
+Con `--lock` compara además el `dvc.lock` byte a byte con el de referencia, que es
+la versión más estricta de la misma pregunta.
 
 ### Generar productos visuales (CHM con copas, relieve DSM)
 

@@ -205,7 +205,7 @@ Cuando alguien te diga "el modelo acierta el 70 %" o "el 97 %", fijate cuál de 
 
 Un desvío chico es normal. Uno grande significa otra cosa: revisar la versión de las librerías, el archivo LiDAR o las semillas. El comando que hace esa cuenta está en la [Etapa 7](#etapa-7--correr-el-pipeline-en-tu-máquina).
 
-**Un caso que conviene conocer.** Los números de grupo y de especie que se publican (0,705 y 0,544) son los del modelo **ajustado** por Optuna. La búsqueda de hiperparámetros está congelada en el pipeline y sus resultados no están en el repositorio, así que una corrida limpia puede dar un número distinto (0,641 y 0,452) si ejecuta el ajuste con los parámetros por defecto. El comando de verificación te va a avisar del desfasaje y te dice cuál de los dos casos es. El detalle está en `herramientas/referencia_metricas.json`.
+**Un caso que conviene conocer.** Los números de grupo y de especie que se publican (0,705 y 0,544) salen de una tabla de configuración que está en `forest_lidar_pipeline/params.yaml`, con los valores que encontró el ajuste de hiperparámetros. Si vos corrés el pipeline, tu corrida da esos mismos números siempre que no cambies la tabla. Si cambiás la tabla a propósito, cambian también los resultados: eso es lo que se supone que pase, y por eso el comando de verificación te avisa cuando un número se mueve. El detalle está en `herramientas/referencia_metricas.json`.
 
 Detalle completo en la página de [Resultados](resultados.md).
 
@@ -299,30 +299,26 @@ Con el vuelo en su sitio:
 uv run dvc repro
 ```
 
-El comando ejecuta las 59 etapas en orden y solo rehace lo que falta o cambió. Si ya está todo calculado, responde `Everything is up to date` y no toca nada.
+El comando ejecuta las etapas en orden y solo rehace lo que falta o cambió. Si ya está todo calculado, responde `Everything is up to date` y no toca nada.
 
-**Una etapa puede frenarte.** Dos etapas del pipeline (el ajuste de hiperparámetros) están **congeladas** a propósito, para que la corrida de todos los días no repita una búsqueda de 50 ensayos que tarda horas. El problema es que sus resultados no están en el repositorio: están en el almacenamiento de quien lo desarrolló. En una máquina limpia, la corrida se frena con este error:
-
-```text
-ERROR: failed to reproduce 'tune_baselines': missing data 'source': data/06_reporting/tuning_results
-```
-
-**La solución es descongelarlas**, quitando la línea `frozen: true` de esas dos etapas en `forest_lidar_pipeline/dvc.yaml`:
-
-```bash
-# editar forest_lidar_pipeline/dvc.yaml y sacar "frozen: true"
-# de las etapas tune_baselines y tune_baselines_especie
-uv run dvc repro
-```
-
-El ajuste es determinista (Optuna con semilla fija y un ensayo a la vez), así que vuelve a encontrar los mismos hiperparámetros. La alternativa es pedirle a quien mantiene el proyecto los resultados del ajuste, y dejarlos en `data/06_reporting/tuning_results/`.
+**No hay etapas escondidas.** Toda la configuración de los modelos está en un solo archivo (`forest_lidar_pipeline/params.yaml`) y todo lo que produce el pipeline se puede regenerar desde el vuelo crudo. No hay resultados "congelados" que viva en el almacenamiento de alguien más: eso antes frenaba la corrida en una máquina nueva.
 
 **Qué esperar:**
 
-- Entre 30 y 90 minutos en una corrida normal. Con el ajuste de hiperparámetros, varias horas.
+- Entre 30 y 90 minutos en una corrida normal, según la máquina.
 - La terminal muestra el avance etapa por etapa. Los primeros reportes aparecen antes de que termine todo.
 - Si se interrumpe, relanzá el mismo comando: continúa desde donde se cortó.
 - Necesitás unos 8 GB de memoria libre y 10 GB de disco.
+
+**Si querés empezar de cero**, hay un comando que borra todo lo generado y conserva las dos entradas (el vuelo y las etiquetas de campo):
+
+```bash
+cd forest_lidar_pipeline
+make clean
+uv run dvc repro
+```
+
+Es la forma de comprobar que el pipeline se puede rehacer entero sin heredar nada de una corrida anterior.
 
 **Cómo saber que salió bien:** hay un comando que lo dice.
 

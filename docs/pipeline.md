@@ -95,7 +95,7 @@ Cambiar `max_distance_m` modifica cuántos árboles se vinculan. Cambiar `taxono
 | Explicabilidad | `explain_shap_grupo` | `06_reporting/shap_grupo` | Importancia de variables |
 | Entregables | `export_predictions` | `06_reporting/species_predictions.gpkg` y `predicted_las` | Archivos para QGIS |
 
-Para la referencia completa de etapas, ver `forest_lidar_pipeline/dvc.yaml` con 59 etapas definidas.
+Para la referencia completa de etapas, ver `forest_lidar_pipeline/dvc.yaml` con 57 etapas definidas.
 
 ## Imagen de referencia
 

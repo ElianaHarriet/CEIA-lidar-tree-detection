@@ -68,7 +68,7 @@ Este comando instala alrededor de treinta librerías. La primera vez demora vari
 uv run dvc repro
 ```
 
-Este comando ejecuta las 59 etapas de forma secuencial y genera los resultados en `data/06_reporting/`. Si el pipeline ya se ejecutó y no hubo cambios, el mensaje es `Everything is up to date`.
+Este comando ejecuta las 57 etapas de forma secuencial y genera los resultados en `data/06_reporting/`. Si el pipeline ya se ejecutó y no hubo cambios, el mensaje es `Everything is up to date`.
 
 Para ejecutar solo una parte:
 
