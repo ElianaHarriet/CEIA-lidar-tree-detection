@@ -84,6 +84,10 @@ train:
   spatial_join:
     max_distance_m: 7.0  # aumentado de 5.0 a 7.0 tras sweep 5-15m: 5m→34 matched/1 amb, 6m→35, 7m→38/1 amb (óptimo +4: 2 CAPA 2 SCLO), 8m→37/2 amb, 15m→33/7 amb — 7m maximiza n sin colisiones
   ablation:
+    # Configuracion propia de la ablación. A proposito NO usa la tabla de
+    # baselines: la ablación compara conjuntos de variables con un modelo
+    # constante, para que la diferencia sea por las variables y no por el
+    # ajuste de hiperparametros.
     n_splits: 5
     threshold_pp: 2.0
     n_estimators: 100
@@ -92,20 +96,37 @@ train:
     max_depth: 10
     min_samples_leaf: 2
   baselines:
-    n_estimators: 100
+    # Configuracion de los modelos base. Es la UNICA definicion: la usan
+    # train_baselines, evaluate_holdout y evaluate_train_all, de modo que el
+    # comando de cada etapa y el artefacto que produce siempre coinciden.
+    #
+    # Los valores son los que encontro el ajuste de hiperparametros (Optuna,
+    # 50 ensayos, semilla 42). Para cambiar el comportamiento de un modelo se
+    # edita esta tabla y se vuelve a correr el pipeline: no hay numeros
+    # escondidos en etapas congeladas ni en artefactos de procedencia mixta.
     random_state: 42
-    class_weight: balanced
-    max_depth: 10
-    min_samples_leaf: 2
-    learning_rate: 0.1
-  final_eval:
-    # Tuned configs reused by evaluate_holdout* and evaluate_train_all* (Step 27b/27c).
-    # Values equal the tuned RF configs (summary_grupo/summary_especie); xgb/lgbm fall back to train.baselines.
-    rf_grupo: {n_estimators: 275, max_depth: 16, min_samples_leaf: 6, class_weight: balanced_subsample}
-    rf_especie: {n_estimators: 425, max_depth: 14, min_samples_leaf: 8, class_weight: balanced}
-    pointnet_epochs: 30
-    pointnet_device: cpu
+    por_defecto:
+      n_estimators: 100
+      max_depth: 10
+      min_samples_leaf: 2
+      class_weight: balanced
+      learning_rate: 0.1
+    grupo:
+      rf:   {n_estimators: 275, max_depth: 16, min_samples_leaf: 6, class_weight: balanced_subsample}
+      xgb:  {n_estimators: 325, max_depth: 6, learning_rate: 0.2244906452859562, class_weight: null}
+      lgbm: {n_estimators: 175, max_depth: 15, learning_rate: 0.09454306819536165, class_weight: balanced}
+    especie:
+      rf:   {n_estimators: 425, max_depth: 14, min_samples_leaf: 8, class_weight: balanced}
+      xgb:  {n_estimators: 175, max_depth: 11, learning_rate: 0.32489398679937326, class_weight: balanced}
+      lgbm: {n_estimators: 50, max_depth: 14, learning_rate: 0.041917115166952006, class_weight: null}
+  pointnet_eval:
+    # Configuracion de las etapas de evaluacion del modelo tridimensional.
+    epochs: 30
+    device: cpu
   tune:
+    # Configuracion del ajuste de hiperparametros. Es una HERRAMIENTA, no una
+    # etapa del pipeline: propone valores para la tabla de arriba y no deja
+    # artefactos que el pipeline consuma.
     n_trials: 50
     timeout: null
     random_state: 42
