@@ -10,8 +10,10 @@ import yaml
 from sklearn.metrics import accuracy_score, balanced_accuracy_score, confusion_matrix, f1_score
 
 import sys
+
 sys.path.insert(0, str(Path(__file__).parent))
 from model_config import config_de_modelo, leer_params  # noqa: E402
+from taxonomy import ordenar_clases  # noqa: E402
 from train_model import train_rf, train_xgb, train_lgbm  # noqa: E402
 from tune_baselines import prepare_data  # noqa: E402
 
