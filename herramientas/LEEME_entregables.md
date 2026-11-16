@@ -38,8 +38,8 @@ elegí **Zoom to Layer**.
 
 - **Puntos verdes**: árboles del grupo **dominante** (quebracho colorado y
   lapacho, los que sobresalen del dosel).
-- **Puntos naranjas**: árboles del grupo **subdominante** (las otras tres
-  especies, de estrato más bajo).
+- **Puntos naranjas**: árboles del grupo **codominante** (quebracho blanco,
+  cebil y guayacán, de estrato más bajo).
 - **Contornos amarillos**: las copas medidas a mano en el relevamiento aéreo.
   Donde un contorno amarillo tiene un punto de color adentro, el modelo
   encontró el mismo árbol que se midió en el campo.

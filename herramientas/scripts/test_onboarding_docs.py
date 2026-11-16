@@ -239,13 +239,22 @@ def test_la_guia_no_contradice_el_epsg():
         assert "faja 5" not in texto and "Argentina 5" not in texto
 
 
-def test_las_etapas_del_dvc_siguen_siendo_59():
-    """La guia dice que el pipeline tiene 59 etapas: tiene que ser verdad."""
+def test_el_conteo_de_etapas_que_cita_la_guia_es_el_real():
+    """Si la guia dice N etapas del pipeline, dvc.yaml tiene que tener N.
+
+    El numero se compara contra el archivo, no contra un valor fijo: si se
+    agrega o se saca una etapa, el texto de la guia hay que corregirlo y el
+    test avisa. Las 8 etapas de la guia no se cuentan: son otra cosa.
+    """
     texto = _texto(ONBOARDING)
-    assert "59 etapas" in texto or "las 59 etapas" in texto
     dvc = (PIPELINE / "dvc.yaml").read_text()
     etapas = re.findall(r"^  ([a-z_0-9]+):", dvc, re.M)
-    assert len(etapas) == 59, f"dvc.yaml tiene {len(etapas)} etapas"
+    reales = len(etapas)
+    citados = {int(n) for n in re.findall(r"(\d+) etapas del pipeline", texto)}
+    assert citados, "la guia no dice cuantas etapas tiene el pipeline"
+    for n in citados:
+        assert n == reales, (
+            f"la guia dice {n} etapas del pipeline y dvc.yaml tiene {reales}")
 
 
 def test_la_guia_tiene_las_ocho_etapas():

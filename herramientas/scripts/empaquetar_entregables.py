@@ -120,7 +120,7 @@ def _manifiesto(entradas, incluir_especie):
             "  species_predictions_especie.gpkg es un BORRADOR: intenta",
             "  distinguir las 5 especies por separado y todavia no es confiable.",
             "  Para trabajar, usar species_predictions.gpkg, que clasifica en",
-            "  grupo ecologico (dominante / subdominante).",
+            "  grupo ecologico (dominante / codominante).",
             "",
         ]
     return "\n".join(lineas)
