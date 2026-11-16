@@ -112,12 +112,13 @@ def build_consolidated_report(
     # holdout
     holdout_grupo = _read_json(rd / "holdout_grupo_111_tuned.json")
     if holdout_grupo is None:
-        # fallback pattern
-        candidates = list(rd.glob("holdout_grupo*.json"))
+        # fallback pattern. El glob viene SIN ORDEN: elegir el primero a
+        # ciegas hacia que el reporte cambie de numero entre corridas.
+        candidates = sorted(rd.glob("holdout_grupo*.json"))
         holdout_grupo = _read_json(candidates[0]) if candidates else None
     holdout_especie = _read_json(rd / "holdout_especie_111.json")
     if holdout_especie is None:
-        candidates = list(rd.glob("holdout_especie*.json"))
+        candidates = sorted(rd.glob("holdout_especie*.json"))
         holdout_especie = _read_json(candidates[0]) if candidates else None
 
     # ablation (HU6) for context
@@ -277,7 +278,6 @@ def build_consolidated_report(
         logger.warning("Train metrics failed %s", e)
 
     report: dict[str, Any] = {
-        "created": str(date.today()),
         "n_labeled": 38,
         "taxonomy": {
             "level": "grupo",
@@ -297,19 +297,19 @@ def build_consolidated_report(
         "train": train_metrics,
         "ablation": ablation,
         "best": {"model_id": best_id, "macro_f1": best_f1},
-        "figures": [str(p.relative_to(out)) for p in figures_dir.glob("*.png")],
+        "figures": [str(p.relative_to(out)) for p in sorted(figures_dir.glob("*.png"))],
     }
 
     # Write JSON
     with open(out / "consolidated_report.json", "w") as f:
         json.dump(report, f, indent=2)
-    logger.info("Wrote %s", out / "consolidated_report.json")
+    logger.info("Wrote %s (generado el %s)", out / "consolidated_report.json", date.today())
 
     # Write Markdown
     md_path = out / "consolidated_report.md"
     with open(md_path, "w") as f:
         f.write("# Reporte consolidado de métricas — HU7 grupo / HU8 especie\n\n")
-        f.write(f"*Generado {report['created']} — n=38, 111 feats, spatial 3-fold Y-contiguous, holdout 26/12 fold2 Norte*\n\n")
+        f.write("*n=38, 111 feats, spatial 3-fold Y-contiguous, holdout 26/12 fold2 Norte*\n\n")
         f.write("## 1. Resumen HU7 grupo (Dominante/Subdominante)\n\n")
         f.write("| Modelo | CV macro-F1 mean±std | micro-F1 | BA mean±std | Acc mean±std | P per-class | R per-class | F1 per-class | Nota |\n")
         f.write("|---|---:|---:|---:|---:|---|---|---|---|\n")

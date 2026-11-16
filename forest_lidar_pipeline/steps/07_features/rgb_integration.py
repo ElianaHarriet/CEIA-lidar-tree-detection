@@ -175,7 +175,9 @@ def _collect_tree_rgb_single_tile(laz_path: Path) -> dict[int, dict]:
                 rec["intensity"].append(intensity[mask])
                 rec["hag"].append(hag[mask])
 
-    for tid in list(tree_rgb.keys()):
+    # Orden por treeID: en paralelo las teselas terminan en orden distinto en
+    # cada corrida, y el orden de las filas define los bytes del parquet.
+    for tid in sorted(tree_rgb.keys()):
         rec = tree_rgb[tid]
         tree_rgb[tid] = {
             "r": np.concatenate(rec["r"]),

@@ -142,7 +142,9 @@ def _collect_tree_points_single_tile(
                 rec["return_num"].append(rn[mask])
                 rec["num_returns"].append(nr[mask])
 
-    for tid in list(tree_points.keys()):
+    # Orden por treeID: en paralelo las teselas terminan en orden distinto en
+    # cada corrida, y el orden de las filas define los bytes del parquet.
+    for tid in sorted(tree_points.keys()):
         rec = tree_points[tid]
         tree_points[tid] = {
             "x": np.concatenate(rec["x"]),
@@ -256,18 +258,19 @@ def _run_qc(df: pd.DataFrame, params: dict,
     }
 
     if per_tile_timing:
-        result["per_tile_timing"] = {
-            "n_tiles": len(per_tile_timing),
-            "total_seconds": round(sum(per_tile_timing.values()), 2),
-            "mean_seconds": round(
-                float(sum(per_tile_timing.values()) / len(per_tile_timing)), 2
-            ),
-            "median_seconds": round(
-                float(sorted(per_tile_timing.values())[len(per_tile_timing) // 2]), 2
-            ),
-            "min_seconds": round(min(per_tile_timing.values()), 2),
-            "max_seconds": round(max(per_tile_timing.values()), 2),
-        }
+        # Los tiempos NO van al reporte: son la duracion real de la corrida y
+        # cambian en cada ejecucion, asi que el hash del artefacto cambiaria
+        # siempre y la etapa nunca quedaria al dia. Van al log.
+        logger.info(
+            "Timing por tesela: n=%d total=%.2fs media=%.2fs mediana=%.2fs "
+            "min=%.2fs max=%.2fs",
+            len(per_tile_timing),
+            sum(per_tile_timing.values()),
+            float(sum(per_tile_timing.values()) / len(per_tile_timing)),
+            float(sorted(per_tile_timing.values())[len(per_tile_timing) // 2]),
+            min(per_tile_timing.values()),
+            max(per_tile_timing.values()),
+        )
 
     return result
 
