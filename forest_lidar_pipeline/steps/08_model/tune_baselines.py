@@ -1,3 +1,20 @@
+"""Ajuste de hiperparametros de los modelos base.
+
+Es una HERRAMIENTA, no una etapa del pipeline. Propone valores para la tabla
+train.baselines de params.yaml y no deja ningun artefacto que el pipeline
+consuma: asi el pipeline no depende de resultados congelados y se puede
+borrar y rehacer sin heredar nada.
+
+    make tune
+    uv run python steps/08_model/tune_baselines.py \
+        --feature-path data/04_features/tree_features_with_rgb.parquet \
+        --fold-path data/06_reporting/fold_assignments.csv \
+        --output-dir data/06_reporting/tuning_results --n-trials 50 --seed 42
+
+Los valores que salen se copian a params.yaml, a mano, y se revisan. El
+ajuste es determinista: con la misma semilla y los mismos datos, vuelve a
+proponer los mismos valores.
+"""
 from __future__ import annotations
 
 import json
@@ -8,10 +25,10 @@ from typing import Any
 
 import optuna
 import pandas as pd
-import yaml
 
 sys.path.insert(0, str(Path(__file__).parent))
-from train_baselines import SUPPORTED_MODELS, load_params  # noqa: E402
+from model_config import leer_train  # noqa: E402
+from train_baselines import SUPPORTED_MODELS  # noqa: E402
 from train_model import evaluate_spatial_cv  # noqa: E402
 
 logger = logging.getLogger(__name__)
@@ -187,7 +204,7 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--params", default="params.yaml")
     args = parser.parse_args(argv)
 
-    params = load_params(args.params).get("tune", {})
+    params = leer_train(args.params).get("tune", {})
     n_trials = args.n_trials or params.get("n_trials", 50)
     seed = args.seed or params.get("random_state", 42)
     timeout = args.timeout
