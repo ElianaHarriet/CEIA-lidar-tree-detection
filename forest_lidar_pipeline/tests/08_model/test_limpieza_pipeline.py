@@ -106,7 +106,7 @@ class TestArtefactosDeterministas:
             assert f'["{clave}"]' not in texto, (
                 f"{script}: '{clave}' se agrega al diccionario del artefacto")
 
-    def test_el_reporte_qc_no_tiene_tiempos(self):
+    def test_los_reportes_qc_no_tienen_tiempos(self):
         """El reporte QC que hay en disco no debe traer tiempos."""
         reporte = ROOT / "data" / "06_reporting" / "features_qc_report.json"
         if not reporte.exists():
@@ -116,6 +116,47 @@ class TestArtefactosDeterministas:
         assert "per_tile_timing" not in datos, (
             "el reporte de QC trae tiempos de corrida: cambian en cada "
             "corrida y la etapa nunca queda al dia")
+
+    def test_ningun_artefacto_guarda_el_reloj_ni_la_ruta(self):
+        """Nada que varies entre corridas puede estar en un archivo de salida.
+
+        Un timestamp, una duracion o el directorio de trabajo cambian el hash
+        del artefacto en cada ejecucion: la etapa queda siempre desactualizada
+        y el repositorio nunca esta limpio. Pasó con el reporte de EDA, que
+        guardaba el directorio de trabajo como si fuera una marca de tiempo.
+        """
+        import json
+        volatiles = {"timestamp", "generated_at", "created_at", "elapsed",
+                     "total_seconds", "per_tile_timing", "working_dir",
+                     "cwd", "hostname", "user", "run_date"}
+        patron = re.compile(rf'"({"|".join(sorted(volatiles))})"')
+        for reporte in sorted((ROOT / "data" / "06_reporting").glob("*.json")):
+            try:
+                datos = json.loads(reporte.read_text())
+            except Exception:
+                continue
+            encontrado = patron.findall(reporte.read_text())
+            assert not encontrado, (
+                f"{reporte.name} guarda {encontrado}: cambia en cada corrida")
+
+    def test_el_codigo_no_mete_el_reloj_en_un_artefacto(self):
+        """En el codigo: el reloj no puede ser el valor de un diccionario.
+
+        Es el patron exacto del bug: una clave del JSON que se armaba con la
+        hora o con el directorio de trabajo. Que la fecha aparezca en un
+        log esta bien: ahi no se escribe nada que se versione.
+        """
+        reloj = (r"(?:date\.today\(\)|datetime\.now\(\)|datetime\.utcnow\(\)"
+                 r"|str\(Path\.cwd\(\)\)|os\.getcwd\(\))")
+        patron = re.compile(rf'"[^"]*"\s*:\s*[^,{{\n]*{reloj}')
+        for script in sorted(STEPS.rglob("*.py")):
+            if "__pycache__" in script.parts:
+                continue
+            texto = script.read_text()
+            m = patron.search(texto)
+            assert not m, (
+                f"{script.relative_to(ROOT)} arma una clave del artefacto con "
+                f"el reloj o la ruta: {m.group(0)[:60] if m else ''}")
 
     def test_los_reportes_consolidados_no_llevan_fecha(self):
         """La fecha del dia no va al reporte: cambia el hash cada dia."""
