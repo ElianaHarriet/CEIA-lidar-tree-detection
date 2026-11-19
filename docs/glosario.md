@@ -184,7 +184,7 @@ Misma red pequeña aplicada a cada punto por separado. En este proyecto: bloques
 Reescalado de activaciones por capa para estabilizar el entrenamiento. En este proyecto: en cada bloque MLP de PointNet++ junto a ReLU.
 
 ### Optuna
-Búsqueda bayesiana de hiperparámetros. En este proyecto: `tune_baselines*` (50 ensayos, etapas congeladas); `tune_pointnet.py` no cableado.
+Búsqueda bayesiana de hiperparámetros. En este proyecto: `make tune` propone valores para la tabla `train.baselines` (50 ensayos); no es una etapa del pipeline. `tune_pointnet.py` no cableado.
 
 ### PointNet++
 Red neuronal que opera directo sobre nubes de puntos (conjuntos desordenados). En este proyecto: clasificador MLP `32-64-128-256` sobre 2.048 puntos por árbol; 0,567 en grupo, por debajo del tabular con n=38.

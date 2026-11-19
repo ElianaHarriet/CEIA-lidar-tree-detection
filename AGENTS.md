@@ -65,7 +65,7 @@ No canonical lint command configured. Validation via pytest + DVC.
 - `evaluate_spatial_cv` — cross-validation using spatial fold_assignments.csv
 
 #### Model persistence
-`train_baselines` now saves trained models to `baseline_results/{rf,xgb,lgbm}_model.joblib`.
+`train_baselines` now saves trained models to `baseline_results_grupo/{rf,xgb,lgbm}_model.joblib` (`--output-dir data/06_reporting/baseline_results_grupo`; the especie stage writes to `baseline_results_especie/`).
 - RF is pickled directly (RandomForestClassifier)
 - XGB uses `_XGBWrapper` wrapper — **must import `train_model` before `joblib.load`**
 - LGBM is pickled directly (LGBMClassifier)

@@ -75,7 +75,7 @@ Depende de tu computadora. El dataset de referencia tiene **131 millones de punt
 
 ### ¿Qué esperar?
 
-1. La terminal va mostrando el progreso de cada etapa (59 etapas en total, el ajuste de hiperparámetros `tune_baselines` queda afuera por estar congelado)
+1. La terminal va mostrando el progreso de cada etapa (57 etapas en total; el ajuste de hiperparámetros ya no es una etapa: es la herramienta `make tune`)
 2. Los reportes se generan incrementalmente en `data/06_reporting/`
 3. Si el pipeline ya se ejecutó antes y no hubo cambios, solo muestra "Everything is up to date"
 4. Al finalizar, vas a tener todos los archivos listos en `data/06_reporting/` y `data/04_features/`
@@ -114,7 +114,7 @@ Depende de tu computadora. El dataset de referencia tiene **131 millones de punt
 
 | Ruta | Canónico | Legado / notas |
 |---|---|---|
-| `forest_lidar_pipeline/data/` | **sí** `01_raw 01_raw_tiles 04_features 06_reporting` `dvc.yaml 59 stages` | único con `dvc repro` |
+| `forest_lidar_pipeline/data/` | **sí** `01_raw 01_raw_tiles 04_features 06_reporting` `dvc.yaml 57 stages` | único con `dvc repro` |
 | `data/` raíz `4.4G` | no | copia exploratoria pre-pipeline `1 LIDAR - preliminary data` + `0 demo` — **ignorado por `.gitignore:62`** |
 | `lab/ 995M` | no | exploración `R/renv` pre-`forest_lidar_pipeline/steps` — **no copiar**, solo referencia |
 | `outputs/` raíz `0B` | no | vacío; figuras reales en `forest_lidar_pipeline/outputs/figures/ 11 PNG` + `data/06_reporting/figures/` |

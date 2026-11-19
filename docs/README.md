@@ -59,7 +59,7 @@ La numeración entre `steps/`, `data/` y `docs/` responde a decisiones históric
 | Extracción de características | `07_features` | `04_features`, `06_reporting` | `07_features` | `extract_features` |
 | Integración RGB | `07_features` | `04_features`, `06_reporting` | `07_features` | `integrate_rgb` |
 | Modelado | `08_model` | `06_reporting` | `08_model` | `spatial_join`, `train_model` de ablación, `spatial_split`, `load_tree_clouds_labeled`, `train_baselines` con sufijos `_grupo` para HU7 y `_especie` para HU8, `predict_species` con sufijo `_especie`, `organize_results`, `export_predictions` con sufijo `_especie`, `export_predicted_las` con sufijo `_especie`, `evaluate_holdout` con partición 26/12 (26 entrenamiento, 12 prueba) |
-| Clasificación tridimensional | `09_pointnet` | `06_reporting` | `09_pointnet` | `train_pointnet` con sufijo `_especie`, `predict_pointnet` con sufijo `_especie`, `tune_pointnet` |
+| Clasificación tridimensional | `09_pointnet` | `06_reporting` | `09_pointnet` | `train_pointnet` con sufijo `_especie`, `predict_pointnet` con sufijo `_especie` |
 
 Nota: `data/` usa nombres funcionales como `raw`, `interim`, `features` y `reporting`, mientras que `steps/` y `docs/` usan numeración secuencial.
 
