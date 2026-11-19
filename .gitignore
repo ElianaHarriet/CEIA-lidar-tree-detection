@@ -58,7 +58,9 @@ outputs/
 !outputs/rasters/.gitkeep
 !outputs/shapefiles/.gitkeep
 
-# Raw data folder at repo root (LiDAR files, shapefiles, rasters — use DVC or external storage)
+# Cualquier carpeta data/ a cualquier profundidad: la de la raíz (vuelo crudo) y
+# forest_lidar_pipeline/data/ (salidas DVC del pipeline, ~20 GB, gestionadas por
+# dvc.yaml). No anclar a /data/: se expondrían como untracked ~20 GB de datos.
 data/
 
 # LiDAR files (usually large)
@@ -82,6 +84,9 @@ data/
 
 # QGIS 3.44: zip de adjuntos que se genera al abrir un proyecto
 *_attachments.zip
+
+# Zip autocontenido que genera herramientas/scripts/empaquetar_entregables.py en la raíz
+entregables_INTA_Yuto.zip
 
 # Agent instructions (local context, not for repo)
 AGENTS.md
