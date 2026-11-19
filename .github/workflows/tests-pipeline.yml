@@ -1,0 +1,48 @@
+name: Tests pipeline
+
+# pytest.ini declara testpaths = tests dentro de forest_lidar_pipeline/, asi que
+# el suite completo del pipeline (724 tests) no lo corria ningun workflow del repo:
+# el de Sphinx solo compila la wiki y el de herramientas solo cubre herramientas/.
+# Los tests de datos reales se saltan solos (skipif sobre data/), por lo que el
+# job corre en un checkout limpio sin DVC pull.
+on:
+  push:
+    branches: [main, "feat/**", "fix/**", "docs/**"]
+    paths:
+      - "forest_lidar_pipeline/**"
+      - ".github/workflows/tests-pipeline.yml"
+  pull_request:
+    paths:
+      - "forest_lidar_pipeline/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: "tests-pipeline-${{ github.ref }}"
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    name: pytest
+    defaults:
+      run:
+        working-directory: forest_lidar_pipeline
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - uses: astral-sh/setup-uv@v5
+
+      - name: Instalar dependencias
+        run: uv sync --all-groups
+
+      - name: Tests
+        # --no-cov: la cobertura es local, en CI importa pasar o fallar.
+        # -p no:cacheprovider: no dejar .pytest_cache en el workspace.
+        run: uv run pytest -q --no-cov -p no:cacheprovider
