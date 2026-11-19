@@ -88,7 +88,6 @@ El código se encuentra en `steps/08_model/` y se organiza del siguiente modo:
 | `train.py` | pipeline de punta a punta desde carga de datos hasta reporte en JSON |
 | `train_baselines.py` | líneas de base con spatial cross-validation para grupo y especie mediante `--taxonomy-level` |
 | `tune_baselines.py` | búsqueda de hiperparámetros con Optuna y spatial cross-validation |
-| `select_features.py` | análisis de dimensionalidad y selección de características |
 
 ### Flujo de datos
 
@@ -239,7 +238,7 @@ La configuración de búsqueda en `params.yaml` dentro de `train.tune` define ca
 
 ### Análisis de dimensionalidad
 
-Con solo 38 muestras etiquetadas frente a 111 características, el sobreajuste por alta dimensionalidad es la principal limitación, por encima del ajuste fino. El script `select_features.py` ordena características por importancia de Random Forest, poda alta correlación por encima de 0,9 y evalúa subconjuntos crecientes con spatial cross-validation. El subconjunto decorrelacionado de diez características supera a las 111 con 0,78 contra 0,71, pero con fuga si el ranking se calcula sobre las 38 muestras completas. No está cableado en `dvc.yaml` (experimental): los valores canónicos son los de 111 características en `consolidated_report.json`.
+Con solo 38 muestras etiquetadas frente a 111 características, el sobreajuste por alta dimensionalidad es la principal limitación, por encima del ajuste fino. Un análisis de dimensionalidad ordenó las características por importancia de Random Forest, podó la correlación alta por encima de 0,9 y evaluó subconjuntos crecientes con spatial cross-validation. El subconjunto decorrelacionado de diez características supera a las 111 con 0,78 contra 0,71, pero con fuga si el ranking se calcula sobre las 38 muestras completas. Por eso no se versiona como etapa ni vive un script aparte: los valores canónicos son los de 111 características en `consolidated_report.json`.
 
 ### Resultados
 
