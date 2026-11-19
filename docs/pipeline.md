@@ -79,7 +79,7 @@ train:
   taxonomy: {level: grupo}
 ```
 
-Cambiar `max_distance_m` modifica cuántos árboles se vinculan. Cambiar `taxonomy.level` de `grupo` a `especie` activa la clasificación en cinco clases. Cambiar `gpu_available` a `true` habilita el entrenamiento de PointNet en el cluster.
+Cambiar `max_distance_m` modifica cuántos árboles se vinculan. Cambiar `taxonomy.level` de `grupo` a `especie` activa la clasificación en cinco clases. `gpu_available` se deja en `false` en local: solo se pone en `true` dentro del cluster de Mendieta, donde hay GPU (ver `unc/deploy_pointnet.sh`).
 
 ## Salidas por etapa
 

@@ -95,7 +95,7 @@ El grupo dominante reúne 23 individuos que emergen del dosel superior. El codom
 | Ajustar la profundidad del Random Forest | `train.baselines.<nivel>.rf` | `train_baselines` |
 | Buscar mejores hiperparámetros | `make tune` propone valores | se copian a `train.baselines` y se corre `train_baselines` |
 | Usar información RGB en PointNet | `train.use_rgb` y `hidden_channels` | `train_pointnet` |
-| Habilitar placa gráfica | `train.gpu_available` y el script de cluster | `train_pointnet` |
+| Habilitar placa gráfica | `train.gpu_available: true` **solo dentro del cluster** (ver `unc/`); en local se deja en `false` | `train_pointnet` |
 | Cambiar la partición norte y sur | `holdout_assignments.csv` y `train.baselines` | `evaluate_holdout_grupo_rf`, `evaluate_holdout_especie_rf` (y el resto de `evaluate_holdout_*`) |
 
 ## Empezar de cero

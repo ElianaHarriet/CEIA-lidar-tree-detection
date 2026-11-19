@@ -78,6 +78,26 @@ uv run dvc status                       # muestra qué etapas faltan
 uv run dvc dag | dot -Tpng > dag.png    # genera el grafo del pipeline
 ```
 
+### Etapas congeladas (PointNet++)
+
+Dos etapas están marcadas como `frozen: true` en `dvc.yaml`:
+
+| Etapa | Resultado que protege |
+|---|---|
+| `train_pointnet` | `data/06_reporting/pointnet_results/` |
+| `train_pointnet_especie` | `data/06_reporting/pointnet_results_especie/` |
+
+Sus resultados se entrenaron con GPU en el cluster (Mendieta), no en esta máquina. Al estar congeladas, `uv run dvc repro` las **salta**: no las re-ejecuta, así que una corrida local nunca borra los números reales con un marcador de posición.
+
+Para obtenerlos en una máquina nueva:
+
+```bash
+uv run dvc pull data/06_reporting/pointnet_results
+uv run dvc pull data/06_reporting/pointnet_results_especie
+```
+
+Eso solo funciona si el remoto DVC está configurado (ver [Antes de empezar](#antes-de-empezar)). Cada persona usa su propio remoto: quien no lo tenga seteado solo verá las etapas de CPU.
+
 ## Librerías y dependencias
 
 El archivo `forest_lidar_pipeline/pyproject.toml` concentra las dependencias. Se organizan en dos grupos.
@@ -94,6 +114,15 @@ El archivo `forest_lidar_pipeline/pyproject.toml` concentra las dependencias. Se
 * `pytest`, `pytest-cov` y `hypothesis` para pruebas; `matplotlib` y `seaborn` para figuras; `Sphinx con Furo y MyST` para la wiki en GitHub Pages.
 
 La instalación con `uv sync --all-groups` incluye ambos grupos. Para trabajo exclusivamente en CPU, la instalación es idéntica; la diferencia está en el parámetro `train.gpu_available`.
+
+### `train.gpu_available`
+
+Es un interruptor en `params.yaml` que le dice al script de PointNet si hay placa gráfica. En una máquina sin GPU el valor correcto es `false` y **no debe cambiarse**:
+
+* Si los resultados reales del cluster ya están en `data/06_reporting/pointnet_results/`, el script los **conserva** y escribe un marcador de posición en su lugar.
+* Si se quitara el parámetro o se pusiera `true` sin GPU, el script intentaría entrenar en la CPU y **reemplazaría los números reales** por una corrida incompleta.
+
+En resumen: `gpu_available: false` es la protección que hace compatible una corrida local con los resultados de Mendieta. Quien corra PointNet++ con GPU real lo pone en `true` únicamente dentro del cluster (ver `unc/`).
 
 ## Ver resultados
 
@@ -142,7 +171,7 @@ Como alternativa simple, el script busca un puerto libre y levanta la vista prev
 |---|---|---|
 | `uv: command not found` | `uv` no está en el `PATH` | Ejecutar `export PATH="$HOME/.local/bin:$PATH"` |
 | `tune: always_changed` | La etapa de ajuste siempre se reevalúa | Comportamiento esperado, no es un error |
-| `CUDA not available` | No hay GPU disponible | Dejar `train.gpu_available: false` en `params.yaml` |
+| `CUDA not available` | No hay GPU en la máquina | Dejar `train.gpu_available: false` en `params.yaml`; no entrenar PointNet++ en local |
 | `tiling_report.json deleted` | Archivo intermedio no encontrado | Ejecutar `uv run dvc checkout tiling` |
 | `port already in use` | Puerto 8000 ocupado | Usar `./serve_docs.sh` que busca un puerto libre |
 

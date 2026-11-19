@@ -147,7 +147,7 @@ cd unc
 
 ## Configuration
 `params.yaml` is the single source for:
-- `train.gpu_available` — set `false` to skip PointNet++ GPU training (creates placeholder output, lets `dvc repro` run fully on CPU)
+- `train.gpu_available` — set `false` to skip PointNet++ GPU training (creates placeholder output **only when no prior real result exists**, letting `dvc repro` run fully on CPU without clobbering Mendieta results; set `true` only inside the cluster)
 - `train.spatial_split` — fold params
 - `train.ablation` — RF ablation params
 - `train.baselines` — baseline model params

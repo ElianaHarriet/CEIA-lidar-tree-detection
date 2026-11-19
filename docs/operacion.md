@@ -44,10 +44,10 @@ La configuración en `params.yaml` se propaga de forma automática al ejecutar `
 
 ## Cómputo con placa gráfica en Mendieta
 
-El entrenamiento de PointNet++ requiere placa gráfica. Los resultados vigentes en `pointnet_results/` son reales: provienen de la corrida GPU en Mendieta e integrados con `unc/integrate_pointnet.sh`. Con `train.gpu_available` en falso, `dvc repro` corre completo en CPU local; solo si se re-ejecuta la etapa `train_pointnet` local, los outputs se sobrescriben con un transitorio (`macro_f1: 0.0`, sin checkpoint).
+El entrenamiento de PointNet++ requiere placa gráfica. Los resultados vigentes en `pointnet_results/` son reales: provienen de la corrida GPU en Mendieta e integrados con `unc/integrate_pointnet.sh`. Con `train.gpu_available` en falso, `dvc repro` corre completo en CPU local y la etapa `train_pointnet` **conserva los resultados reales existentes**: el script detecta el `metrics.json` vigente y lo devuelve sin tocarlo. Solo si no hay ningún resultado previo escribe un marcador de posición (`macro_f1: 0.0`, sin checkpoint).
 
 ```bash
-# CPU local con train.gpu_available en falso genera checkpoint transitorio en pointnet_results
+# CPU local con train.gpu_available en falso: respeta los resultados reales ya presentes en pointnet_results
 uv run dvc repro train_baselines predict_species
 
 # GPU en Mendieta
@@ -59,7 +59,7 @@ cd unc
 
 Los archivos asociados son `unc/train_pointnet.slurm` para ejecución corta de menos de una hora, `tune_pointnet.slurm` para 50 ensayos con Optuna, `setup_env.sh` y `requirements-mendieta.txt`.
 
-Artefacto canónico: `data/06_reporting/pointnet_results/` (métricas 0,567, con candado DVC vigente y `dvc status` limpio). `results_from_mendieta/` es archivo crudo de GPU, no canónico: no re-ejecutar `train_pointnet` en CPU porque el transitorio sobrescribe las métricas reales.
+Artefacto canónico: `data/06_reporting/pointnet_results/` (métricas 0,567, con candado DVC vigente y `dvc status` limpio). `results_from_mendieta/` es archivo crudo de GPU, no canónico. Re-ejecutar `train_pointnet` en CPU es inocuo con `train.gpu_available: false` (las métricas reales se conservan), pero no aporta nada: para re-entrenar hay que ir a Mendieta con `unc/deploy_pointnet.sh`.
 
 Directorios de archivo (experimentos no cableados a DVC, citados solo como referencia): `*_finetuned*`, `*_tuned_grupo`, `pointnet_tuning_*`, `feature_selection*`, `tuning_results_grupo`. Los canónicos son `baseline_results_grupo/`, `baseline_results_especie/`, `tuning_results/`, `tuning_results_especie/`, `pointnet_results/` y `pointnet_results_especie/`.
 
@@ -81,9 +81,9 @@ La siguiente tabla resume incidencias frecuentes y su tratamiento. La columna de
 | `dvc repro` se frena con `missing data 'source'` | Una etapa congelada tiene salidas que no están en el clon | Ya no debería pasar: las etapas de ajuste salieron del pipeline y su configuración vive en `params.yaml`. Si aparece, es una etapa nueva mal declarada |
 | `tiling_report.json` aparece como eliminado | Archivo de bloqueo `dvc.lock` desactualizado tras una interrupción | Ejecutar `uv run dvc checkout tiling` para restaurar el archivo |
 | `comparison.json` con valor desactualizado distinto de 0,705 | El archivo de comparación no se regeneró tras `organize_results`, el valor vigente en `consolidated_report` es 0,705 | Ejecutar `uv run python steps/08_model/compare_models.py` o `uv run dvc repro organize_results` |
-| `CUDA not found` | La placa gráfica no está disponible porque `train.gpu_available` es falso en `params.yaml` | Cambiar a verdadero y desplegar con `unc/deploy_pointnet.sh` |
+| `CUDA requested but not available; falling back to CPU` | No hay GPU en la máquina; `train.device` apunta a `cuda` pero no hay hardware disponible | Dejar `train.gpu_available: false` en `params.yaml` y no entrenar PointNet++ en local. Para entrenar, desplegar en Mendieta con `unc/deploy_pointnet.sh` |
 | `ImportError: dlopen(...libpdalpython...): Library not loaded: .../libx265...dylib` | La cadena de librerías nativas de PDAL se rompió al actualizar Homebrew. El wheel de `pdal` enlaza contra el PDAL del sistema, y `libheif` quedó apuntando a una versión de `libx265` que ya no existe | `brew reinstall libheif` (reinstala PDAL y GDAL también). Después `uv run dvc repro` sigue donde se cortó |
-| `FileNotFoundError: fold_*_best.pt` en `predict_pointnet*` o `evaluate_*_pointnet_*` en CPU | Con `train.gpu_available: false`, `train_pointnet` genera un transitorio (`metrics.json` con `macro_f1: 0.0`, sin checkpoint); las etapas PointNet posteriores exigen el `.pt` real | Limitación por diseño: entrenar en GPU (Mendieta, `unc/deploy_pointnet.sh`) o reutilizar los artefactos existentes sin re-ejecutar esas etapas |
+| `FileNotFoundError: fold_*_best.pt` en `predict_pointnet*` o `evaluate_*_pointnet_*` en CPU | Con `train.gpu_available: false` y sin resultado previo, `train_pointnet` deja un marcador de posición (`metrics.json` con `mean_macro_f1: 0.0`, sin checkpoint); las etapas PointNet posteriores exigen el `.pt` real | Limitación por diseño: entrenar en GPU (Mendieta, `unc/deploy_pointnet.sh`) o reutilizar los artefactos existentes sin re-ejecutar esas etapas |
 | Cobertura neta por tesela superior a 100 % en `site_summary` | `generate_site_summary` lee `segmented_tiles/` previo a deduplicación, de modo que copas de borde cuentan doble; no afecta la clasificación (features usan `segmented_tiles_dedup/`) | Limitación conocida documentada; no requiere acción salvo revalidación de HU4 si se unifica la fuente |
 | Archivos `.DS_Store` o `__pycache__` | Archivos generados por macOS o Python | Eliminar con `find . -name .DS_Store -delete`, ya ignorados por `.gitignore` |
 | `non-fast-forward` al publicar | Rama desactualizada respecto del remoto tras un rebase en `feat/shap-grupo-reportes` | Ejecutar `git pull --rebase` o `git push --force-with-lease` |

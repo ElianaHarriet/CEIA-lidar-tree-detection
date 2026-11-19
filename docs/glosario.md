@@ -274,7 +274,7 @@ Un *scheduler* como `ReduceLROnPlateau` necesita varias épocas sin mejora para 
 ### Checkpoint
 Copia del modelo entrenado en un momento dado, para poder seguir o inferir sin retrainar. En este proyecto: un `fold_{id}_best.pt` por franja, más un `pointnet_results/metrics.json` por corrida.
 
-Cuando `train.gpu_available` está en `false` el pipeline escribe un *checkpoint* transitorio y vacío: es un marcador de posición para que las etapas siguientes puedan reproducirse en CPU sin GPU, y no un modelo entrenado. Los *checkpoints* de cinco clases de julio de 2026 no son compatibles con el modelo final de dos clases y requieren reentrenamiento.
+Cuando `train.gpu_available` está en `false` y **no existe ningún resultado previo**, el pipeline escribe un marcador de posición en `metrics.json` (`mean_macro_f1: 0.0`, sin checkpoint): deja las etapas siguientes reproducibles en CPU, pero no es un modelo entrenado. Si ya hay un resultado real, se conserva sin tocarse. Los *checkpoints* de cinco clases de julio de 2026 no son compatibles con el modelo final de dos clases y requieren reentrenamiento.
 
 ### Weight decay
 Penalización L2 sobre los pesos, que penaliza los valores grandes y reduce el sobreajuste. En este proyecto: `weight_decay` = 0,001 en `params.yaml`.
