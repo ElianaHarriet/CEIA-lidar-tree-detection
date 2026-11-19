@@ -180,6 +180,6 @@ Para detalles de configuración, ver `forest_lidar_pipeline/DVC_GUIDE.md` en el 
 
 * decisiones de arquitectura y compromisos de diseño: [design_decisions.md](design_decisions.md)
 * evolución por sprints y métricas: [development_timeline.md](development_timeline.md)
-* relato del avance: `informes/2026-05-22-informe-avance-01.md` en el repositorio
+* relato del avance: `archivo/2026-05-22-informe-avance-01.md` en el repositorio
 
 *Documento actualizado en septiembre de 2026 con los resultados de la primera versión del proyecto.*

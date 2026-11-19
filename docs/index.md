@@ -160,8 +160,8 @@ reporting/outputs_reference
 informes/factibilidad_HU7_HU8
 informes/resultados_HU7_grupo
 informes/resultados_HU8_especie
-informes/2026-05-22-informe-avance-01
-informes/2026-06-23-resumen-congreso-drones
+archivo/2026-05-22-informe-avance-01
+archivo/2026-06-23-resumen-congreso-drones
 misc/figures_index
 misc/thesis_structure
 ```
