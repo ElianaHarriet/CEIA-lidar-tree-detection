@@ -26,7 +26,19 @@ if sys.platform == "darwin":
 
 sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 import importlib
-denoise_module = importlib.import_module("steps.01_ingestion.denoise_data")
+
+try:
+    denoise_module = importlib.import_module("steps.01_ingestion.denoise_data")
+except ModuleNotFoundError as exc:
+    # pdal no tiene wheels para Linux y el runner de CI no lo puede compilar
+    # (Ubuntu noble no distribuye PDAL): ver .github/workflows/tests-pipeline.yml.
+    if exc.name != "pdal":
+        raise
+    pytest.skip(
+        "PDAL no esta instalado; ver .github/workflows/tests-pipeline.yml.",
+        allow_module_level=True,
+    )
+
 remove_outliers = denoise_module.remove_outliers
 main = denoise_module.main
 

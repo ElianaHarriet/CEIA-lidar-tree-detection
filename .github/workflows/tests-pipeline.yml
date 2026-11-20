@@ -40,7 +40,10 @@ jobs:
       - uses: astral-sh/setup-uv@v5
 
       - name: Instalar dependencias
-        run: uv sync --all-groups
+        # pdal solo publica sdist en PyPI y compila contra PDAL del sistema
+        # (>= 2.7); Ubuntu noble no distribuye PDAL, asi que en CI se instala
+        # todo salvo ese paquete. Los tests de denoise se saltan solos si falta.
+        run: uv sync --all-groups --no-install-package pdal
 
       - name: Tests
         # --no-cov: la cobertura es local, en CI importa pasar o fallar.
