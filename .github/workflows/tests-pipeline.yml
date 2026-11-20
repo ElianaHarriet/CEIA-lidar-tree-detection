@@ -46,6 +46,8 @@ jobs:
         run: uv sync --all-groups --no-install-package pdal
 
       - name: Tests
+        # --no-sync: el paso anterior ya dejo el entorno listo (sin pdal);
+        # sin esto uv run reintenta instalarlo y vuelve a fallar la build.
         # --no-cov: la cobertura es local, en CI importa pasar o fallar.
         # -p no:cacheprovider: no dejar .pytest_cache en el workspace.
-        run: uv run pytest -q --no-cov -p no:cacheprovider
+        run: uv run --no-sync pytest -q --no-cov -p no:cacheprovider
