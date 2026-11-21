@@ -8,7 +8,7 @@ Esta guía está pensada para que el equipo pueda usar los resultados sin depend
 
 | Archivo | Tamaño aproximado | Contenido | Apertura recomendada |
 |---|---|---|---|
-| `species_predictions.gpkg` | 492 kilobytes con 2442 filas | Grupo ecológico por árbol con probabilidad por clase y geometría del ápice. HU7 con dominante y subdominante. | QGIS |
+| `species_predictions.gpkg` | 492 kilobytes con 2442 filas | Grupo ecológico por árbol con probabilidad por clase y geometría del ápice. HU7 con dominante y codominante. | QGIS |
 | `species_predictions_especie.gpkg` | 492 kilobytes con 2442 filas | Misma estructura para HU8 con cinco especies como borrador. | QGIS |
 | `predicted_las/` | 2.443 archivos (2.442 LAZ, uno por árbol, más `species_mapping.json`) con 1,6 gigabytes en total | Un archivo por árbol con puntos etiquetados por identificador. Cada archivo conserva la altura sobre el suelo y el color. | CloudCompare con `laspy` |
 | `predicted_las_especie/` | 2.443 archivos (2.442 LAZ más `species_mapping.json`) | Variante por especie. | Idem |
@@ -20,7 +20,7 @@ Esta guía está pensada para que el equipo pueda usar los resultados sin depend
 ## Apertura en QGIS en tres pasos
 
 1. Abrir QGIS y elegir capa, añadir capa y vector, seleccionar `species_predictions.gpkg` y confirmar el sistema `EPSG:5346`.
-2. En propiedades y simbología elegir categorizado por `predicted_species` con verde para dominante y naranja para subdominante.
+2. En propiedades y simbología elegir categorizado por `predicted_species` con verde para dominante y naranja para codominante.
 3. En etiquetas elegir `prob_Dominante` con opacidad completa por encima de `0,7` y semitransparente entre `0,5` y `0,7`.
 
 Para verificar sin QGIS:
@@ -36,15 +36,15 @@ La herramienta `export_predicted_las` genera un LAZ por árbol (2.442 archivos, 
 
 ## Schema de predicciones con ejemplos
 
-El producto final de HU7 es una categoría por árbol en una tabla: `species_predictions/predictions.csv` con columnas `treeID`, `predicted_species`, `prob_Dominante` y `prob_Subdominante` (2.442 filas). Ejemplo real:
+El producto final de HU7 es una categoría por árbol en una tabla: `species_predictions/predictions.csv` con columnas `treeID`, `predicted_species`, `prob_Dominante` y `prob_Codominante` (2.442 filas). Ejemplo real:
 
 ```text
-treeID,predicted_species,prob_Dominante,prob_Subdominante
-3,Subdominante,0.14,0.86
-4,Subdominante,0.15,0.79
+treeID,predicted_species,prob_Dominante,prob_Codominante
+3,Codominante,0.14,0.86
+4,Codominante,0.15,0.79
 6,Dominante,0.50,0.50
-7,Subdominante,0.23,0.77
-8,Subdominante,0.27,0.73
+7,Codominante,0.23,0.77
+8,Codominante,0.27,0.73
 ```
 
 Se genera con:
@@ -99,9 +99,28 @@ README de la carpeta `herramientas/`, para que las dos copias no se desincronice
 Para llegar rápido: `INTA_Bosque_Yuto.qgs` en QGIS 3.44+ para ver el mapa
 (5 capas), y `inspect_tree.py --tree-id 3` para consultar un árbol puntual.
 
+Si es tu primera vez con la herramienta, la [guía de onboarding](onboarding.md)
+te lleva desde cero: qué abrir, cómo leer un árbol y cómo preparar el
+material para campo.
+
 ## Cesión a terceros
 
-Para ceder los resultados de forma ordenada se sugiere comprimir en un único archivo el GeoPackage de predicciones, el reporte consolidado en markdown, el mapa de errores, el gráfico de importancia y el README de entrega. La propiedad de los datos corresponde a la institución y la publicación requiere permiso previo, con licencia `CC BY` cuando corresponda.
+Los resultados se ceden en un zip autocontenido que se arma con un comando:
+
+```bash
+uv run python herramientas/scripts/empaquetar_entregables.py
+# entregables_INTA_Yuto.zip  (4,1 MB, 18 archivos)
+```
+
+El zip reproduce la estructura de carpetas del repositorio, porque el proyecto QGIS busca sus capas por ruta relativa: al descomprimirlo y abrir `herramientas/qgis/INTA_Bosque_Yuto.qgs`, las cinco capas resuelven sin tocar nada. Incluye un `LEEME.txt` con las instrucciones para quien no es técnico y un inventario de los archivos con su tamaño.
+
+La versión por especie, que es un borrador, queda afuera por defecto. Si hace falta, se agrega con `--include-especie`, y el LEEME avisa que no es confiable.
+
+```bash
+uv run python herramientas/scripts/empaquetar_entregables.py --include-especie --overwrite
+```
+
+La propiedad de los datos corresponde a la institución y la publicación requiere permiso previo, con licencia `CC BY` cuando corresponda. Los datos crudos y la totalidad de los resultados no se incluyen en el paquete: se distribuyen por otro canal.
 
 Ver la página de [Operación](operacion.md) para el flujo con `dvc repro`.
 

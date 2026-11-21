@@ -286,7 +286,9 @@ def generate_consolidated_report(results: List[Dict]) -> Dict:
     return {
         "summary": summary,
         "tiles": results,
-        "timestamp": str(Path.cwd())  # Placeholder, se puede mejorar con datetime
+        # Sin marca de tiempo: el directorio de trabajo cambia segun donde se
+        # corre el pipeline, y eso hacia que el hash del artefacto cambiara
+        # siempre y la etapa nunca quedara al dia.
     }
 
 

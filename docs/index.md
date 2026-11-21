@@ -15,6 +15,8 @@ El código canónico está en `forest_lidar_pipeline/`. Esa carpeta concentra el
 **Cómo recorrer la wiki:**
 
 * Si es la primera visita, empezar por esta página y luego por la [guía rápida](quickstart.md).
+* Si es tu **primer día usando la herramienta** y venís sin conocimientos técnicos, seguí el [onboarding](onboarding.md): son 8 etapas, de la más básica a la operativa.
+* Si tenés que **dar la inducción** a alguien del equipo, la [guía de capacitación](capacitacion.md) tiene la agenda, los errores típicos y cómo evaluar la sesión.
 * Para entender el flujo técnico, ver [pipeline en siete etapas](pipeline.md).
 * Para ajustar parámetros, ver [configuración](config.md).
 * Para interpretar los resultados sin entrar en detalles estadísticos, ver [resultados](resultados.md).
@@ -94,7 +96,7 @@ script y cómo regenerar el mapa; esa página se genera desde
 
 ## Resultados principales en lenguaje accesible
 
-El sistema clasifica cada árbol en dos grupos ecológicos definidos por su especie y por su posición en el bosque. El grupo dominante agrupa quebracho colorado y lapacho, que emergen del dosel superior. El grupo subdominante agrupa las tres especies restantes, que ocupan estratos más bajos.
+El sistema clasifica cada árbol en dos grupos ecológicos definidos por su especie y por su posición en el bosque. El grupo dominante agrupa quebracho colorado y lapacho, que emergen del dosel superior. El grupo codominante agrupa las tres especies restantes, que ocupan estratos más bajos.
 
 Con los 38 árboles etiquetados disponibles, el modelo principal acierta en siete de cada diez casos cuando se evalúa con spatial cross-validation y en seis de cada diez cuando se evalúa en una zona desconocida para el modelo, apartada exclusivamente para prueba al norte del predio. El primer número se apoya en 38 árboles repartidos en tres folds; el segundo sale de solo 12, donde un árbol equivocado mueve el resultado ocho puntos y el margen de error es amplio. Conviene leer el segundo como indicativo —el modelo generaliza a una zona no vista, que es lo que se quería comprobar— y no como una medición firme. La clasificación que intenta distinguir las cinco especies por separado aún necesita más ejemplos con mejor balance entre especies; se estima un mínimo de 58 árboles bien distribuidos para alcanzar un desempeño estable. El detalle completo se presenta en la página de [resultados](resultados.md).
 
@@ -102,9 +104,10 @@ Hay una limitación conocida que conviene tener presente al leer estas cifras. E
 
 ## Cómo seguir
 
-1. Leer la [guía rápida](quickstart.md) para instalar y ejecutar el pipeline paso a paso.
-2. Revisar el [pipeline en siete etapas](pipeline.md) para comprender el flujo completo.
-3. Consultar los [entregables](entregables.md) para ver los archivos listos para abrir en QGIS.
+1. Leer el [onboarding](onboarding.md) si es tu primer día con la herramienta y no venís de la parte técnica.
+2. Leer la [guía rápida](quickstart.md) para instalar y ejecutar el pipeline paso a paso.
+3. Revisar el [pipeline en siete etapas](pipeline.md) para comprender el flujo completo.
+4. Consultar los [entregables](entregables.md) para ver los archivos listos para abrir en QGIS.
 
 *Nota de versión: esta wiki documenta la primera versión del pipeline. El diseño modular permite incorporar mejoras, como nuevas especies, más datos de campo o modelos adicionales, sin reescribir el flujo principal.*
 
@@ -113,6 +116,7 @@ Hay una limitación conocida que conviene tener presente al leer estas cifras. E
 :caption: Contenido
 :hidden:
 
+onboarding
 quickstart
 pipeline
 config
@@ -124,6 +128,7 @@ gobernanza
 cierre
 recomendaciones
 glosario
+capacitacion
 ```
 
 ```{toctree}
@@ -155,8 +160,8 @@ reporting/outputs_reference
 informes/factibilidad_HU7_HU8
 informes/resultados_HU7_grupo
 informes/resultados_HU8_especie
-informes/2026-05-22-informe-avance-01
-informes/2026-06-23-resumen-congreso-drones
+archivo/2026-05-22-informe-avance-01
+archivo/2026-06-23-resumen-congreso-drones
 misc/figures_index
 misc/thesis_structure
 ```

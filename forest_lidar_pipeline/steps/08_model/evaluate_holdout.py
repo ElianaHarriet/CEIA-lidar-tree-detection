@@ -10,7 +10,10 @@ import yaml
 from sklearn.metrics import accuracy_score, balanced_accuracy_score, confusion_matrix, f1_score
 
 import sys
+
 sys.path.insert(0, str(Path(__file__).parent))
+from model_config import config_de_modelo, leer_params  # noqa: E402
+from taxonomy import ordenar_clases  # noqa: E402
 from train_model import train_rf, train_xgb, train_lgbm  # noqa: E402
 from tune_baselines import prepare_data  # noqa: E402
 
@@ -104,10 +107,9 @@ def evaluate_holdout(
     except Exception:
         pass
 
-    labels = sorted(y_test.unique().tolist() + y_train.unique().tolist())
-    labels = sorted(set(labels))
-    # Use sorted unique of combined
-    classes = sorted(set(y_train.unique()) | set(y_test.unique()))
+    labels = ordenar_clases(list(y_test.unique()) + list(y_train.unique()))
+    # Orden canónico: Dominante primero, para que el índice de clase no cambie
+    classes = ordenar_clases(set(y_train.unique()) | set(y_test.unique()))
 
     # Also compute 3-class metrics for especie (SCLO/CAPA/ASQU) without HAIM/ANCO for stable report
     extra = {}
@@ -178,18 +180,17 @@ def main(argv: list[str] | None = None) -> None:
     args = parser.parse_args(argv)
 
     logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(message)s")
-    # Load defaults from params if not provided
-    if args.n_estimators is None or args.max_depth is None:
-        try:
-            with open(args.params) as f:
-                cfg = yaml.safe_load(f) or {}
-            train_cfg = cfg.get("train", {}).get("baselines", {})
-            if args.n_estimators is None:
-                args.n_estimators = train_cfg.get("n_estimators", 100)
-            if args.max_depth is None:
-                args.max_depth = train_cfg.get("max_depth", 10)
-        except Exception:
-            pass
+    # La configuracion sale de la tabla train.baselines de params.yaml; la
+    # linea de comandos solo la pisa para experimentar.
+    params = leer_params(args.params)
+    cfg = config_de_modelo(
+        params, args.taxonomy_level, args.model_type,
+        n_estimators=args.n_estimators,
+        max_depth=args.max_depth,
+        min_samples_leaf=args.min_samples_leaf,
+        learning_rate=args.learning_rate,
+        class_weight=args.class_weight,
+    )
 
     evaluate_holdout(
         feature_path=args.feature_path,
@@ -197,11 +198,11 @@ def main(argv: list[str] | None = None) -> None:
         output_path=args.output_path,
         taxonomy_level=args.taxonomy_level,
         model_type=args.model_type,
-        n_estimators=args.n_estimators,
-        max_depth=args.max_depth,
-        min_samples_leaf=args.min_samples_leaf,
-        learning_rate=args.learning_rate,
-        class_weight=args.class_weight,
+        n_estimators=cfg["n_estimators"],
+        max_depth=cfg.get("max_depth"),
+        min_samples_leaf=cfg.get("min_samples_leaf"),
+        learning_rate=cfg.get("learning_rate", 0.1),
+        class_weight=cfg.get("class_weight"),
         feature_list=args.feature_list,
     )
 

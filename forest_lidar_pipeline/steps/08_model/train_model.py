@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -8,6 +9,9 @@ import pandas as pd
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.metrics import accuracy_score, balanced_accuracy_score, confusion_matrix, f1_score
 from sklearn.model_selection import StratifiedKFold
+
+sys.path.insert(0, str(Path(__file__).parent))
+from taxonomy import ordenar_clases  # noqa: E402
 
 
 def train_rf(
@@ -72,7 +76,7 @@ def evaluate_cv(
     accuracy_scores: list[float] = []
     balanced_accuracy_scores: list[float] = []
     per_class_f1_scores: list[list[float]] = []
-    classes = sorted(y.unique())
+    classes = ordenar_clases(y.unique())
 
     for train_idx, val_idx in skf.split(X, y):
         X_train, X_val = X.iloc[train_idx], X.iloc[val_idx]
@@ -139,7 +143,7 @@ def evaluate_spatial_cv(
     if len(y_aligned) < 2 or y_aligned.nunique() < 2:
         return {"macro_f1": 0.0, "macro_f1_std": 0.0, "accuracy": 0.0, "accuracy_std": 0.0, "balanced_accuracy": 0.0, "balanced_accuracy_std": 0.0, "per_class_f1": [], "classes": [], "confusion_matrix": [], "fold_results": []}
 
-    classes = sorted(y_aligned.unique())
+    classes = ordenar_clases(y_aligned.unique())
 
     cw = class_weight
     if model_type in ("xgb", "lgbm") and cw == "balanced_subsample":

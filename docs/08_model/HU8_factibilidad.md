@@ -2,7 +2,7 @@
 
 > Documento actualizado en septiembre de 2026 con los resultados de la primera versión del proyecto.
 > Integrado en `main` tras la rama `hu8-especie`.
-> Datos: `fold_assignments.csv` con 38 filas (SCLO 22, CAPA 9, ASQU 5, HAIM 1 y ANCO 1) con `max_distance_m` en 7,0 metros (frente a 34 con 5,0 metros, con cuatro vínculos adicionales: dos CAPA y dos SCLO). Grupo con 23 dominantes y 15 subdominantes.
+> Datos: `fold_assignments.csv` con 38 filas (SCLO 22, CAPA 9, ASQU 5, HAIM 1 y ANCO 1) con `max_distance_m` en 7,0 metros (frente a 34 con 5,0 metros, con cuatro vínculos adicionales: dos CAPA y dos SCLO). Grupo con 23 dominantes y 15 codominantes.
 
 ## Introducción
 
@@ -21,7 +21,7 @@ El acta HU8 exige un mínimo de muestras por especie prioritaria dentro de seis 
 | Especie | n | Estado | Comentario |
 |---|---|---|---|
 | SCLO (quebracho colorado, *Anacardiaceae*) | 22 | suficiente | Suficiente para validación cruzada con tres particiones y prueba externa |
-| CAPA (palo blanco, *Rubiaceae*) | 9 | limitado | Tres particiones con tres por validación, justo |
+| CAPA (guayacán, *Fabaceae*) | 9 | limitado | Tres particiones con tres por validación, justo |
 | ASQU (quebracho blanco, *Apocynaceae*) | 5 | mínimo | Uno a dos por validación, alta varianza |
 | HAIM (lapacho, *Bignoniaceae*) | 1 | insuficiente | Un solo ejemplar en partición cero, F1 en 0 en dos particiones |
 | ANCO (cebil, *Fabaceae*) | 1 | insuficiente | Idéntico a HAIM, F1 en 0 |
@@ -36,9 +36,9 @@ El acta HU8 exige un mínimo de muestras por especie prioritaria dentro de seis 
 |---|---|---|---|---|---|
 | *Random Forest* por defecto con 100, 10 y 2 | 0,424 | 0,06 | 0,42 | cinco | `baseline_results_especie/rf_metrics.json` |
 | ***Random Forest* tuneado con 425, 14 y 8 con *balanced* y 50 ensayos** | **0,544** | 0,059 | 0,73 | cinco | `tuning_results_especie/summary.json` |
-| *XGBoost* por defecto | 0,452 | 0,20 | 0,48 | cinco | `baseline_results_especie/summary.json` |
+| *XGBoost* por defecto | 0,452 | 0,20 | 0,48 | cinco | corrida histórica, no la que produce el pipeline |
 | *XGBoost* tuneado con 175, 11 y 0,32 | 0,524 | no aplica | no aplica | cinco |  |
-| *LightGBM* | 0,086 | 0,122 | 0,11 | cinco |  |
+| *LightGBM* | 0,226 | 0,049 | 0,31 | cinco | `baseline_results_especie/lgbm_metrics.json` |
 | *PointNet++* tuneado con 12 por 60 | 0,185 | no aplica | no aplica | cinco | `pointnet_tuning_especie/summary.json` con 1.024 puntos y capas `32 64 128 256` |
 | *PointNet++* final con 60 épocas | 0,137 | 0,01 | 0,17 | cinco | `pointnet_results_especie/metrics.json` con particiones 0,13, 0,15 y 0,13 |
 

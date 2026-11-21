@@ -8,9 +8,9 @@ from typing import Any
 
 import joblib
 import pandas as pd
-import yaml
 
 sys.path.insert(0, str(Path(__file__).parent))
+from model_config import config_de_modelo, leer_params  # noqa: E402
 from train_model import evaluate_spatial_cv, extract_feature_importances, train_on_all  # noqa: E402
 
 logger = logging.getLogger(__name__)
@@ -31,20 +31,47 @@ def _resolve_target_col(fold_df: pd.DataFrame, level: str) -> str:
     return "Especie"
 
 
+def _config_registrable(cfg: dict[str, Any], class_weight: Any, taxonomy_level: str | None) -> dict[str, Any]:
+    """La configuracion que se escribe en el artefacto.
+
+    Solo las claves que el modelo usa de verdad: guardar learning_rate en un
+    Random Forest seria ruido.
+    """
+    registro = {
+        "n_estimators": cfg["n_estimators"],
+        "max_depth": cfg.get("max_depth"),
+        "min_samples_leaf": cfg.get("min_samples_leaf"),
+        "class_weight": class_weight,
+        "random_state": cfg["random_state"],
+        "taxonomy_level": taxonomy_level,
+    }
+    if cfg.get("learning_rate") is not None:
+        registro["learning_rate"] = cfg["learning_rate"]
+    return registro
+
+
 def train_baselines(
     feature_path: str | Path,
     fold_path: str | Path,
     output_dir: str | Path,
     models: list[str] | None = None,
-    n_estimators: int = 100,
-    seed: int = 42,
+    n_estimators: int | None = None,
+    seed: int | None = None,
     save_dir: str | Path | None = None,
-    class_weight: str | dict | None = "balanced",
+    class_weight: str | dict | None = None,
     max_depth: int | None = None,
-    min_samples_leaf: int = 1,
-    learning_rate: float = 0.1,
+    min_samples_leaf: int | None = None,
+    learning_rate: float | None = None,
     taxonomy_level: str | None = None,
+    params_path: str | Path = "params.yaml",
 ) -> dict[str, Any]:
+    """Entrena los modelos base con validacion cruzada espacial.
+
+    Cada modelo toma sus hiperparametros de la tabla train.baselines de
+    params.yaml, para el nivel y el modelo que se esta entrenando. Los
+    argumentos de la CLI pisan los valores de la tabla, para poder
+    experimentar sin editarla.
+    """
     if models is None:
         models = SUPPORTED_MODELS
     output_dir = Path(output_dir)
@@ -52,17 +79,12 @@ def train_baselines(
     save_dir = Path(save_dir) if save_dir is not None else output_dir
     save_dir.mkdir(parents=True, exist_ok=True)
 
+    params = load_params(params_path)
+    if taxonomy_level is None:
+        taxonomy_level = params.get("_taxonomy_level", "grupo")
+
     features = pd.read_parquet(feature_path)
     fold_df = pd.read_csv(fold_path)
-    # Resolve HU7 (grupo) vs HU8 (especie) target
-    if taxonomy_level is None:
-        try:
-            import yaml as _yaml
-            with open("params.yaml") as _f:
-                _cfg = _yaml.safe_load(_f) or {}
-            taxonomy_level = _cfg.get("train", {}).get("taxonomy", {}).get("level", "grupo")
-        except Exception:
-            taxonomy_level = "grupo"
     target_col = _resolve_target_col(fold_df, taxonomy_level)
     logger.info("HU7/HU8 taxonomy_level=%s -> target_col=%s", taxonomy_level, target_col)
     cols_to_merge = ["treeID", "fold_id", target_col]
@@ -91,32 +113,42 @@ def train_baselines(
     all_metrics: dict[str, float] = {}
 
     for model_type in models:
-        logger.info("Training %s with spatial CV...", model_type)
-        metrics = evaluate_spatial_cv(
-            X, y, str(fold_path),
-            model_type=model_type,
+        # cada modelo toma su configuracion de la tabla del nivel
+        cfg = config_de_modelo(
+            params, taxonomy_level or "grupo", model_type,
             n_estimators=n_estimators,
-            random_state=seed,
             class_weight=class_weight,
             max_depth=max_depth,
             min_samples_leaf=min_samples_leaf,
             learning_rate=learning_rate,
         )
+        logger.info("Training %s with spatial CV... config=%s", model_type, cfg)
+
+        metrics = evaluate_spatial_cv(
+            X, y, str(fold_path),
+            model_type=model_type,
+            n_estimators=cfg["n_estimators"],
+            random_state=cfg["random_state"],
+            class_weight=cfg.get("class_weight"),
+            max_depth=cfg.get("max_depth"),
+            min_samples_leaf=cfg.get("min_samples_leaf"),
+            learning_rate=cfg.get("learning_rate", 0.1),
+        )
 
         logger.info("Training %s on all labeled data for persistence...", model_type)
-        cw = class_weight
+        cw = cfg.get("class_weight")
         if model_type in ("xgb", "lgbm") and cw == "balanced_subsample":
             cw = "balanced"
         train_kwargs: dict[str, Any] = {
-            "n_estimators": n_estimators,
-            "random_state": seed,
+            "n_estimators": cfg["n_estimators"],
+            "random_state": cfg["random_state"],
             "class_weight": cw,
-            "max_depth": max_depth,
+            "max_depth": cfg.get("max_depth"),
         }
         if model_type != "rf":
-            train_kwargs["learning_rate"] = learning_rate
+            train_kwargs["learning_rate"] = cfg.get("learning_rate", 0.1)
         if model_type == "rf":
-            train_kwargs["min_samples_leaf"] = min_samples_leaf
+            train_kwargs["min_samples_leaf"] = cfg.get("min_samples_leaf", 1)
         trained = train_on_all(
             X_all, y_all, model_type=model_type,
             **train_kwargs,
@@ -142,10 +174,9 @@ def train_baselines(
             "fold_results": metrics.get("fold_results", []),
             "feature_importances": importances_dict,
             "classes": metrics["classes"],
-            "config": {
-                "n_estimators": n_estimators,
-                "seed": seed,
-            },
+            # la configuracion efectiva que produjo este numero: el artefacto
+            # tiene que decir de entrada como se obtuvo
+            "config": _config_registrable(cfg, cw, taxonomy_level),
             "model_path": str(model_save_path),
         }
         model_path = output_dir / f"{model_type}_metrics.json"
@@ -179,13 +210,8 @@ def train_baselines(
 
 
 def load_params(params_path: str = "params.yaml") -> dict[str, Any]:
-    with open(params_path) as f:
-        cfg = yaml.safe_load(f)
-    train_cfg = cfg.get("train", {})
-    baselines = train_cfg.get("baselines", {})
-    # expose taxonomy level for CLI defaults
-    baselines["_taxonomy_level"] = train_cfg.get("taxonomy", {}).get("level", "grupo")
-    return baselines
+    """Seccion train.baselines de params.yaml. Ver model_config.leer_params."""
+    return leer_params(params_path)
 
 
 def _add_file_handler(log_path: Path) -> None:
@@ -209,23 +235,25 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--save-dir", default=None, help="Directory to save trained models (defaults to output-dir)")
     parser.add_argument("--models", nargs="+", default=SUPPORTED_MODELS, choices=SUPPORTED_MODELS,
                         help="Models to train")
-    parser.add_argument("--n-estimators", type=int, default=100, help="Number of estimators")
-    parser.add_argument("--seed", type=int, default=42, help="Random seed")
-    parser.add_argument("--class-weight", type=str, default=None, help="Class weight strategy")
-    parser.add_argument("--max-depth", type=int, default=None, help="Max tree depth")
-    parser.add_argument("--min-samples-leaf", type=int, default=None, help="Min samples per leaf")
-    parser.add_argument("--learning-rate", type=float, default=None, help="Learning rate for XGB/LGBM")
+    parser.add_argument("--n-estimators", type=int, default=None,
+                        help="pisa el valor de params.yaml (experimental)")
+    parser.add_argument("--seed", type=int, default=None,
+                        help="pisa la semilla de params.yaml (experimental)")
+    parser.add_argument("--class-weight", type=str, default=None,
+                        help="pisa el valor de params.yaml (experimental)")
+    parser.add_argument("--max-depth", type=int, default=None,
+                        help="pisa el valor de params.yaml (experimental)")
+    parser.add_argument("--min-samples-leaf", type=int, default=None,
+                        help="pisa el valor de params.yaml (experimental)")
+    parser.add_argument("--learning-rate", type=float, default=None,
+                        help="pisa el valor de params.yaml (experimental)")
     parser.add_argument("--taxonomy-level", default=None, choices=["grupo", "familia", "especie"], help="Taxonomy level: grupo (HU7), familia, especie (HU8 draft)")
     parser.add_argument("--params", default="params.yaml", help="Path to params.yaml")
     args = parser.parse_args(argv)
 
     params = load_params(args.params)
-    n_estimators = args.n_estimators or params.get("n_estimators", 100)
-    seed = args.seed or params.get("random_state", 42)
-    class_weight = args.class_weight or params.get("class_weight", "balanced")
-    max_depth = args.max_depth if args.max_depth is not None else params.get("max_depth")
-    min_samples_leaf = args.min_samples_leaf or params.get("min_samples_leaf", 1)
-    learning_rate = args.learning_rate if args.learning_rate is not None else params.get("learning_rate", 0.1)
+    # lo que no viene por linea de comandos sale de la tabla de params.yaml
+    seed = args.seed if args.seed is not None else params.get("random_state", 42)
     taxonomy_level = args.taxonomy_level or params.get("_taxonomy_level", "grupo")
 
     _add_file_handler(Path(args.output_dir) / "training.log")
@@ -236,13 +264,14 @@ def main(argv: list[str] | None = None) -> None:
         output_dir=args.output_dir,
         save_dir=args.save_dir,
         models=args.models,
-        n_estimators=n_estimators,
+        n_estimators=args.n_estimators,
         seed=seed,
-        class_weight=class_weight,
-        max_depth=max_depth,
-        min_samples_leaf=min_samples_leaf,
-        learning_rate=learning_rate,
+        class_weight=args.class_weight,
+        max_depth=args.max_depth,
+        min_samples_leaf=args.min_samples_leaf,
+        learning_rate=args.learning_rate,
         taxonomy_level=taxonomy_level,
+        params_path=args.params,
     )
 
 

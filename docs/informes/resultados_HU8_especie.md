@@ -2,7 +2,7 @@
 
 > **Documento vigente - resultados de HU8 a nivel especie de septiembre de 2026 (5 clases, aspirational, n=38 a 7,0 m, 2442 árboles). Sincronizado con `consolidated_report.json`. Requiere ampliación a n≥58 para estabilidad.**
 >
-> Capítulo 4.2-4.3 - `Estructuras Memoria Tecnica.csv:4` y `Plantilla-para-memoria`. **Datos:** `n=38` (22 SCLO Anacardiaceae / 9 CAPA Rubiaceae / 5 ASQU Apocynaceae / 1 HAIM Bignoniaceae / 1 ANCO Fabaceae, `fold_assignments.csv:38` 13/13/12) con `max_distance_m 7,0`.
+> Capítulo 4.2-4.3 - `Estructuras Memoria Tecnica.csv:4` y `Plantilla-para-memoria`. **Datos:** `n=38` (22 SCLO Anacardiaceae / 9 CAPA Fabaceae / 5 ASQU Apocynaceae / 1 HAIM Bignoniaceae / 1 ANCO Fabaceae, `fold_assignments.csv:38` 13/13/12) con `max_distance_m 7,0`.
 
 ## Plan de Evaluación (4.1)
 
@@ -14,8 +14,8 @@
 |---|---|---|---|---|
 | **RF tuned** | `425/14/8 balanced` 50 trials | **0,543** | **0,611** `[[0,0,0,0,0],[0,1,2,0,0],[0,0,1,0,0],[0,0,0,0,0],[0,1,0,0,7]]` (8 SCLO/3 ASQU/1 CAPA) | `tuning_results_especie/summary.json:1` / `holdout_especie_111.json:1` |
 | RF default `100/10/2` | `100/10/2` | 0,424 | - | `baseline_results_especie/rf_metrics.json` |
-| XGB default | `100/6/0,1` | **0,452** | - | `baseline_results_especie/summary.json` |
-| XGB tuned `175/11/0,32` | `175/11/0,32` | 0,523 | - |  |
+| XGB del pipeline | `175/11/0,32` | **0,524** | - | `baseline_results_especie/summary.json` |
+| XGB default (histórico) | `100/6/0,1` | 0,452 | - |  |
 | LGBM | `-1` | 0,226 | - |  |
 | PointNet tuned 12x60 `1024 pts` | `lr 0,00023` | 0,185 | - | `pointnet_tuning_especie` |
 | PointNet final 60 épocas | `32 64 128` | **0,137** (folds 0,13/0,15/0,13) | - | `pointnet_results_especie/metrics.json` |
@@ -27,7 +27,7 @@
 ## Análisis de Errores (4.3)
 
 - **HAIM/ANCO (n=1):** F1 0 en 2 folds - no aprendibles, solo sirven para informe de factibilidad.
-- **ASQU (n=5):** F1 0,3, confundido con CAPA/SCLO por `intensity_cv` y `saturation_mean` intermedios (Apocynaceae vs Rubiaceae/Anacardiaceae).
+- **ASQU (n=5):** F1 0,3, confundido con CAPA/SCLO por `intensity_cv` y `saturation_mean` intermedios (Apocynaceae vs Fabaceae/Anacardiaceae).
 - **CAPA→SCLO (2) y SCLO→CAPA (1):** Fabaceae vs Anacardiaceae con `area_m2, height_m` solapados; fold 1 Centro es el más difícil (macro 0,40 vs 0,54).
 - **Espacial:** test Norte sin HAIM/ANCO infla hold-out a 0,611, no representativo.
 

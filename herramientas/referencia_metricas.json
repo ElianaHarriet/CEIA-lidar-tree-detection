@@ -1,0 +1,90 @@
+{
+  "_descripcion": "Valores de referencia del pipeline, contra los que se compara una corrida en otra maquina. Versionado a proposito: es el contrato de reproducibilidad. La guia de onboarding (docs/onboarding.md) cita estos numeros.",
+  "site": "IA_LIDAR_Data_001",
+  "generado": "2026-11-16",
+  "fuente": "forest_lidar_pipeline/data/06_reporting/consolidated_report/consolidated_report.json",
+  "entorno": {
+    "python": "3.11",
+    "instalacion": "uv sync --all-groups (toma las versiones exactas de uv.lock)",
+    "semillas": "project.seed 42, train.spatial_split.random_state 42, train.baselines.random_state 42"
+  },
+  "_verificado": {
+    "fecha": "2026-11-16",
+    "como": "corrida completa de las 57 etapas con el entorno fijado por uv.lock y el vuelo LiDAR del predio",
+    "resultado": "Las etapas intermedias reproducen EXACTAS: tree_features.parquet y tree_features_with_rgb.parquet byte a byte (mismo md5), spatial_join.csv y fold_assignments.csv identicos. La segmentacion, los pliegues y los modelos son deterministas.",
+    "nota": "Los hiperparametros de cada modelo viven en una sola tabla (params.yaml, train.baselines). Cambiarla cambia los numeros, y el verificador avisa. El modelo 3D se entrena en el cluster Mendieta: su etapa queda congelada y una corrida local no lo reentrena."
+  },
+  "metricas": {
+    "arboles_detectados": {
+      "que_mide": "arboles segmentados, en total",
+      "valor": 2442,
+      "tolerancia": 0,
+      "fuente": "species_predictions.gpkg",
+      "reproduce": "si, exacto"
+    },
+    "grupo_cv_macro_f1": {
+      "que_mide": "validacion cruzada espacial, 3 zonas, grupo ecologico",
+      "valor": 0.705,
+      "tolerancia": 0.01,
+      "fuente": "summary_grupo.best_macro_f1",
+      "reproduce": "si: la tabla train.baselines.grupo.rf fija 275 arboles, profundidad 16, min_samples_leaf 6"
+    },
+    "grupo_holdout_macro_f1": {
+      "que_mide": "prueba en la zona norte, que el modelo no vio (12 arboles)",
+      "valor": 0.580,
+      "tolerancia": 0.01,
+      "fuente": "holdout.grupo.macro_f1",
+      "reproduce": "si, exacto"
+    },
+    "grupo_entrenamiento_macro_f1": {
+      "que_mide": "modelo aplicado a los mismos 38 arboles con los que se entreno (memoria, no desempeno)",
+      "valor": 0.972,
+      "tolerancia": 0.01,
+      "fuente": "train.macro_f1",
+      "reproduce": "si, exacto"
+    },
+    "especie_cv_macro_f1": {
+      "que_mide": "validacion cruzada espacial, 5 especies (borrador)",
+      "valor": 0.544,
+      "tolerancia": 0.02,
+      "fuente": "summary_especie.best_macro_f1",
+      "reproduce": "si: la tabla train.baselines.especie.rf fija 425 arboles, profundidad 14, min_samples_leaf 8"
+    },
+    "especie_holdout_macro_f1": {
+      "que_mide": "prueba en la zona norte, 5 especies (borrador, no representativa)",
+      "valor": 0.611,
+      "tolerancia": 0.02,
+      "fuente": "holdout.especie.macro_f1",
+      "reproduce": "si, exacto"
+    },
+    "pointnet_grupo_macro_f1": {
+      "que_mide": "modelo tridimensional, grupo ecologico (experimental, no se usa para decidir)",
+      "valor": 0.567,
+      "tolerancia": 0.02,
+      "fuente": "models_grupo.pointnet.macro_f1",
+      "reproduce": "solo con GPU: la etapa train_pointnet esta congelada porque sus resultados vienen de la corrida del cluster Mendieta (unc/deploy_pointnet.sh). Sin GPU la corrida local no lo reentrena y conserva el resultado real"
+    },
+    "pointnet_especie_macro_f1": {
+      "que_mide": "modelo tridimensional, 5 especies (experimental, no se usa para decidir)",
+      "valor": 0.137,
+      "tolerancia": 0.02,
+      "fuente": "models_especie.pointnet_especie.macro_f1",
+      "reproduce": "solo con GPU, mismo criterio que pointnet_grupo_macro_f1"
+    }
+  },
+  "fuentes_de_variacion": [
+    "La segmentacion depende de las versiones de PDAL, laspy y scikit-image: con el entorno fijado por uv.lock sale exacta, pero si se cambian esas librerias puede moverse el conteo de arboles.",
+    "Los hiperparametros de cada modelo se leen de la tabla train.baselines de params.yaml. Editar esa tabla cambia los numeros a proposito: el verificador avisa del desvio.",
+    "El modelo 3D (PointNet++) entrena sobre GPU en el cluster Mendieta: su etapa esta congelada y una corrida local no puede reproducirla.",
+    "LightGBM puede dar variaciones minimas segun la cantidad de processors de la maquina. No afecta los numeros de grupo, que salen del Random Forest.",
+    "Los numeros de la prueba en zona norte salen de 12 arboles: un solo arbol equivocado mueve el resultado 8 puntos. Es la razon por la que la tolerancia de esa metrica es de 0,01 y no mas."
+  ],
+  "si_difiere": [
+    "Verificar que la instalacion se hizo con `uv sync --all-groups` y no con `pip install`: las versiones tienen que ser las de uv.lock.",
+    "Verificar que el vuelo LiDAR es el mismo (4,2 GB, 131.301.786 puntos).",
+    "Verificar que las semillas siguen en 42 en params.yaml.",
+    "Revisar si se modifico algun umbral de params.yaml o config/taxonomy.yaml: si cambio la taxonomia, cambian las columnas del resultado.",
+    "Si el PointNet da 0,000: no se trajo el resultado del cluster. `uv run dvc pull data/06_reporting/pointnet_results` lo recupera.",
+    "Un arbol de diferencia en la prueba norte es esperable. Una diferencia grande en la validacion cruzada, no."
+  ]
+}

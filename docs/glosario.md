@@ -1,5 +1,7 @@
 # Glosario técnico intermedio
 
+> Este glosario define los términos con su aception técnica. Si una palabra te resulta nueva o no entendés para qué sirve en el trabajo diario, la [guía de onboarding](onboarding.md) explica 20 de los más comunes con una analogía de la vida real, sin jerga.
+
 ## Datos LiDAR
 
 ### Clase ASPRS
@@ -109,7 +111,7 @@ Polígono convexo mínimo que encierra los puntos: aproxima área y compacidad d
 Altura sobre raíz del área de copa: árboles esbeltos vs achaparrados. En este proyecto: `hw_ratio` (rango 0–15), adimensional.
 
 ### Especies del sitio (códigos)
-Cinco especies de gran porte: SCLO quebracho colorado (*Schinopsis lorentzii*), HAIM lapacho rosado (*Handroanthus impetiginosus*), ASQU quebracho blanco (*Aspidosperma quebracho-blanco*), ANCO cebil (*Anadenanthera colubrina*), CAPA palo blanco (*Calycophyllum multiflorum*). En este proyecto: `config/taxonomy.yaml`; Dominante = HAIM+SCLO, Subdominante = resto.
+Cinco especies de gran porte: SCLO quebracho colorado (*Schinopsis lorentzii*), HAIM lapacho rosado (*Handroanthus impetiginosus*), ASQU quebracho blanco (*Aspidosperma quebracho-blanco*), ANCO cebil (*Anadenanthera colubrina*), CAPA guayacán (*Caesalpinia paraguariensis*). En este proyecto: `config/taxonomy.yaml`; Dominante = HAIM+SCLO, Codominante = resto.
 
 ### Excentricidad de copa
 Desplazamiento del ápice respecto del centroide, normalizado por el radio. En este proyecto: `crown_eccentricity`; detecta copas inclinadas o segmentación corrida.
@@ -147,7 +149,7 @@ Volumen 3D ocupado por la copa. En este proyecto: `crown_volume_m3`, séptima va
 ## Modelos
 
 ### Ablación
-Comparar con y sin un componente para medir su aporte. En este proyecto: estructural (0,724) vs estructural+RGB (0,558): RGB rechazado (−16,63 pp, umbral +2,0).
+Comparar con y sin un componente para medir su aporte. En este proyecto: estructural (0,694) vs estructural+RGB (0,679): RGB rechazado (−1,48 pp, umbral +2,0).
 
 En profundidad: la ablación responde si algo "aporta de verdad" o solo decora. Aquí el resultado fue contraintuitivo: agregar 84 variables de color empeoró 16 puntos. Con 38 muestras y 111 variables, el modelo no aprende color, aprende ruido: cada variable extra es una oportunidad más de memorizar los 38 casos. La lección es que "más información" no es "más señal" cuando los datos son pocos. El color queda guardado y versionado para cuando haya más etiquetas, y la decisión de hoy es no usarlo.
 
@@ -182,7 +184,7 @@ Misma red pequeña aplicada a cada punto por separado. En este proyecto: bloques
 Reescalado de activaciones por capa para estabilizar el entrenamiento. En este proyecto: en cada bloque MLP de PointNet++ junto a ReLU.
 
 ### Optuna
-Búsqueda bayesiana de hiperparámetros. En este proyecto: `tune_baselines*` (50 ensayos, etapas congeladas); `tune_pointnet.py` no cableado.
+Búsqueda bayesiana de hiperparámetros. En este proyecto: `make tune` propone valores para la tabla `train.baselines` (50 ensayos); no es una etapa del pipeline. `tune_pointnet.py` no cableado.
 
 ### PointNet++
 Red neuronal que opera directo sobre nubes de puntos (conjuntos desordenados). En este proyecto: clasificador MLP `32-64-128-256` sobre 2.048 puntos por árbol; 0,567 en grupo, por debajo del tabular con n=38.
@@ -207,7 +209,7 @@ Softmax convierte puntajes en probabilidades; entropía cruzada es la pérdida a
 Validación cruzada que preserva la proporción de clases por pliegue. En este proyecto: ablación RGB con 5 pliegues estratificados (no espaciales: solo referencia, no canónica).
 
 ### XGBoost / LightGBM
-Potenciación por gradiente sobre árboles (implementaciones eficiente y ligera). En este proyecto: líneas de base comparadas; por debajo de RF en este conjunto (0,576 / 0,386 en grupo).
+Potenciación por gradiente sobre árboles (implementaciones eficiente y ligera). En este proyecto: líneas de base comparadas; por debajo de RF en este conjunto (0,636 / 0,328 en grupo).
 
 ## Validación
 
@@ -219,7 +221,7 @@ En profundidad: la fuga es el error más caro porque infla las métricas sin que
 ### Hold-out 26/12
 Zona norte reservada: 26 entrenan, 12 evalúan. En este proyecto: RF grupo 0,580; es la referencia para decisiones, no el CV.
 
-En profundidad: la validación cruzada mezcla pliegues de todo el sitio, así que el modelo siempre vio bosque parecido al de prueba. El hold-out norte es otra historia: es una zona completa que el modelo nunca vio, con otra composición (8 dominantes y 4 subdominantes). Por eso 0,580 duele más que 0,705 pero vale más: mide lo que pasaría al llevar el modelo a un bosque nuevo. La regla operativa es directa: ninguna decisión de gestión se toma con el CV; se toma con el hold-out.
+En profundidad: la validación cruzada mezcla pliegues de todo el sitio, así que el modelo siempre vio bosque parecido al de prueba. El hold-out norte es otra historia: es una zona completa que el modelo nunca vio, con otra composición (8 dominantes y 4 codominantes). Por eso 0,580 duele más que 0,705 pero vale más: mide lo que pasaría al llevar el modelo a un bosque nuevo. La regla operativa es directa: ninguna decisión de gestión se toma con el CV; se toma con el hold-out.
 
 ### Join espacial 7,0 m
 Vinculación de etiquetas de campo con ápices por cercanía. En este proyecto: 38/48 vinculadas a 7,0 m (óptimo del barrido 5–15 m); el árbol 48 con geometría nula no es recuperable.
@@ -229,13 +231,13 @@ En profundidad: el GPS de campo y el ápice LiDAR del mismo árbol casi nunca co
 ### macro-F1 / balanced accuracy
 macro-F1: promedio no ponderado del F1 por clase (castiga clases raras). En este proyecto: métrica principal HU7 (0,705) y HU8 (0,544).
 
-En profundidad: la exactitud global (accuracy) miente con clases desbalanceadas: un modelo que dice "todo es subdominante" acierta el 60 % sin saber nada. macro-F1 promedia el desempeño por clase con igual peso, así que una clase rara mal clasificada hunde el número aunque sean pocos casos. Por eso es la métrica del Charter y por eso HU8 da 0,544 aunque SCLO llegue a 0,86: HAIM y ANCO en cero arrastran el promedio. Leer macro-F1 es leer al peor alumno, no al promedio del curso.
+En profundidad: la exactitud global (accuracy) miente con clases desbalanceadas: un modelo que dice "todo es codominante" acierta el 60 % sin saber nada. macro-F1 promedia el desempeño por clase con igual peso, así que una clase rara mal clasificada hunde el número aunque sean pocos casos. Por eso es la métrica del Charter y por eso HU8 da 0,544 aunque SCLO llegue a 0,86: HAIM y ANCO en cero arrastran el promedio. Leer macro-F1 es leer al peor alumno, no al promedio del curso.
 
 ### Matriz de confusión
-Tabla de aciertos y confusiones por clase. En este proyecto: grupo CV `[[14,9],[2,13]]`; hold-out `[[3,5],[0,4]]` (5 dominantes como subdominantes).
+Tabla de aciertos y confusiones por clase. En este proyecto: grupo CV `[[14,9],[2,13]]`; hold-out `[[3,5],[0,4]]` (5 dominantes como codominantes).
 
 ### Precisión / exhaustividad (recall)
-Precisión: de lo predicho como clase X, cuánto acierta. Exhaustividad: de la clase X real, cuánto recupera. El F1 las combina (F-beta las pondera). En este proyecto: hold-out grupo con precisión 1,00/0,44 y exhaustividad 0,375/1,00 (dominante/subdominante).
+Precisión: de lo predicho como clase X, cuánto acierta. Exhaustividad: de la clase X real, cuánto recupera. El F1 las combina (F-beta las pondera). En este proyecto: hold-out grupo con precisión 1,00/0,44 y exhaustividad 0,375/1,00 (dominante/codominante).
 
 ### Sobreajuste (train-38)
 Entrenar y evaluar sobre los mismos 38 da valores inflados. En este proyecto: 0,972 en grupo; solo referencia, nunca decisión.
@@ -243,9 +245,9 @@ Entrenar y evaluar sobre los mismos 38 da valores inflados. En este proyecto: 0,
 En profundidad: con 111 variables y 38 muestras, memorizar es más fácil que aprender: el modelo puede guardar cada árbol casi individualmente y "acertar" 0,972 sin haber entendido nada del bosque. Ese número no predice el futuro, describe el pasado. Sirve para una sola cosa: verificar que el pipeline funciona (si ni memorizando acierta, hay un bug). La generalización real la miden el CV espacial y el hold-out, siempre más bajos y siempre más honestos.
 
 ### Taxonomía grupo / especie
-Dos niveles: grupo ecológico binario (Dominante/Subdominante) y 5 especies. En este proyecto: el grupo es un proxy operativo (familia 1:1 con especie, sin ganancia); HU7 usa grupo, HU8 especie como borrador.
+Dos niveles: grupo ecológico binario (Dominante/Codominante) y 5 especies. En este proyecto: el grupo es un proxy operativo (cuatro familias para cinco especies, sin ganancia); HU7 usa grupo, HU8 especie como borrador.
 
-En profundidad: el Charter pedía clasificar por familia (hasta 6 categorías), pero en este bosque cada familia tiene una sola especie muestreada: predecir familia o especie es exactamente el mismo problema. La salida fue agrupar por rol ecológico (emergentes del dosel vs estrato intermedio), que además de dar un problema binario aprendible con 38 casos, responde una pregunta de gestión directa: dónde están los grandes. El costo es honestidad taxonómica: el modelo no distingue quebracho colorado de lapacho, y eso debe quedar claro antes de usarlo en un inventario oficial.
+En profundidad: el Charter pedía clasificar por familia (hasta 6 categorías), pero en este bosque casi todas las familias tienen una sola especie muestreada, con Fabaceae como única excepción: predecir familia o especie es casi el mismo problema. La salida fue agrupar por rol ecológico (emergentes del dosel vs dosel general), que además de dar un problema binario aprendible con 38 casos, responde una pregunta de gestión directa: dónde están los grandes. El costo es honestidad taxonómica: el modelo no distingue quebracho colorado de lapacho, y eso debe quedar claro antes de usarlo en un inventario oficial.
 
 ### Spatial cross-validation
 Pliegues contiguos en el espacio en vez de aleatorios, para no filtrar vecindad. En este proyecto: 3 pliegues contiguos en Y (13/13/12 árboles).
@@ -272,7 +274,7 @@ Un *scheduler* como `ReduceLROnPlateau` necesita varias épocas sin mejora para 
 ### Checkpoint
 Copia del modelo entrenado en un momento dado, para poder seguir o inferir sin retrainar. En este proyecto: un `fold_{id}_best.pt` por franja, más un `pointnet_results/metrics.json` por corrida.
 
-Cuando `train.gpu_available` está en `false` el pipeline escribe un *checkpoint* transitorio y vacío: es un marcador de posición para que las etapas siguientes puedan reproducirse en CPU sin GPU, y no un modelo entrenado. Los *checkpoints* de cinco clases de julio de 2026 no son compatibles con el modelo final de dos clases y requieren reentrenamiento.
+Cuando `train.gpu_available` está en `false` y **no existe ningún resultado previo**, el pipeline escribe un marcador de posición en `metrics.json` (`mean_macro_f1: 0.0`, sin checkpoint): deja las etapas siguientes reproducibles en CPU, pero no es un modelo entrenado. Si ya hay un resultado real, se conserva sin tocarse. Los *checkpoints* de cinco clases de julio de 2026 no son compatibles con el modelo final de dos clases y requieren reentrenamiento.
 
 ### Weight decay
 Penalización L2 sobre los pesos, que penaliza los valores grandes y reduce el sobreajuste. En este proyecto: `weight_decay` = 0,001 en `params.yaml`.
@@ -295,7 +297,7 @@ En profundidad: Random Forest tiene azar interno (qué muestras y variables prue
 ## Trazabilidad y reproducción
 
 ### DVC (stage / lock / outs / params / frozen)
-Gestor de pipeline: cada etapa declara comando, dependencias y salidas; el candado fija hashes. En este proyecto: 59 etapas; `frozen` congela ajuste y barridos; `dvc status` limpio salvo aviso de congeladas.
+Gestor de pipeline: cada etapa declara comando, dependencias y salidas; el candado fija hashes. En este proyecto: 57 etapas; `frozen` congela las etapas manuales; `dvc status` sale limpio.
 
 ### GPKG / GeoJSON / Parquet
 GeoPackage (vectorial con estilos), GeoJSON (vectorial texto) y Parquet (tabular columnar). En este proyecto: predicciones en los tres; `species_predictions.gpkg` (2.442), `predictions.csv/.parquet`, LAZ por árbol.

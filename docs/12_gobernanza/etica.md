@@ -8,7 +8,7 @@ La titularidad de los datos LiDAR y de campo corresponde a INTA Yuto. El reposit
 
 ## Sesgo con 38 muestras
 
-La muestra vinculada a 7,0 metros es de 38 árboles con distribución de 22, 9, 5, 1 y 1 por especie. Dos especies con una sola muestra, lapacho y otra, no resultan aprendibles y obtienen `F1` de `0,0` en especie. El agrupamiento en dominante con 23 y subdominante con 15 mitiga el desbalance y permite una validación honesta con `holdout 26` y `12` y `validación cruzada 13, 13 y 12`.
+La muestra vinculada a 7,0 metros es de 38 árboles con distribución de 22, 9, 5, 1 y 1 por especie. Dos especies con una sola muestra, lapacho y otra, no resultan aprendibles y obtienen `F1` de `0,0` en especie. El agrupamiento en dominante con 23 y codominante con 15 mitiga el desbalance y permite una validación honesta con `holdout 26` y `12` y `validación cruzada 13, 13 y 12`.
 
 ## Consentimiento y publicación
 

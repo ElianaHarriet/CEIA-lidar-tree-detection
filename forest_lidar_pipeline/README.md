@@ -304,6 +304,44 @@ uv run pytest tests/ --cov=steps --cov-report=html
 - `params.yaml` — Hiperparámetros (CRS, tamaño tiles, umbrales de calidad)
 - `dvc.yaml` — Definición del pipeline
 
+### Configuración de los modelos
+
+La tabla `train.baselines` de `params.yaml` es la **única definición** de los
+hiperparámetros de los modelos base. La usan `train_baselines`,
+`evaluate_holdout_*` y `evaluate_train_all_*`, así que el comando de cada etapa
+y el artefacto que produce siempre coinciden.
+
+```yaml
+baselines:
+  random_state: 42
+  por_defecto: {n_estimators: 100, max_depth: 10, ...}
+  grupo:
+    rf:   {n_estimators: 275, max_depth: 16, min_samples_leaf: 6, class_weight: balanced_subsample}
+  especie:
+    rf:   {n_estimators: 425, max_depth: 14, min_samples_leaf: 8, class_weight: balanced}
+```
+
+Para cambiar el comportamiento de un modelo se edita esa tabla y se corre
+`uv run dvc repro train_baselines`. El ajuste de hiperparámetros ya no es una
+etapa del pipeline: es la herramienta `make tune`, que propone valores y se
+copian a mano.
+
+La ablación tiene su propia configuración (`train.ablation`), a propósito:
+compara conjuntos de variables con un modelo constante, para que la diferencia
+sea por las variables y no por el ajuste.
+
+---
+
+## Empezar de cero
+
+```bash
+make clean          # borra lo generado; conserva el vuelo y las etiquetas
+uv run dvc repro    # reconstruye todo desde el vuelo crudo
+```
+
+`make clean` no toca `data/01_raw/` (el vuelo LiDAR) ni `data/02_external/`
+(las etiquetas de campo): esas son las entradas.
+
 ---
 
 ## Troubleshooting
@@ -316,7 +354,20 @@ uv run ...
 
 **DVC reports "modified" pero nada cambió**
 ```bash
-uv run dvc repro --force  # Re-ejecutar todo
+uv run dvc status    # ver qué etapa quedó desactualizada
+uv run dvc repro     # re-ejecutar solo lo que hace falta
+```
+
+**El pipeline no arranca en una máquina nueva**
+```bash
+# el vuelo LiDAR no viene con el repositorio: va en data/01_raw/
+ls -lh data/01_raw/IA_LIDAR_Data_001.las
+```
+
+**El PDAL no carga en macOS**
+```bash
+# se rompió la cadena de librerías nativas al actualizar Homebrew
+brew reinstall libheif
 ```
 
 ---

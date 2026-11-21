@@ -17,7 +17,7 @@ def test_load_taxonomy_map_default():
     assert m["ANCO"] == "Fabaceae"
     assert m["SCLO"] == "Anacardiaceae"
     assert m["HAIM"] == "Bignoniaceae"
-    assert m["CAPA"] == "Rubiaceae"
+    assert m["CAPA"] == "Fabaceae"  # guayacán, comparte familia con ANCO
     assert len(m) == 5
 
 
@@ -42,15 +42,15 @@ def test_add_group_column():
     assert "Grupo" in out.columns
     assert out.loc[0, "Grupo"] == "Dominante"
     assert out.loc[1, "Grupo"] == "Dominante"
-    assert out.loc[2, "Grupo"] == "Subdominante"
-    assert out.loc[4, "Grupo"] == "Subdominante"
+    assert out.loc[2, "Grupo"] == "Codominante"
+    assert out.loc[4, "Grupo"] == "Codominante"
 
 
 def test_species_to_group_mapping():
     m = mod.load_species_to_group()
     assert m["HAIM"] == "Dominante"
     assert m["SCLO"] == "Dominante"
-    assert m["ASQU"] == "Subdominante"
+    assert m["ASQU"] == "Codominante"
 
 
 def test_add_family_warns_on_missing(caplog):
@@ -63,3 +63,15 @@ def test_add_family_strict_raises():
     df = pd.DataFrame({"Especie": ["UNKNOWN"]})
     with pytest.raises(ValueError, match="without family"):
         add_family_column(df, strict=True)
+
+
+def test_ordenar_clases_prioriza_dominante():
+    # El orden alfabético pondría Codominante primero (C < D); el canónico no.
+    assert mod.ordenar_clases({"Codominante", "Dominante"}) == ["Dominante", "Codominante"]
+    assert mod.ordenar_clases(["Codominante", "Dominante"]) == ["Dominante", "Codominante"]
+
+
+def test_ordenar_clases_conserva_tipo():
+    # El nivel de especie y los tests usan enteros: no se convierten a texto.
+    assert mod.ordenar_clases([2, 0, 1]) == [0, 1, 2]
+    assert mod.ordenar_clases(["SCLO", "CAPA", "ASQU"]) == ["ASQU", "CAPA", "SCLO"]

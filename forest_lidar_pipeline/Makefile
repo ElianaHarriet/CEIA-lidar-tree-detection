@@ -1,5 +1,6 @@
 .PHONY: push pull remote-size local-size setup ingest status test test-cov test-fast help
 .PHONY: tiling eda denoise repro dag visualize spatial-join train-model
+.PHONY: tune clean verify
 
 help:
 	@echo "Available commands for DVC data management:"
@@ -9,6 +10,7 @@ help:
 	@echo "  make pull         - Pull files from remote storage"
 	@echo "  make remote-size  - Show total size of files in remote storage"
 	@echo "  make local-size   - Show total size of local files (tracked by DVC)"
+	@echo "  make clean        - Borra lo generado y deja el pipeline como nuevo"
 	@echo ""
 	@echo "🔧 Pipeline Stages:"
 	@echo "  make tiling       - Run tiling stage (divide LAZ into tiles)"
@@ -144,6 +146,34 @@ train-model:
 repro:
 	@echo "🔄 Running entire DVC pipeline..."
 	uv run python -m dvc repro
+
+tune:
+	@echo "🔎 Buscando hiperparametros (herramienta, no etapa del pipeline)..."
+	@echo "   Propone valores para la tabla train.baselines de params.yaml."
+	@echo "   No deja artefactos que el pipeline consuma: el resultado se copia a mano."
+	@echo ""
+	uv run python steps/08_model/tune_baselines.py \
+		--feature-path data/04_features/tree_features_with_rgb.parquet \
+		--fold-path data/06_reporting/fold_assignments.csv \
+		--output-dir data/06_reporting/tuning_results \
+		--n-trials $(or $(TRIALS),50) --seed 42
+	@echo ""
+	@echo "   Para grupo y especie:"
+	@echo "   uv run python steps/08_model/tune_baselines.py ... --taxonomy-level especie --output-dir data/06_reporting/tuning_results_especie"
+
+clean:
+	@echo "🧹 Borrando lo generado..."
+	@echo "   Se conservan data/01_raw (el vuelo LiDAR) y data/02_external (las"
+	@echo "   etiquetas de campo): son las entradas, no se tocan."
+	rm -rf data/01_raw_tiles data/03_interim data/04_features data/05_models
+	rm -rf data/06_reporting
+	@mkdir -p data/06_reporting
+	@printf '/eda_report.json\n/label_ingestion_report.json\n/consistency_report.json\n' > data/06_reporting/.gitignore
+	@echo "✅ Listo. La próxima corrida reconstruye todo desde el vuelo crudo."
+
+verify:
+	@echo "🔎 Comparando los resultados contra los valores de referencia..."
+	@cd .. && uv run python herramientas/scripts/verificar_reproducibilidad.py
 
 dag:
 	@echo "📊 Pipeline DAG:"

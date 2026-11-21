@@ -35,8 +35,8 @@ El proyecto `herramientas/qgis/INTA_Bosque_Yuto.qgs` abre en QGIS 3.44+ y lee lo
 ## Cómo darle provecho
 
 - **Muestreo.** Para una HU8 estable (macro-F1 > 0,60) juntar al menos 58 árboles con un mínimo de diez por especie prioritaria, priorizando HAIM y ANCO (hoy con un ejemplar cada una). Detalle en `08_model/HU8_factibilidad.md`.
-- **Umbrales de confianza.** Usar `prob_Dominante`/`prob_Subdominante` para derivar a revisión manual las predicciones con probabilidad baja (el modelo es apoyo, no sistema autónomo).
+- **Umbrales de confianza.** Usar `prob_Dominante`/`prob_Codominante` para derivar a revisión manual las predicciones con probabilidad baja (el modelo es apoyo, no sistema autónomo).
 - **Revisión humana.** Validar en campo las teselas donde el modelo falla más (ver `error_analysis/`), y re-entrenar cuando se sumen etiquetas nuevas.
-- **RGB.** No integrar salvo mejora medida ≥ 2 pp en macro-F1 (hoy resta 16,63 pp); repetir la ablación si cambian el sensor o la campaña.
+- **RGB.** No integrar salvo mejora medida ≥ 2 pp en macro-F1 (hoy resta 1,48 pp); repetir la ablación si cambian el sensor o la campaña.
 - **Nuevas campañas.** Cada vuelo nuevo requiere re-ejecutar el pipeline completo y revalidar el hold-out espacial antes de usar las predicciones.
 - **Proxy grupo→familia.** El modelo clasifica grupo ecológico binario, no las ≤6 familias del Charter; validar con INTA que el proxy cubre sus decisiones antes de usarlo en inventarios oficiales.

@@ -460,7 +460,7 @@ Tabla plana (48 filas × 4 columnas) que mapea los identificadores de campo (`Ar
 
 ### `fold_assignments.csv` (HU7 y HU8)
 
-Tabla plana (38 filas × 7 columnas) generada por `spatial_split` (tres particiones contiguas en Y). Columnas: `treeID,fold_id,tile_i,tile_j,Especie,Familia,Grupo`. `Grupo` con `Dominante` (HAIM y SCLO, 23) o `Subdominante` (ASQU, ANCO y CAPA, 15) como objetivo de HU7. `Familia` preserva la taxonomía uno a uno para futuro. HU8 usa `Especie` (cinco clases con 22, nueve, cinco, uno y uno) con 38 filas.
+Tabla plana (38 filas × 7 columnas) generada por `spatial_split` (tres particiones contiguas en Y). Columnas: `treeID,fold_id,tile_i,tile_j,Especie,Familia,Grupo`. `Grupo` con `Dominante` (HAIM y SCLO, 23) o `Codominante` (ASQU, ANCO y CAPA, 15) como objetivo de HU7. `Familia` preserva la taxonomía para futuro (cuatro familias, con Fabaceae compartida por ANCO y CAPA). HU8 usa `Especie` (cinco clases con 22, nueve, cinco, uno y uno) con 38 filas.
 
 ### `baseline_results_grupo/` frente a `baseline_results_especie/`
 
@@ -481,7 +481,7 @@ Consolidado generado por `generate_consolidated_report.py:1` desde `baseline_res
 
 ### `species_predictions.csv` / `species_predictions.gpkg`
 
-Predicciones para los 2442 árboles. Cuando `level=grupo`, `predicted_species` contiene `Dominante`/`Subdominante` y `prob_Dominante`/`prob_Subdominante` (1380/1062). El GeoPackage une con `trees.gpkg` (ápices) para mapa. HU8 draft usa `species_predictions_especie/` con `predicted_species` = especie (ASQU etc.).
+Predicciones para los 2442 árboles. Cuando `level=grupo`, `predicted_species` contiene `Dominante`/`Codominante` y `prob_Dominante`/`prob_Codominante` (1380/1062). El GeoPackage une con `trees.gpkg` (ápices) para mapa. HU8 draft usa `species_predictions_especie/` con `predicted_species` = especie (ASQU etc.).
 
 ---
 

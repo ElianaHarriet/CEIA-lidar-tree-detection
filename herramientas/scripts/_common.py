@@ -57,20 +57,20 @@ HOLDOUT_ASSIGN = RPT / "holdout_assignments.csv"
 # desde aca, asi que el mapa impreso y el de QGIS muestran los mismos grupos.
 GRUPO_COLORS = {
     "Dominante": "#1a6b3c",
-    "Subdominante": "#c1660f",
+    "Codominante": "#c1660f",
 }
 
 # Orden de los grupos segun taxonomy.yaml, para que las barras y las
 # leyendas no reordenen los grupos entre corridas.
-GRUPO_ORDEN = ["Dominante", "Subdominante"]
+GRUPO_ORDEN = ["Dominante", "Codominante"]
 
 
 def load_taxonomy():
     """Lee taxonomy.yaml, la fuente de verdad de grupos y familias.
 
     HU7 agrupa por habito/ecologia y no por familia porque en este dataset
-    familia es 1:1 con especie (5 especies -> 5 familias), asi que clasificar
-    por familia no daria informacion extra.
+    las 5 especies caen en 4 familias (ANCO y CAPA comparten Fabaceae), asi
+    que clasificar por familia apenas reduce una clase.
     """
     try:
         import yaml

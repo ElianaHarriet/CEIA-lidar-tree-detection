@@ -12,6 +12,7 @@ argumentos, de formato de salida y de errores de usuario corren siempre: no
 necesitan datos ni geopandas.
 """
 import importlib.util
+import json
 import subprocess
 import sys
 from pathlib import Path
@@ -25,7 +26,8 @@ FEATURES = ROOT / "forest_lidar_pipeline" / "data" / "04_features"
 
 CLI = ["inspect_tree.py", "filter_trees.py", "site_summary.py",
        "compare_models.py", "export_subset.py", "render_productos.py",
-       "build_orthophoto.py", "field_disagreements.py"]
+       "build_orthophoto.py", "field_disagreements.py",
+       "empaquetar_entregables.py", "verificar_reproducibilidad.py"]
 
 needs_data = pytest.mark.skipif(
     not (REPORTING / "species_predictions.gpkg").exists(),
@@ -145,7 +147,7 @@ def test_filter_trees_reports_missing_columns(tmp_path):
 def test_site_summary_especie_has_no_zero_columns(tmp_path):
     """Con --level especie las columnas de clase no pueden quedar en cero.
 
-    Regresion: las columnas estavam fijas a Dominante/Subdominante, asi que
+    Regresion: las columnas estavam fijas a Dominante/Codominante, asi que
     con predicciones de especie la tabla por tesela salia entera en ceros.
     """
     out = tmp_path / "especie.csv"
@@ -154,7 +156,7 @@ def test_site_summary_especie_has_no_zero_columns(tmp_path):
     import pandas as pd
     df = pd.read_csv(out)
     assert "Dominante" not in df.columns
-    assert "Subdominante" not in df.columns
+    assert "Codominante" not in df.columns
     assert df["SCLO"].sum() > 0
     assert df["CAPA"].sum() > 0
 
@@ -167,7 +169,7 @@ def test_site_summary_grupo_still_has_group_columns(tmp_path):
     assert r.returncode == 0, r.stderr
     import pandas as pd
     df = pd.read_csv(out)
-    assert {"Dominante", "Subdominante"} <= set(df.columns)
+    assert {"Dominante", "Codominante"} <= set(df.columns)
     assert df["Dominante"].sum() > 0
 
 
@@ -330,7 +332,7 @@ def test_common_loads_taxonomy():
     c = _common()
     tax = c.load_taxonomy()
     assert tax["species_to_group"]["HAIM"] == "Dominante"
-    assert tax["species_to_group"]["ASQU"] == "Subdominante"
+    assert tax["species_to_group"]["ASQU"] == "Codominante"
     assert c.grupo_de_especie("SCLO", tax) == "Dominante"
     assert c.especies_de_grupo("Dominante", tax) == ["HAIM", "SCLO"]
 
@@ -367,7 +369,7 @@ def test_qgis_palette_matches_common():
     como value="26,107,60,255", y el test tiene que aguantar ambos.
     """
     c = _common()
-    qml = ROOT / "herramientas" / "qgis" / "estilos" / "dominante_subdominante.qml"
+    qml = ROOT / "herramientas" / "qgis" / "estilos" / "dominante_codominante.qml"
     qgs = ROOT / "herramientas" / "qgis" / "INTA_Bosque_Yuto.qgs"
     esperado = sorted(f"{int(col[1:3], 16)},{int(col[3:5], 16)},"
                       f"{int(col[5:7], 16)},255"
@@ -682,16 +684,16 @@ def _disagree_mod():
 
 
 TAXONOMIA = {"species_to_group": {"SCLO": "Dominante", "HAIM": "Dominante",
-                                  "ASQU": "Subdominante"},
+                                  "ASQU": "Codominante"},
              "group_members": {"Dominante": ["SCLO", "HAIM"],
-                               "Subdominante": ["ASQU"]}}
+                               "Codominante": ["ASQU"]}}
 
 
 def test_grupo_de_predicho_traduce_codigo_y_acepta_grupo():
     """Con --level especie hay que traducir el codigo; con --level grupo no."""
     m = _disagree_mod()
     assert m.grupo_de_predicho("SCLO", TAXONOMIA) == "Dominante"
-    assert m.grupo_de_predicho("ASQU", TAXONOMIA) == "Subdominante"
+    assert m.grupo_de_predicho("ASQU", TAXONOMIA) == "Codominante"
     # ya viene como grupo: se deja igual
     assert m.grupo_de_predicho("Dominante", TAXONOMIA) == "Dominante"
     # desconocido: None, no una exception
@@ -815,8 +817,8 @@ def test_write_output_incluye_las_columnas_de_coincidencia(tmp_path):
     import pandas as pd
     gdf = gpd.GeoDataFrame(
         {"Arbol": [1, 2], "especie_campo": ["SCLO", "ASQU"],
-         "grupo_campo": ["Dominante", "Subdominante"], "treeID": [10, 11],
-         "predicho": ["SCLO", "CAPA"], "grupo_predicho": ["Dominante", "Subdominante"],
+         "grupo_campo": ["Dominante", "Codominante"], "treeID": [10, 11],
+         "predicho": ["SCLO", "CAPA"], "grupo_predicho": ["Dominante", "Codominante"],
          "distance_m": [0.4, 0.9], "coincide_especie": [True, False],
          "coincide_grupo": [True, True], "coincide": [True, True],
          "geometry": gpd.points_from_xy([1.0, 2.0], [3.0, 4.0])},
@@ -908,3 +910,211 @@ def test_filter_trees_avisa_del_truncado_en_shp(tmp_path, capsys):
     salida = capsys.readouterr().out
     assert "truncados a 10 caracteres" in salida
     assert "predicted_species" in salida
+
+
+# --- empaquetar_entregables.py ----------------------------------------------
+# El zip tiene que reproducir la estructura de carpetas del repo, porque el
+# .qgs busca sus capas por ruta relativa. Si el zip cambia esa estructura, el
+# mapa abre sin capas y del lado del receptor no hay ningun aviso.
+
+EMPAQUETAR = SCRIPTS / "empaquetar_entregables.py"
+
+
+def test_empaquetar_no_usa_dependencias_de_terceros():
+    """El script tiene que correr con un interprete pelado.
+
+    empaquetar_entregables.py solo usa zipfile y shutil: el punto es que
+    quien recibe el paquete no tenga que instalar geopandas ni el venv del
+    proyecto para poder armar o regenerar el paquete.
+    """
+    codigo = ("import runpy,sys;sys.argv=['empaquetar_entregables.py','--help'];"
+              f"runpy.run_path({str(EMPAQUETAR)!r}, run_name='__main__')")
+    r = subprocess.run([sys.executable, "-S", "-c", codigo],
+                       capture_output=True, text=True, cwd=str(ROOT))
+    assert r.returncode == 0, r.stderr
+    assert "usage:" in r.stdout.lower()
+
+
+@needs_data
+def test_empaquetar_arma_un_zip_autocontenido(tmp_path):
+    """El zip tiene que traer el .qgs, la orthoimage y las capas del mapa."""
+    import zipfile
+    out = tmp_path / "entregables.zip"
+    r = run("empaquetar_entregables.py", "--output", str(out))
+    assert r.returncode == 0, r.stderr
+    assert out.exists() and out.stat().st_size > 0
+    with zipfile.ZipFile(out) as z:
+        nombres = set(z.namelist())
+        assert "LEEME.txt" in nombres
+        assert "herramientas/qgis/INTA_Bosque_Yuto.qgs" in nombres
+        assert "herramientas/qgis/INTA_Bosque_Yuto_ortho.tif" in nombres
+        assert ("forest_lidar_pipeline/data/06_reporting/"
+                "species_predictions.gpkg") in nombres
+        assert "forest_lidar_pipeline/data/06_reporting/trees.gpkg" in nombres
+        # Las rutas del .qgs son relativas al repo: el zip tiene que repetirlas.
+        assert "forest_lidar_pipeline/data/02_external/Copa/Copa.shp" in nombres
+
+
+@needs_data
+def test_empaquetar_respeta_las_rutas_relativas_del_qgs(tmp_path):
+    """Cada capa del .qgs tiene que existir dentro del zip, en su ruta."""
+    import xml.etree.ElementTree as ET
+    import zipfile
+    out = tmp_path / "entregables.zip"
+    r = run("empaquetar_entregables.py", "--output", str(out))
+    assert r.returncode == 0, r.stderr
+    with zipfile.ZipFile(out) as z:
+        nombres = set(z.namelist())
+    root = ET.parse(QGS).getroot()
+    for m in root.findall("./projectlayers/maplayer"):
+        ruta = m.findtext("datasource").split("|")[0]
+        # "./x" es relativo a la carpeta del .qgs; "../.." sube al repo.
+        resuelto = str((QGS.parent / ruta).resolve().relative_to(ROOT))
+        assert resuelto in nombres, (
+            f"el .qgs apunta a {resuelto} y el zip no lo tiene")
+
+
+@needs_data
+def test_empaquetar_no_pisa_sin_overwrite(tmp_path):
+    out = tmp_path / "entregables.zip"
+    r = run("empaquetar_entregables.py", "--output", str(out))
+    assert r.returncode == 0, r.stderr
+    antes = out.stat().st_size
+    r2 = run("empaquetar_entregables.py", "--output", str(out))
+    assert r2.returncode != 0
+    assert "Traceback" not in r2.stderr
+    assert "ya existe" in (r2.stdout + r2.stderr)
+    assert out.stat().st_size == antes
+
+
+@needs_data
+def test_empaquetar_con_overwrite_reemplaza(tmp_path):
+    out = tmp_path / "entregables.zip"
+    assert run("empaquetar_entregables.py", "--output", str(out)).returncode == 0
+    r = run("empaquetar_entregables.py", "--output", str(out), "--overwrite")
+    assert r.returncode == 0, r.stderr
+
+
+@needs_data
+def test_empaquetar_avisa_si_falta_un_archivo_del_pipeline(tmp_path, monkeypatch):
+    """Si falta un archivo del pipeline, tiene que avisar y no hacer traceback."""
+    import importlib
+    sys.path.insert(0, str(SCRIPTS))
+    emp = importlib.import_module("empaquetar_entregables")
+    monkeypatch.setattr(emp, "CONTENIDO", [
+        ("forest_lidar_pipeline/data/06_reporting/no_existe.gpkg",
+         ROOT / "forest_lidar_pipeline" / "data" / "06_reporting" / "no_existe.gpkg"),
+    ])
+    with pytest.raises(SystemExit) as e:
+        emp.empaquetar(tmp_path / "entregables.zip")
+    salida = str(e.value)
+    assert "Traceback" not in salida
+    assert "no_existe.gpkg" in salida
+
+
+@needs_data
+def test_empaquetar_especie_es_opcional_y_avisa_que_es_borrador(tmp_path):
+    """La version por especie no va por defecto, y el LEEME lo dice."""
+    import zipfile
+    out = tmp_path / "entregables.zip"
+    assert run("empaquetar_entregables.py", "--output", str(out)).returncode == 0
+    with zipfile.ZipFile(out) as z:
+        assert not any("especie" in n for n in z.namelist())
+        leeme = z.read("LEEME.txt").decode()
+    out2 = tmp_path / "con_especie.zip"
+    r = run("empaquetar_entregables.py", "--output", str(out2),
+            "--include-especie")
+    assert r.returncode == 0, r.stderr
+    with zipfile.ZipFile(out2) as z:
+        assert any("especie" in n for n in z.namelist())
+        leeme_especie = z.read("LEEME.txt").decode()
+    assert "BORRADOR" in leeme_especie
+    # El LEEME es lo primero que lee quien recibe el paquete: tiene que decir
+    # como abrir el mapa y que significan los colores.
+    assert "INTA_Bosque_Yuto.qgs" in leeme
+    assert "Zoom to Layer" in leeme
+    assert "dominante" in leeme.lower()
+
+
+# --- verificar_reproducibilidad.py -------------------------------------------
+# El script compara una corrida contra los valores de referencia. Lo que
+# importa es que distinga "difiere un poco" de "difiere mucho", y que salga
+# con codigo distinto en cada caso.
+
+VERIFICAR = SCRIPTS / "verificar_reproducibilidad.py"
+REFERENCIA = ROOT / "herramientas" / "referencia_metricas.json"
+
+
+def test_verificar_reproducibilidad_no_usa_dependencias_de_terceros():
+    """Solo biblioteca estandar: se puede correr en cualquier Python."""
+    codigo = ("import runpy,sys;sys.argv=['verificar_reproducibilidad.py','--help'];"
+              f"runpy.run_path({str(VERIFICAR)!r}, run_name='__main__')")
+    r = subprocess.run([sys.executable, "-S", "-c", codigo],
+                       capture_output=True, text=True, cwd=str(ROOT))
+    assert r.returncode == 0, r.stderr
+    assert "usage:" in r.stdout.lower()
+
+
+def test_la_referencia_cubre_las_metricas_que_publica_la_guia():
+    """La referencia tiene que incluir todo lo que la guia cita como numero."""
+    ref = json.loads(REFERENCIA.read_text())
+    claves = set(ref["metricas"])
+    for clave in ("arboles_detectados", "grupo_cv_macro_f1",
+                  "grupo_holdout_macro_f1", "grupo_entrenamiento_macro_f1",
+                  "especie_cv_macro_f1"):
+        assert clave in claves, f"la referencia no cubre {clave}"
+    for nombre, spec in ref["metricas"].items():
+        assert "valor" in spec, f"{nombre} no tiene valor"
+        assert "tolerancia" in spec, f"{nombre} no tiene tolerancia"
+        assert spec["tolerancia"] >= 0
+
+
+@needs_data
+def test_verificar_reproducibilidad_da_ok_con_los_datos_del_repo():
+    """Con los datos del repo, la comparacion tiene que dar OK."""
+    r = run("verificar_reproducibilidad.py")
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert "arboles_detectados" in r.stdout
+    assert "grupo_cv_macro_f1" in r.stdout
+    assert "FUERA DE TOLERANCIA" not in r.stdout
+
+
+@needs_data
+def test_verificar_reproducibilidad_falla_cuando_la_corrida_se_aparta(tmp_path):
+    """Si la corrida se aparta de la referencia, tiene que salir con codigo 1."""
+    import json as _json
+    ref = _json.loads(REFERENCIA.read_text())
+    ref["metricas"]["grupo_cv_macro_f1"]["valor"] = 0.9
+    ref["metricas"]["arboles_detectados"]["valor"] = 999
+    ref_path = tmp_path / "ref.json"
+    ref_path.write_text(_json.dumps(ref))
+    r = run("verificar_reproducibilidad.py", "--referencia", str(ref_path))
+    assert r.returncode != 0
+    assert "Traceback" not in r.stderr
+    assert "FUERA DE TOLERANCIA" in r.stdout
+    # y tiene que decir qué revisar
+    assert "uv sync --all-groups" in r.stdout
+
+
+@needs_data
+def test_verificar_reproducibilidad_sale_en_csv(tmp_path):
+    out = tmp_path / "verif.csv"
+    r = run("verificar_reproducibilidad.py", "--format", "csv", "--output", str(out))
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert out.exists()
+    lineas = out.read_text().splitlines()
+    assert lineas[0].startswith("metrica")
+    assert any("grupo_cv_macro_f1" in l for l in lineas)
+
+
+@needs_data
+def test_verificar_reproducibilidad_no_pisa_sin_overwrite(tmp_path):
+    out = tmp_path / "verif.txt"
+    assert run("verificar_reproducibilidad.py", "--output", str(out)).returncode == 0
+    antes = out.read_text()
+    r = run("verificar_reproducibilidad.py", "--output", str(out))
+    assert r.returncode != 0
+    assert "ya existe" in (r.stdout + r.stderr)
+    assert out.read_text() == antes
+    r2 = run("verificar_reproducibilidad.py", "--output", str(out), "--overwrite")
+    assert r2.returncode == 0, r2.stdout + r2.stderr

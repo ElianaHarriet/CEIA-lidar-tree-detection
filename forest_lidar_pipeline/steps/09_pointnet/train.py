@@ -313,6 +313,23 @@ def main(argv: list[str] | None = None) -> dict[str, Any]:
     if not gpu_available:
         out_dir = Path(args.output_dir)
         out_dir.mkdir(parents=True, exist_ok=True)
+        metrics_path = out_dir / "metrics.json"
+        if metrics_path.exists():
+            # Ya hay un resultado. Si es real (viene de la corrida con GPU) se
+            # conserva: una corrida local sin GPU no puede reproducirlo, y
+            # sobreescribirlo dejaria el pipeline con un placeholder donde
+            # antes habia un numero bueno. Para reentrenar, usar GPU
+            # (unc/deploy_pointnet.sh) o borrar el directorio a mano.
+            try:
+                previo = json.loads(metrics_path.read_text())
+            except Exception:
+                previo = {}
+            if previo.get("mean_macro_f1"):
+                logger.info(
+                    "GPU not available — keeping the existing result in %s "
+                    "(mean_macro_f1=%.4f). Use unc/deploy_pointnet.sh to retrain.",
+                    out_dir, previo["mean_macro_f1"])
+                return previo
         placeholder = {
             "mean_macro_f1": 0.0,
             "std_macro_f1": 0.0,
@@ -325,7 +342,6 @@ def main(argv: list[str] | None = None) -> dict[str, Any]:
             json.dump(placeholder, f, indent=2)
         logger.info("GPU not available — created placeholder output in %s", out_dir)
         return placeholder
-
     logger.info(
         "Config: epochs=%d, batch_size=%d, lr=%.5f, dropout=%.2f, "
         "weight_decay=%.6f, patience=%d, n_folds=%d, n_points=%d, "

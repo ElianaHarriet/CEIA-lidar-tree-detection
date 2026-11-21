@@ -5,6 +5,8 @@
 
 Esta página permite poner en marcha el pipeline sin experiencia previa en inteligencia artificial. Cada paso indica el comando exacto y el resultado esperado.
 
+> **¿Es tu primer día con la herramienta y no venís de la parte técnica?** Empezá por el [onboarding](onboarding.md): son 8 etapas, desde qué hace la herramienta hasta cómo correr el pipeline, sin jerga. Esta página assumes que ya sabés lo que estás instalando.
+
 ## Antes de empezar
 
 ### Requisitos
@@ -66,7 +68,7 @@ Este comando instala alrededor de treinta librerías. La primera vez demora vari
 uv run dvc repro
 ```
 
-Este comando ejecuta las 59 etapas de forma secuencial y genera los resultados en `data/06_reporting/`. Si el pipeline ya se ejecutó y no hubo cambios, el mensaje es `Everything is up to date`.
+Este comando ejecuta las 57 etapas de forma secuencial y genera los resultados en `data/06_reporting/`. Si el pipeline ya se ejecutó y no hubo cambios, el mensaje es `Everything is up to date`.
 
 Para ejecutar solo una parte:
 
@@ -75,6 +77,26 @@ uv run dvc repro train_baselines        # solo clasificación por grupo
 uv run dvc status                       # muestra qué etapas faltan
 uv run dvc dag | dot -Tpng > dag.png    # genera el grafo del pipeline
 ```
+
+### Etapas congeladas (PointNet++)
+
+Dos etapas están marcadas como `frozen: true` en `dvc.yaml`:
+
+| Etapa | Resultado que protege |
+|---|---|
+| `train_pointnet` | `data/06_reporting/pointnet_results/` |
+| `train_pointnet_especie` | `data/06_reporting/pointnet_results_especie/` |
+
+Sus resultados se entrenaron con GPU en el cluster (Mendieta), no en esta máquina. Al estar congeladas, `uv run dvc repro` las **salta**: no las re-ejecuta, así que una corrida local nunca borra los números reales con un marcador de posición.
+
+Para obtenerlos en una máquina nueva:
+
+```bash
+uv run dvc pull data/06_reporting/pointnet_results
+uv run dvc pull data/06_reporting/pointnet_results_especie
+```
+
+Eso solo funciona si el remoto DVC está configurado (ver [Antes de empezar](#antes-de-empezar)). Cada persona usa su propio remoto: quien no lo tenga seteado solo verá las etapas de CPU.
 
 ## Librerías y dependencias
 
@@ -93,6 +115,15 @@ El archivo `forest_lidar_pipeline/pyproject.toml` concentra las dependencias. Se
 
 La instalación con `uv sync --all-groups` incluye ambos grupos. Para trabajo exclusivamente en CPU, la instalación es idéntica; la diferencia está en el parámetro `train.gpu_available`.
 
+### `train.gpu_available`
+
+Es un interruptor en `params.yaml` que le dice al script de PointNet si hay placa gráfica. En una máquina sin GPU el valor correcto es `false` y **no debe cambiarse**:
+
+* Si los resultados reales del cluster ya están en `data/06_reporting/pointnet_results/`, el script los **conserva** y escribe un marcador de posición en su lugar.
+* Si se quitara el parámetro o se pusiera `true` sin GPU, el script intentaría entrenar en la CPU y **reemplazaría los números reales** por una corrida incompleta.
+
+En resumen: `gpu_available: false` es la protección que hace compatible una corrida local con los resultados de Mendieta. Quien corra PointNet++ con GPU real lo pone en `true` únicamente dentro del cluster (ver `unc/`).
+
 ## Ver resultados
 
 Al finalizar, los archivos se encuentran en `forest_lidar_pipeline/data/06_reporting/`:
@@ -107,7 +138,7 @@ species_predictions.gpkg  # 2442 árboles para abrir en QGIS
 predicted_las/  # 2443 archivos (2442 LAZ, uno por árbol, más species_mapping.json)
 ```
 
-Para abrir `species_predictions.gpkg` en QGIS: capa, añadir capa vectorial, seleccionar el archivo, elegir el sistema EPSG:5346 y simbolizar por `predicted_species` con las categorías dominante y subdominante.
+Para abrir `species_predictions.gpkg` en QGIS: capa, añadir capa vectorial, seleccionar el archivo, elegir el sistema EPSG:5346 y simbolizar por `predicted_species` con las categorías dominante y codominante.
 
 ## Consultar la wiki
 
@@ -140,7 +171,7 @@ Como alternativa simple, el script busca un puerto libre y levanta la vista prev
 |---|---|---|
 | `uv: command not found` | `uv` no está en el `PATH` | Ejecutar `export PATH="$HOME/.local/bin:$PATH"` |
 | `tune: always_changed` | La etapa de ajuste siempre se reevalúa | Comportamiento esperado, no es un error |
-| `CUDA not available` | No hay GPU disponible | Dejar `train.gpu_available: false` en `params.yaml` |
+| `CUDA not available` | No hay GPU en la máquina | Dejar `train.gpu_available: false` en `params.yaml`; no entrenar PointNet++ en local |
 | `tiling_report.json deleted` | Archivo intermedio no encontrado | Ejecutar `uv run dvc checkout tiling` |
 | `port already in use` | Puerto 8000 ocupado | Usar `./serve_docs.sh` que busca un puerto libre |
 

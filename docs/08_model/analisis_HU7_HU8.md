@@ -1,7 +1,7 @@
 # Análisis de resultados y matrices de confusión: HU7 por grupo y HU8 por especie
 
 > Documento actualizado en septiembre de 2026 con los resultados de la primera versión del proyecto.
-> Con 38 muestras a 7,0 metros: 23 del grupo dominante y 15 del subdominante, con 22 SCLO, 9 CAPA, 5 ASQU, 1 HAIM y 1 ANCO. Evaluación con reporte consolidado, *micro-F1*, precisión y exhaustividad.
+> Con 38 muestras a 7,0 metros: 23 del grupo dominante y 15 del codominante, con 22 SCLO, 9 CAPA, 5 ASQU, 1 HAIM y 1 ANCO. Evaluación con reporte consolidado, *micro-F1*, precisión y exhaustividad.
 
 ## Introducción
 
@@ -16,11 +16,11 @@ La evaluación combina spatial cross-validation con tres particiones contiguas e
 
 | HU | Nivel | Cantidad | Clases | Modelo con mejor validación cruzada en tres particiones | *macro-F1* en validación cruzada | Prueba externa con doce casos | Estado respecto del plan |
 |---|---|---|---|---|---|---|---|
-| HU7 | grupo con dominante y subdominante | 38 | dos | *Random Forest* con 111 características y parámetros 275, 16 y 6 con `balanced_subsample` | 0,705 con desvío 0,109 | 0,580 con matriz `[[3, 5], [0, 4]]` | cumple 0,50 y queda a 0,005 del 0,70 aspirado para familia, defendible con 38 muestras |
+| HU7 | grupo con dominante y codominante | 38 | dos | *Random Forest* con 111 características y parámetros 275, 16 y 6 con `balanced_subsample` | 0,705 con desvío 0,109 | 0,580 con matriz `[[3, 5], [0, 4]]` | cumple 0,50 y queda a 0,005 del 0,70 aspirado para familia, defendible con 38 muestras |
 |  |  | 38 | dos | *Random Forest* con diez características anidadas | 0,59 | 0,58 | exploratorio con fuga |
 |  |  | 38 | dos | *PointNet++* ajustado con 2.048 puntos y capas `32 64 128 256` | 0,567 con desvío 0,044 | 0,400 | por debajo de tabular |
 | HU8 | especie con cinco clases | 38 | cinco | *Random Forest* tuneado con 425, 14 y 8 | 0,544 con desvío 0,059 | 0,611 con ocho SCLO, tres ASQU y un CAPA en prueba, sin HAIM ni ANCO | cumple 0,50 de HU8, no alcanza 0,60 aspirado; se mantiene como borrador con plan de muestreo |
-|  |  | 38 | cinco | *XGBoost* | 0,452 con desvío 0,152 | 0,647 |  |
+|  |  | 38 | cinco | *XGBoost* | 0,524 con desvío 0,090 | 0,647 |  |
 |  |  | 38 | cinco | *PointNet++* | 0,137 con desvío 0,014 | 0,14 |  |
 
 Canónico para tesis en HU7: 0,705 con desvío 0,109 y 111 características con 50 ensayos queda como `consolidated_report.json` con `baseline_rf` 0,705. El valor de 0,78 con diez características queda fuera por fuga, ya que el *ranking* se calculó sobre las 38 muestras completas. El plan preveía 120 árboles, que no se alcanzó; con 38 muestras el techo honesto se ubica cerca de 0,70.
@@ -29,20 +29,20 @@ Canónico para tesis en HU7: 0,705 con desvío 0,109 y 111 características con 
 
 ### 2.1 Métricas por partición con Random Forest 275, 16 y 6 y 111 características
 
-| Partición | Casos en validación | *macro-F1* | *F1* por clase con dominante y subdominante | Matriz con filas reales y columnas predichas |
+| Partición | Casos en validación | *macro-F1* | *F1* por clase con dominante y codominante | Matriz con filas reales y columnas predichas |
 |---|---|---|---|---|
 | cero | 13 con nueve y cuatro | 0,69 | 0,71 y 0,67 | partición sur, con mejor desempeño |
 | uno | 13 con seis y siete | 0,85 | 0,86 y 0,83 | partición centro, más balanceada |
-| dos | 12 con ocho y cuatro | 0,58 | 0,55 y 0,62 | partición norte con prueba externa más difícil y matriz `[[3, 5], [0, 4]]`, con cinco dominantes predichos como subdominantes |
+| dos | 12 con ocho y cuatro | 0,58 | 0,55 y 0,62 | partición norte con prueba externa más difícil y matriz `[[3, 5], [0, 4]]`, con cinco dominantes predichos como codominantes |
 
-Media en validación cruzada: 0,705 con desvío 0,109, *micro-F1* 0,711, precisión 0,875 para dominante y 0,591 para subdominante, exhaustividad 0,609 para dominante y 0,867 para subdominante, y confusión total `[[14, 9], [2, 13]]`. El error principal corresponde a nueve dominantes predichos como subdominantes, que refleja copas altas confundidas con intermedias.
+Media en validación cruzada: 0,705 con desvío 0,109, *micro-F1* 0,711, precisión 0,875 para dominante y 0,591 para codominante, exhaustividad 0,609 para dominante y 0,867 para codominante, y confusión total `[[14, 9], [2, 13]]`. El error principal corresponde a nueve dominantes predichos como codominantes, que refleja copas altas confundidas con intermedias.
 
-Prueba externa 26 y 12 con la partición dos como prueba: 0,580 con precisión 1,0 para dominante y 0,444 para subdominante, exhaustividad 0,375 para dominante y 1,0 para subdominante, y matriz `[[3, 5], [0, 4]]`, con cinco dominantes predichos como subdominantes, lo que indica menor generalización al norte respecto de la media de validación cruzada. Entrenamiento sobre 38 muestras: 0,972 con precisión 0,958 para dominante y 1,0 para subdominante y matriz `[[23, 0], [1, 14]]`, que se usa solo como referencia de sobreajuste.
+Prueba externa 26 y 12 con la partición dos como prueba: 0,580 con precisión 1,0 para dominante y 0,444 para codominante, exhaustividad 0,375 para dominante y 1,0 para codominante, y matriz `[[3, 5], [0, 4]]`, con cinco dominantes predichos como codominantes, lo que indica menor generalización al norte respecto de la media de validación cruzada. Entrenamiento sobre 38 muestras: 0,972 con precisión 0,958 para dominante y 1,0 para codominante y matriz `[[23, 0], [1, 14]]`, que se usa solo como referencia de sobreajuste.
 
 *PointNet++* por grupo: 0,567 con desvío 0,044 y particiones en 0,567, 0,513 y 0,621, con matrices como `[[8, 1], [3, 1]]`, por debajo del tabular, lo que confirma que con 38 muestras el modelo tridimensional no supera al tabular.
 
 ![Importancia SHAP por grupo](../assets/shap_beeswarm.png)
-*Gráfico de importancia con SHAP. Cada punto es un árbol; el color indica el valor de la característica y la posición horizontal indica el aporte a la predicción. Valores positivos empujan hacia subdominante y negativos hacia dominante.*
+*Gráfico de importancia con SHAP. Cada punto es un árbol; el color indica el valor de la característica y la posición horizontal indica el aporte a la predicción. Valores positivos empujan hacia codominante y negativos hacia dominante.*
 
 ### 2.2 Importancia de características y *SHAP* con Random Forest y 111 características
 
@@ -50,9 +50,9 @@ Los cinco valores más altos de *SHAP* medio absoluto, que corresponde a *SHaple
 
 ### 2.3 Errores típicos según el plan sección 8.5
 
-* dominante a subdominante con nueve casos en validación cruzada y cinco en prueba externa: falsos positivos de subdominante y falsos negativos de dominante con cinco sobre doce en prueba externa, con emergentes entre 15 y 20 metros en 62 por ciento de ocho casos, área cercana a 380 metros cuadrados, densidad entre 150 y 220 en 44 por ciento de nueve casos, y concentración en la prueba externa de doce casos y en validación cruzada de 38 casos con `cv_errors.gpkg` de 96 kilobytes y tesela (4, 3) con 67 por ciento en tres casos;
-* subdominante a dominante con dos casos en validación cruzada y cero en prueba externa: CAPA y ASQU altos con `height_m` y `area_m2` grandes;
-* patrón espacial: la partición dos norte concentra subdominante con CAPA y acumula más errores de dominante a subdominante, con `error_map` de 48 kilobytes para doce casos y `scatter` de 43 kilobytes.
+* dominante a codominante con nueve casos en validación cruzada y cinco en prueba externa: falsos positivos de codominante y falsos negativos de dominante con cinco sobre doce en prueba externa, con emergentes entre 15 y 20 metros en 62 por ciento de ocho casos, área cercana a 380 metros cuadrados, densidad entre 150 y 220 en 44 por ciento de nueve casos, y concentración en la prueba externa de doce casos y en validación cruzada de 38 casos con `cv_errors.gpkg` de 96 kilobytes y tesela (4, 3) con 67 por ciento en tres casos;
+* codominante a dominante con dos casos en validación cruzada y cero en prueba externa: CAPA y ASQU altos con `height_m` y `area_m2` grandes;
+* patrón espacial: la partición dos norte concentra codominante con CAPA y acumula más errores de dominante a codominante, con `error_map` de 48 kilobytes para doce casos y `scatter` de 43 kilobytes.
 
 ## 3. HU8 por especie con cinco clases
 
@@ -80,7 +80,7 @@ El plan en HU8 línea 678 exige un mínimo por especie prioritaria dentro de las
 
 * el orden con 38 muestras es tabular con *Random Forest*, luego *XGBoost*, luego *LightGBM* y luego *PointNet++* en ambos niveles; el tabular gana con pocas muestras y *PointNet++* requiere al menos cien muestras por clase;
 * el ajuste con 50 ensayos aporta 0,06, con grupo de 0,64 a 0,705 y especie de 0,424 a 0,544, con `balanced_subsample` como clave para el desbalance;
-* RGB ya se encuentra incluido en las 111 características y `saturation_mean` en el primer lugar confirma el aporte, validado en ablación con 0,7238 contra 0,5575, con variación de menos 16,63 puntos según `consolidated_report.json`.
+* RGB ya se encuentra incluido en las 111 características y `saturation_mean` en el primer lugar confirma el aporte, validado en ablación con 0,6941 contra 0,6793, con variación de menos 1,48 puntos según `consolidated_report.json`.
 
 ## 5. Reproducibilidad
 

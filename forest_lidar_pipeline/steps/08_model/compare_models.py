@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import json
-from datetime import date
 from pathlib import Path
 from typing import Any
 
@@ -101,5 +100,4 @@ def build_comparison(results_dir: str | Path) -> dict[str, Any]:
             "model_id": best_id,
             "macro_f1": models[best_id]["macro_f1"],
         },
-        "created": str(date.today()),
     }

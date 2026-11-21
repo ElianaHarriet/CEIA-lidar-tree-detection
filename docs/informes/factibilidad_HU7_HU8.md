@@ -18,18 +18,18 @@
 | Especie | n | Grupo | Estado | Necesario para `≥n` |
 |---|---|---|---|---|
 | SCLO | 22 | Dominante | ✅ | - |
-| CAPA | 9 | Subdominante | ⚠️ justo (3 por val) | +1 para `≥10` |
-| ASQU | 5 | Subdominante | ⚠️ mínimo (1-2 por val) | +5 para `≥10` |
+| CAPA | 9 | Codominante | ⚠️ justo (3 por val) | +1 para `≥10` |
+| ASQU | 5 | Codominante | ⚠️ mínimo (1-2 por val) | +5 para `≥10` |
 | HAIM | 1 | Dominante | ❌ | +9 para `≥10` |
-| ANCO | 1 | Subdominante | ❌ | +9 para `≥10` |
+| ANCO | 1 | Codominante | ❌ | +9 para `≥10` |
 
 **Conclusión Charter `HU8:678`:** con `n=1` HAIM/ANCO no son evaluables (F1 0 en 2 folds). Se cumple entregando este plan, no exigiendo `≥0,60`. `n=120` previsto no alcanzado; con `n=38` y `max_distance 7,0` (+4 vs 5,0) ya se recuperó lo etiquetado real (Árbol 48 `geometry None` no recuperable).
 
 ## 3. Análisis de Errores y Limitaciones (4.3, 8.5)
 
-**HU7 grupo:** `confusion [[14,9],[2,13]]` - 9 Dominante→Subdominante (emergentes 12-15 m, copa pequeña, `saturation_mean` baja) y 2 Subdominante→Dominante (CAPA/ASQU altos). Fold 2 Norte concentra `Subdominante` → más errores. PointNet 0,566 < RF 0,705 confirma tabular gana con `n<50`.
+**HU7 grupo:** `confusion [[14,9],[2,13]]` - 9 Dominante→Codominante (emergentes 12-15 m, copa pequeña, `saturation_mean` baja) y 2 Codominante→Dominante (CAPA/ASQU altos). Fold 2 Norte concentra `Codominante` → más errores. PointNet 0,566 < RF 0,705 confirma tabular gana con `n<50`.
 
-**HU8 especie:** `[[0,1,0,0,0],[0,2,2,0,1],[0,0,7,0,2],[0,0,1,0,0],[0,1,2,0,19]]` - **SCLO↔CAPA** por `height_m, h_p90` similares (Anacardiaceae vs Rubiaceae). Fold 1 Centro más difícil (0,40 vs 0,54). `holdout` sin HAIM/ANCO infla a 0,611.
+**HU8 especie:** `[[0,1,0,0,0],[0,2,2,0,1],[0,0,7,0,2],[0,0,1,0,0],[0,1,2,0,19]]` - **SCLO↔CAPA** por `height_m, h_p90` similares (Anacardiaceae vs Fabaceae). Fold 1 Centro más difícil (0,40 vs 0,54). `holdout` sin HAIM/ANCO infla a 0,611.
 
 **Limitación común:** `n=38` con `max_distance 7,0` ya es el techo etiquetado real; `tune 50` y `10 feats` ya saturaron (`0,641→0,705` grupo, `0,424→0,543` especie). Más HP solo sobreajusta.
 

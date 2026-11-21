@@ -59,7 +59,7 @@ La numeración entre `steps/`, `data/` y `docs/` responde a decisiones históric
 | Extracción de características | `07_features` | `04_features`, `06_reporting` | `07_features` | `extract_features` |
 | Integración RGB | `07_features` | `04_features`, `06_reporting` | `07_features` | `integrate_rgb` |
 | Modelado | `08_model` | `06_reporting` | `08_model` | `spatial_join`, `train_model` de ablación, `spatial_split`, `load_tree_clouds_labeled`, `train_baselines` con sufijos `_grupo` para HU7 y `_especie` para HU8, `predict_species` con sufijo `_especie`, `organize_results`, `export_predictions` con sufijo `_especie`, `export_predicted_las` con sufijo `_especie`, `evaluate_holdout` con partición 26/12 (26 entrenamiento, 12 prueba) |
-| Clasificación tridimensional | `09_pointnet` | `06_reporting` | `09_pointnet` | `train_pointnet` con sufijo `_especie`, `predict_pointnet` con sufijo `_especie`, `tune_pointnet` |
+| Clasificación tridimensional | `09_pointnet` | `06_reporting` | `09_pointnet` | `train_pointnet` con sufijo `_especie`, `predict_pointnet` con sufijo `_especie` |
 
 Nota: `data/` usa nombres funcionales como `raw`, `interim`, `features` y `reporting`, mientras que `steps/` y `docs/` usan numeración secuencial.
 
@@ -104,6 +104,8 @@ El archivo `forest_lidar_pipeline/pyproject.toml` concentra las dependencias y l
 
 La carpeta `herramientas/` en la raíz reúne scripts de línea de comandos y un proyecto QGIS que trabajan sobre los resultados del pipeline (sin copias de datos: primero se corre el pipeline). Ver `herramientas/README.md` y `docs/entregables.md`.
 
+Entre ellos hay dos que administrativa la autonomía de INTA Yuto: `empaquetar_entregables.py`, que arma un zip autocontenido con el mapa y un LEEME para entregar a terceros sin credenciales, y `verificar_reproducibilidad.py`, que compara una corrida contra los valores de referencia del proyecto. Las referencias viven en `herramientas/referencia_metricas.json`, versionadas: son el contrato de reproducibilidad y la base de las cifras que publica la wiki.
+
 ## Estructura del repositorio y autonomía de INTA Yuto
 
 INTA Yuto opera desde `forest_lidar_pipeline/` con un único archivo `params.yaml`, el archivo `config/taxonomy.yaml` que mapea especie a grupo con 23 a 15, y `dvc.yaml` con alrededor de 30 etapas:
@@ -130,7 +132,7 @@ La documentación consolidada cubre:
 * 05_rasterization: modelo digital del terreno con interpolación TIN y modelo digital de superficie con *max-Z binning*, resolución de dos metros;
 * 06_site_summary: tabla por sitio, densidad y cobertura de copas, exportación a GeoJSON;
 * 07_features: 27 características estructurales como volumen, altura y forma, y 84 características espectrales RGB como media, desvío, percentiles e índices de vegetación, con control de calidad sin faltantes, diccionario publicado y matriz de correlación;
-* 08_model: ablación de Random Forest estructural contra estructural más RGB, HU6 con RGB rechazado (caída de 16,63 puntos, umbral +2,0) y líneas de base tabulares con Random Forest, *XGBoost* y *LightGBM* con spatial cross-validation en tres particiones y 38 muestras a 7,0 metros con 23 del grupo dominante y 15 del subdominante; HU7 grupo con Random Forest en 0,705 ajustado y prueba externa 26/12 sin fuga en 0,580; HU8 especie borrador con cinco clases en 0,544 ajustado y prueba externa en 0,611;
+* 08_model: ablación de Random Forest estructural contra estructural más RGB, HU6 con RGB rechazado (caída de 1,48 puntos, umbral +2,0) y líneas de base tabulares con Random Forest, *XGBoost* y *LightGBM* con spatial cross-validation en tres particiones y 38 muestras a 7,0 metros con 23 del grupo dominante y 15 del codominante; HU7 grupo con Random Forest en 0,705 ajustado y prueba externa 26/12 sin fuga en 0,580; HU8 especie borrador con cinco clases en 0,544 ajustado y prueba externa en 0,611;
 * 09_pointnet: *PointNet++* con spatial cross-validation y parámetro `taxonomy_level`, HU7 con dos clases en 0,567 en validación cruzada, 0,400 en prueba externa y 0,696 en entrenamiento con 38, y HU8 con cinco clases en 0,137 (0,160 en prueba externa, 0,530 en entrenamiento); `config/taxonomy.yaml` centraliza el mapeo de especie a grupo; el ajuste y el entrenamiento de *PointNet* en Mendieta insumen menos de una hora en cola corta con prioridad.
 
 Estado general: el pipeline DVC se encuentra limpio salvo la etapa `tune` que se marca como siempre modificada por diseño; la rama `hu8-especie` cuenta con informe de factibilidad y prueba externa como evaluación externa.

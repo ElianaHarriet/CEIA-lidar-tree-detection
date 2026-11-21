@@ -33,7 +33,14 @@ def evaluate_train_all_pointnet(
     patience: int = 10,
     hidden_channels: list[int] | None = None,
     device: str = "cpu",
+    seed: int | None = None,
 ) -> dict:
+    # La semilla va antes de construir el modelo: sin esto, cada corrida
+    # da un numero distinto y el pipeline no es consistente.
+    if seed is not None:
+        torch.manual_seed(seed)
+        np.random.seed(seed)
+
     cloud_dir = Path(cloud_dir)
     fold_path = Path(fold_path)
     output_path = Path(output_path)
@@ -213,7 +220,18 @@ def main(argv=None):
     parser.add_argument("--patience", type=int, default=10)
     parser.add_argument("--hidden-channels", type=int, nargs="+", default=None)
     parser.add_argument("--device", default="cpu")
+    parser.add_argument("--seed", type=int, default=None,
+                        help="Semilla del entrenamiento (reproducibilidad)")
+    parser.add_argument("--params", default="params.yaml")
     args = parser.parse_args(argv)
+    if args.seed is None:
+        try:
+            import yaml
+            with open(args.params) as fh:
+                cfg = yaml.safe_load(fh) or {}
+            args.seed = (cfg.get("project", {}) or {}).get("seed")
+        except Exception:
+            args.seed = None
     logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(message)s")
     evaluate_train_all_pointnet(
         cloud_dir=args.cloud_dir,
@@ -229,6 +247,7 @@ def main(argv=None):
         patience=args.patience,
         hidden_channels=args.hidden_channels,
         device=args.device,
+        seed=args.seed,
     )
 
 

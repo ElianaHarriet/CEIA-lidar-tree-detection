@@ -376,18 +376,24 @@ class TestMain:
     
     def test_main_execution(self, monkeypatch, tmp_path):
         """Verifica que main ejecute correctamente."""
-        # Mock de las rutas
+        # Mock de las rutas: main() usa las rutas reales del proyecto, asi que
+        # sin esto el test escribe el reporte en data/06_reporting/ y pisa el
+        # artefacto de la corrida.
         def mock_run_eda_pipeline(input_dir, output_dir):
             # Crear un reporte dummy
             output_dir.mkdir(parents=True, exist_ok=True)
             report_file = output_dir / "eda_report.json"
             report_file.write_text('{"summary": {"total_tiles": 0}}')
-        
+
         monkeypatch.setattr(eda_spatial, "run_eda_pipeline", mock_run_eda_pipeline)
-        
+        # main() arma las rutas a partir de __file__ del modulo: hay que
+        # desviarlo para que el reporte dummy no caiga en data/06_reporting/.
+        monkeypatch.setattr(eda_spatial, "__file__",
+                            str(tmp_path / "steps" / "01_ingestion" / "eda_spatial.py"))
+
         # Ejecutar main
         eda_spatial.main()
-        
+
         # Verificar que se ejecutó (no hay errores)
 
 

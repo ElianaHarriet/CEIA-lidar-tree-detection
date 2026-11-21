@@ -9,6 +9,7 @@ from sklearn.metrics import accuracy_score, balanced_accuracy_score, confusion_m
 
 import sys
 sys.path.insert(0, str(Path(__file__).parent))
+from model_config import config_de_modelo, leer_params  # noqa: E402
 from train_model import train_lgbm, train_rf, train_xgb
 
 logger = logging.getLogger(__name__)
@@ -100,17 +101,28 @@ def main(argv=None):
     parser.add_argument("--params", default="params.yaml")
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(message)s")
+    # La configuracion sale de la tabla train.baselines de params.yaml; la
+    # linea de comandos solo la pisa para experimentar.
+    params = leer_params(args.params)
+    cfg = config_de_modelo(
+        params, args.taxonomy_level, args.model_type,
+        n_estimators=args.n_estimators,
+        max_depth=args.max_depth,
+        min_samples_leaf=args.min_samples_leaf,
+        learning_rate=args.learning_rate,
+        class_weight=args.class_weight,
+    )
     evaluate_train_all(
         feature_path=args.feature_path,
         fold_path=args.fold_path,
         output_path=args.output_path,
         taxonomy_level=args.taxonomy_level,
         model_type=args.model_type,
-        n_estimators=args.n_estimators,
-        max_depth=args.max_depth,
-        min_samples_leaf=args.min_samples_leaf,
-        learning_rate=args.learning_rate,
-        class_weight=args.class_weight,
+        n_estimators=cfg["n_estimators"],
+        max_depth=cfg.get("max_depth"),
+        min_samples_leaf=cfg.get("min_samples_leaf"),
+        learning_rate=cfg.get("learning_rate", 0.1),
+        class_weight=cfg.get("class_weight"),
     )
 
 

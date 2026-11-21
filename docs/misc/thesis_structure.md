@@ -17,7 +17,7 @@
 | 2. Marco metodológico | pipeline general, decisiones de arquitectura | [../00_contexto/design_decisions.md](../00_contexto/design_decisions.md) |
 | 3. Datos y preprocesamiento | ingesta, consistencia, clasificación, HAG | [../01_ingestion/metodologia.md](../01_ingestion/metodologia.md), [../02_classification/metodologia.md](../02_classification/metodologia.md), [../03_preprocessing/metodologia.md](../03_preprocessing/metodologia.md) |
 | 4. Rasterización y segmentación | DTM/DSM, VWF+Watershed, consolidación de ID | [../05_rasterization/metodologia.md](../05_rasterization/metodologia.md), [../04_segmentation/metodologia.md](../04_segmentation/metodologia.md) |
-| 5. Resultados y validación | métricas formales, árboles detectados, controles de calidad | [../reporting/outputs_reference.md](../reporting/outputs_reference.md), [2026-05-22-informe-avance-01.md](../informes/2026-05-22-informe-avance-01.md) |
+| 5. Resultados y validación | métricas formales, árboles detectados, controles de calidad | [../reporting/outputs_reference.md](../reporting/outputs_reference.md), [2026-05-22-informe-avance-01.md](../archivo/2026-05-22-informe-avance-01.md) |
 | 6. Resumen por sitio y aplicabilidad | densidad, cobertura, salidas geoespaciales | [../06_site_summary/site_summary.md](../06_site_summary/site_summary.md) |
 | 7. Discusión y trabajo futuro | límites, contrapartidas, hoja de ruta | [../00_contexto/design_decisions.md](../00_contexto/design_decisions.md), [../00_contexto/development_timeline.md](../00_contexto/development_timeline.md) |
 | 8. Conclusiones | aportes, reproducibilidad, transferencia | síntesis transversal de documentos anteriores |
@@ -35,7 +35,7 @@
 ## Material ya listo para anexos
 
 - Esquemas de reportes y contratos JSON: [../reporting/outputs_reference.md](../reporting/outputs_reference.md)
-- Informe de avance: [2026-05-22-informe-avance-01.md](../informes/2026-05-22-informe-avance-01.md)
+- Informe de avance: [2026-05-22-informe-avance-01.md](../archivo/2026-05-22-informe-avance-01.md)
 - Producto geoespacial final: `trees.gpkg` (documentado en metodologías HU5/HU4)
 
 ---

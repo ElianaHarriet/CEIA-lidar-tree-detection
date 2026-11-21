@@ -34,9 +34,9 @@ Para facilitar la lectura no técnica: la *macro-F1* es el promedio no ponderado
 Las cinco especies colapsan en dos grupos según hábito y rol en el bosque, definidos en `config/taxonomy.yaml`:
 
 * dominante y emergente del dosel: HAIM, lapacho de la familia Bignoniaceae, y SCLO, quebracho colorado de la familia Anacardiaceae, con 23 individuos;
-* subdominante de sotobosque y estrato intermedio: ASQU, quebracho blanco de la familia Apocynaceae, ANCO, cebil de la familia Fabaceae, y CAPA, palo blanco de la familia Rubiaceae, con 15 individuos.
+* codominante, dosel general no emergente: ASQU, quebracho blanco de la familia Apocynaceae, ANCO, cebil de la familia Fabaceae, y CAPA, guayacán de la familia Fabaceae, con 15 individuos.
 
-Por qué grupos y no familia: en este conjunto, familia es uno a uno con especie, es decir cinco especies corresponden a cinco familias, sin ganancia frente al desbalance. El agrupamiento ecológico reduce a dos clases más balanceadas, mejora la potencia estadística y mantiene relevancia para el manejo forestal de INTA Yuto. La taxonomía completa de especie a familia se preserva en `config/taxonomy.yaml` y puede usarse con `--taxonomy-level familia` cuando haya más especies por familia.
+Por qué grupos y no familia: en este conjunto las cinco especies se reparten en cuatro familias, porque ANCO y CAPA comparten Fabaceae, así que familia apenas reduce una clase y no aporta frente al desbalance. El agrupamiento ecológico reduce a dos clases más balanceadas, mejora la potencia estadística y mantiene relevancia para el manejo forestal de INTA Yuto. La taxonomía completa de especie a familia se preserva en `config/taxonomy.yaml` y puede usarse con `--taxonomy-level familia` cuando haya más especies por familia.
 
 ### Especie como borrador para HU8
 
@@ -88,7 +88,6 @@ El código se encuentra en `steps/08_model/` y se organiza del siguiente modo:
 | `train.py` | pipeline de punta a punta desde carga de datos hasta reporte en JSON |
 | `train_baselines.py` | líneas de base con spatial cross-validation para grupo y especie mediante `--taxonomy-level` |
 | `tune_baselines.py` | búsqueda de hiperparámetros con Optuna y spatial cross-validation |
-| `select_features.py` | análisis de dimensionalidad y selección de características |
 
 ### Flujo de datos
 
@@ -117,7 +116,7 @@ taxonomy:
 En `config/taxonomy.yaml`:
 
 * `species_to_family` con cinco mapeos validados con INTA Yuto;
-* `species_to_group` con HAIM y SCLO en dominante con 23 casos y ASQU, ANCO y CAPA en subdominante con 15 casos;
+* `species_to_group` con HAIM y SCLO en dominante con 23 casos y ASQU, ANCO y CAPA en codominante con 15 casos;
 * para reentrenar a especie: `uv run python steps/08_model/train_baselines.py --taxonomy-level especie ...`.
 
 ## Algoritmos y configuración de modelado
@@ -185,7 +184,7 @@ Resultados por clase con *F1*:
 | CAPA | 0,7667 | 0,4667 | menos 0,3000 |
 | ASQU | 0,5333 | 0,3333 | menos 0,2000 |
 
-Conclusión: RGB no supera el umbral de dos puntos, con una variación de menos 16,63 puntos, por lo que `rgb_accepted` resulta falso. Con 38 muestras el incremento de dimensionalidad de 27 a 111 características introduce sobreajuste y la *macro-F1* combinada cae respecto del solo estructural. Tres variables RGB como `gradient_b`, `corr_hag_b` y `saturation_mean` aparecen entre las diez más importantes del modelo combinado, lo que indica señal espectral pero insuficiente para compensar el sobreajuste con pocas muestras.
+Conclusión: RGB no supera el umbral de dos puntos, con una variación de menos 1,48 puntos, por lo que `rgb_accepted` resulta falso. Con 38 muestras el incremento de dimensionalidad de 27 a 111 características introduce sobreajuste y la *macro-F1* combinada cae respecto del solo estructural. Tres variables RGB como `gradient_b`, `corr_hag_b` y `saturation_mean` aparecen entre las diez más importantes del modelo combinado, lo que indica señal espectral pero insuficiente para compensar el sobreajuste con pocas muestras.
 
 Matices a considerar: el estudio usa 38 árboles etiquetados tras la unión espacial a 7,0 metros y tres clases tras filtrar rareza; el desbalance es marcado; la ponderación `balanced_subsample` resulta crítica; el estudio no incluye *PointNet++* ni modelos tridimensionales, que se abordan en HU7; y los resultados requieren validación con más datos.
 
@@ -199,7 +198,7 @@ Los siguientes productos de HU6 quedan listos para HU7:
 | `tree_features_with_rgb.parquet` | Parquet de 2442 por 113 | línea de base tabular para comparación con *Random Forest* y métodos tridimensionales |
 | `spatial_join.csv` | CSV de 48 por 4 con identificador en 64 bits | mapeo entre identificador y especie para 38 árboles vinculados a 7,0 metros |
 | `fold_assignments.csv` | CSV de 38 por 7 con familia y grupo | verdad de campo para HU7 por grupo y HU8 borrador por especie |
-| `ablation_report.json` | JSON | decisión documentada con RGB no aceptado y variación de menos 16,63 puntos según `consolidated_report.json` |
+| `ablation_report.json` | JSON | decisión documentada con RGB no aceptado y variación de menos 1,48 puntos según `consolidated_report.json` |
 | `params.yaml` | YAML | parámetros como `train.taxonomy.level`, `train.use_rgb` y `train.hidden_channels` con `32 64 128 256` |
 | `config/taxonomy.yaml` | YAML | mapeos de especie a familia y grupo |
 
@@ -209,7 +208,7 @@ HU7 implementa *PointNet++* sobre nubes por árbol extraídas con `load_tree_clo
 
 ### Spatial split
 
-El spatial split contiguo en Y con tres particiones asigna grupos de forma geográfica para evitar fuga espacial, a diferencia de la validación estratificada de HU6. La distribución actual por grupo es: partición cero con diez dominantes y dos subdominantes, partición uno con cuatro dominantes y siete subdominantes, y partición dos con siete dominantes y cuatro subdominantes, según `data/06_reporting/fold_assignments.csv`.
+El spatial split contiguo en Y con tres particiones asigna grupos de forma geográfica para evitar fuga espacial, a diferencia de la validación estratificada de HU6. La distribución actual por grupo es: partición cero con diez dominantes y dos codominantes, partición uno con cuatro dominantes y siete codominantes, y partición dos con siete dominantes y cuatro codominantes, según `data/06_reporting/fold_assignments.csv`.
 
 ### Entrenamiento de líneas de base
 
@@ -239,22 +238,22 @@ La configuración de búsqueda en `params.yaml` dentro de `train.tune` define ca
 
 ### Análisis de dimensionalidad
 
-Con solo 38 muestras etiquetadas frente a 111 características, el sobreajuste por alta dimensionalidad es la principal limitación, por encima del ajuste fino. El script `select_features.py` ordena características por importancia de Random Forest, poda alta correlación por encima de 0,9 y evalúa subconjuntos crecientes con spatial cross-validation. El subconjunto decorrelacionado de diez características supera a las 111 con 0,78 contra 0,71, pero con fuga si el ranking se calcula sobre las 38 muestras completas. No está cableado en `dvc.yaml` (experimental): los valores canónicos son los de 111 características en `consolidated_report.json`.
+Con solo 38 muestras etiquetadas frente a 111 características, el sobreajuste por alta dimensionalidad es la principal limitación, por encima del ajuste fino. Un análisis de dimensionalidad ordenó las características por importancia de Random Forest, podó la correlación alta por encima de 0,9 y evaluó subconjuntos crecientes con spatial cross-validation. El subconjunto decorrelacionado de diez características supera a las 111 con 0,78 contra 0,71, pero con fuga si el ranking se calcula sobre las 38 muestras completas. Por eso no se versiona como etapa ni vive un script aparte: los valores canónicos son los de 111 características en `consolidated_report.json`.
 
 ### Resultados
 
-HU7 por grupos ecológicos con dos clases y spatial cross-validation en tres particiones, con 38 muestras a 7,0 metros y 23 dominantes y 15 subdominantes, según `consolidated_report.json` de septiembre de 2026 con `train.taxonomy.level` en grupo:
+HU7 por grupos ecológicos con dos clases y spatial cross-validation en tres particiones, con 38 muestras a 7,0 metros y 23 dominantes y 15 codominantes, según `consolidated_report.json` de septiembre de 2026 con `train.taxonomy.level` en grupo:
 
 | Modelo | *macro-F1* | Desvío | Exactitud balanceada | Cantidad de características | Nota |
 |---|---|---|---|---|---|
 | *Random Forest* tuneado con 275, 16 y 6 | 0,705 con desvío 0,109 | 0,109 | 0,774 | 111 | `baseline_results_grupo/` y `consolidated_report.json`, mejor HU7 |
 | *Random Forest* sin ajuste | 0,64 con desvío 0,16 | 0,16 | 0,74 | 111 | 111 características sin sesgo, referencia no canónica |
-| *XGBoost* | 0,576 con desvío 0,188 | 0,188 | 0,667 | 111 |  |
-| *LightGBM* | 0,386 con desvío 0,026 | 0,026 | 0,50 | 111 |  |
+| *XGBoost* | 0,636 con desvío 0,178 | 0,178 | 0,71 | 111 |  |
+| *LightGBM* | 0,328 con desvío 0,069 | 0,069 | 0,50 | 111 |  |
 | *PointNet++* tuneado con 12 por 60 | 0,567 con desvío 0,044 | 0,044 | 0,585 | no aplica | `pointnet_results/` con 2.048 puntos y capas `32 64 128 256`, final 60 épocas |
 | *PointNet++* final | 0,567 con desvío 0,044 | 0,044 | 0,585 | no aplica | tres particiones con 0,567, 0,513 y 0,621 |
 
-Canónico para tesis: 0,705 con 111 características y 38 muestras queda como `baseline_results_grupo/` y `species_predictions` con 23 dominantes y 15 subdominantes en entrenamiento.
+Canónico para tesis: 0,705 con 111 características y 38 muestras queda como `baseline_results_grupo/` y `species_predictions` con 23 dominantes y 15 codominantes en entrenamiento.
 
 ```{warning}
 El valor de 0,78 con diez características queda fuera de tabla por fuga: el *ranking* se calculó sobre las 38 muestras completas. No es comparable con los valores canónicos de esta tabla.
@@ -270,15 +269,15 @@ HU8 borrador por especie con cinco clases y ese mismo corte de 38 muestras con 2
 | *XGBoost* tuneado | 0,524 |
 | *Random Forest* por defecto | 0,424 |
 | *XGBoost* por defecto | 0,452 contra 0,39 con 34 muestras |
-| *LightGBM* | 0,086 |
+| *LightGBM* | 0,226 |
 
-Las cinco especies colapsan en cinco familias con correspondencia uno a uno, por lo que familia no se reporta de forma separada. HAIM y ANCO con una muestra obtienen *F1* de cero en dos particiones, por lo que la *macro-F1* permanece baja y el resultado se mantiene como borrador para INTA Yuto.
+Las cinco especies se reparten en cuatro familias, con Fabaceae compartida por ANCO y CAPA, por lo que familia no se reporta de forma separada. HAIM y ANCO con una muestra obtienen *F1* de cero en dos particiones, por lo que la *macro-F1* permanece baja y el resultado se mantiene como borrador para INTA Yuto.
 
 Nota: *LightGBM* obtiene *macro-F1* muy inferior con pocas muestras y `max_depth` en -1 sobreajusta a los spatial splits.
 
 ### Predicción sobre el bosque completo
 
-La etapa `predict_species` usa el mejor modelo según *macro-F1* en spatial cross-validation, que para HU7 corresponde a Random Forest, para inferir grupo sobre los 2442 árboles. La salida es `predictions.csv` con columnas `treeID` y `predicted_species`, que contiene dominante o subdominante cuando el nivel es grupo, y probabilidades `prob_Dominante` y `prob_Subdominante`.
+La etapa `predict_species` usa el mejor modelo según *macro-F1* en spatial cross-validation, que para HU7 corresponde a Random Forest, para inferir grupo sobre los 2442 árboles. La salida es `predictions.csv` con columnas `treeID` y `predicted_species`, que contiene dominante o codominante cuando el nivel es grupo, y probabilidades `prob_Dominante` y `prob_Codominante`.
 
 Para especie como borrador:
 
