@@ -43,7 +43,7 @@ Antes de tocar un archivo, conviene tener una idea de qué está mirando esta he
 | Un alumno que vio 38 árboles ya resueltos | **El modelo** | La IA no aprendió reglas: aprendió de 38 ejemplos. Por eso es honesta y por eso falla con lo que no se le mostró. |
 | La respuesta del alumno, con su margen de duda | **La predicción** | No dice "es quebracho", dice "70 % dominante / 30 % codominante". |
 
-Y una más, la que engloba a todas: el **pipeline** es una receta con 59 pasos. Si un paso falla, no se tira todo: se retoma desde ese paso.
+Y una más, la que engloba a todas: el **pipeline** es una receta con 57 etapas. Si un paso falla, no se tira todo: se retoma desde ese paso.
 
 ## Etapa 2 — Abrir la wiki y buscar (5 min)
 
@@ -108,7 +108,7 @@ Si las capas 1 a 3 avisan que no se pueden cargar, el mapa abre igual pero sin l
 
 **Paso 6 — Acercate un poco.**
 
-Con el zoom, el fondo se vuelve el detalle del dosel y los contornos amarillos se ven uno por uno. Cada contorno amarillo es una copa que alguien midió en el campo; los puntos de color que están dentro son los árboles que el modelo detectsó.
+Con el zoom, el fondo se vuelve el detalle del dosel y los contornos amarillos se ven uno por uno. Cada contorno amarillo es una copa que alguien midió en el campo; los puntos de color que están dentro son los árboles que el modelo detectó.
 
 ![Detalle del bosque con las copas medidas en campo y los árboles clasificados](assets/mapa_qgis_detalle.jpg)
 *Detalle. Los contornos amarillos son las 47 copas del relevamiento aéreo; los puntos de color son los árboles que el pipeline detectó y clasificó. Donde se superponen, el modelo encontró el mismo árbol que midieron a mano.*
@@ -194,7 +194,7 @@ Cuando alguien te diga "el modelo acierta el 70 %" o "el 97 %", fijate cuál de 
 
 **Y sobre la especie:** la versión que intenta distinguir las 5 especies por separado todavía no es confiable (0,544 con dos especies de un solo ejemplar). Necesita un mínimo estimado de 58 árboles bien repartidos. Para trabajo de campo, usá el nivel de **grupo ecológico**.
 
-**Estos números son valores de referencia, no marcas sacredas.** Son los de la corrida con la que se construyó esta versión, sobre un entorno con las versiones de librerías fijadas. Si vos corrés el pipeline en tu máquina, el número puede moverse un poco. Por eso hay tolerancias:
+**Estos números son valores de referencia, no marcas sagradas.** Son los de la corrida con la que se construyó esta versión, sobre un entorno con las versiones de librerías fijadas. Si vos corrés el pipeline en tu máquina, el número puede moverse un poco. Por eso hay tolerancias:
 
 | Métrica | Tolerancia | Por qué es distinta de la de los otros |
 |---|---|---|

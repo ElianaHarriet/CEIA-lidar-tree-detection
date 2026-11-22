@@ -50,6 +50,8 @@ FLAG = re.compile(r"(?<![\w-])(--[a-z][a-z0-9-]+)")
 PATH_EN_BACKTICKS = re.compile(r"`(herramientas/[^`]+)`")
 IMAGEN = re.compile(r"\]\((assets/[^)]+)\)")
 ENLACE_ANCLA = re.compile(r"\]\(([A-Za-z0-9_./-]*\.md)?#([^)]+)\)")
+# Todo ](...) sea lo que sea: despues se filtra lo que ya cubre otro test.
+ENLACE_PLANO = re.compile(r"\]\(([^)]+)\)")
 
 
 def _texto(path):
@@ -141,6 +143,28 @@ def test_las_anclas_internas_resuelven(doc):
             ids_destino = ids
         assert ancla in ids_destino, (
             f"{doc.name} enlaza a #{ancla}, que no es ningun encabezado")
+
+
+@pytest.mark.parametrize("doc", GUIA, ids=lambda p: p.name)
+def test_los_enlaces_a_paginas_existen(doc):
+    """Un documento renombrado deja un enlace muerto que ningun otro test ve.
+
+    ENLACE_ANCLA solo mira los que llevan #ancla y IMAGEN solo los de
+    assets/: un enlace plano a otra pagina, como [](herramientas), no lo
+    revisa nadie. MyST lo resuelve con o sin la extension .md.
+    """
+    for destino in set(ENLACE_PLANO.findall(_texto(doc))):
+        if destino.startswith("#") or destino.startswith("assets/"):
+            continue  # ya los cubren test_las_anclas_internas_resuelven e IMAGEN
+        if "://" in destino or destino.startswith("mailto:"):
+            continue
+        # el fragmento (#ancla) ya lo valida test_las_anclas_internas_resuelven
+        pagina = destino.split("#", 1)[0]
+        archivo = DOCS / pagina
+        if not archivo.exists():
+            archivo = DOCS / (pagina if pagina.endswith(".md")
+                              else pagina + ".md")
+        assert archivo.exists(), f"{doc.name} enlaza a {destino}, que no existe"
 
 
 # --- lo que la guia cuenta tiene que ser verdad ------------------------------
@@ -245,16 +269,27 @@ def test_el_conteo_de_etapas_que_cita_la_guia_es_el_real():
     El numero se compara contra el archivo, no contra un valor fijo: si se
     agrega o se saca una etapa, el texto de la guia hay que corregirlo y el
     test avisa. Las 8 etapas de la guia no se cuentan: son otra cosa.
+
+    Se mira cualquier frase que hable del pipeline y nombre una cantidad de
+    etapas o de pasos, asi se cubren las dos formas de decirlo ("las 57
+    etapas del pipeline" y "una receta con 57 etapas"). Antes solo se buscaba
+    la primera, y un "59 pasos" quedaba sin verificar.
     """
     texto = _texto(ONBOARDING)
     dvc = (PIPELINE / "dvc.yaml").read_text()
-    etapas = re.findall(r"^  ([a-z_0-9]+):", dvc, re.M)
-    reales = len(etapas)
-    citados = {int(n) for n in re.findall(r"(\d+) etapas del pipeline", texto)}
+    reales = len(re.findall(r"^  ([a-z_0-9]+):", dvc, re.M))
+
+    citados = set()
+    for frase in re.split(r"[.!?]\s+|\n", texto):
+        if "pipeline" not in frase and "receta" not in frase:
+            continue
+        citados |= {int(n) for n in re.findall(r"(\d+) (?:etapas|pasos)", frase)}
+
     assert citados, "la guia no dice cuantas etapas tiene el pipeline"
     for n in citados:
         assert n == reales, (
-            f"la guia dice {n} etapas del pipeline y dvc.yaml tiene {reales}")
+            f"la guia dice {n} etapas/pasos del pipeline y dvc.yaml "
+            f"tiene {reales}")
 
 
 def test_la_guia_tiene_las_ocho_etapas():
