@@ -1,6 +1,6 @@
 # Onboarding: tu primer día con la herramienta
 
-> Guía para arrancar con el pipeline de detección y clasificación de árboles sin conocimientos técnicos. Están 8 etapas: hacé la primera en 10 minutos y las demás a medida que las necesites. No hace falta saber programar para las etapas 1 a 6.
+> Guía para arrancar con el pipeline de detección y clasificación de árboles sin conocimientos técnicos. Hay 8 etapas: hacé la primera en 10 minutos y las demás a medida que las necesites. No hace falta saber programar para las etapas 1 a 6.
 
 Si algo de la guía no se entiende o algo se rompe, no lo arregles solo: la sección [Cuándo pedir ayuda](#etapa-8--cuándo-pedir-ayuda) dice a quién escribirle y con qué información.
 
@@ -124,7 +124,7 @@ Con el zoom, el fondo se vuelve el detalle del dosel y los contornos amarillos s
 Tocá un punto del mapa con la herramienta de identificar. Se abre una ficha con estos campos:
 
 ![Ficha de atributos de un árbol con los valores del pipeline](assets/ficha_arbol_esquema.png)
-*Así se ve la ficha. Los valores son reales, del árbol número 3 del predio de Yuto: mide 9,51 m de altura, el láser lo tocó en 681 puntos y el modelo lo clasificó como codominante con 83 % de confianza.*
+*Así se ve la ficha. Los valores son reales, del árbol número 3 del predio de Yuto: mide 9,51 m de altura, el láser lo tocó en 681 puntos y el modelo lo clasificó como codominante con 86 % de confianza.*
 
 | Campo | Qué significa | Cómo lo leés |
 |---|---|---|
@@ -372,19 +372,19 @@ cd forest_lidar_pipeline
 # 1. Ver qué remoto viene en el repositorio (no es el tuyo)
 uv run dvc remote list
 
-# 2. Poner el tuyo, solo en esta maquina.
+# 2. Poner el tuyo, solo en esta máquina.
 #    Con --local no se toca el archivo del repositorio: queda en tu equipo.
 uv run dvc remote add --local -d storage s3://mi-bucket/mi-ruta
-#    ...o un disco compartido de la institucion:
+#    ...o un disco compartido de la institución:
 uv run dvc remote add --local -d storage /mnt/nas/insta/lidar
 
-# 3. Si es S3, las credenciales (una linea por clave)
+# 3. Si es S3, las credenciales (una línea por clave)
 uv run dvc remote modify --local storage access_key_id <TU_ACCESS_KEY>
 uv run dvc remote modify --local storage secret_access_key <TU_SECRET_KEY>
 
 # 4. Subir y bajar los resultados
 uv run dvc push      # subir lo que tenés
-uv run dvc pull      # bajar lo que tienen las otras maquinas
+uv run dvc pull      # bajar lo que tienen las otras máquinas
 ```
 
 Tres cosas que conviene tener claras:
@@ -469,21 +469,20 @@ Si llegaste hasta acá y tu rol es el de campo, hay una tarea concreta que está
 | Especie | Nombre común | Etiquetados hoy | Conviene llegar a |
 |---|---|---|---|
 | SCLO | Quebracho colorado | 22 | 22 (ya está) |
-| CAPA | Guayacán | 9 | 14 |
-| ASQU | Quebracho blanco | 5 | 10 |
-| HAIM | Lapacho rosado | **1** | 11 |
-| ANCO | Cebil | **1** | 11 |
+| CAPA | Guayacán | 9 | 9 (justo) |
+| ASQU | Quebracho blanco | 5 | 5 (justo) |
+| HAIM | Lapacho rosado | **1** | **11** |
+| ANCO | Cebil | **1** | **11** |
 | | **Total** | **38** | **58** |
 
 Con una especie que tiene un solo ejemplo no hay forma de saber si el modelo funciona. Por eso la clasificación por especie hoy es un borrador y no se puede entregar.
 
 **El pedido concreto: 20 árboles más**, repartidos así:
 
-- **10 de lapacho rosado (HAIM)** — el grupo dominante, el que más falta.
-- **10 de cebil (ANCO)** — el otro que falta.
-- **5 de guayacán (CAPA)** y **5 de quebracho blanco (ASQU)** — para completar los que están justos.
+- **10 de lapacho rosado (HAIM)** — el que más falta: hoy tiene un solo ejemplar.
+- **10 de cebil (ANCO)** — el otro que tiene un solo ejemplar.
 
-**Por qué 20 y por qué esas proporciones.** La evaluación divide el predio en 3 zonas contiguas. Con 5 especies, hace falta al menos 10 ejemplos de cada especie prioritaria para que en cada zona haya 3 o 4 casos y el resultado deje de depender del azar. Con 58 árboles en total se cumple, y además queda margen para una prueba en una zona aparte.
+**Por qué 20 y por qué esas proporciones.** La evaluación divide el predio en 3 zonas contiguas. Con 5 especies y 3 zonas, hace falta al menos 10 ejemplos de cada especie prioritaria para que en cada zona haya 3 o 4 casos y el resultado deje de depender del azar. Por eso el pedido va entero a las dos especies que hoy tienen un solo ejemplar: con 10 más cada una llegan a 11, el total pasa de 38 a 58 y queda margen para una prueba en una zona aparte.
 
 **Cómo puede ser útil un árbol etiquetado.** Con que tenga tres cosas:
 
@@ -506,4 +505,4 @@ El detalle del plan, con los números de la evaluación, está en el [informe de
 
 ---
 
-**¿Vas a dar esta inducción a otra persona?** Entonces no te guíe esta página: para eso está la [guía de capacitación](capacitacion.md), con la agenda de 75 minutos, las preguntas que siempre aparecen y cómo evaluar si la sesión sirvió.
+**¿Vas a dar esta inducción a otra persona?** Entonces no uses esta página: para eso está la [guía de capacitación](capacitacion.md), con la agenda de 75 minutos, las preguntas que siempre aparecen y cómo evaluar si la sesión sirvió.
