@@ -1,6 +1,6 @@
 # Onboarding: tu primer día con la herramienta
 
-> Guía para arrancar con el pipeline de detección y clasificación de árboles sin conocimientos técnicos. Están 8 etapas: hacé la primera en 10 minutos y las demás a medida que las necesites. No hace falta saber programar para las etapas 1 a 6.
+> Guía para arrancar con el pipeline de detección y clasificación de árboles sin conocimientos técnicos. Hay 8 etapas: hacé la primera en 10 minutos y las demás a medida que las necesites. No hace falta saber programar para las etapas 1 a 6.
 
 Si algo de la guía no se entiende o algo se rompe, no lo arregles solo: la sección [Cuándo pedir ayuda](#etapa-8--cuándo-pedir-ayuda) dice a quién escribirle y con qué información.
 
@@ -43,7 +43,7 @@ Antes de tocar un archivo, conviene tener una idea de qué está mirando esta he
 | Un alumno que vio 38 árboles ya resueltos | **El modelo** | La IA no aprendió reglas: aprendió de 38 ejemplos. Por eso es honesta y por eso falla con lo que no se le mostró. |
 | La respuesta del alumno, con su margen de duda | **La predicción** | No dice "es quebracho", dice "70 % dominante / 30 % codominante". |
 
-Y una más, la que engloba a todas: el **pipeline** es una receta con 59 pasos. Si un paso falla, no se tira todo: se retoma desde ese paso.
+Y una más, la que engloba a todas: el **pipeline** es una receta con 57 etapas. Si un paso falla, no se tira todo: se retoma desde ese paso.
 
 ## Etapa 2 — Abrir la wiki y buscar (5 min)
 
@@ -108,7 +108,7 @@ Si las capas 1 a 3 avisan que no se pueden cargar, el mapa abre igual pero sin l
 
 **Paso 6 — Acercate un poco.**
 
-Con el zoom, el fondo se vuelve el detalle del dosel y los contornos amarillos se ven uno por uno. Cada contorno amarillo es una copa que alguien midió en el campo; los puntos de color que están dentro son los árboles que el modelo detectsó.
+Con el zoom, el fondo se vuelve el detalle del dosel y los contornos amarillos se ven uno por uno. Cada contorno amarillo es una copa que alguien midió en el campo; los puntos de color que están dentro son los árboles que el modelo detectó.
 
 ![Detalle del bosque con las copas medidas en campo y los árboles clasificados](assets/mapa_qgis_detalle.jpg)
 *Detalle. Los contornos amarillos son las 47 copas del relevamiento aéreo; los puntos de color son los árboles que el pipeline detectó y clasificó. Donde se superponen, el modelo encontró el mismo árbol que midieron a mano.*
@@ -124,7 +124,7 @@ Con el zoom, el fondo se vuelve el detalle del dosel y los contornos amarillos s
 Tocá un punto del mapa con la herramienta de identificar. Se abre una ficha con estos campos:
 
 ![Ficha de atributos de un árbol con los valores del pipeline](assets/ficha_arbol_esquema.png)
-*Así se ve la ficha. Los valores son reales, del árbol número 3 del predio de Yuto: mide 9,51 m de altura, el láser lo tocó en 681 puntos y el modelo lo clasificó como codominante con 83 % de confianza.*
+*Así se ve la ficha. Los valores son reales, del árbol número 3 del predio de Yuto: mide 9,51 m de altura, el láser lo tocó en 681 puntos y el modelo lo clasificó como codominante con 86 % de confianza.*
 
 | Campo | Qué significa | Cómo lo leés |
 |---|---|---|
@@ -194,7 +194,7 @@ Cuando alguien te diga "el modelo acierta el 70 %" o "el 97 %", fijate cuál de 
 
 **Y sobre la especie:** la versión que intenta distinguir las 5 especies por separado todavía no es confiable (0,544 con dos especies de un solo ejemplar). Necesita un mínimo estimado de 58 árboles bien repartidos. Para trabajo de campo, usá el nivel de **grupo ecológico**.
 
-**Estos números son valores de referencia, no marcas sacredas.** Son los de la corrida con la que se construyó esta versión, sobre un entorno con las versiones de librerías fijadas. Si vos corrés el pipeline en tu máquina, el número puede moverse un poco. Por eso hay tolerancias:
+**Estos números son valores de referencia, no marcas sagradas.** Son los de la corrida con la que se construyó esta versión, sobre un entorno con las versiones de librerías fijadas. Si vos corrés el pipeline en tu máquina, el número puede moverse un poco. Por eso hay tolerancias:
 
 | Métrica | Tolerancia | Por qué es distinta de la de los otros |
 |---|---|---|
@@ -372,19 +372,19 @@ cd forest_lidar_pipeline
 # 1. Ver qué remoto viene en el repositorio (no es el tuyo)
 uv run dvc remote list
 
-# 2. Poner el tuyo, solo en esta maquina.
+# 2. Poner el tuyo, solo en esta máquina.
 #    Con --local no se toca el archivo del repositorio: queda en tu equipo.
 uv run dvc remote add --local -d storage s3://mi-bucket/mi-ruta
-#    ...o un disco compartido de la institucion:
+#    ...o un disco compartido de la institución:
 uv run dvc remote add --local -d storage /mnt/nas/insta/lidar
 
-# 3. Si es S3, las credenciales (una linea por clave)
+# 3. Si es S3, las credenciales (una línea por clave)
 uv run dvc remote modify --local storage access_key_id <TU_ACCESS_KEY>
 uv run dvc remote modify --local storage secret_access_key <TU_SECRET_KEY>
 
 # 4. Subir y bajar los resultados
 uv run dvc push      # subir lo que tenés
-uv run dvc pull      # bajar lo que tienen las otras maquinas
+uv run dvc pull      # bajar lo que tienen las otras máquinas
 ```
 
 Tres cosas que conviene tener claras:
@@ -469,21 +469,20 @@ Si llegaste hasta acá y tu rol es el de campo, hay una tarea concreta que está
 | Especie | Nombre común | Etiquetados hoy | Conviene llegar a |
 |---|---|---|---|
 | SCLO | Quebracho colorado | 22 | 22 (ya está) |
-| CAPA | Guayacán | 9 | 14 |
-| ASQU | Quebracho blanco | 5 | 10 |
-| HAIM | Lapacho rosado | **1** | 11 |
-| ANCO | Cebil | **1** | 11 |
+| CAPA | Guayacán | 9 | 9 (justo) |
+| ASQU | Quebracho blanco | 5 | 5 (justo) |
+| HAIM | Lapacho rosado | **1** | **11** |
+| ANCO | Cebil | **1** | **11** |
 | | **Total** | **38** | **58** |
 
 Con una especie que tiene un solo ejemplo no hay forma de saber si el modelo funciona. Por eso la clasificación por especie hoy es un borrador y no se puede entregar.
 
 **El pedido concreto: 20 árboles más**, repartidos así:
 
-- **10 de lapacho rosado (HAIM)** — el grupo dominante, el que más falta.
-- **10 de cebil (ANCO)** — el otro que falta.
-- **5 de guayacán (CAPA)** y **5 de quebracho blanco (ASQU)** — para completar los que están justos.
+- **10 de lapacho rosado (HAIM)** — el que más falta: hoy tiene un solo ejemplar.
+- **10 de cebil (ANCO)** — el otro que tiene un solo ejemplar.
 
-**Por qué 20 y por qué esas proporciones.** La evaluación divide el predio en 3 zonas contiguas. Con 5 especies, hace falta al menos 10 ejemplos de cada especie prioritaria para que en cada zona haya 3 o 4 casos y el resultado deje de depender del azar. Con 58 árboles en total se cumple, y además queda margen para una prueba en una zona aparte.
+**Por qué 20 y por qué esas proporciones.** La evaluación divide el predio en 3 zonas contiguas. Con 5 especies y 3 zonas, hace falta al menos 10 ejemplos de cada especie prioritaria para que en cada zona haya 3 o 4 casos y el resultado deje de depender del azar. Por eso el pedido va entero a las dos especies que hoy tienen un solo ejemplar: con 10 más cada una llegan a 11, el total pasa de 38 a 58 y queda margen para una prueba en una zona aparte.
 
 **Cómo puede ser útil un árbol etiquetado.** Con que tenga tres cosas:
 
@@ -506,4 +505,4 @@ El detalle del plan, con los números de la evaluación, está en el [informe de
 
 ---
 
-**¿Vas a dar esta inducción a otra persona?** Entonces no te guíe esta página: para eso está la [guía de capacitación](capacitacion.md), con la agenda de 75 minutos, las preguntas que siempre aparecen y cómo evaluar si la sesión sirvió.
+**¿Vas a dar esta inducción a otra persona?** Entonces no uses esta página: para eso está la [guía de capacitación](capacitacion.md), con la agenda de 75 minutos, las preguntas que siempre aparecen y cómo evaluar si la sesión sirvió.
