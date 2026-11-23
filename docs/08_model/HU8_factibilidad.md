@@ -54,9 +54,9 @@ El acta HU8 exige un mínimo de muestras por especie prioritaria dentro de seis 
 
 ## 4. Plan de muestreo y curación para INTA (para alcanzar n mayor o igual que diez por especie prioritaria)
 
-**Objetivo:** pasar de n en 38 (una HAIM y una ANCO) a n mayor o igual que 58 para que cada partición tenga al menos tres por clase y *macro-F1* resulte estable. El incremento de 20 muestras se distribuye como diez HAIM, diez ANCO, cinco CAPA y cinco ASQU.
+**Objetivo:** pasar de n en 38 (una HAIM y una ANCO) a n mayor o igual que 58 para que cada partición tenga al menos tres casos de cada especie prioritaria y *macro-F1* resulte estable. El incremento de 20 muestras se distribuye como diez HAIM y diez ANCO: cada una pasa de una a once.
 
-**Justificación de n en 58:** con cinco clases y tres particiones contiguas en Y, se requieren al menos diez muestras por clase prioritaria para asegurar tres a cuatro casos por partición y estimar *macro-F1* con desvío por debajo de 0,10. CAPA con nueve y ASQU con cinco quedan justo por debajo de diez, por lo que se suman cinco cada una para cerrar a diez. HAIM y ANCO con una cada una requieren diez adicionales cada una para llegar a once y superar el filtro de rareza de cinco muestras. El total resulta en 22 más 10 más 10 más 10 más seis? No: el cálculo es 38 más 20 = 58, que garantiza al menos tres por clase y partición en validación cruzada y permite prueba externa con al menos dos por clase rara. Cada bloque de diez se basa en que el desvío actual con una muestra es no estimable y con diez el intervalo de confianza para *F1* por clase deja de incluir cero.
+**Justificación de n en 58:** con cinco clases y tres particiones contiguas en Y, se requieren al menos diez muestras de cada especie prioritaria —HAIM y ANCO, las dos insuficientes— para asegurar tres a cuatro casos por partición y estimar *macro-F1* con desvío por debajo de 0,10. HAIM y ANCO con una cada una requieren diez adicionales cada una para llegar a once y superar el filtro de rareza de cinco muestras. CAPA con nueve y ASQU con cinco quedan fuera del incremento: la sección 1 los caracteriza como *limitado* y *mínimo* y el plan de campo prioriza HAIM y ANCO; si tras la iteración hacen falta, se sumarán en un segundo bloque. El cálculo es 38 más 20 = 58, que permite prueba externa con al menos dos por clase rara. Cada bloque de diez se basa en que el desvío actual con una muestra es no estimable y con diez el intervalo de confianza para *F1* por clase deja de incluir cero.
 
 1. **Priorizar parcelas con HAIM y ANCO** (*Bignoniaceae* y *Fabaceae*) en pedemonte norte (particiones cero y uno) donde hoy faltan; usar `species_predictions_especie.gpkg` (CAPA 1.229, ASQU 631, SCLO 573 y ANCO nueve) para guiar campo a zonas con alta probabilidad de HAIM y ANCO según modelo actual (aunque con baja confianza, indica focos).
 2. **Protocolo de curación:** remedición con *GNSS* *RTK* por debajo de un metro, foto de copa y DAP, validación cruzada con `Copa.shp` y `trees.gpkg`; subir a `data/02_external/Arboles/` y volver a ejecutar `spatial_join` con `max-distance-m` en 7,0 y `spatial_split`.
@@ -82,7 +82,7 @@ uv run python steps/08_model/evaluate_holdout.py --taxonomy-level especie --outp
 ## 6. Limitaciones y próximos pasos
 
 * Con n en 1, HAIM y ANCO no son evaluables; el informe cumple el acta con análisis de factibilidad y plan.
-* *PointNet++* con cinco clases no supera tabular con n menor que 50; mantener como borrador hasta n mayor o igual que diez por clase.
+* *PointNet++* con cinco clases no supera tabular con n menor que 50; mantener como borrador hasta n mayor o igual que diez por especie prioritaria.
 * `tune` y `holdout` ya son `always_changed` y spatial cross-validation honesta para grupo y especie con mismo código y distinto `target_col`.
 
 *Documento actualizado en septiembre de 2026 con los resultados de la primera versión del proyecto.*
