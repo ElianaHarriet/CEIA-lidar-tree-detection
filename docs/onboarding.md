@@ -242,7 +242,7 @@ Hay tres caminos y no son intercambiables. Elegí el más chico que te sirva.
 
 El camino más simple, y el recomendado si lo que querés es consultar el bosque.
 
-1. Pedile a quien mantiene el proyecto el archivo **`entregables_INTA_Yuto.zip`** (4,1 MB). Sale de este comando, que se puede correr en cualquier máquina que ya tenga los resultados calculados:
+1. Pedile a quien mantiene el proyecto el archivo **`entregables_INTA_Yuto.zip`** (2,4 MB; 4,1 MB sin comprimir). Sale de este comando, que se puede correr en cualquier máquina que ya tenga los resultados calculados:
 
    ```bash
    uv run python herramientas/scripts/empaquetar_entregables.py
