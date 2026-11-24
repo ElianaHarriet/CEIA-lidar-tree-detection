@@ -9,10 +9,15 @@ on:
     branches: [main, "feat/**", "fix/**", "docs/**"]
     paths:
       - "herramientas/**"
+      # test_onboarding_docs.py blinda docs/onboarding.md y
+      # docs/capacitacion.md: un cambio que toque solo docs/ tiene
+      # que disparar estos tests, o la guia pasa sin comprobarse.
+      - "docs/**"
       - ".github/workflows/tests-herramientas.yml"
   pull_request:
     paths:
       - "herramientas/**"
+      - "docs/**"
   workflow_dispatch:
 
 permissions:
