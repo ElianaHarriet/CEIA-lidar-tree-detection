@@ -354,6 +354,73 @@ def test_la_capacitacion_dice_el_zip_que_armar_el_script_real():
     assert "empaquetar_entregables.py" in _texto(CAPACITACION)
 
 
+def test_la_nota_del_taller_coincide_con_la_agenda():
+    """La nota del onboarding promete lo mismo que la agenda del facilitador.
+
+    La nota avisa, al principio de la guia, que el taller cubre unas
+    etapas y no otras por falta de tiempo. Esa promesa sale de la
+    agenda de la capacitacion: si la agenda cambia, la nota queda
+    mintiendo en silencio. Este test la ata al texto real.
+    """
+    notas = [l for l in _texto(ONBOARDING).splitlines()
+             if "taller en vivo" in l]
+    assert len(notas) == 1, "la nota del taller en vivo falta o esta repetida"
+    nota = notas[0]
+    texto_cap = _texto(CAPACITACION)
+    lineas = texto_cap.splitlines()
+
+    # Solo la seccion de la agenda: las otras tablas de la pagina
+    # (seguimiento, errores) tambien enlazan etapas y no son la sesion.
+    inicio = next(i for i, l in enumerate(lineas)
+                  if l.startswith("## La agenda"))
+    fin = next(i for i, l in enumerate(lineas[inicio + 1:], inicio + 1)
+               if l.startswith("## "))
+    agenda = lineas[inicio:fin]
+
+    # Las dos partes dicen la misma duracion de la sesion.
+    dur = re.search(r"dura (\d+) minutos", nota)
+    assert dur, "la nota no dice la duracion de la sesion"
+    assert f"{dur.group(1)} minutos" in texto_cap, (
+        f"la capacitacion no habla de {dur.group(1)} minutos")
+
+    # La nota menciona cada etapa exactamente una vez: primero las que
+    # cubre, y despues de "no entran" las que se salvan por tiempo.
+    antes, separador, despues = nota.partition("no entran")
+    assert separador, "la nota no dice que etapas quedan fuera"
+    cubiertas = {int(n) for n in re.findall(r"Etapa (\d+)", antes)}
+    fuera = {int(n) for n in re.findall(r"Etapa (\d+)", despues)}
+    assert cubiertas | fuera == set(range(1, 9)), (
+        f"cubiertas={sorted(cubiertas)} fuera={sorted(fuera)}")
+
+    # La agenda solo puede llevar etapas que la nota dice que entran.
+    for fila in agenda:
+        if fila.startswith("| ") and "Etapa" in fila:
+            for n in re.findall(r"Etapa (\d+)", fila):
+                assert int(n) in cubiertas, (
+                    f"la agenda lleva la Etapa {n} y la nota dice que no entra")
+
+    # Lo que la agenda descarta explicitamente, la nota tambien.
+    descarte = [l for l in lineas if "NO va a la sesión" in l]
+    assert len(descarte) == 1, "la capacitacion no dice que no va a la sesion"
+    for n in re.findall(r"Etapa (\d+)", descarte[0]):
+        assert int(n) in fuera, (
+            f"la capacitacion descarta la Etapa {n} y la nota dice que entra")
+
+    # El cierre de la agenda es el plan de muestreo que promete la nota.
+    assert "cierre" in nota and "plan de muestreo" in nota
+    assert "plan de muestreo" in texto_cap
+
+    # Las franjas de la agenda son contiguas y llegan hasta la duracion.
+    rangos = [(int(a), int(b)) for a, b in
+              re.findall(r"^\| (\d+)–(\d+) \|", "\n".join(agenda), re.M)]
+    assert rangos, "la agenda no tiene franjas de minutos"
+    assert rangos[0][0] == 0 and rangos[-1][1] == int(dur.group(1)), (
+        f"las franjas van de {rangos[0][0]} a {rangos[-1][1]}, "
+        f"la nota dice {dur.group(1)} minutos")
+    assert all(b == c for (_, b), (c, _) in zip(rangos, rangos[1:])), (
+        f"las franjas no son contiguas: {rangos}")
+
+
 def test_la_guia_cita_los_mismos_numeros_que_la_referencia():
     """La guia y el archivo de referencia no pueden contradecirse.
 
