@@ -416,7 +416,7 @@ Los detalles de mantenimiento y las incidencias frecuentes están en [Operación
 
 **A quién escribirle** y qué adjuntar:
 
-- **Computadora, instalación, comandos**: a quien mantiene el repositorio. Adjuntá el mensaje de error completo y el comando que ejecutaste.
+- **Computadora, instalación, comandos**: a quien mantiene el [repositorio](https://github.com/ElianaHarriet/CEIA-lidar-tree-detection). Adjuntá el mensaje de error completo y el comando que ejecutaste.
 - **Acceso al vuelo LiDAR o al almacenamiento de la institución**: a quien administre los datos de INTA Yuto. Es un tema de la institución, no del proyecto.
 - **Resultados que no cierran, árboles que faltan, dudas de campo**: a alguien del equipo de INTA Yuto. Adjuntá el `treeID` y la coordenada del árbol en cuestión.
 - **Dudas conceptuales** (qué es una predicción, qué significa un F1): la [bitácora técnica](README.md) y el [glosario](glosario.md). Casi todo está ahí.
