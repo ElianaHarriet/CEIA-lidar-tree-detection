@@ -18,6 +18,7 @@ on:
     paths:
       - "herramientas/**"
       - "docs/**"
+      - ".github/workflows/tests-herramientas.yml"
   workflow_dispatch:
 
 permissions:
