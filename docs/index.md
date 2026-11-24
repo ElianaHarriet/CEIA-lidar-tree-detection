@@ -16,7 +16,6 @@ El código canónico está en `forest_lidar_pipeline/`. Esa carpeta concentra el
 
 * Si es la primera visita, empezar por esta página y luego por la [guía rápida](quickstart.md).
 * Si es tu **primer día usando la herramienta** y venís sin conocimientos técnicos, seguí el [onboarding](onboarding.md): son 8 etapas, de la más básica a la operativa.
-* Si tenés que **dar la inducción** a alguien del equipo, la [guía de capacitación](capacitacion.md) tiene la agenda, los errores típicos y cómo evaluar la sesión.
 * Para entender el flujo técnico, ver [pipeline en siete etapas](pipeline.md).
 * Para ajustar parámetros, ver [configuración](config.md).
 * Para interpretar los resultados sin entrar en detalles estadísticos, ver [resultados](resultados.md).
@@ -128,7 +127,6 @@ gobernanza
 cierre
 recomendaciones
 glosario
-capacitacion
 ```
 
 ```{toctree}

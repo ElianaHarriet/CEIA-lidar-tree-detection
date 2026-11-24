@@ -1,3 +1,7 @@
+---
+orphan: true
+---
+
 # Capacitación: cómo dar la sesión de inducción
 
 > Esta página es para quien **dicta** la sesión de inducción al equipo de INTA. No es la guía de uso: esa es el [onboarding](onboarding.md), que es lo que se lleva el participante. Esta página dice qué hacer, en qué orden y cómo saber si la sesión sirvió.
