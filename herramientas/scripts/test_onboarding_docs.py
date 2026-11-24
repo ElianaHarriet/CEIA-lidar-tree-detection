@@ -371,10 +371,13 @@ def test_la_nota_del_taller_coincide_con_la_agenda():
 
     # Solo la seccion de la agenda: las otras tablas de la pagina
     # (seguimiento, errores) tambien enlazan etapas y no son la sesion.
-    inicio = next(i for i, l in enumerate(lineas)
-                  if l.startswith("## La agenda"))
-    fin = next(i for i, l in enumerate(lineas[inicio + 1:], inicio + 1)
-               if l.startswith("## "))
+    inicio = next((i for i, l in enumerate(lineas)
+                   if l.startswith("## La agenda")), None)
+    assert inicio is not None, (
+        "la capacitacion ya no tiene la seccion de la agenda")
+    fin = next((i for i, l in enumerate(lineas[inicio + 1:], inicio + 1)
+                if l.startswith("## ")), None)
+    assert fin is not None, "la agenda no tiene ninguna seccion despues"
     agenda = lineas[inicio:fin]
 
     # Las dos partes dicen la misma duracion de la sesion.
@@ -384,13 +387,17 @@ def test_la_nota_del_taller_coincide_con_la_agenda():
         f"la capacitacion no habla de {dur.group(1)} minutos")
 
     # La nota menciona cada etapa exactamente una vez: primero las que
-    # cubre, y despues de "no entran" las que se salvan por tiempo.
+    # cubre, y despues de "no entran" las que se salvan por tiempo. La
+    # lista, no el set: un set esconderia una etapa repetida o dicha de
+    # los dos lados del "no entran".
     antes, separador, despues = nota.partition("no entran")
     assert separador, "la nota no dice que etapas quedan fuera"
-    cubiertas = {int(n) for n in re.findall(r"Etapa (\d+)", antes)}
-    fuera = {int(n) for n in re.findall(r"Etapa (\d+)", despues)}
-    assert cubiertas | fuera == set(range(1, 9)), (
-        f"cubiertas={sorted(cubiertas)} fuera={sorted(fuera)}")
+    mencion_antes = [int(n) for n in re.findall(r"Etapa (\d+)", antes)]
+    mencion_despues = [int(n) for n in re.findall(r"Etapa (\d+)", despues)]
+    assert sorted(mencion_antes + mencion_despues) == list(range(1, 9)), (
+        f"antes={mencion_antes} despues={mencion_despues}")
+    cubiertas = set(mencion_antes)
+    fuera = set(mencion_despues)
 
     # La agenda solo puede llevar etapas que la nota dice que entran.
     for fila in agenda:
