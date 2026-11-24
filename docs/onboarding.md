@@ -4,7 +4,7 @@
 
 Si algo de la guía no se entiende o algo se rompe, no lo arregles solo: la sección [Cuándo pedir ayuda](#etapa-8--cuándo-pedir-ayuda) dice a quién escribirle y con qué información.
 
-**¿Vas a un taller en vivo?** La sesión dura 75 minutos y cubre la Etapa 1, el mapa (Etapa 3), un árbol (Etapa 4), el filtro para campo (Etapa 5) y los números (Etapa 6), más el cierre con el plan de muestreo: todo en QGIS y sin terminal. Por falta de tiempo **no entran** la Etapa 2 (buscar en la wiki), la Etapa 7 (correr el pipeline) y la Etapa 8 (tabla de problemas). Esas tres las haces después, por tu cuenta, con esta misma guía.
+**¿Vas a un taller en vivo?** La sesión dura 75 minutos y cubre la Etapa 1, el mapa (Etapa 3), un árbol (Etapa 4), el filtro para campo (Etapa 5) y los números (Etapa 6), más el cierre con el plan de muestreo: todo en QGIS y sin terminal. Por falta de tiempo **no entran** la Etapa 2 (buscar en la wiki), la Etapa 7 (correr el pipeline) y la Etapa 8 (tabla de problemas). Esas tres las hacés después, por tu cuenta, con esta misma guía.
 
 ## Antes de empezar
 
