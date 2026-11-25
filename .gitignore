@@ -85,9 +85,6 @@ data/
 # QGIS 3.44: zip de adjuntos que se genera al abrir un proyecto
 *_attachments.zip
 
-# Zip autocontenido que genera herramientas/scripts/empaquetar_entregables.py en la raíz
-entregables_INTA_Yuto.zip
-
 # Agent instructions (local context, not for repo)
 AGENTS.md
 
