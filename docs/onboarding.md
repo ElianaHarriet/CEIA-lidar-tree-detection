@@ -13,6 +13,7 @@ Si algo de la guía no se entiende o algo se rompe, no lo arregles solo: la secc
 - Una computadora con unos 10 GB de disco libres.
 - Un navegador (Chrome, Firefox, Safari: cualquiera sirve).
 - La dirección de la wiki: **<https://elianaharriet.github.io/CEIA-lidar-tree-detection/>**
+- El repositorio clonado en tu computadora, solo si vas a correr los comandos de esta guía (las opciones de terminal de las Etapas 4 y 5, y la Etapa 7): `git clone https://github.com/ElianaHarriet/CEIA-lidar-tree-detection.git`
 
 **Lo que NO necesitás para las etapas 1 a 6:**
 
