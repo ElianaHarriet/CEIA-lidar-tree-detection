@@ -9,7 +9,7 @@ tener que correr el pipeline.
 | Archivo | Qué es |
 |---|---|
 | `herramientas/qgis/INTA_Bosque_Yuto.qgs` | El proyecto de QGIS. Es el mapa: se abre con este archivo. |
-| `herramientas/qgis/INTA_Bosque_Yuto_ortho.tif` | La imagen del bosque desde el avión, que va de fondo. |
+| `herramientas/qgis/INTA_Bosque_Yuto_ortho.tif` | La imagen del bosque desde el dron, que va de fondo. |
 | `forest_lidar_pipeline/data/06_reporting/species_predictions.gpkg` | Los 2.442 árboles con su grupo ecológico, su altura y su confianza. |
 | `forest_lidar_pipeline/data/06_reporting/trees.gpkg` | Los mismos árboles, con el ápice y el contorno de la copa. |
 | `forest_lidar_pipeline/data/06_reporting/site_summary_tiles.geojson` | Las 54 teselas en que se dividió el vuelo. |

@@ -36,9 +36,9 @@ Al final hay dos secciones extra: [qué NO hace esta herramienta](#qué-no-hace-
 
 Antes de tocar un archivo, conviene tener una idea de qué está mirando esta herramienta. Siete ideas, con su equivalente cotidiano:
 
-| Lo que pasa en el bosque | Cómo lo llama la herramienta | Qué es, en cristiano |
+| Lo que pasa en el bosque | Cómo lo llama la herramienta | Qué es |
 |---|---|---|
-| El avión dispara un láser y mide el tiempo del rebote | **LiDAR** | Un escáner que mide a qué distancia está cada cosa. Como un sonar, pero con luz en vez de sonido. |
+| El dron dispara un láser y mide el tiempo del rebote | **LiDAR** | Un escáner que mide a qué distancia está cada cosa. Como un sonar, pero con luz en vez de sonido. |
 | El scanner devuelve 131 millones de puntos sueltos | **Nube de puntos** | No es una foto: es una lista enorme de puntos, cada uno con posición y color. Como una lluvia de puntos de colores con la que se dibuja la forma del bosque. |
 | El vuelo se corta en 54 cuadraditos | **Teselas** | Se procesa el bosque por partes, como trocear una pizza en porciones para no trabar la máquina. |
 | Separar cada copa una por una | **Segmentación** | El paso que le dibuja un círculo alrededor de cada árbol, como si lo marcaras con témpera en el campo. |
@@ -50,7 +50,7 @@ Y una más, la que engloba a todas: el **pipeline** es una receta con 57 etapas.
 
 ## Etapa 2 — Abrir la wiki y buscar (5 min)
 
-Entrá a <https://elianaharriet.github.io/CEIA-lidar-tree-detection/>. Abajo a la izquierda está el buscador: escribí una palabra y filtrá. Es la forma más rápida de encontrar lo que necesitás.
+Entrá a <https://elianaharriet.github.io/CEIA-lidar-tree-detection/>. Simplemente poné una palabra a la izquierda y filtrá. Es la forma más rápida de encontrar lo que necesitás.
 
 | Si buscás... | Andá a |
 |---|---|
@@ -85,7 +85,7 @@ Este es el resultado principal: los 2.442 árboles detectados, clasificados y co
 Si todo salió bien, el lienzo se ve así: el bosque entero desde arriba, con un punto por árbol. Los verdes son del grupo dominante, los naranjas del codominante, y el fondo es la imagen del vuelo.
 
 ![Mapa del bosque de Yuto con los 2.442 árboles clasificados por grupo ecológico](assets/mapa_qgis_general.jpg)
-*El predio de Yuto completo. Cada punto es un árbol detectado por el láser y clasificado por el modelo. Las líneas finas grises son las 54 teselas en que se procesó el vuelo; el fondo verde es el bosque visto desde el avión.*
+*Área completa con la que se entrenó al modelo. Cada punto es un árbol detectado por el láser y clasificado por el modelo. Las líneas finas grises son las 54 teselas en que se procesó el vuelo; el fondo verde es el bosque visto desde el dron.*
 
 Si el mapa sale blanco o muy alejado:
 
