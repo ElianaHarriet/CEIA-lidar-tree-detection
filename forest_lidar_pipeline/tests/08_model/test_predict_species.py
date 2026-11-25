@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -279,6 +280,9 @@ class TestPredictSpeciesCLI:
             ],
             capture_output=True, text=True,
             timeout=60,
+            # Si el subprocess aborta al cerrar (SIGABRT de una librería C++),
+            # PYTHONFAULTHANDLER imprime el stack completo en stderr.
+            env={**os.environ, "PYTHONFAULTHANDLER": "1"},
         )
         assert result.returncode == 0, f"stderr: {result.stderr}"
         assert (output_dir / "predictions.csv").exists()
@@ -299,6 +303,7 @@ class TestPredictSpeciesCLI:
             ],
             capture_output=True, text=True,
             timeout=60,
+            env={**os.environ, "PYTHONFAULTHANDLER": "1"},
         )
         assert result.returncode == 0, f"stderr: {result.stderr}"
         assert (output_dir / "predictions.csv").exists()
