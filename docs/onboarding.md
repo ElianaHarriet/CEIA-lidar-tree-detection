@@ -255,7 +255,7 @@ El camino más simple, y el recomendado si lo que querés es consultar el bosque
 3. Abrí QGIS y el archivo `herramientas/qgis/INTA_Bosque_Yuto.qgs` que quedó adentro.
 4. Listo. Tenés el mapa, la tabla resumen, el reporte de errores y los gráficos de importancia.
 
-El zip trae un `LEEME.txt` con todo esto escrito para quien no es técnico. No hace falta cuenta de GitHub, ni credenciales, ni internet.
+El zip trae un `README.txt` con todo esto escrito para quien no es técnico. No hace falta cuenta de GitHub, ni credenciales, ni internet.
 
 ### Camino B — Regenerar los resultados en tu máquina
 

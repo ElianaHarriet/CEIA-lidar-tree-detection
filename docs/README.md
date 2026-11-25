@@ -104,7 +104,7 @@ El archivo `forest_lidar_pipeline/pyproject.toml` concentra las dependencias y l
 
 La carpeta `herramientas/` en la raíz reúne scripts de línea de comandos y un proyecto QGIS que trabajan sobre los resultados del pipeline (sin copias de datos: primero se corre el pipeline). Ver `herramientas/README.md` y `docs/entregables.md`.
 
-Entre ellos hay dos que administrativa la autonomía de INTA Yuto: `empaquetar_entregables.py`, que arma un zip autocontenido con el mapa y un LEEME para entregar a terceros sin credenciales, y `verificar_reproducibilidad.py`, que compara una corrida contra los valores de referencia del proyecto. Las referencias viven en `herramientas/referencia_metricas.json`, versionadas: son el contrato de reproducibilidad y la base de las cifras que publica la wiki.
+Entre ellos hay dos que administrativa la autonomía de INTA Yuto: `empaquetar_entregables.py`, que arma un zip autocontenido con el mapa y un README para entregar a terceros sin credenciales, y `verificar_reproducibilidad.py`, que compara una corrida contra los valores de referencia del proyecto. Las referencias viven en `herramientas/referencia_metricas.json`, versionadas: son el contrato de reproducibilidad y la base de las cifras que publica la wiki.
 
 ## Estructura del repositorio y autonomía de INTA Yuto
 

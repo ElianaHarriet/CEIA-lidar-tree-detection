@@ -945,7 +945,7 @@ def test_empaquetar_arma_un_zip_autocontenido(tmp_path):
     assert out.exists() and out.stat().st_size > 0
     with zipfile.ZipFile(out) as z:
         nombres = set(z.namelist())
-        assert "LEEME.txt" in nombres
+        assert "README.txt" in nombres
         assert "herramientas/qgis/INTA_Bosque_Yuto.qgs" in nombres
         assert "herramientas/qgis/INTA_Bosque_Yuto_ortho.tif" in nombres
         assert ("forest_lidar_pipeline/data/06_reporting/"
@@ -1014,26 +1014,26 @@ def test_empaquetar_avisa_si_falta_un_archivo_del_pipeline(tmp_path, monkeypatch
 
 @needs_data
 def test_empaquetar_especie_es_opcional_y_avisa_que_es_borrador(tmp_path):
-    """La version por especie no va por defecto, y el LEEME lo dice."""
+    """La version por especie no va por defecto, y el README lo dice."""
     import zipfile
     out = tmp_path / "entregables.zip"
     assert run("empaquetar_entregables.py", "--output", str(out)).returncode == 0
     with zipfile.ZipFile(out) as z:
         assert not any("especie" in n for n in z.namelist())
-        leeme = z.read("LEEME.txt").decode()
+        readme = z.read("README.txt").decode()
     out2 = tmp_path / "con_especie.zip"
     r = run("empaquetar_entregables.py", "--output", str(out2),
             "--include-especie")
     assert r.returncode == 0, r.stderr
     with zipfile.ZipFile(out2) as z:
         assert any("especie" in n for n in z.namelist())
-        leeme_especie = z.read("LEEME.txt").decode()
-    assert "BORRADOR" in leeme_especie
-    # El LEEME es lo primero que lee quien recibe el paquete: tiene que decir
+        readme_especie = z.read("README.txt").decode()
+    assert "BORRADOR" in readme_especie
+    # El README es lo primero que lee quien recibe el paquete: tiene que decir
     # como abrir el mapa y que significan los colores.
-    assert "INTA_Bosque_Yuto.qgs" in leeme
-    assert "Zoom to Layer" in leeme
-    assert "dominante" in leeme.lower()
+    assert "INTA_Bosque_Yuto.qgs" in readme
+    assert "Zoom to Layer" in readme
+    assert "dominante" in readme.lower()
 
 
 # --- verificar_reproducibilidad.py -------------------------------------------

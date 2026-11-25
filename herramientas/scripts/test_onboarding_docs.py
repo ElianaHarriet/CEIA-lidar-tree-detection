@@ -350,7 +350,7 @@ def test_la_capacitacion_usa_anchos_de_etapa_que_existen():
 def test_la_capacitacion_dice_el_zip_que_armar_el_script_real():
     """El material que se menciona tiene que existir de verdad."""
     assert (ROOT / "herramientas" / "scripts" / "empaquetar_entregables.py").exists()
-    assert (ROOT / "herramientas" / "LEEME_entregables.md").exists()
+    assert (ROOT / "herramientas" / "README_entregables.md").exists()
     assert "empaquetar_entregables.py" in _texto(CAPACITACION)
 
 
@@ -461,12 +461,12 @@ def test_la_guia_explica_la_tolerancia():
     assert "verificar_reproducibilidad.py" in texto
 
 
-def test_el_leeme_del_paquete_no_pide_cosas_que_no_existen():
-    """El LEEME va dentro del zip: sus links tienen que resolver."""
-    leeme = (ROOT / "herramientas" / "LEEME_entregables.md").read_text()
-    for nombre in set(re.findall(r"`([A-Za-z0-9_./-]+\.(?:gpkg|qgs|tif|csv|json|md|yaml))`", leeme)):
+def test_el_readme_del_paquete_no_pide_cosas_que_no_existen():
+    """El README va dentro del zip: sus links tienen que resolver."""
+    readme = (ROOT / "herramientas" / "README_entregables.md").read_text()
+    for nombre in set(re.findall(r"`([A-Za-z0-9_./-]+\.(?:gpkg|qgs|tif|csv|json|md|yaml))`", readme)):
         # pueden ser rutas relativas dentro del zip: se buscan en el repo
         if nombre.startswith("herramientas/"):
-            assert (ROOT / nombre).exists(), f"el LEEME cita {nombre}, que no existe"
-    assert "INTA_Bosque_Yuto.qgs" in leeme
-    assert "Zoom to Layer" in leeme
+            assert (ROOT / nombre).exists(), f"el README cita {nombre}, que no existe"
+    assert "INTA_Bosque_Yuto.qgs" in readme
+    assert "Zoom to Layer" in readme

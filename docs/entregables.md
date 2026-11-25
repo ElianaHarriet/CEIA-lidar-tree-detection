@@ -112,9 +112,9 @@ uv run python herramientas/scripts/empaquetar_entregables.py
 # entregables_INTA_Yuto.zip  (4,1 MB, 18 archivos)
 ```
 
-El zip reproduce la estructura de carpetas del repositorio, porque el proyecto QGIS busca sus capas por ruta relativa: al descomprimirlo y abrir `herramientas/qgis/INTA_Bosque_Yuto.qgs`, las cinco capas resuelven sin tocar nada. Incluye un `LEEME.txt` con las instrucciones para quien no es técnico y un inventario de los archivos con su tamaño.
+El zip reproduce la estructura de carpetas del repositorio, porque el proyecto QGIS busca sus capas por ruta relativa: al descomprimirlo y abrir `herramientas/qgis/INTA_Bosque_Yuto.qgs`, las cinco capas resuelven sin tocar nada. Incluye un `README.txt` con las instrucciones para quien no es técnico y un inventario de los archivos con su tamaño.
 
-La versión por especie, que es un borrador, queda afuera por defecto. Si hace falta, se agrega con `--include-especie`, y el LEEME avisa que no es confiable.
+La versión por especie, que es un borrador, queda afuera por defecto. Si hace falta, se agrega con `--include-especie`, y el README avisa que no es confiable.
 
 ```bash
 uv run python herramientas/scripts/empaquetar_entregables.py --include-especie --overwrite

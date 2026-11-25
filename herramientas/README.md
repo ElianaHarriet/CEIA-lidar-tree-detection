@@ -10,7 +10,7 @@ argumentos de ruta explícitos se interpretan desde donde se los tipea.
 |---|---|
 | `scripts/` | 10 CLI que corren con el venv del proyecto (`inspect_tree.py`, `filter_trees.py`, `site_summary.py`, `compare_models.py`, `export_subset.py`, `render_productos.py`, `build_orthophoto.py`, `field_disagreements.py`, `empaquetar_entregables.py`, `verificar_reproducibilidad.py`) más `make_qgis_project.py` y `render_qgis_snapshots.py`, que necesitan PyQGIS |
 | `qgis/` | `INTA_Bosque_Yuto.qgs` (5 capas: 3 de `forest_lidar_pipeline/data/06_reporting/` y 2 propias), `INTA_Bosque_Yuto_ortho.tif`, `estilos/` |
-| `LEEME_entregables.md` | El texto que se mete como `LEEME.txt` en el zip de cesión. Se edita acá, no dentro del script |
+| `README_entregables.md` | El texto que se mete como `README.txt` en el zip de cesión. Se edita acá, no dentro del script |
 | `referencia_metricas.json` | Los valores de referencia del pipeline y su tolerancia. Es el contrato de reproducibilidad: `verificar_reproducibilidad.py` los usa y la guía los cita. Se actualiza cuando cambia la configuración de `params.yaml` |
 
 ## Scripts — línea de comandos (ejecutar desde la raíz del repo)
@@ -27,7 +27,7 @@ argumentos de ruta explícitos se interpretan desde donde se los tipea.
 | `field_disagreements.py` | `uv run --project herramientas python herramientas/scripts/field_disagreements.py [--level grupo\|especie] [--max-distance M] [--only-disagreements] [--output P] [--overwrite] [--format table\|csv]`. Cruza el inventario de campo (`Arboles.shp`, 48 árboles) contra la predicción del modelo y reporta **dónde y en qué se equivocó**, para ir a revisarlo |
 | `make_qgis_project.py` | PyQGIS: `herramientas/scripts/make_qgis_project.py [--output proyecto.qgs] [--ortho tif] [--copas shp] [--sin-copas]`. Tiene que correr con el intérprete de QGIS, no con el venv del proyecto |
 | `render_qgis_snapshots.py` | PyQGIS: regenera las capturas del mapa que usa la wiki (`docs/assets/mapa_qgis_general.jpg`, `mapa_qgis_detalle.jpg`, `ficha_arbol_esquema.png`). También necesita el intérprete de QGIS |
-| `empaquetar_entregables.py` | `uv run python herramientas/scripts/empaquetar_entregables.py [--output P] [--include-especie] [--overwrite]`. Arma el zip de cesión: reproduce la estructura de carpetas del repo para que el `.qgs` encuentre sus capas, e incluye un `LEEME.txt` para quien no es técnico. Solo usa la biblioteca estándar |
+| `empaquetar_entregables.py` | `uv run python herramientas/scripts/empaquetar_entregables.py [--output P] [--include-especie] [--overwrite]`. Arma el zip de cesión: reproduce la estructura de carpetas del repo para que el `.qgs` encuentre sus capas, e incluye un `README.txt` para quien no es técnico. Solo usa la biblioteca estándar |
 | `verificar_reproducibilidad.py` | `uv run python herramientas/scripts/verificar_reproducibilidad.py [--referencia P] [--format table\|csv] [--output P] [--overwrite]`. Compara una corrida contra los valores de referencia de `herramientas/referencia_metricas.json` y avisa si alguna métrica se sale de la tolerancia. Sale con código 1 si hay diferencias |
 
 Entradas por defecto: `forest_lidar_pipeline/data/06_reporting/` (requisito: correr el pipeline antes).
@@ -99,7 +99,7 @@ uv run python herramientas/scripts/compare_models.py --level grupo --metric macr
 # Recorte espacial para campo
 uv run --with geopandas python herramientas/scripts/export_subset.py --bbox "4444228,7514370,4445029,7515033" --output subset.gpkg
 
-# Paquete de cesión: un zip autocontenido con el mapa y un LEEME para quien no es técnico
+# Paquete de cesión: un zip autocontenido con el mapa y un README para quien no es técnico
 uv run python herramientas/scripts/empaquetar_entregables.py
 ```
 

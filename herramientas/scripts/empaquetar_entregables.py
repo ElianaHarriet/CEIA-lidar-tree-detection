@@ -9,7 +9,7 @@ busca los archivos en ../../forest_lidar_pipeline/data/06_reporting/.
 Este script arma un zip autocontenido que reproduce esa estructura de
 carpetas, de modo que al descomprimirlo y abrir
 herramientas/qgis/INTA_Bosque_Yuto.qgs todo resuelve solo. Ademas incluye
-un LEEME.txt con las instrucciones para quien no es tecnico.
+un README.txt con las instrucciones para quien no es tecnico.
 
     uv run python herramientas/scripts/empaquetar_entregables.py
 
@@ -29,7 +29,7 @@ from _common import REPO_ROOT, RPT, DATA_ROOT  # noqa: E402
 
 QGIS_DIR = REPO_ROOT / "herramientas" / "qgis"
 COPAS = DATA_ROOT / "02_external" / "Copa"
-LEEME = REPO_ROOT / "herramientas" / "LEEME_entregables.md"
+README = REPO_ROOT / "herramientas" / "README_entregables.md"
 
 DEFAULT_OUT = REPO_ROOT / "entregables_INTA_Yuto.zip"
 
@@ -132,8 +132,8 @@ def empaquetar(salida, incluir_especie=False, overwrite=False):
     if salida.exists() and not overwrite:
         sys.exit(f"error: ya existe {salida}. Usar --overwrite para reemplazarlo.")
 
-    if not LEEME.exists():
-        sys.exit(f"error: no existe {LEEME}")
+    if not README.exists():
+        sys.exit(f"error: no existe {README}")
     faltan = _faltantes()
     if faltan:
         detalle = "\n".join(f"  {n}  (falta {r})" for n, r in faltan)
@@ -152,8 +152,8 @@ def empaquetar(salida, incluir_especie=False, overwrite=False):
     with zipfile.ZipFile(salida, "w", zipfile.ZIP_DEFLATED) as z:
         for nombre, ruta, _ in entradas:
             z.write(ruta, nombre)
-        leeme = LEEME.read_text()
-        z.writestr("LEEME.txt", leeme + "\n\n" + _manifiesto(entradas,
+        readme = README.read_text()
+        z.writestr("README.txt", readme + "\n\n" + _manifiesto(entradas,
                                                             incluir_especie))
     return salida, entradas
 
