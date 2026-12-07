@@ -91,6 +91,12 @@ Depende de tu computadora. El dataset de referencia tiene **131 millones de punt
 
 ---
 
+## Demo
+
+Video de la demo del pipeline (4:10): [ver en Google Drive](https://drive.google.com/file/d/113_OSQiU64pjLi6dVPgMz5yxBid4Qw7j/view?usp=sharing)
+
+---
+
 ## Documentación técnica detallada
 
 - **Onboarding (sin conocimientos técnicos)**: [`docs/onboarding.md`](docs/onboarding.md) — guía paso a paso de 8 etapas para usar la herramienta por primera vez: abrir el mapa, leer un árbol, sacar material para campo y qué significa cada número.
