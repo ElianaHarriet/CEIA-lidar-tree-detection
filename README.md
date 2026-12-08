@@ -93,7 +93,7 @@ Depende de tu computadora. El dataset de referencia tiene **131 millones de punt
 
 ## Demo
 
-Video de la demo del pipeline (4:10): [ver en Google Drive](https://drive.google.com/file/d/113_OSQiU64pjLi6dVPgMz5yxBid4Qw7j/view?usp=sharing)
+Video de la demo del pipeline (4:10): [ver en Google Drive](https://drive.google.com/drive/folders/1Z7rzv4nJU8LgPOCYvlwGx-qxy4DBOp1h?usp=sharing)
 
 ---
 
