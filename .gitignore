@@ -120,3 +120,7 @@ visuales/
 
 # sidecar de estadisticas que GDAL escribe al leer un raster, y regenera solo
 *.aux.xml
+
+# Limpieza
+.env
+*.zip
