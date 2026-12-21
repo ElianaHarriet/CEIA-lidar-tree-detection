@@ -4,6 +4,8 @@
 
 Pipeline de ingesta, procesamiento, segmentación y análisis de datos LiDAR para detección individual de árboles a partir de vuelos aerotransportados.
 
+> **Partes del Trabajo Final CEIA:** [planificación](https://github.com/ElianaHarriet/CEIA-gestion_de_proyectos) · **proyecto (este repo)** · [memoria y presentación final](https://github.com/ElianaHarriet/CEIA-taller-de-trabajo-final)
+
 ---
 
 ## ¿Qué hace este proyecto?
