@@ -1,0 +1,15 @@
+2026-11-29 21:02:19,206 - INFO - HU7/HU8 taxonomy_level=grupo -> target_col=Grupo
+2026-11-29 21:02:19,208 - WARNING - Excluding non-numeric columns from features: ['qc_flag']
+2026-11-29 21:02:19,212 - INFO - Training rf with spatial CV... config={'n_estimators': 275, 'max_depth': 16, 'min_samples_leaf': 6, 'class_weight': 'balanced_subsample', 'random_state': 42}
+2026-11-29 21:02:19,609 - INFO - Training rf on all labeled data for persistence...
+2026-11-29 21:02:19,779 - INFO - Saved rf model to data/06_reporting/baseline_results_grupo/rf_model.joblib
+2026-11-29 21:02:19,780 - INFO - Saved rf metrics to data/06_reporting/baseline_results_grupo/rf_metrics.json
+2026-11-29 21:02:19,780 - INFO - Training xgb with spatial CV... config={'n_estimators': 325, 'max_depth': 6, 'min_samples_leaf': 2, 'class_weight': None, 'learning_rate': 0.2244906452859562, 'random_state': 42}
+2026-11-29 21:02:20,212 - INFO - Training xgb on all labeled data for persistence...
+2026-11-29 21:02:20,365 - INFO - Saved xgb model to data/06_reporting/baseline_results_grupo/xgb_model.joblib
+2026-11-29 21:02:20,365 - INFO - Saved xgb metrics to data/06_reporting/baseline_results_grupo/xgb_metrics.json
+2026-11-29 21:02:20,365 - INFO - Training lgbm with spatial CV... config={'n_estimators': 175, 'max_depth': 15, 'min_samples_leaf': 2, 'class_weight': 'balanced', 'learning_rate': 0.09454306819536165, 'random_state': 42}
+2026-11-29 21:02:20,502 - INFO - Training lgbm on all labeled data for persistence...
+2026-11-29 21:02:20,512 - INFO - Saved lgbm model to data/06_reporting/baseline_results_grupo/lgbm_model.joblib
+2026-11-29 21:02:20,512 - INFO - Saved lgbm metrics to data/06_reporting/baseline_results_grupo/lgbm_metrics.json
+2026-11-29 21:02:20,513 - INFO - Saved summary to data/06_reporting/baseline_results_grupo/summary.json

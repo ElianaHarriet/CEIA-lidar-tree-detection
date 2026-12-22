@@ -1,0 +1,17 @@
+{
+  "models": {
+    "rf": 0.7053779553779553,
+    "xgb": 0.6364651416122005,
+    "lgbm": 0.3284313725490196
+  },
+  "best": "rf",
+  "best_macro_f1": 0.7053779553779553,
+  "config": {
+    "n_estimators": null,
+    "seed": 42,
+    "class_weight": null,
+    "max_depth": null,
+    "min_samples_leaf": null,
+    "learning_rate": null
+  }
+}

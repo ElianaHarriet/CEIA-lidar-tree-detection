@@ -2,7 +2,6 @@
 data/01_raw_tiles/
 data/03_interim/
 data/06_reporting/eda_report.json
-data/06_reporting/pointnet_results/
 
 # Large LAS/LAZ files (input data)
 data/01_raw/*.las
@@ -50,3 +49,15 @@ dist/
 *.tmp
 *.log
 .tmp
+
+# Excepcion: los artefactos entrenados (2,8 MB) van en el repo, sin los cuales
+# un clon fresco no puede aplicar los modelos. Va despues de *.log para que
+# los training.log se trackeen igual.
+!data/06_reporting/pointnet_results/
+!data/06_reporting/pointnet_results_especie/
+!data/06_reporting/pointnet_results/training.log
+!data/06_reporting/pointnet_results_especie/training.log
+!data/06_reporting/baseline_results_grupo/
+!data/06_reporting/baseline_results_especie/
+!data/06_reporting/baseline_results_grupo/training.log
+!data/06_reporting/baseline_results_especie/training.log

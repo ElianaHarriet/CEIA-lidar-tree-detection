@@ -1,0 +1,15 @@
+2026-11-29 21:02:22,393 - INFO - HU7/HU8 taxonomy_level=especie -> target_col=Especie
+2026-11-29 21:02:22,395 - WARNING - Excluding non-numeric columns from features: ['qc_flag']
+2026-11-29 21:02:22,399 - INFO - Training rf with spatial CV... config={'n_estimators': 425, 'max_depth': 14, 'min_samples_leaf': 8, 'class_weight': 'balanced', 'random_state': 42}
+2026-11-29 21:02:22,882 - INFO - Training rf on all labeled data for persistence...
+2026-11-29 21:02:23,084 - INFO - Saved rf model to data/06_reporting/baseline_results_especie/rf_model.joblib
+2026-11-29 21:02:23,084 - INFO - Saved rf metrics to data/06_reporting/baseline_results_especie/rf_metrics.json
+2026-11-29 21:02:23,084 - INFO - Training xgb with spatial CV... config={'n_estimators': 175, 'max_depth': 11, 'min_samples_leaf': 2, 'class_weight': 'balanced', 'learning_rate': 0.32489398679937326, 'random_state': 42}
+2026-11-29 21:02:23,862 - INFO - Training xgb on all labeled data for persistence...
+2026-11-29 21:02:24,144 - INFO - Saved xgb model to data/06_reporting/baseline_results_especie/xgb_model.joblib
+2026-11-29 21:02:24,144 - INFO - Saved xgb metrics to data/06_reporting/baseline_results_especie/xgb_metrics.json
+2026-11-29 21:02:24,144 - INFO - Training lgbm with spatial CV... config={'n_estimators': 50, 'max_depth': 14, 'min_samples_leaf': 2, 'class_weight': None, 'learning_rate': 0.041917115166952006, 'random_state': 42}
+2026-11-29 21:02:24,211 - INFO - Training lgbm on all labeled data for persistence...
+2026-11-29 21:02:24,216 - INFO - Saved lgbm model to data/06_reporting/baseline_results_especie/lgbm_model.joblib
+2026-11-29 21:02:24,216 - INFO - Saved lgbm metrics to data/06_reporting/baseline_results_especie/lgbm_metrics.json
+2026-11-29 21:02:24,217 - INFO - Saved summary to data/06_reporting/baseline_results_especie/summary.json

@@ -1,0 +1,22 @@
+2026-08-29 13:05:05,635 - INFO - Using device: cuda
+2026-08-29 13:05:05,718 - INFO - Config: epochs=60, batch_size=4, lr=0.00723, dropout=0.58, weight_decay=0.001708, patience=10, n_folds=3, n_points=1024, use_rgb=False, hidden_channels=[32, 64, 128, 256], seed=42
+2026-08-29 13:05:05,718 - INFO - HU7/HU8 taxonomy_level=especie
+2026-08-29 13:05:05,818 - INFO - Dataset: 34 entries, 5 classes, {'ANCO': 0, 'ASQU': 1, 'CAPA': 2, 'HAIM': 3, 'SCLO': 4}
+2026-08-29 13:05:05,819 - INFO - === Fold 1/3 ===
+2026-08-29 13:05:58,340 - INFO - Epoch 10/60 — train loss: 1.5654 — val macro-F1: 0.1333
+2026-08-29 13:06:05,447 - INFO - Early stopping at epoch 15 (val macro-F1: 0.0727)
+2026-08-29 13:06:05,982 - INFO - Fold 0 — best val macro-F1: 0.1333 — train: 22, val: 12
+2026-08-29 13:06:06,025 - INFO - Saved best model to data/06_reporting/pointnet_results_especie/fold_0_best.pt
+2026-08-29 13:06:06,025 - INFO - === Fold 2/3 ===
+2026-08-29 13:06:20,235 - INFO - Epoch 10/60 — train loss: 0.9873 — val macro-F1: 0.1231
+2026-08-29 13:06:31,611 - INFO - Early stopping at epoch 18 (val macro-F1: 0.1231)
+2026-08-29 13:06:32,072 - INFO - Fold 1 — best val macro-F1: 0.1231 — train: 23, val: 11
+2026-08-29 13:06:32,078 - INFO - Saved best model to data/06_reporting/pointnet_results_especie/fold_1_best.pt
+2026-08-29 13:06:32,078 - INFO - === Fold 3/3 ===
+2026-08-29 13:06:46,427 - INFO - Epoch 10/60 — train loss: 1.9604 — val macro-F1: 0.0333
+2026-08-29 13:06:47,867 - INFO - Early stopping at epoch 11 (val macro-F1: 0.0333)
+2026-08-29 13:06:48,282 - INFO - Fold 2 — best val macro-F1: 0.1556 — train: 23, val: 11
+2026-08-29 13:06:48,288 - INFO - Saved best model to data/06_reporting/pointnet_results_especie/fold_2_best.pt
+2026-08-29 13:06:48,292 - INFO - Saved metrics to data/06_reporting/pointnet_results_especie/metrics.json
+2026-08-29 13:06:48,294 - INFO - Saved confusion matrices to data/06_reporting/pointnet_results_especie/confusion_matrices.csv
+2026-08-29 13:06:48,295 - INFO - Training complete — mean macro-F1: 0.1373 ± 0.0136

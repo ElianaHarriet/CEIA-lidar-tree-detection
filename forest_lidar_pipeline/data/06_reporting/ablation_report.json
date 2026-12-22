@@ -1,0 +1,110 @@
+{
+  "struct_only_macro_f1": 0.6941,
+  "struct_only_macro_f1_std": 0.212,
+  "combined_macro_f1": 0.6793,
+  "combined_macro_f1_std": 0.2848,
+  "macro_f1_delta": -0.0148,
+  "rgb_improvement_pp": -1.48,
+  "acceptance_threshold_pp": 2.0,
+  "rgb_accepted": false,
+  "struct_only_accuracy": 0.8321,
+  "combined_accuracy": 0.8571,
+  "struct_only_balanced_accuracy": 0.74,
+  "combined_balanced_accuracy": 0.7,
+  "struct_n_features": 27,
+  "combined_n_features": 111,
+  "struct_per_class_f1": [
+    0.4,
+    0.7933333333333333,
+    0.888888888888889
+  ],
+  "combined_per_class_f1": [
+    0.4,
+    0.7333333333333333,
+    0.9044444444444444
+  ],
+  "top_10_struct_features": [
+    {
+      "name": "h_p95",
+      "importance": 0.111
+    },
+    {
+      "name": "crown_volume_m3",
+      "importance": 0.0816
+    },
+    {
+      "name": "n_points",
+      "importance": 0.0813
+    },
+    {
+      "name": "h_std",
+      "importance": 0.0769
+    },
+    {
+      "name": "h_p75",
+      "importance": 0.0728
+    },
+    {
+      "name": "area_m2",
+      "importance": 0.061
+    },
+    {
+      "name": "h_p90",
+      "importance": 0.0561
+    },
+    {
+      "name": "height_m",
+      "importance": 0.0546
+    },
+    {
+      "name": "intensity_cv",
+      "importance": 0.049
+    },
+    {
+      "name": "h_mean",
+      "importance": 0.0433
+    }
+  ],
+  "top_10_combined_features": [
+    {
+      "name": "h_std",
+      "importance": 0.0535
+    },
+    {
+      "name": "h_p95",
+      "importance": 0.0507
+    },
+    {
+      "name": "corr_hag_b",
+      "importance": 0.0425
+    },
+    {
+      "name": "height_m",
+      "importance": 0.0392
+    },
+    {
+      "name": "gradient_b",
+      "importance": 0.034
+    },
+    {
+      "name": "intensity_cv",
+      "importance": 0.031
+    },
+    {
+      "name": "n_points",
+      "importance": 0.0305
+    },
+    {
+      "name": "h_p90",
+      "importance": 0.0303
+    },
+    {
+      "name": "h_p75",
+      "importance": 0.0301
+    },
+    {
+      "name": "corr_hag_g",
+      "importance": 0.0233
+    }
+  ]
+}

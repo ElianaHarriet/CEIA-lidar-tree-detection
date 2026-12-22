@@ -61,7 +61,28 @@ outputs/
 # Cualquier carpeta data/ a cualquier profundidad: la de la raíz (vuelo crudo) y
 # forest_lidar_pipeline/data/ (salidas DVC del pipeline, ~20 GB, gestionadas por
 # dvc.yaml). No anclar a /data/: se expondrían como untracked ~20 GB de datos.
-data/
+# `data/*` en vez de `data/` para poder re-incluir lo que sí va en el repo:
+# las etiquetas de campo (02_external) y los artefactos entrenados (~2,8 MB)
+# que necesitan un clon fresco para aplicar los modelos sin re-entrenar.
+data/*
+!forest_lidar_pipeline/data/
+forest_lidar_pipeline/data/*
+!forest_lidar_pipeline/data/02_external/
+!forest_lidar_pipeline/data/06_reporting/
+forest_lidar_pipeline/data/06_reporting/*
+!forest_lidar_pipeline/data/06_reporting/pointnet_results/
+!forest_lidar_pipeline/data/06_reporting/pointnet_results_especie/
+!forest_lidar_pipeline/data/06_reporting/baseline_results_grupo/
+!forest_lidar_pipeline/data/06_reporting/baseline_results_especie/
+!forest_lidar_pipeline/data/06_reporting/ablation_report.json
+!forest_lidar_pipeline/data/06_reporting/train_grupo_rf.json
+!forest_lidar_pipeline/data/06_reporting/train_grupo_xgb.json
+!forest_lidar_pipeline/data/06_reporting/train_grupo_lgbm.json
+!forest_lidar_pipeline/data/06_reporting/train_grupo_pointnet.json
+!forest_lidar_pipeline/data/06_reporting/train_especie_rf.json
+!forest_lidar_pipeline/data/06_reporting/train_especie_xgb.json
+!forest_lidar_pipeline/data/06_reporting/train_especie_lgbm.json
+!forest_lidar_pipeline/data/06_reporting/train_especie_pointnet.json
 
 # LiDAR files (usually large)
 *.las
