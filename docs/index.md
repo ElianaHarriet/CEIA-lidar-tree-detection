@@ -15,6 +15,7 @@ El código canónico está en `forest_lidar_pipeline/`. Esa carpeta concentra el
 **Cómo recorrer la wiki:**
 
 * Si es la primera visita, empezar por esta página y luego por la [guía rápida](quickstart.md).
+* Si tenés **Windows y una terminal `cmd.exe` sin nada instalado**, seguí [Windows desde cero](windows.md): la misma receta de la guía rápida, escrita para el Símbolo del sistema.
 * Si es tu **primer día usando la herramienta** y venís sin conocimientos técnicos, seguí el [onboarding](onboarding.md): son 8 etapas, de la más básica a la operativa.
 * Para entender el flujo técnico, ver [pipeline en siete etapas](pipeline.md).
 * Para ajustar parámetros, ver [configuración](config.md).
@@ -117,6 +118,7 @@ Hay una limitación conocida que conviene tener presente al leer estas cifras. E
 
 onboarding
 quickstart
+windows
 pipeline
 config
 resultados

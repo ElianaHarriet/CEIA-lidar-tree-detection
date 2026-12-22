@@ -261,6 +261,8 @@ El zip trae un `README.txt` con todo esto escrito para quien no es técnico. No 
 
 Este camino recalcula todo desde el vuelo crudo, en tu equipo. **No hace falta ningún servidor ni ninguna credencial**: el pipeline escribe todo en tu disco.
 
+> **¿Estás en Windows, con el Símbolo del sistema?** Los comandos de este camino son para macOS o Linux. En Windows se hace lo mismo con dos archivos que vienen en el repositorio: seguí [Windows desde cero](windows.md), que instala todo con `setup.cmd` y corre el pipeline con `correr.cmd`.
+
 ```bash
 # 1. Copiar la carpeta del proyecto desde GitHub
 git clone https://github.com/ElianaHarriet/CEIA-lidar-tree-detection.git
