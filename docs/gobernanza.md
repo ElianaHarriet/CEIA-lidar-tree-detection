@@ -27,7 +27,7 @@ La siguiente tabla resume los riesgos principales para el conjunto de 38 árbole
 | Sprint | Historia | Puntos | Estado |
 |---|---|---|---|
 | 11 con SHAP por grupo y reportes | HU7 con 0,705 y HU8 con 0,544 | 21 más 34 | Completado en rama feat/shap-grupo-reportes con identificador 08046ad |
-| 12 con reorganización y wiki | Documentación con búsqueda | 8 | Completado en septiembre de 2026, wiki con Sphinx y tema Furo operativa con búsqueda, siete capítulos en bitácora técnica. La rama feat/repo-reorg-wiki integra la reorganización. |
+| 12 con reorganización y wiki | Documentación con búsqueda | 8 | Completado en septiembre de 2026, wiki con Sphinx y tema Furo operativa con búsqueda, con la bitácora técnica por capítulos. La rama feat/repo-reorg-wiki integra la reorganización. |
 | 12 con cierre de tesis | Taller con cinco capítulos | 8 | Pendiente, capítulos uno a cinco, ética y Gantt con cierre en diciembre de 2026 |
 
 El plan considera 600 horas de trabajo con sprints alineados a la metodología CRISP-DM. La defensa está prevista para diciembre de 2026. La bitácora en `gestion_de_proyectos/plan` mantiene el diagrama de Gantt actualizado.
