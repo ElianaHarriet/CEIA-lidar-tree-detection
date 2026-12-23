@@ -308,14 +308,9 @@ El comando ejecuta las 57 etapas del pipeline en orden y solo rehace lo que falt
 
 **No hay etapas escondidas.** Toda la configuración de los modelos está en un solo archivo (`forest_lidar_pipeline/params.yaml`) y todo lo que produce el pipeline se puede regenerar desde el vuelo crudo. Antes había etapas congeladas cuyos resultados vivían en el almacenamiento de otra persona, y eso frenaba la corrida en una máquina nueva: ya no.
 
-**La única excepción es el modelo 3D (PointNet++).** Esa etapa está congelada porque se entrena con placa gráfica, en el cluster de la universidad, y una corrida local sin GPU no puede reproducirla. Si el resultado no está en tu máquina, traelo con:
+**La única excepción es el modelo 3D (PointNet++).** Esa etapa está congelada porque se entrena con placa gráfica, en el cluster de la universidad, y una corrida local sin GPU no puede reproducirla. Los resultados reales ya vienen en el repositorio: al clonar están en `data/06_reporting/pointnet_results/` y no hay nada que bajar (`uv run dvc status` los muestra al día). Solo en un clon viejo que no los tenga haría falta `uv run dvc pull data/06_reporting/pointnet_results` con un remoto DVC configurado.
 
-```bash
-cd forest_lidar_pipeline
-uv run dvc pull data/06_reporting/pointnet_results data/06_reporting/pointnet_results_especie
-```
-
-Si no lo tenés y tampoco podés traerlo, el pipeline sigue igual: esas etapas quedan con un marcador de posición y el resto de los resultados es completo.
+Si aun así faltan, el pipeline sigue igual: esas etapas quedan con un marcador de posición y el resto de los resultados es completo.
 
 **Qué esperar:**
 

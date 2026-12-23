@@ -97,7 +97,7 @@ El script se encarga de preparar el entorno en cada corrida (agrega el `PATH` de
 |---|---|
 | `correr.cmd` | Recalcula el pipeline usando los modelos ya entrenados. La corrida normal. |
 | `correr.cmd sin-entrenar` | Igual que el anterior, dicho explícitamente. |
-| `correr.cmd completo` | **Entrena todo**: los modelos tabulares se vuelven a ajustar con tus datos. Es la corrida que reproduce los resultados origina del proyecto, y tarda más. |
+| `correr.cmd completo` | **Entrena todo**: los modelos tabulares se vuelven a ajustar con tus datos. Es la corrida que reproduce los resultados originales del proyecto, y tarda más. |
 | `correr.cmd estado` | Checklist de entorno, datos, pipeline y salidas. |
 | `correr.cmd verificar` | Compara tus resultados contra los valores de referencia del proyecto. |
 | `correr.cmd setup` | Re-sincroniza el entorno. Para correr después de un `git pull`. |
@@ -122,7 +122,7 @@ correr.cmd verificar
 
 Compara la corrida contra `herramientas/referencia_metricas.json` y dice, métrica por métrica, si está dentro de la tolerancia esperada. Sale con código 1 si alguna se desvía, así que también sirve como control automático.
 
-**Si querés empezar de cero**, `make clean` no existe en Windows sin `make`. Lo equivalente es borrar `forest_lidar_pipeline\data\03_interim`, `data\04_features`, `data\05_models` y `data\06_reporting` y volver a correr `correr.cmd`: el vuelo y las etiquetas de campo no se tocan.
+**Si querés empezar de cero**, `make clean` no existe en Windows sin `make`. Lo equivalente es borrar `forest_lidar_pipeline\data\01_raw_tiles`, `data\03_interim`, `data\04_features`, `data\05_models` y `data\06_reporting` y volver a correr `correr.cmd`: el vuelo y las etiquetas de campo no se tocan.
 
 ## Errores frecuentes en Windows
 

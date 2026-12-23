@@ -479,7 +479,7 @@ Consolidado generado por `generate_consolidated_report.py:1` desde `baseline_res
 
 `shap_explain.py:1` `shap.TreeExplainer(RF 275/16/6 all 38)` + `permutation 50× holdout 12` honesto. Salidas: `shap_values.parquet` `38×111`, `shap_rank.csv` `mean|SHAP|`, `importance_comparison.csv` (SHAP vs Gini), `permutation_importance.csv` (holdout), `shap_by_group.json` (structural vs RGB), `shap_bar.png` top15, `shap_beeswarm.png`, `shap_dependence_saturation_mean.png` etc. Top `saturation_mean 0,029, intensity_cv 0,026, height_m 0,022` con Gini sesgo corregido.
 
-### `species_predictions.csv` / `species_predictions.gpkg`
+### `species_predictions/predictions.csv` / `species_predictions.gpkg`
 
 Predicciones para los 2442 árboles. Cuando `level=grupo`, `predicted_species` contiene `Dominante`/`Codominante` y `prob_Dominante`/`prob_Codominante` (1380/1062). El GeoPackage une con `trees.gpkg` (ápices) para mapa. HU8 draft usa `species_predictions_especie/` con `predicted_species` = especie (ASQU etc.).
 

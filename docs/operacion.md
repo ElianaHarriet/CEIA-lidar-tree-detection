@@ -24,7 +24,7 @@ Tres etapas están `frozen: true`, y por qué:
 
 | Etapa | Por qué |
 |---|---|
-| `train_pointnet` y `train_pointnet_especie` | El modelo 3D se entrena con placa gráfica en el clúster Mendieta. Una corrida local sin GPU no puede reproducirlo, y si se re-ejecutara el resultado real se perdería y quedaría un marcador de posición. Los resultados vigentes son los de la corrida con GPU, integrados con `unc/integrate_pointnet.sh`. Para traerlos: `uv run dvc pull data/06_reporting/pointnet_results` |
+| `train_pointnet` y `train_pointnet_especie` | El modelo 3D se entrena con placa gráfica en el clúster Mendieta. Una corrida local sin GPU no puede reproducirlo, y si se re-ejecutara el resultado real se perdería y quedaría un marcador de posición. Los resultados vigentes son los de la corrida con GPU, integrados con `unc/integrate_pointnet.sh`, y ya vienen en el repositorio al clonar: no hace falta traerlos con `dvc pull` |
 | `param_sweep` | Etapa manual, para recalibrar umbrales de HU5. Sus salidas no se versionan |
 
 Las etapas de ajuste de hiperparámetros (`tune_baselines`) **ya no son etapas del pipeline**: son la herramienta `make tune`, que propone valores para la tabla `train.baselines` de `params.yaml` y se copian a mano.
@@ -34,7 +34,7 @@ Las etapas de ajuste de hiperparámetros (`tune_baselines`) **ya no son etapas d
 ```bash
 cd forest_lidar_pipeline
 uv run dvc status          # verifica que falta por ejecutar
-uv run dvc dag --dot | dot -Tpng > dag.png  # visualiza el grafo de dependencias
+uv run dvc dag --dot | dot -Tpng > dag.png  # visualiza el grafo de dependencias (requiere Graphviz: dot)
 uv run dvc repro           # ejecuta el flujo completo con 57 etapas
 uv run dvc repro -f generate_consolidated_report  # fuerza la ejecución de una etapa
 uv run dvc repro train_baselines predict_species organize_results export_predictions  # subconjunto habitual

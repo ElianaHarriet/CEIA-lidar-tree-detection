@@ -83,6 +83,6 @@ uv run python steps/08_model/evaluate_holdout.py --taxonomy-level especie --outp
 
 * Con n en 1, HAIM y ANCO no son evaluables; el informe cumple el acta con análisis de factibilidad y plan.
 * *PointNet++* con cinco clases no supera tabular con n menor que 50; mantener como borrador hasta n mayor o igual que diez por especie prioritaria.
-* `tune` y `holdout` ya son `always_changed` y spatial cross-validation honesta para grupo y especie con mismo código y distinto `target_col`.
+* Hold-out y ajuste ya están automatizados: `create_holdout` como etapa y `make tune` para la tabla `train.baselines`, con spatial cross-validation honesta para grupo y especie con mismo código y distinto `target_col`.
 
 *Documento actualizado en septiembre de 2026 con los resultados de la primera versión del proyecto.*

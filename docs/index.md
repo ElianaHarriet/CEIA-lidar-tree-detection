@@ -69,7 +69,7 @@ El pipeline toma la nube de puntos y la transforma, en siete etapas, en un mapa 
 | 06 Resumen | Tabla por sitio con densidad y cobertura | [06 Site summary](06_site_summary/site_summary.md) |
 | 07 Características | Tabla con medidas por árbol | [07 Features](07_features/metodologia.md) |
 | 08 Modelado | Clasificación por grupo ecológico con Random Forest 0,705 ±0,109 | [08 Modelado](08_model/metodologia.md) |
-| 09 PointNet | Clasificación tridimensional experimental | [09 PointNet](09_pointnet/metodologia.md) |
+| 09 PointNet | Clasificación tridimensional con PointNet++ | [09 PointNet](09_pointnet/metodologia.md) |
 
 ## Dónde está cada cosa
 

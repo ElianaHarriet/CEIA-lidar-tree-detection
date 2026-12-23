@@ -118,8 +118,8 @@ El archivo `dvc.yaml` declara cada etapa con su comando, sus parámetros y sus s
 ```yaml
 stages:
   spatial_join:
-    cmd: uv run python steps/08_model/spatial_join.py --max-distance ${train.spatial_join.max_distance_m}
-    params: [train.spatial_join.max_distance_m, train.taxonomy]
+    cmd: uv run python steps/08_model/spatial_join.py --labels-path data/02_external/Arboles/Arboles.shp --apices-path data/06_reporting/trees.gpkg --output-path data/06_reporting/spatial_join.csv --max-distance-m ${train.spatial_join.max_distance_m}
+    params: [train.spatial_join]
 ```
 
 De este modo, al cambiar un parámetro en `params.yaml`, el comando `uv run dvc repro` detecta el cambio y reejecuta solo lo necesario. Para forzar una etapa:

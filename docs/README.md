@@ -104,18 +104,18 @@ El archivo `forest_lidar_pipeline/pyproject.toml` concentra las dependencias y l
 
 La carpeta `herramientas/` en la raíz reúne scripts de línea de comandos y un proyecto QGIS que trabajan sobre los resultados del pipeline (sin copias de datos: primero se corre el pipeline). Ver `herramientas/README.md` y `docs/entregables.md`.
 
-Entre ellos hay dos que administrativa la autonomía de INTA Yuto: `empaquetar_entregables.py`, que arma un zip autocontenido con el mapa y un README para entregar a terceros sin credenciales, y `verificar_reproducibilidad.py`, que compara una corrida contra los valores de referencia del proyecto. Las referencias viven en `herramientas/referencia_metricas.json`, versionadas: son el contrato de reproducibilidad y la base de las cifras que publica la wiki.
+Entre ellos hay dos que administran la autonomía de INTA Yuto: `empaquetar_entregables.py`, que arma un zip autocontenido con el mapa y un README para entregar a terceros sin credenciales, y `verificar_reproducibilidad.py`, que compara una corrida contra los valores de referencia del proyecto. Las referencias viven en `herramientas/referencia_metricas.json`, versionadas: son el contrato de reproducibilidad y la base de las cifras que publica la wiki.
 
 ## Estructura del repositorio y autonomía de INTA Yuto
 
-INTA Yuto opera desde `forest_lidar_pipeline/` con un único archivo `params.yaml`, el archivo `config/taxonomy.yaml` que mapea especie a grupo con 23 a 15, y `dvc.yaml` con alrededor de 30 etapas:
+INTA Yuto opera desde `forest_lidar_pipeline/` con un único archivo `params.yaml`, el archivo `config/taxonomy.yaml` que mapea especie a grupo con 23 a 15, y `dvc.yaml` con 57 etapas:
 
 | Ruta | Canónica | Notas |
 |---|---|---|
 | `forest_lidar_pipeline/data/` | sí | `06_reporting/consolidated_report` con 0,705, partición `holdout` 26/12, `shap_grupo` y `error_analysis` |
 | `herramientas/` | sí, sin datos | 8 CLI (`inspect_tree`, `field_disagreements`, `filter_trees`, `site_summary`, `compare_models`, `export_subset`, `render_productos`, `build_orthophoto`) + `make_qgis_project` (PyQGIS) + proyecto QGIS de 5 capas |
-| `data/` en la raíz con 4,4 gigabytes y `lab/` con 995 megabytes | no | legado exploratorio previo a `steps/`, solo documental, historial de git intacto, ignorado en `.gitignore` línea 62 |
-| `docs/` | sí, wiki con *Sphinx* y tema *furo* | `conf.py` con navegación de siete capítulos, búsqueda en español, carpeta `_build/html` y publicación en `GitHub Pages`; `forest_lidar_pipeline/` contiene solo código |
+| `data/` en la raíz con 4,4 gigabytes y `lab/` con 995 megabytes | no | legado exploratorio previo a `steps/`, solo documental, historial de git intacto, ignorado en `.gitignore` línea 67 |
+| `docs/` | sí, wiki con *Sphinx* y tema *furo* | `conf.py` con navegación por capítulos, búsqueda en español, carpeta `_build/html` y publicación en `GitHub Pages`; `forest_lidar_pipeline/` contiene solo código |
 | `taller/`, `gestion_de_proyectos/` y `unc/` | complementos | memoria de tesis, plan con diagrama de Gantt, cluster Mendieta con *SLURM* |
 
 Con esta organización, el equipo puede clonar el repositorio y ejecutar `uv sync --all-groups`, luego `uv run dvc repro` y finalmente `./serve_docs.sh` sin necesidad de tocar el legado.
@@ -135,6 +135,6 @@ La documentación consolidada cubre:
 * 08_model: ablación de Random Forest estructural contra estructural más RGB, HU6 con RGB rechazado (caída de 1,48 puntos, umbral +2,0) y líneas de base tabulares con Random Forest, *XGBoost* y *LightGBM* con spatial cross-validation en tres particiones y 38 muestras a 7,0 metros con 23 del grupo dominante y 15 del codominante; HU7 grupo con Random Forest en 0,705 ajustado y prueba externa 26/12 sin fuga en 0,580; HU8 especie borrador con cinco clases en 0,544 ajustado y prueba externa en 0,611;
 * 09_pointnet: *PointNet++* con spatial cross-validation y parámetro `taxonomy_level`, HU7 con dos clases en 0,567 en validación cruzada, 0,400 en prueba externa y 0,696 en entrenamiento con 38, y HU8 con cinco clases en 0,137 (0,160 en prueba externa, 0,530 en entrenamiento); `config/taxonomy.yaml` centraliza el mapeo de especie a grupo; el ajuste y el entrenamiento de *PointNet* en Mendieta insumen menos de una hora en cola corta con prioridad.
 
-Estado general: el pipeline DVC se encuentra limpio salvo la etapa `tune` que se marca como siempre modificada por diseño; la rama `hu8-especie` cuenta con informe de factibilidad y prueba externa como evaluación externa.
+Estado general: el pipeline DVC se encuentra limpio (`uv run dvc status` sin cambios pendientes); la rama `hu8-especie` cuenta con informe de factibilidad y prueba externa como evaluación externa.
 
 *Documento actualizado en septiembre de 2026 con los resultados de la primera versión del proyecto.*

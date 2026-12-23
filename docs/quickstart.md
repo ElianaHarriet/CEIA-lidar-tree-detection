@@ -5,7 +5,7 @@
 
 Esta página permite poner en marcha el pipeline sin experiencia previa en inteligencia artificial. Cada paso indica el comando exacto y el resultado esperado.
 
-> **¿Es tu primer día con la herramienta y no venís de la parte técnica?** Empezá por el [onboarding](onboarding.md): son 8 etapas, desde qué hace la herramienta hasta cómo correr el pipeline, sin jerga. Esta página assumes que ya sabés lo que estás instalando.
+> **¿Es tu primer día con la herramienta y no venís de la parte técnica?** Empezá por el [onboarding](onboarding.md): son 8 etapas, desde qué hace la herramienta hasta cómo correr el pipeline, sin jerga. Esta página asume que ya sabés lo que estás instalando.
 
 ## Antes de empezar
 
@@ -14,8 +14,9 @@ Esta página permite poner en marcha el pipeline sin experiencia previa en intel
 * Python 3.11 instalado. El gestor `uv` lo verifica de forma automática.
 * Git para clonar el repositorio.
 * Conexión a internet para descargar dependencias la primera vez.
+* Graphviz (`dot`), solo si querés generar la imagen del grafo del pipeline.
 
-No es necesario contar con GPU. El pipeline funciona en CPU. La GPU solo acelera la variante PointNet, que es experimental.
+No es necesario contar con GPU. El pipeline funciona en CPU. La GPU solo acelera la variante PointNet.
 
 ### Conceptos mínimos
 
@@ -75,7 +76,7 @@ Para ejecutar solo una parte:
 ```bash
 uv run dvc repro train_baselines        # solo clasificación por grupo
 uv run dvc status                       # muestra qué etapas faltan
-uv run dvc dag | dot -Tpng > dag.png    # genera el grafo del pipeline
+uv run dvc dag | dot -Tpng > dag.png    # genera el grafo del pipeline (requiere Graphviz: dot)
 ```
 
 ### Etapas congeladas (PointNet++)
@@ -89,14 +90,7 @@ Dos etapas están marcadas como `frozen: true` en `dvc.yaml`:
 
 Sus resultados se entrenaron con GPU en el cluster (Mendieta), no en esta máquina. Al estar congeladas, `uv run dvc repro` las **salta**: no las re-ejecuta, así que una corrida local nunca borra los números reales con un marcador de posición.
 
-Para obtenerlos en una máquina nueva:
-
-```bash
-uv run dvc pull data/06_reporting/pointnet_results
-uv run dvc pull data/06_reporting/pointnet_results_especie
-```
-
-Eso solo funciona si el remoto DVC está configurado (ver [Antes de empezar](#antes-de-empezar)). Cada persona usa su propio remoto: quien no lo tenga seteado solo verá las etapas de CPU.
+Esos resultados ya vienen en el repositorio: al clonar están en `data/06_reporting/pointnet_results/` y no hace falta configurar ningún remoto DVC. `uv run dvc status` lo confirma con `Data and pipelines are up to date`.
 
 ## Librerías y dependencias
 
@@ -147,7 +141,7 @@ La wiki se publica en GitHub Pages al hacer push a `main` en el repositorio dond
 Para vista previa local con Sphinx:
 
 ```bash
-uv run --with sphinx --with myst-parser --with sphinx-design --with furo sphinx-build -b html docs docs/_build/html
+uv run --with sphinx --with myst-parser --with sphinx-design --with furo --with sphinxcontrib-mermaid sphinx-build -b html docs docs/_build/html
 python3 -m http.server 8000 --directory docs/_build/html
 # Wiki en http://localhost:8000
 ```
@@ -156,7 +150,7 @@ Como alternativa simple, el script busca un puerto libre y levanta la vista prev
 
 ```bash
 ./serve_docs.sh
-# Wiki en http://localhost:8000  o 8001 si 8000 está ocupado
+# Wiki en http://localhost:8000  o el siguiente puerto libre (hasta 8010) si 8000 está ocupado
 ```
 
 ## Qué esperar de la primera ejecución
@@ -170,7 +164,6 @@ Como alternativa simple, el script busca un puerto libre y levanta la vista prev
 | Mensaje | Causa | Acción |
 |---|---|---|
 | `uv: command not found` | `uv` no está en el `PATH` | Ejecutar `export PATH="$HOME/.local/bin:$PATH"` |
-| `tune: always_changed` | La etapa de ajuste siempre se reevalúa | Comportamiento esperado, no es un error |
 | `CUDA not available` | No hay GPU en la máquina | Dejar `train.gpu_available: false` en `params.yaml`; no entrenar PointNet++ en local |
 | `tiling_report.json deleted` | Archivo intermedio no encontrado | Ejecutar `uv run dvc checkout tiling` |
 | `port already in use` | Puerto 8000 ocupado | Usar `./serve_docs.sh` que busca un puerto libre |

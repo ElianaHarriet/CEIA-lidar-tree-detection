@@ -166,7 +166,7 @@ Ponderación de clases para compensar desbalance. En este proyecto: `balanced_su
 Regularización: apagado aleatorio de neuronas, penalización de pesos grandes y freno al dejar de mejorar en validación. En este proyecto: dropout 0,7, `weight_decay` 0,001, paciencia 10; tasa de aprendizaje fija 0,001 sin planificador.
 
 ### Hiperparámetros
-Ajustes del algoritmo fijados antes de entrenar (no aprendidos). En este proyecto: `n_estimators`, `max_depth`, `min_samples_leaf`, `learning_rate`; los finales viven en `train.final_eval` de `params.yaml`.
+Ajustes del algoritmo fijados antes de entrenar (no aprendidos). En este proyecto: `n_estimators`, `max_depth`, `min_samples_leaf`, `learning_rate`; los finales viven en `train.baselines` de `params.yaml`.
 
 ### Impureza de Gini
 Medida de mezcla de clases que cada división del árbol minimiza. En este proyecto: importancia Gini como referencia rápida, corregida por SHAP (Gini sesga hacia variables continuas).
@@ -192,7 +192,7 @@ Red neuronal que opera directo sobre nubes de puntos (conjuntos desordenados). E
 En profundidad: en vez de resumir cada árbol en 27 números hechos a mano, PointNet++ mira los 2.048 puntos crudos y aprende sola qué mirar. Con miles de árboles etiquetados suele ganar; con 38 pierde contra Random Forest (0,567 vs 0,705) porque una red con miles de parámetros y 38 ejemplos memoriza en vez de generalizar. Queda como vía abierta: si INTA junta los 58+ árboles del plan de muestreo, el modelo 3D es el primer candidato a reevaluar. Necesita GPU para entrenar; en CPU solo se ejecuta inferencia.
 
 ### Random Forest
-Ensamble de árboles de decisión por voto. En este proyecto: mejor modelo HU7 (0,705 ±0,109) con 275 árboles, profundidad 16 (`train.final_eval.rf_grupo`).
+Ensamble de árboles de decisión por voto. En este proyecto: mejor modelo HU7 (0,705 ±0,109) con 275 árboles, profundidad 16 (`train.baselines.grupo.rf`).
 
 ### ReLU
 Función que deja pasar solo valores positivos (max(0,x)). En este proyecto: activación de cada bloque MLP de PointNet++.

@@ -16,4 +16,4 @@ Los resultados se publican con atribución a CEIA FIUBA e INTA Yuto y con refere
 
 ## Cumplimiento
 
-No se requiere tratamiento de datos personales ni comité de ética adicional. El uso se limita a bosques nativos del noroeste argentino con fines de investigación y monitoreo forestal semestral, con trazabilidad completa en `dvc.yaml` con alrededor de 30 etapas y `params.yaml` con un único punto de configuración.
+No se requiere tratamiento de datos personales ni comité de ética adicional. El uso se limita a bosques nativos del noroeste argentino con fines de investigación y monitoreo forestal semestral, con trazabilidad completa en `dvc.yaml` con 57 etapas y `params.yaml` con un único punto de configuración.
