@@ -1,0 +1,121 @@
+{
+  "taxonomy_level": "especie",
+  "target_col": "Especie",
+  "n_train": 26,
+  "n_test": 12,
+  "n_features": 111,
+  "feature_list": null,
+  "model_type": "xgb",
+  "config": {
+    "n_estimators": 175,
+    "max_depth": 11,
+    "min_samples_leaf": 2,
+    "learning_rate": 0.32489398679937326,
+    "class_weight": "balanced"
+  },
+  "classes": [
+    "ANCO",
+    "ASQU",
+    "CAPA",
+    "HAIM",
+    "SCLO"
+  ],
+  "accuracy": 0.75,
+  "balanced_accuracy": 0.736111111111111,
+  "macro_f1": 0.6472222222222223,
+  "per_class_f1": [
+    0.0,
+    0.4,
+    0.6666666666666666,
+    0.0,
+    0.875
+  ],
+  "confusion_matrix": [
+    [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      1,
+      1,
+      0,
+      1
+    ],
+    [
+      0,
+      0,
+      1,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      1,
+      0,
+      0,
+      7
+    ]
+  ],
+  "y_test": [
+    "SCLO",
+    "ASQU",
+    "SCLO",
+    "ASQU",
+    "SCLO",
+    "SCLO",
+    "SCLO",
+    "ASQU",
+    "CAPA",
+    "SCLO",
+    "SCLO",
+    "SCLO"
+  ],
+  "y_pred": [
+    "ASQU",
+    "CAPA",
+    "SCLO",
+    "SCLO",
+    "SCLO",
+    "SCLO",
+    "SCLO",
+    "ASQU",
+    "CAPA",
+    "SCLO",
+    "SCLO",
+    "SCLO"
+  ],
+  "train_distribution": {
+    "SCLO": 14,
+    "CAPA": 8,
+    "ASQU": 2,
+    "ANCO": 1,
+    "HAIM": 1
+  },
+  "test_distribution": {
+    "SCLO": 8,
+    "ASQU": 3,
+    "CAPA": 1
+  },
+  "macro_f1_3class": 0.6472222222222221,
+  "per_class_f1_3class": [
+    0.875,
+    0.6666666666666666,
+    0.4
+  ],
+  "classes_3class": [
+    "SCLO",
+    "CAPA",
+    "ASQU"
+  ]
+}

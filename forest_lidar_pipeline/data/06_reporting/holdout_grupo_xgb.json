@@ -1,0 +1,73 @@
+{
+  "taxonomy_level": "grupo",
+  "target_col": "Grupo",
+  "n_train": 26,
+  "n_test": 12,
+  "n_features": 111,
+  "feature_list": null,
+  "model_type": "xgb",
+  "config": {
+    "n_estimators": 325,
+    "max_depth": 6,
+    "min_samples_leaf": 2,
+    "learning_rate": 0.2244906452859562,
+    "class_weight": "balanced"
+  },
+  "classes": [
+    "Dominante",
+    "Codominante"
+  ],
+  "accuracy": 0.6666666666666666,
+  "balanced_accuracy": 0.75,
+  "macro_f1": 0.6666666666666666,
+  "per_class_f1": [
+    0.6666666666666666,
+    0.6666666666666666
+  ],
+  "confusion_matrix": [
+    [
+      4,
+      4
+    ],
+    [
+      0,
+      4
+    ]
+  ],
+  "y_test": [
+    "Dominante",
+    "Codominante",
+    "Dominante",
+    "Codominante",
+    "Dominante",
+    "Dominante",
+    "Dominante",
+    "Codominante",
+    "Codominante",
+    "Dominante",
+    "Dominante",
+    "Dominante"
+  ],
+  "y_pred": [
+    "Dominante",
+    "Codominante",
+    "Codominante",
+    "Codominante",
+    "Dominante",
+    "Codominante",
+    "Dominante",
+    "Codominante",
+    "Codominante",
+    "Codominante",
+    "Dominante",
+    "Codominante"
+  ],
+  "train_distribution": {
+    "Dominante": 15,
+    "Codominante": 11
+  },
+  "test_distribution": {
+    "Dominante": 8,
+    "Codominante": 4
+  }
+}

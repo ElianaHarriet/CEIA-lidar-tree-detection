@@ -50,9 +50,11 @@ echo Tarda entre 30 y 90 minutos. Si se corta, corre el mismo comando otra vez.
 echo.
 
 rem La lista de etapas se arma desde dvc.yaml: se saltean las que entrenan
-rem (train_*, param_sweep, evaluate_train_all_*) y las congeladas de GPU.
+rem (train_*, param_sweep, evaluate_train_all_*, evaluate_holdout_* — estas
+rem ultimas re-entrenan modelos tabulares y PointNet para evaluar el holdout)
+rem y las congeladas de GPU.
 rem Se escribe en una sola linea porque "set /p" solo lee la primera.
-"%ENV_DIR%\python.exe" -c "import os,yaml;ex={'train_model','train_baselines','train_baselines_especie','param_sweep','train_pointnet','train_pointnet_especie'};st=yaml.safe_load(open('dvc.yaml',encoding='utf-8'))['stages'];n=[k for k in st if k not in ex and not k.startswith('evaluate_train_all')];open(os.path.join(os.environ['TEMP'],'etapas_sin_entrenar.txt'),'w',encoding='utf-8').write(' '.join(n));print(str(len(n))+' etapas sin entrenar')"
+"%ENV_DIR%\python.exe" -c "import os,yaml;ex={'train_model','train_baselines','train_baselines_especie','param_sweep','train_pointnet','train_pointnet_especie'};st=yaml.safe_load(open('dvc.yaml',encoding='utf-8'))['stages'];n=[k for k in st if k not in ex and not k.startswith(('evaluate_train_all','evaluate_holdout'))];open(os.path.join(os.environ['TEMP'],'etapas_sin_entrenar.txt'),'w',encoding='utf-8').write(' '.join(n));print(str(len(n))+' etapas sin entrenar')"
 if errorlevel 1 (
   echo No pude leer dvc.yaml. Mira el error de arriba.
   set "RC=1"

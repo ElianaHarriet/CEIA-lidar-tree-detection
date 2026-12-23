@@ -83,6 +83,14 @@ forest_lidar_pipeline/data/06_reporting/*
 !forest_lidar_pipeline/data/06_reporting/train_especie_xgb.json
 !forest_lidar_pipeline/data/06_reporting/train_especie_lgbm.json
 !forest_lidar_pipeline/data/06_reporting/train_especie_pointnet.json
+!forest_lidar_pipeline/data/06_reporting/holdout_grupo_111_tuned.json
+!forest_lidar_pipeline/data/06_reporting/holdout_grupo_xgb.json
+!forest_lidar_pipeline/data/06_reporting/holdout_grupo_lgbm.json
+!forest_lidar_pipeline/data/06_reporting/holdout_grupo_pointnet.json
+!forest_lidar_pipeline/data/06_reporting/holdout_especie_111.json
+!forest_lidar_pipeline/data/06_reporting/holdout_especie_xgb.json
+!forest_lidar_pipeline/data/06_reporting/holdout_especie_lgbm.json
+!forest_lidar_pipeline/data/06_reporting/holdout_especie_pointnet.json
 
 # LiDAR files (usually large)
 *.las
