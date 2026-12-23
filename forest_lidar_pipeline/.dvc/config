@@ -1,5 +1,6 @@
 [core]
     remote = storage
+    no_scm = true
 ['remote "storage"']
     url = s3://CEIA-lidar-tree-detection
     endpointurl = https://dagshub.com/api/v1/repo-buckets/s3/ElianaHarriet
