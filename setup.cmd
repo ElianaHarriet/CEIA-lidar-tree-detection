@@ -54,16 +54,21 @@ set "MAMBA_EXE=%MAMBA_ROOT%\micromamba.exe"
 if not exist "%MAMBA_EXE%" (
   echo   [--]     micromamba no esta. Lo instalo en %MAMBA_ROOT% ...
   if not exist "%MAMBA_ROOT%" mkdir "%MAMBA_ROOT%"
-  if not exist "%TEMP%\mamba_extract" mkdir "%TEMP%\mamba_extract"
-  curl -L -o "%TEMP%\micromamba.tar.bz2" https://micro.mamba.pm/api/micromamba/win-64/latest
-  tar -xf "%TEMP%\micromamba.tar.bz2" -C "%TEMP%\mamba_extract"
-  if exist "%TEMP%\mamba_extract\Library\bin\micromamba.exe" copy /y "%TEMP%\mamba_extract\Library\bin\micromamba.exe" "%MAMBA_EXE%" >nul
-  if exist "%TEMP%\mamba_extract\bin\micromamba.exe" copy /y "%TEMP%\mamba_extract\bin\micromamba.exe" "%MAMBA_EXE%" >nul
-  del "%TEMP%\micromamba.tar.bz2" >nul 2>nul
-  rmdir /s /q "%TEMP%\mamba_extract" >nul 2>nul
+  rem El .exe directo: el tar.bz2 de micro.mamba.pm necesita bzip2 y en
+  rem Windows muchas veces no esta, y el setup fallaba aca.
+  curl -L -o "%MAMBA_EXE%" https://github.com/mamba-org/micromamba-releases/releases/latest/download/micromamba-win-64.exe
 )
 if not exist "%MAMBA_EXE%" (
   echo   [FALTA]  no se pudo instalar micromamba. Corre setup.cmd otra vez.
+  echo.
+  set "RC=1"
+  goto pausa_fallo
+)
+rem Verifica que no haya bajado una pagina de error en vez del exe.
+"%MAMBA_EXE%" --version >nul 2>nul
+if errorlevel 1 (
+  del "%MAMBA_EXE%" >nul 2>nul
+  echo   [FALTA]  micromamba no responde. Corre setup.cmd otra vez.
   echo.
   set "RC=1"
   goto pausa_fallo
