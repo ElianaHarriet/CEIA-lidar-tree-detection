@@ -138,12 +138,12 @@ if defined FOUND (
 
 set "REP=%RAIZ%forest_lidar_pipeline\data\06_reporting"
 if exist "%REP%\pointnet_results\metrics.json" (
-  echo   [OK]     modelos PointNet++ (estan en el repo)
+  echo   [OK]     modelos PointNet++ en el repo
 ) else (
   echo   [FALTA]  faltan los modelos PointNet++: corre "git pull" o volve a clonar.
 )
 if exist "%REP%\baseline_results_grupo\summary.json" (
-  echo   [OK]     modelos baselines (estan en el repo)
+  echo   [OK]     modelos baselines en el repo
 ) else (
   echo   [FALTA]  faltan los modelos baselines: corre "git pull" o volve a clonar.
 )
