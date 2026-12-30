@@ -49,6 +49,13 @@ segmentation:
   dedup_apex_dist_m: 10.0
 pipeline:
   cleanup_intermediate: true
+denoise:
+  # Clip de alturas Z (metros) en la etapa denoise. null = sin clip:
+  # obligatorio si el vuelo usa altitud absoluta fuera de [-10, 100]
+  # (p. ej. elevacion > 100 m), porque ahi el clip borraria todos los
+  # puntos. Para vuelos con alturas relativas usar z_min: -10.0 / z_max: 100.0
+  z_min: null
+  z_max: null
 features:
   voxel_size_m: 0.5
   height_percentiles: [10, 25, 50, 75, 90, 95]

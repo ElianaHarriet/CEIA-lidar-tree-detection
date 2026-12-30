@@ -42,8 +42,8 @@ stages:
       size: 115059
     - path: steps/01_ingestion/denoise_data.py
       hash: md5
-      md5: 03dd68ca1cd99377f6380a011d5f74b0
-      size: 3932
+      md5: 2d877e08e27b9c04a6ce8bce7a4926b6
+      size: 5481
     params:
       params.yaml:
         pipeline:

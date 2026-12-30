@@ -122,6 +122,17 @@ class TestRemoveOutliers:
         assert np.all(cleaned.z >= -10.0)
         assert np.all(cleaned.z <= 100.0)
 
+    def test_no_z_clip_when_limits_none(self, tile_with_outliers, tmp_path):
+        """Sin z_min/z_max no hay filtro range: se conservan los 505 puntos."""
+        out = tmp_path / "no_clip.laz"
+        n = remove_outliers(tile_with_outliers, out, z_min=None, z_max=None)
+        assert n == 505
+        cleaned = laspy.read(out)
+        assert len(cleaned.z) == 505
+        # Los outliers extremos (Z=500 y Z=-100) quedan: no hay clip de Z
+        assert float(cleaned.z.max()) == 500.0
+        assert float(cleaned.z.min()) == -100.0
+
     def test_output_dir_created_if_missing(self, simple_tile, tmp_path):
         nested = tmp_path / "a" / "b" / "c" / "tile.laz"
         remove_outliers(simple_tile, nested)
