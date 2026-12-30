@@ -104,10 +104,13 @@ if exist "%ENV_DIR%\Library\bin\pdal.exe" (echo   [OK]     pdal) else (echo   [F
 
 echo.
 echo Datos
-if exist "data\01_raw\IA_LIDAR_Data_001.las" (
-  for %%f in ("data\01_raw\IA_LIDAR_Data_001.las") do echo   [OK]     vuelo LiDAR  %%~zf bytes
+set "FOUND="
+for /f "delims=" %%f in ('dir /b "data\01_raw\*.las" 2^>nul') do if not defined FOUND set "FOUND=%%f"
+if not defined FOUND for /f "delims=" %%f in ('dir /b "data\01_raw\*.laz" 2^>nul') do if not defined FOUND set "FOUND=%%f"
+if defined FOUND (
+  for %%f in ("data\01_raw\%FOUND%") do echo   [OK]     vuelo LiDAR  %%~nxf  %%~zf bytes
 ) else (
-  echo   [FALTA]  vuelo LiDAR - pedilo a la institucion (4,2 GB)
+  echo   [FALTA]  vuelo LiDAR - pedilo a la institucion
 )
 if exist "data\06_reporting\pointnet_results\metrics.json" (echo   [OK]     modelos PointNet++) else (echo   [FALTA]  modelos PointNet++ - corre git pull)
 if exist "data\06_reporting\baseline_results_grupo\summary.json" (echo   [OK]     modelos baselines) else (echo   [FALTA]  modelos baselines - corre git pull)

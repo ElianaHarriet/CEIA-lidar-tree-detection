@@ -57,6 +57,26 @@ def load_origin(raw_path: str) -> tuple[float, float]:
     return h.x_min, h.y_min
 
 
+def resolve_raw_path(raw_path: str) -> str:
+    """Devuelve la ruta de un archivo LAZ/LAS concreto.
+
+    Si ``raw_path`` es un directorio, toma el primer ``*.las``/``*.laz`` que
+    encuentre (igual que hace ``tiling``), para que el nombre exacto del vuelo
+    no este cableado. Si es un archivo, lo devuelve tal cual.
+    """
+    p = Path(raw_path)
+    if p.is_file():
+        return str(p)
+    if p.is_dir():
+        candidates = sorted(p.glob("*.las")) + sorted(p.glob("*.laz"))
+        if candidates:
+            return str(candidates[0])
+        raise FileNotFoundError(
+            f"No hay archivos .las/.laz en el directorio {raw_path}"
+        )
+    raise FileNotFoundError(f"No existe el vuelo: {raw_path}")
+
+
 def build_fold_assignments(
     join_path: str,
     apices_path: str,
@@ -159,10 +179,12 @@ def main(argv: list[str] | None = None) -> None:
 
     np.random.seed(args.seed)
 
+    raw_path = resolve_raw_path(args.raw_path)
+
     result = build_fold_assignments(
         args.join_path,
         args.apices_path,
-        args.raw_path,
+        raw_path,
         args.n_folds,
         args.method,
         taxonomy_path=args.taxonomy_path,
