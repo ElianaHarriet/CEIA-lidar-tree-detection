@@ -77,7 +77,7 @@ echo   [OK]     micromamba
 
 if not exist "%ENV_DIR%\python.exe" (
   echo   [--]     Creando el entorno "forest": Python 3.11 + PDAL (tarda unos minutos)
-  "%MAMBA_EXE%" create -y -r "%MAMBA_ROOT%" -n forest -c conda-forge python=3.11 pdal
+  "%MAMBA_EXE%" create -y -r "%MAMBA_ROOT%" -n forest -c conda-forge python=3.11 python-pdal
   if errorlevel 1 (
     echo   [FALTA]  fallo la creacion del entorno. Mira el error de arriba.
     echo.
@@ -122,15 +122,17 @@ if errorlevel 1 (
 echo   [OK]     python importa pdal
 
 rem --- 6/6  datos -----------------------------------------------------
-set "LAS=%RAIZ%forest_lidar_pipeline\data\01_raw\IA_LIDAR_Data_001.las"
-if exist "%LAS%" (
-  for %%f in ("%LAS%") do echo   [OK]     IA_LIDAR_Data_001.las  %%~zf bytes
+set "RAW=%RAIZ%forest_lidar_pipeline\data\01_raw"
+set "FOUND="
+for /f "delims=" %%f in ('dir /b "%RAW%\*.las" 2^>nul') do if not defined FOUND set "FOUND=%%f"
+if not defined FOUND for /f "delims=" %%f in ('dir /b "%RAW%\*.laz" 2^>nul') do if not defined FOUND set "FOUND=%%f"
+if defined FOUND (
+  for %%f in ("%RAW%\%FOUND%") do echo   [OK]     vuelo LiDAR  %%~nxf  %%~zf bytes
 ) else (
   echo   [FALTA]  el vuelo LiDAR no esta.
   echo.
   echo           Pedilo a la institucion. Tiene que quedar en:
-  echo           %RAIZ%forest_lidar_pipeline\data\01_raw\
-  echo           Tamanio esperado: 4464261021 bytes, que son 4,2 GB.
+  echo           %RAW%\
   echo.
 )
 
