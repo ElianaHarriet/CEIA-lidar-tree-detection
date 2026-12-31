@@ -35,6 +35,8 @@ import numpy as np
 import yaml
 from shapely.geometry import Point
 
+from steps.timestamps import pin_gpkg_last_change
+
 _border_dedup_mod = importlib.import_module("steps.05_segmentation.border_dedup")
 _report_utils_mod = importlib.import_module("steps.05_segmentation.report_utils")
 _tree_collector_mod = importlib.import_module("steps.05_segmentation.tree_data_collector")
@@ -214,6 +216,8 @@ def main(
     output_gpkg.parent.mkdir(parents=True, exist_ok=True)
     apices_gdf.to_file(output_gpkg, layer="apices", driver="GPKG", mode="w")
     crowns_gdf.to_file(output_gpkg, layer="crowns", driver="GPKG", mode="a")
+    # Fijar last_change DESPUÉS de escribir todas las capas (cada to_file lo reescribe)
+    pin_gpkg_last_change(output_gpkg)
 
     report = _build_report(
         tree_data, apices_gdf, crowns_gdf, dedup_info,

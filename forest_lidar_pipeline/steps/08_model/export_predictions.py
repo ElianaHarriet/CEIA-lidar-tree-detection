@@ -1,11 +1,15 @@
 from __future__ import annotations
 
 import logging
+import sys
 from pathlib import Path
 from typing import Any
 
 import geopandas as gpd
 import pandas as pd
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from timestamps import pin_gpkg_last_change
 
 logger = logging.getLogger(__name__)
 
@@ -35,6 +39,7 @@ def export_predictions(
     output_path = Path(output_path)
     output_path.parent.mkdir(parents=True, exist_ok=True)
     gdf.to_file(str(output_path), layer="predictions", driver="GPKG")
+    pin_gpkg_last_change(output_path)
     logger.info("Exported predictions to %s (%d trees)", output_path, len(gdf))
 
     return {"n_trees": len(gdf), "output_path": str(output_path)}

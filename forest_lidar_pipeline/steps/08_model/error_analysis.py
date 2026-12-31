@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import logging
+import sys
 from pathlib import Path
 
 import geopandas as gpd
@@ -9,6 +10,9 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import seaborn as sns
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from timestamps import pin_gpkg_last_change
 
 logger = logging.getLogger(__name__)
 
@@ -177,6 +181,7 @@ def build_error_analysis(
                     keep_e = [c for c in ["treeID", "y_true", "y_pred", "error_type", "correct", "tile_i", "tile_j"] if c in gdf_e.columns]
                     keep_e.append("geometry")
                     gdf_e[keep_e].to_file(out / "errors_especie.gpkg", layer="holdout_especie", driver="GPKG")
+                    pin_gpkg_last_change(out / "errors_especie.gpkg")
                 except Exception as e:
                     logger.warning("Especie gpkg failed %s", e)
             especie_report = {
@@ -236,6 +241,7 @@ def build_error_analysis(
                     keep_cv = [c for c in ["treeID", "fold_id", "y_true", "y_pred", "error_type", "correct"] if c in gdf_cv.columns]
                     keep_cv.append("geometry")
                     gdf_cv[keep_cv].to_file(out / "cv_errors.gpkg", layer="cv_errors", driver="GPKG")
+                    pin_gpkg_last_change(out / "cv_errors.gpkg")
                 # scatter for CV 38
                 plt.figure(figsize=(6, 4.5))
                 # need height for CV scatter — merge feats
