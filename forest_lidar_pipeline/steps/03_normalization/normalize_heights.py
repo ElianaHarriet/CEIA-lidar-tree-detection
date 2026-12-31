@@ -17,6 +17,9 @@ import laspy
 import numpy as np
 import yaml
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from timestamps import pdal_las_header_opts
+
 logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(message)s")
 logger = logging.getLogger(__name__)
 
@@ -151,6 +154,7 @@ def _run_pdal_hag(input_path: Path, output_path: Path, hag_neighbors: int) -> No
                 "filename": str(output_path),
                 "compression": "laszip",
                 "extra_dims": "all",
+                **pdal_las_header_opts(),  # creation date/software fijos -> md5 estable
             },
         ]
     }

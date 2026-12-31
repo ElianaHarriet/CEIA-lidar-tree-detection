@@ -16,6 +16,9 @@ from pathlib import Path
 import pdal
 import yaml
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from timestamps import pdal_las_header_opts
+
 logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(message)s")
 logger = logging.getLogger(__name__)
 
@@ -106,6 +109,7 @@ def remove_outliers(input_path: Path, output_path: Path,
             "filename": str(output_path),
             "compression": "laszip",
             "extra_dims": "all",
+            **pdal_las_header_opts(),  # creation date/software fijos -> md5 estable
         }
     )
 
