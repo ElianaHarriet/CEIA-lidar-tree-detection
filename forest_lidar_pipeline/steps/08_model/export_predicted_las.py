@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import logging
+import sys
 from collections import defaultdict
 from pathlib import Path
 from typing import Any
@@ -9,6 +10,9 @@ from typing import Any
 import laspy
 import numpy as np
 import pandas as pd
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from timestamps import pin_las_header
 
 logger = logging.getLogger(__name__)
 
@@ -41,6 +45,7 @@ def _write_labeled_laz(path: Path, points: np.ndarray, species_idx: int) -> None
     header = laspy.LasHeader(point_format=7, version="1.4")
     header.scales = [0.001, 0.001, 0.001]
     header.offsets = [0.0, 0.0, 0.0]
+    pin_las_header(header)
 
     for name, dtype in _EXTRA_DIMS:
         header.add_extra_dim(laspy.ExtraBytesParams(name=name, type=np.dtype(dtype)))

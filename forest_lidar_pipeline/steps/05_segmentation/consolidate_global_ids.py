@@ -21,6 +21,9 @@ from pathlib import Path
 import laspy
 import numpy as np
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from timestamps import pin_las_header
+
 logger = logging.getLogger(__name__)
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -121,6 +124,7 @@ def consolidate_tile_ids(tile_dir: Path) -> dict:
             # Write to a temp file first, then rename atomically so an
             # interrupted run never leaves tiles in a partially-renumbered state.
             tmp_file = laz_file.with_suffix(".tmp.laz")
+            pin_las_header(las.header)
             las.write(tmp_file)
             tmp_file.replace(laz_file)
 

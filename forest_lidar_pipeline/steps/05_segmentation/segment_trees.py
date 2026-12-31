@@ -19,6 +19,9 @@ from scipy.ndimage import gaussian_filter, maximum_filter
 from scipy.spatial import cKDTree
 from skimage.segmentation import watershed
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from timestamps import pin_las_header
+
 logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(message)s")
 logger = logging.getLogger(__name__)
 
@@ -297,6 +300,7 @@ def segment_tile(
         las["HeightAboveGround"] = hag
         las["treeID"] = tree_ids
         output_path.parent.mkdir(parents=True, exist_ok=True)
+        pin_las_header(las.header)
         las.write(output_path)
 
     if len(x) == 0:

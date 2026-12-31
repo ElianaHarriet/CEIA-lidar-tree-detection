@@ -18,9 +18,13 @@ For 80GB dense files:
 import json
 import laspy
 import numpy as np
+import sys
 from pathlib import Path
 from collections import defaultdict
 import logging
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from timestamps import pin_las_header
 
 # Configurar logging
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(message)s')
@@ -114,6 +118,7 @@ def create_spatial_tiles(input_path, output_dir, tile_size=100, overlap=15, chun
                         }
                         tile_writers[tile_key]['header'].scales = header.scales
                         tile_writers[tile_key]['header'].offsets = header.offsets
+                        pin_las_header(tile_writers[tile_key]['header'])
                     
                     tile_points[tile_key].append(idx)
             # -------------------------------------

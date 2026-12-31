@@ -13,10 +13,14 @@ from __future__ import annotations
 
 import json
 import logging
+import sys
 from pathlib import Path
 
 import laspy
 import numpy as np
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from timestamps import pin_las_header
 
 logger = logging.getLogger(__name__)
 
@@ -53,6 +57,7 @@ def _clean_tile(src: Path, dst: Path, dropped_ids_array: np.ndarray) -> int:
         las["treeID"] = tree_ids
 
     dst.parent.mkdir(parents=True, exist_ok=True)
+    pin_las_header(las.header)
     las.write(dst)
     return n_patched
 

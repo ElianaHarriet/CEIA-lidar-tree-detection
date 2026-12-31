@@ -1,12 +1,16 @@
 from __future__ import annotations
 
 import logging
+import sys
 from collections import defaultdict
 from pathlib import Path
 
 import laspy
 import numpy as np
 import pandas as pd
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from timestamps import pin_las_header
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(message)s")
 logger = logging.getLogger(__name__)
@@ -69,6 +73,7 @@ def _write_laz(path: Path, points: np.ndarray) -> None:
     header = laspy.LasHeader(point_format=7, version="1.4")
     header.scales = [0.001, 0.001, 0.001]
     header.offsets = [0.0, 0.0, 0.0]
+    pin_las_header(header)
 
     for name, dtype in _EXTRA_DIMS:
         header.add_extra_dim(laspy.ExtraBytesParams(name=name, type=np.dtype(dtype)))
