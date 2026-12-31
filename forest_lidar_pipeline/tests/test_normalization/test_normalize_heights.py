@@ -574,3 +574,75 @@ class TestShouldForceNormalization:
 
         with pytest.raises(SystemExit, match="Invalid baseline report"):
             should_force_normalization(report_path)
+
+
+class TestClassifiedTilesSelfHeal:
+    """main() regenerates classified_tiles via classify when the dir is empty.
+
+    Trampa: cleanup_classified borra los tiles, classify_ground_veg se salta
+    en DVC (reports deterministas) y normalize re-ejecuta → sin este heal
+    falla con "No input tiles found".
+    """
+
+    def test_main_runs_classify_when_input_dir_is_empty(self, tmp_path, monkeypatch):
+        input_dir = tmp_path / "classified_tiles"
+        report_path = tmp_path / "normalization_report.json"
+        input_dir.mkdir(parents=True)
+
+        called = {"n": 0}
+
+        def _fake_heal():
+            called["n"] += 1
+            _write_laz(
+                input_dir / "tile_001.laz",
+                [2, 0, 0],
+                z_values=[0.2, 0.5, 0.8],
+            )
+
+        monkeypatch.setattr(_mod, "INPUT_DIR", input_dir)
+        monkeypatch.setattr(_mod, "OUTPUT_DIR", tmp_path / "normalized_tiles")
+        monkeypatch.setattr(_mod, "OUTPUT_REPORT", report_path)
+        monkeypatch.setattr(_mod, "load_params", lambda *_: dict(_DEFAULT_PARAMS))
+        monkeypatch.setattr(_mod, "_ensure_classified_tiles", _fake_heal)
+
+        main()
+
+        assert called["n"] == 1
+        assert report_path.exists()
+
+    def test_main_still_fails_clearly_when_heal_produces_no_tiles(self, tmp_path, monkeypatch):
+        input_dir = tmp_path / "classified_tiles"  # nunca se crea
+        monkeypatch.setattr(_mod, "INPUT_DIR", input_dir)
+        monkeypatch.setattr(_mod, "OUTPUT_DIR", tmp_path / "normalized_tiles")
+        monkeypatch.setattr(_mod, "OUTPUT_REPORT", tmp_path / "normalization_report.json")
+        monkeypatch.setattr(_mod, "load_params", lambda *_: dict(_DEFAULT_PARAMS))
+        monkeypatch.setattr(_mod, "_ensure_classified_tiles", lambda: None)
+
+        with pytest.raises(SystemExit, match="No input tiles found"):
+            main()
+
+    def test_ensure_classified_tiles_runs_classify_script(self, monkeypatch):
+        seen = {}
+
+        class _Completed:
+            returncode = 0
+
+        def _fake_run(cmd, **kwargs):
+            seen["cmd"] = cmd
+            return _Completed()
+
+        monkeypatch.setattr(_mod.subprocess, "run", _fake_run)
+
+        _mod._ensure_classified_tiles()
+
+        assert seen["cmd"][0] == sys.executable
+        assert str(_mod.CLASSIFY_SCRIPT) in seen["cmd"][1]
+
+    def test_ensure_classified_tiles_raises_when_classify_fails(self, monkeypatch):
+        class _Completed:
+            returncode = 1
+
+        monkeypatch.setattr(_mod.subprocess, "run", lambda *a, **kw: _Completed())
+
+        with pytest.raises(RuntimeError, match="classify_ground_vegetation.py failed"):
+            _mod._ensure_classified_tiles()

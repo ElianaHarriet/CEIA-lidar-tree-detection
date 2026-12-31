@@ -28,6 +28,9 @@ OUTPUT_DIR = Path("data/04_features/normalized_tiles")
 PARAMS_PATH = Path("params.yaml")
 OUTPUT_REPORT = Path("data/06_reporting/normalization_report.json")
 BASELINE_REPORT_PATH = Path("data/06_reporting/ground_baseline_report.json")
+CLASSIFY_SCRIPT = (
+    Path(__file__).resolve().parents[1] / "02_classification" / "classify_ground_vegetation.py"
+)
 
 STATUS_OK = "OK"
 STATUS_WARNING = "WARNING"
@@ -323,6 +326,25 @@ def build_report(tile_results: list[dict], params: dict) -> dict:
     return report
 
 
+def _ensure_classified_tiles() -> None:
+    """Regenerate classified_tiles/ when it is missing (self-heal).
+
+    cleanup_classified deletes these tiles after a full run, while
+    classify_ground_veg stays "up to date" in DVC because its reports are
+    deterministic — so a later re-run of this stage would otherwise die with
+    "No input tiles found". Run the classify step first instead.
+    """
+    logger.warning(
+        "classified_tiles/ is empty or missing → running classify_ground_vegetation.py first"
+    )
+    completed = subprocess.run([sys.executable, str(CLASSIFY_SCRIPT)], check=False)
+    if completed.returncode != 0:
+        raise RuntimeError(
+            f"classify_ground_vegetation.py failed (exit code {completed.returncode}) "
+            "while regenerating classified_tiles — see its output above"
+        )
+
+
 def main() -> None:
     params = load_params()
 
@@ -333,7 +355,14 @@ def main() -> None:
     tile_paths = sorted(INPUT_DIR.glob("*.laz"))
 
     if not tile_paths:
-        raise SystemExit("No input tiles found in data/04_features/classified_tiles/")
+        _ensure_classified_tiles()
+        tile_paths = sorted(INPUT_DIR.glob("*.laz"))
+
+    if not tile_paths:
+        raise SystemExit(
+            "No input tiles found in data/04_features/classified_tiles/ "
+            "(even after running classify_ground_vegetation.py)"
+        )
 
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
     OUTPUT_REPORT.parent.mkdir(parents=True, exist_ok=True)
